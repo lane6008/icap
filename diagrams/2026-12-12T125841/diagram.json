@@ -1,0 +1,230 @@
+{
+  "version": 2,
+  "nodes": [
+    {
+      "type": "frame",
+      "id": "root",
+      "x": 40,
+      "y": 40,
+      "layout": "vertical",
+      "width": "fit-content",
+      "height": "fit-content",
+      "gap": 20,
+      "padding": [28, 36],
+      "alignItems": "center",
+      "fillColor": "#FFFFFF",
+      "borderColor": "#DEE0E3",
+      "borderWidth": 2,
+      "borderRadius": 20,
+      "children": [
+        {
+          "type": "text",
+          "id": "title",
+          "width": "fit-content",
+          "height": "fit-content",
+          "textAlign": "center",
+          "text": [
+            { "content": "ICAP 跨境采集 · 审核 · OSS 落盘 · 摆渡回广州 端到端流程\n", "bold": true, "fontSize": 28, "color": "#1F2329" },
+            { "content": "双地域部署：广州 cn-guangzhou（主 · 唯一数据驻留地）⇄ 新加坡 ap-southeast-1（境外采集前置区）　|　跨域通道：OSS CRR 批量 + HTTPS 回调实时", "fontSize": 14, "color": "#646A73" }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "stagebar",
+          "layout": "horizontal",
+          "width": "fit-content",
+          "height": "fit-content",
+          "gap": 60,
+          "padding": [10, 16],
+          "alignItems": "center",
+          "fillColor": "#EEF1F6",
+          "borderRadius": 10,
+          "children": [
+            { "type": "text", "id": "sb0", "width": 150, "height": "fit-content", "textAlign": "left", "verticalAlign": "middle", "text": [{ "content": "阶段 →", "bold": true, "fontSize": 14, "color": "#8F959E" }] },
+            { "type": "text", "id": "sb1", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S1 目标圈定", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb2", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S2 入队 · 门禁", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb3", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S3 CRR 去程", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb4", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S4 唤醒 · 领取", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb5", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S5 采集 · 初过滤", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb6", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S6 落盘 · 回程", "bold": true, "fontSize": 14, "color": "#414855" }] },
+            { "type": "text", "id": "sb7", "width": 200, "height": "fit-content", "textAlign": "center", "verticalAlign": "middle", "text": [{ "content": "S7 入库 · 三道关", "bold": true, "fontSize": 14, "color": "#414855" }] }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lane1",
+          "layout": "horizontal",
+          "width": "fit-content",
+          "height": "fit-content",
+          "gap": 60,
+          "padding": 16,
+          "alignItems": "center",
+          "fillColor": "#F7F9FD",
+          "borderColor": "#5178C6",
+          "borderWidth": 1,
+          "borderDash": "dashed",
+          "borderRadius": 14,
+          "children": [
+            {
+              "type": "text",
+              "id": "lane1-label",
+              "width": 150,
+              "height": "fit-content",
+              "textAlign": "left",
+              "verticalAlign": "middle",
+              "text": [
+                { "content": "🟦 广州\n", "bold": true, "fontSize": 19, "color": "#5178C6" },
+                { "content": "主地域 · 控制面\n", "bold": true, "fontSize": 14, "color": "#414855" },
+                { "content": "cn-guangzhou\n唯一数据驻留地", "fontSize": 13, "color": "#646A73" }
+              ]
+            },
+            { "type": "frame", "id": "l1c1", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "a_src", "width": "fill-container", "height": "fit-content", "text": "🗂️ 数据源登记\ncollection_source\nregion = sg", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#F0F4FC", "borderColor": "#5178C6", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l1c2", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "a_enq", "width": "fill-container", "height": "fit-content", "text": "① POST /ferry/enqueue\n门禁 · 防环 · 最小化\n幂等四道校验", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#5178C6", "borderWidth": 2, "borderRadius": 8 },
+              { "type": "rect", "id": "a_gate", "width": "fill-container", "height": "fit-content", "text": "② 跨境门禁\ncompliance_gate\n三条件全满足？", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEF1CE", "borderColor": "#D4B45B", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l1c3", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "a_task", "width": "fill-container", "height": "fit-content", "text": "③ 广州 OSS 桶\ntasks/<taskId>.json\nferry_task = pending", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#F0F4FC", "borderColor": "#5178C6", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l1c4", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] },
+            { "type": "frame", "id": "l1c5", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] },
+            { "type": "frame", "id": "l1c6", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "a_raw", "width": "fill-container", "height": "fit-content", "text": "⑨ inquiry_raw 采集台账\n仅追加 · 含被拦截件\n落广州桶后唤醒入库器", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#F0F4FC", "borderColor": "#5178C6", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l1c7", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "a_triage", "width": "fill-container", "height": "fit-content", "text": "⑩ 权威三道关\n过滤 → 识别 → 查重\nrunTripgate()", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEF1CE", "borderColor": "#D4B45B", "borderWidth": 2, "borderRadius": 8 },
+              { "type": "rect", "id": "a_inq", "width": "fill-container", "height": "fit-content", "text": "✅ inquiry 有效询盘\n漏斗 S1 起 · 分派归属", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#DFF5E5", "borderColor": "#509863", "borderWidth": 2, "borderRadius": 8 }
+            ] }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lane2",
+          "layout": "horizontal",
+          "width": "fit-content",
+          "height": "fit-content",
+          "gap": 60,
+          "padding": 16,
+          "alignItems": "center",
+          "fillColor": "#FAF8FE",
+          "borderColor": "#8569CB",
+          "borderWidth": 1,
+          "borderDash": "dashed",
+          "borderRadius": 14,
+          "children": [
+            {
+              "type": "text",
+              "id": "lane2-label",
+              "width": 150,
+              "height": "fit-content",
+              "textAlign": "left",
+              "verticalAlign": "middle",
+              "text": [
+                { "content": "🟪 新加坡\n", "bold": true, "fontSize": 19, "color": "#8569CB" },
+                { "content": "境外采集前置区\n", "bold": true, "fontSize": 14, "color": "#414855" },
+                { "content": "ap-southeast-1\n非第二大脑", "fontSize": 13, "color": "#646A73" }
+              ]
+            },
+            { "type": "frame", "id": "l2c1", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "b_chans", "width": "fill-container", "height": "fit-content", "text": "🌐 境外渠道池\nWhatsApp · Facebook\nInstagram · LinkedIn\n（供 S5 采集接入）", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#EAE2FE", "borderColor": "#8569CB", "borderWidth": 2, "borderDash": "dashed", "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l2c2", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] },
+            { "type": "frame", "id": "l2c3", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "b_new", "width": "fill-container", "height": "fit-content", "text": "同名对象出现在 SG 桶\nOSS 事件通知落地", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#EAE2FE", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l2c4", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "b_wake", "width": "fill-container", "height": "fit-content", "text": "④ EventBridge → MNS\n事件驱动唤醒（不扫桶）", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 },
+              { "type": "rect", "id": "b_claim", "width": "fill-container", "height": "fit-content", "text": "⑤ POST /ferry/claim\n租约 Lease + 心跳 TTL", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l2c5", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "b_crawl", "width": "fill-container", "height": "fit-content", "text": "⑥ crawler-worker 采集\napi · webhook · imap\nplaywright 渲染 + 截图", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 },
+              { "type": "rect", "id": "b_filter", "width": "fill-container", "height": "fit-content", "text": "⑦ 境外初过滤\n语言 · 域名 · 去噪\n仅非个人维度", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l2c6", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "b_oss", "width": "fill-container", "height": "fit-content", "text": "⑧ 新加坡 OSS 桶\nresults/ 审核后数据\nmeta/ 台账 · shots/ 截图", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#EAE2FE", "borderColor": "#8569CB", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l2c7", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "lane3",
+          "layout": "horizontal",
+          "width": "fit-content",
+          "height": "fit-content",
+          "gap": 60,
+          "padding": 16,
+          "alignItems": "center",
+          "fillColor": "#FCFBF7",
+          "borderColor": "#D4B45B",
+          "borderWidth": 1,
+          "borderDash": "dashed",
+          "borderRadius": 14,
+          "children": [
+            {
+              "type": "text",
+              "id": "lane3-label",
+              "width": 150,
+              "height": "fit-content",
+              "textAlign": "left",
+              "verticalAlign": "middle",
+              "text": [
+                { "content": "⚖️ 治理面\n", "bold": true, "fontSize": 19, "color": "#B58F2E" },
+                { "content": "合规 · 审计 · 异常\n", "bold": true, "fontSize": 14, "color": "#414855" },
+                { "content": "常驻广州\n全程可追溯", "fontSize": 13, "color": "#646A73" }
+              ]
+            },
+            { "type": "frame", "id": "l3c1", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] },
+            { "type": "frame", "id": "l3c2", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "c_audit", "width": "fill-container", "height": "fit-content", "text": "🔒 门禁决策留痕\nagent_audit_event\ncross_border_export", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEF1CE", "borderColor": "#D4B45B", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l3c3", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "c_deny", "width": "fill-container", "height": "fit-content", "text": "❌ 403 拒绝出境\n待 PIA + 路径 + 法定依据\n不静默放行", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEE3E2", "borderColor": "#D25D5A", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l3c4", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "c_state", "width": "fill-container", "height": "fit-content", "text": "📊 ferry_task 状态机\npending → running\n→ success / failed", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FFFFFF", "borderColor": "#D4B45B", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l3c5", "layout": "vertical", "width": 200, "height": 24, "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [] },
+            { "type": "frame", "id": "l3c6", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "c_dlq", "width": "fill-container", "height": "fit-content", "text": "☠️ dead → DLQ 死信\n指数退避 + 重试上限\n死信页一键重放", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEE3E2", "borderColor": "#D25D5A", "borderWidth": 2, "borderRadius": 8 }
+            ] },
+            { "type": "frame", "id": "l3c7", "layout": "vertical", "width": 200, "height": "fit-content", "gap": 12, "padding": 0, "alignItems": "stretch", "justifyContent": "center", "fillColor": "transparent", "children": [
+              { "type": "rect", "id": "c_rej", "width": "fill-container", "height": "fit-content", "text": "⛔ rejected 废单\n台账仍留原文 · 可申诉", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEE3E2", "borderColor": "#D25D5A", "borderWidth": 2, "borderRadius": 8 },
+              { "type": "rect", "id": "c_rev", "width": "fill-container", "height": "fit-content", "text": "⚠️ review_queue\n人工复核 ≤ 4 工作小时\n改判走补偿记录", "fontSize": 14, "textColor": "#1F2329", "textAlign": "center", "verticalAlign": "middle", "fillColor": "#FEF1CE", "borderColor": "#D4B45B", "borderWidth": 2, "borderRadius": 8 }
+            ] }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "legend",
+          "width": 1942,
+          "height": "fit-content",
+          "textAlign": "left",
+          "text": [
+            { "content": "图例　", "bold": true, "fontSize": 14, "color": "#1F2329" },
+            { "content": "蓝框=广州数据/存储　紫框=新加坡采集节点　黄框=判定 · 人工 · 审计　绿框=有效入库　红框=拦截与死信　虚线框=跨境异步复制（CRR）\n", "fontSize": 14, "color": "#646A73" },
+            { "content": "三条红线　", "bold": true, "fontSize": 14, "color": "#D25D5A" },
+            { "content": "① 出境清单仅 domain / publicCompanyName / publicProfileUrl 三个非个人检索键，PII 一律留广州；② 去程 tasks/ 与回程 results·meta·shots/ 前缀不同源，构成 CRR 天然防环；③ 拉取失败显式 degraded，绝不谎报成功。", "fontSize": 14, "color": "#646A73" }
+          ]
+        }
+      ]
+    },
+    { "type": "connector", "connector": { "from": "a_src", "to": "a_enq", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "圈定目标", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_gate", "to": "c_deny", "fromAnchor": "bottom", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "lineStyle": "dashed", "endArrow": "arrow", "label": "拦下", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_gate", "to": "a_task", "fromAnchor": "right", "toAnchor": "left", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "放行", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_task", "to": "b_new", "fromAnchor": "bottom", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#8569CB", "lineWidth": 2, "lineStyle": "dashed", "endArrow": "arrow", "label": "CRR 去程", "labelPosition": 0.4, "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "b_new", "to": "b_wake", "fromAnchor": "bottom", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "事件命中", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "b_claim", "to": "b_crawl", "fromAnchor": "right", "toAnchor": "left", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "领取任务", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "b_claim", "to": "c_state", "fromAnchor": "bottom", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "租约 · 心跳", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "b_filter", "to": "b_oss", "fromAnchor": "right", "toAnchor": "left", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "三类分区", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "b_oss", "to": "a_raw", "fromAnchor": "top", "toAnchor": "bottom", "lineShape": "polyline", "lineColor": "#8569CB", "lineWidth": 2, "lineStyle": "dashed", "endArrow": "arrow", "label": "CRR 回程（前缀不同源 → 防环）", "labelPosition": 0.35, "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "c_state", "to": "c_dlq", "fromAnchor": "right", "toAnchor": "left", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "重试耗尽", "labelPosition": 0.4, "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "c_dlq", "to": "b_claim", "fromAnchor": "top", "toAnchor": "bottom", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "lineStyle": "dashed", "endArrow": "arrow", "label": "一键重放", "labelPosition": 0.7, "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_raw", "to": "a_triage", "fromAnchor": "right", "toAnchor": "left", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "送审", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_triage", "to": "a_inq", "fromAnchor": "bottom", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "accepted", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "a_triage", "to": "c_rej", "fromAnchor": "right", "toAnchor": "top", "lineShape": "polyline", "lineColor": "#BBBFC4", "lineWidth": 2, "endArrow": "arrow", "label": "rejected", "labelFillColor": "#FFFFFF" } },
+    { "type": "connector", "connector": { "from": "c_rev", "to": "a_inq", "fromAnchor": "right", "toAnchor": "bottom", "lineShape": "polyline", "lineColor": "#509863", "lineWidth": 2, "lineStyle": "dashed", "endArrow": "arrow", "label": "改判", "labelFillColor": "#FFFFFF" } }
+  ]
+}

@@ -1,0 +1,195 @@
+// WP-13 报价/审批/成本链/税则会签集成测试（真实库；无库跳过）。
+// 覆盖：缺要素禁提审、缺成本项禁数字、自决生成已批记录、非自决自确认被拒、严格上级批准、
+//   含税税则降级不可发、已批准版本不覆盖（另起版本）、会签否决、驳回回草稿。
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { appPool, ownerPool } from '@icap/db';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { CalendarService } from '../sla/calendar.service.js';
+import { KnowledgeService } from '../knowledge/knowledge.service.js';
+import { QuotationService } from './quotation.service.js';
+
+const RUN = `wp13-${Date.now()}`;
+let dbReady = false;
+let SUB = 0; // 提交人（sales_rep）
+let SUP = 0; // 上级（sales_supervisor）
+const svc = new QuotationService(new CalendarService(), new KnowledgeService());
+
+const custIds: number[] = [];
+const inqIds: number[] = [];
+const quotIds: number[] = [];
+const userIds: number[] = [];
+let inq = 0;
+
+const FULL = {
+  product_name: 'LED 灯珠', model: 'SMD-2835', hs_code: '8541.41', spec: '0.5W 6V', quantity: 10000,
+  unit_price: 0.12, currency: 'USD', incoterm: 'FOB', incoterm_place: 'Shenzhen', payment_term: '30% T/T',
+  lead_time: '25 天', validity_days: 30, moq: 1000, packing: '卷装', cert_requirement: '无', dest_country: 'US',
+};
+const COST_FULL = { purchaseTaxedPrice: 1000, rebateRate: 0.13, taxBase: 1000, freight: 120, insurance: 30, destTariff: 80, commission: 50, fxRate: 7.1 };
+
+try {
+  await appPool.query('SELECT 1');
+  dbReady = true;
+} catch {
+  dbReady = false;
+}
+
+async function mkInquiry(): Promise<number> {
+  const c = await appPool.query(`INSERT INTO customer (org_id, company_name) VALUES (1,$1) RETURNING id`, [`${RUN}-c`]);
+  const cust = Number(c.rows[0].id);
+  custIds.push(cust);
+  const r = await appPool.query(`INSERT INTO inquiry (org_id, customer_id, channel, elements, level) VALUES (1,$1,'email','{}','B') RETURNING id`, [cust]);
+  const id = Number(r.rows[0].id);
+  inqIds.push(id);
+  return id;
+}
+
+async function seedUsers() {
+  const s = await appPool.query(`INSERT INTO icap_user (org_id, username, display_name, password_hash) VALUES (1,$1,$1,'x') RETURNING id`, [`${RUN}-sub`]);
+  SUB = Number(s.rows[0].id);
+  userIds.push(SUB);
+  const u = await appPool.query(`INSERT INTO icap_user (org_id, username, display_name, password_hash) VALUES (1,$1,$1,'x') RETURNING id`, [`${RUN}-sup`]);
+  SUP = Number(u.rows[0].id);
+  userIds.push(SUP);
+  // 闭包：SUP 的下级闭包含 SUB 与自身
+  const oc = await ownerPool.connect();
+  try {
+    await oc.query(`SET session_replication_role = replica`);
+    await oc.query(`INSERT INTO icap_user_closure (org_id, user_id, ancestor_id, depth) VALUES (1,$1,$2,1),(1,$2,$2,0)`, [SUB, SUP]);
+    await oc.query(`RESET session_replication_role`);
+  } finally {
+    oc.release();
+  }
+}
+
+async function purge() {
+  const c = await ownerPool.connect();
+  try {
+    await c.query(`SET session_replication_role = replica`);
+    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='quotation.agent'`);
+    await c.query(`DELETE FROM approval_node WHERE org_id=1 AND quotation_id = ANY($1::bigint[])`, [quotIds]);
+    await c.query(`DELETE FROM quotation WHERE org_id=1 AND id = ANY($1::bigint[])`, [quotIds]);
+    await c.query(`DELETE FROM icap_user_closure WHERE org_id=1 AND user_id = ANY($1::bigint[])`, [userIds]);
+    await c.query(`DELETE FROM icap_user WHERE org_id=1 AND id = ANY($1::bigint[])`, [userIds]);
+    await c.query(`DELETE FROM inquiry WHERE org_id=1 AND id = ANY($1::bigint[])`, [inqIds]);
+    await c.query(`DELETE FROM customer WHERE org_id=1 AND id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`RESET session_replication_role`);
+  } finally {
+    c.release();
+  }
+}
+
+beforeAll(async () => {
+  if (!dbReady) return;
+  await purge();
+  await seedUsers();
+  inq = await mkInquiry();
+});
+afterAll(async () => {
+  if (dbReady) {
+    await purge();
+    await ownerPool.end();
+  }
+  await appPool.end();
+});
+
+describe.skipIf(!dbReady)('QuotationService（真实库）', () => {
+  it('建报价：小额自决档、成本齐备非待核价', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 1200, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    expect(r.tier).toBe('self');
+    expect(r.pendingPricing).toBe(false);
+    expect(r.tariffVerdict).toBe('not_applicable');
+  });
+
+  it('缺成本项 → 待核价且成本快照无任何数字（禁 AI 补数字）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 1000, discountRate: 0.02, cost: { purchaseTaxedPrice: 100 }, actorUserId: SUB });
+    quotIds.push(r.id);
+    expect(r.pendingPricing).toBe(true);
+    const q = (await svc.getQuotation(r.id)) as { cost_snapshot: Record<string, unknown> };
+    expect(q.cost_snapshot.landedCost).toBeUndefined();
+    expect(q.cost_snapshot.rebateAmount).toBeUndefined();
+    expect(Array.isArray(q.cost_snapshot.missing)).toBe(true);
+  });
+
+  it('缺要素禁提审（ELEMENTS_INCOMPLETE）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL, hs_code: '', unit_price: null }, amountUsd: 1000, discountRate: 0.02, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    await expect(svc.submit(r.id, SUB)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('自决：提交自动生成已批记录（approver=本人）并留痕', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 1200, discountRate: 0.05, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    const sub = await svc.submit(r.id, SUB);
+    expect(sub.selfDecision).toBe(true);
+    expect(sub.status).toBe('approved');
+    const q = (await svc.getQuotation(r.id)) as { status: string; approved_by: number | null };
+    expect(q.status).toBe('approved');
+    expect(Number(q.approved_by)).toBe(SUB);
+    const { rows } = await appPool.query(`SELECT count(*)::int AS n FROM approval_node WHERE org_id=1 AND quotation_id=$1 AND status='approved'`, [r.id]);
+    expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('含税 DDP 税则降级 → 上级批准后 sendable=false（人工确认，不静默放行）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL, incoterm: 'DDP' }, amountUsd: 1200, discountRate: 0.02, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    expect(r.tariffVerdict).toBe('manual_confirm');
+    // 含税术语升档至主管（非自决）→ 提审进入 pending_review
+    const sub = await svc.submit(r.id, SUB);
+    expect(sub.status).toBe('pending_review');
+    const ap = await svc.approve(r.id, SUP); // 严格上级批准
+    expect(ap.status).toBe('approved');
+    expect(ap.sendable).toBe(false); // 税则人工确认门 → 不可自动发送
+    const q = (await svc.getQuotation(r.id)) as { sendable: boolean };
+    expect(q.sendable).toBe(false);
+  });
+
+  it('非自决：提交人自确认被拒（approver=submitter 且非自决档 = 0 例）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 80000, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    const sub = await svc.submit(r.id, SUB);
+    expect(sub.status).toBe('pending_review');
+    expect(sub.selfDecision).toBe(false);
+    await expect(svc.approve(r.id, SUB)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('非自决：严格上级批准放行（闭包校验）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 60000, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    await svc.submit(r.id, SUB);
+    const res = await svc.approve(r.id, SUP);
+    expect(res.status).toBe('approved');
+  });
+
+  it('非自决：上级驳回回草稿（须理由）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 60000, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    await svc.submit(r.id, SUB);
+    const res = await svc.reject(r.id, '毛利过低，退回重报', SUP);
+    expect(res.status).toBe('rejected');
+  });
+
+  it('已批准版本不可覆盖 → 另起新版本（supersedes 链）', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 1200, discountRate: 0.02, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    await svc.submit(r.id, SUB); // 自决批准
+    const rev = await svc.revise(r.id, { elements: { ...FULL, unit_price: 0.15 } }, SUB);
+    quotIds.push(rev.id);
+    expect(rev.version).toBe(2);
+    const orig = (await svc.getQuotation(r.id)) as { status: string; version: number };
+    expect(orig.status).toBe('approved');
+    expect(orig.version).toBe(1);
+  });
+
+  it('职能会签否决 → 整单 rejected', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL, cert_requirement: 'CE' }, amountUsd: 60000, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    const sub = await svc.submit(r.id, SUB);
+    expect(sub.nodes).toBeGreaterThanOrEqual(2); // 上级 + 财务/法务会签
+    const { rows } = await appPool.query(`SELECT id FROM approval_node WHERE org_id=1 AND quotation_id=$1 AND node_kind='countersign' AND status='pending' LIMIT 1`, [r.id]);
+    expect(rows.length).toBeGreaterThanOrEqual(1);
+    const res = await svc.decideNode(Number(rows[0].id), 'rejected', '认证声明与出口管制冲突', SUP);
+    expect(res.quotationStatus).toBe('rejected');
+  });
+});

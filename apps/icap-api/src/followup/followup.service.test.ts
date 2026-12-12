@@ -1,0 +1,224 @@
+// WP-12 首响/发件门控集成测试（真实库；无库跳过）。
+// 覆盖：草稿生成待审、100% 人工审定、承诺类强制主管审定 + 仅引用已验证、越权发件拦截、
+//   未确认可开发不触达、通道合规拦截（无许可）、白名单例外放行、自动回执不计首响、发送成功留痕。
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { appPool, ownerPool } from '@icap/db';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { CalendarService } from '../sla/calendar.service.js';
+import { FerryService } from '../ferry/ferry.service.js';
+import { DiligenceService } from '../diligence/diligence.service.js';
+import { KnowledgeService } from '../knowledge/knowledge.service.js';
+import { FunnelService } from '../funnel/funnel.service.js';
+import { FollowupService } from './followup.service.js';
+
+const RUN = `wp12-${Date.now()}`;
+const OWNER = 5001; // 归属销售
+const WRONG = 5002; // 越权发件人
+const SUP = 5003; // 销售主管（承诺审定/例外审批）
+const OTHER = 5099; // 他人归属
+let dbReady = false;
+// 本组用例不选背调数据源，摆渡依赖仅占位（首响门控只读报告结论）。
+const svc = new FollowupService(
+  new CalendarService(),
+  new DiligenceService({ enqueueCollect: vi.fn() } as unknown as FerryService),
+  new KnowledgeService(),
+  new FunnelService(),
+);
+
+const custIds: number[] = [];
+const inqIds: number[] = [];
+const draftIds: number[] = [];
+let inqOk = 0;
+let inqNoReport = 0;
+let inqNoConsent = 0;
+let custCross = 0;
+let inqCross = 0;
+
+try {
+  await appPool.query('SELECT 1');
+  dbReady = true;
+} catch {
+  dbReady = false;
+}
+
+async function mkCustomer(name: string): Promise<number> {
+  const r = await appPool.query(`INSERT INTO customer (org_id, company_name) VALUES (1,$1) RETURNING id`, [`${RUN}-${name}`]);
+  const id = Number(r.rows[0].id);
+  custIds.push(id);
+  return id;
+}
+async function mkInquiry(cust: number, owner: number, stage = 'S1'): Promise<number> {
+  const r = await appPool.query(`INSERT INTO inquiry (org_id, customer_id, channel, elements, owner_person_id, level) VALUES (1,$1,'email','{}',$2,'B') RETURNING id`, [cust, owner]);
+  const id = Number(r.rows[0].id);
+  inqIds.push(id);
+  const c = await ownerPool.connect();
+  try {
+    await c.query(`SET session_replication_role = replica`);
+    await c.query(`UPDATE inquiry SET funnel_stage=$2 WHERE org_id=1 AND id=$1`, [id, stage]);
+    await c.query(`RESET session_replication_role`);
+  } finally {
+    c.release();
+  }
+  return id;
+}
+async function mkOwnership(cust: number, owner: number): Promise<void> {
+  await appPool.query(`INSERT INTO ownership (org_id, entity_type, entity_id, owner_person_id, sea) VALUES (1,'customer',$1,$2,'private')`, [cust, owner]);
+}
+async function mkApprovedReport(cust: number): Promise<void> {
+  await appPool.query(`INSERT INTO background_report (org_id, customer_id, light, review_status, redline) VALUES (1,$1,'green','approved',false)`, [cust]);
+}
+async function mkConsent(cust: number): Promise<void> {
+  await appPool.query(`INSERT INTO consent_record (org_id, customer_id, channel, state, granted_at) VALUES (1,$1,'email','granted',now())`, [cust]);
+}
+
+async function purge() {
+  const c = await ownerPool.connect();
+  try {
+    await c.query(`SET session_replication_role = replica`);
+    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='followup.agent'`);
+    await c.query(`DELETE FROM review_queue WHERE org_id=1 AND queue_type='draft_review'`);
+    if (draftIds.length > 0) await c.query(`DELETE FROM inquiry_draft WHERE id = ANY($1::bigint[])`, [draftIds]);
+    await c.query(`DELETE FROM inquiry_draft WHERE org_id=1 AND inquiry_id = ANY($1::bigint[])`, [inqIds]);
+    await c.query(`DELETE FROM funnel_event WHERE org_id=1 AND inquiry_id = ANY($1::bigint[])`, [inqIds]);
+    await c.query(`DELETE FROM knowledge_reference WHERE org_id=1 AND context_type='inquiry' AND context_id = ANY($1::bigint[])`, [inqIds]);
+    await c.query(`DELETE FROM consent_record WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`DELETE FROM send_exception WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`DELETE FROM background_report WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`DELETE FROM ownership WHERE org_id=1 AND entity_type='customer' AND entity_id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`DELETE FROM inquiry WHERE org_id=1 AND id = ANY($1::bigint[])`, [inqIds]);
+    await c.query(`DELETE FROM customer WHERE org_id=1 AND id = ANY($1::bigint[])`, [custIds]);
+    await c.query(`RESET session_replication_role`);
+  } finally {
+    c.release();
+  }
+}
+
+beforeAll(async () => {
+  if (!dbReady) return;
+  await purge();
+  const cOk = await mkCustomer('ok');
+  inqOk = await mkInquiry(cOk, OWNER, 'S4');
+  await mkOwnership(cOk, OWNER);
+  await mkApprovedReport(cOk);
+  await mkConsent(cOk);
+  const cNoRep = await mkCustomer('noreport');
+  inqNoReport = await mkInquiry(cNoRep, OWNER, 'S4');
+  await mkOwnership(cNoRep, OWNER);
+  await mkConsent(cNoRep);
+  const cNoCon = await mkCustomer('noconsent');
+  inqNoConsent = await mkInquiry(cNoCon, OWNER, 'S4');
+  await mkOwnership(cNoCon, OWNER);
+  await mkApprovedReport(cNoCon);
+  custCross = await mkCustomer('cross');
+  inqCross = await mkInquiry(custCross, OTHER, 'S4');
+  await mkOwnership(custCross, OTHER);
+  await mkApprovedReport(custCross);
+  await mkConsent(custCross);
+});
+afterAll(async () => {
+  if (dbReady) {
+    await purge();
+    await ownerPool.end();
+  }
+  await appPool.end();
+});
+
+async function trackDraft(id: number): Promise<void> {
+  draftIds.push(id);
+}
+
+describe.skipIf(!dbReady)('FollowupService（真实库）', () => {
+  it('生成首响草稿：待人工审定、暂不可发', async () => {
+    const d = await svc.createDraft({ inquiryId: inqOk, subject: '关于 LED 灯珠的咨询', actorUserId: OWNER });
+    await trackDraft(d.id);
+    expect(d.status).toBe('pending_review');
+    const row = (await svc.getDraft(d.id)) as { sendable: boolean; status: string };
+    expect(row.sendable).toBe(false);
+    expect(row.status).toBe('pending_review');
+  });
+
+  it('未审定不可发送（首响草稿 100% 人工审定）', async () => {
+    const d = await svc.createDraft({ inquiryId: inqOk, actorUserId: OWNER });
+    await trackDraft(d.id);
+    await expect(svc.send(d.id, OWNER, ['sales_rep'])).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('承诺类强制主管及以上审定（销售专员自批被拒）', async () => {
+    const c = await appPool.query(
+      `INSERT INTO inquiry_draft (org_id, inquiry_id, channel, kind, tier, status, owner_person_id, created_by)
+       VALUES (1,$1,'email','first_response','commit','pending_review',$2,$3) RETURNING id`,
+      [inqOk, OWNER, OWNER],
+    );
+    const id = Number(c.rows[0].id);
+    draftIds.push(id);
+    await expect(svc.review(id, 'approved', '确认', OWNER, ['sales_rep'])).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('承诺类仅引用已验证知识（引用未验证条目批准被拒）', async () => {
+    const c = await appPool.query(
+      `INSERT INTO inquiry_draft (org_id, inquiry_id, channel, kind, tier, status, knowledge_refs, owner_person_id, created_by)
+       VALUES (1,$1,'email','first_response','commit','pending_review',$2::jsonb,$3,$4) RETURNING id`,
+      [inqOk, JSON.stringify([{ id: 999999, tier: 'unverified' }]), OWNER, OWNER],
+    );
+    const id = Number(c.rows[0].id);
+    draftIds.push(id);
+    await expect(svc.review(id, 'approved', '确认', SUP, ['sales_supervisor'])).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('越权发件 100% 执行前拦截（归属他人）', async () => {
+    const d = await svc.createDraft({ inquiryId: inqCross, actorUserId: OWNER });
+    await trackDraft(d.id);
+    await svc.review(d.id, 'approved', '审定', OWNER, ['sales_rep']);
+    await expect(svc.send(d.id, WRONG, ['sales_rep'])).rejects.toBeInstanceOf(ForbiddenException);
+    const { rows } = await appPool.query(`SELECT count(*)::int AS n FROM agent_audit_event WHERE org_id=1 AND tool_id='followup.agent' AND authz='deny'`);
+    expect(Number(rows[0]?.n)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('未确认可开发不进入主动触达（无背调报告 → 拦截）', async () => {
+    const d = await svc.createDraft({ inquiryId: inqNoReport, actorUserId: OWNER });
+    await trackDraft(d.id);
+    await svc.review(d.id, 'approved', '审定', OWNER, ['sales_rep']);
+    await expect(svc.send(d.id, OWNER, ['sales_rep'])).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('通道合规：无收件许可（consent）→ 发送拦截', async () => {
+    const d = await svc.createDraft({ inquiryId: inqNoConsent, actorUserId: OWNER });
+    await trackDraft(d.id);
+    await svc.review(d.id, 'approved', '审定', OWNER, ['sales_rep']);
+    await expect(svc.send(d.id, OWNER, ['sales_rep'])).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('happy path：审定→授权发送→首响达标留痕→漏斗推进 S5', async () => {
+    const d = await svc.createDraft({ inquiryId: inqOk, subject: '问候', actorUserId: OWNER });
+    await trackDraft(d.id);
+    const rev = await svc.review(d.id, 'approved', '内容得当', OWNER, ['sales_rep']);
+    expect(rev.sendable).toBe(true);
+    const res = await svc.send(d.id, OWNER, ['sales_rep']);
+    expect(res.sent).toBe(true);
+    expect(res.firstResponseMet).toBe('met');
+    expect(res.workHours).toBeDefined();
+    const row = (await svc.getDraft(d.id)) as { sent_at: string | null; sent_message_id: string };
+    expect(row.sent_at).not.toBeNull();
+    const { rows } = await appPool.query(`SELECT funnel_stage FROM inquiry WHERE org_id=1 AND id=$1`, [inqOk]);
+    expect(rows[0]?.funnel_stage).toBe('S5');
+  });
+
+  it('白名单例外（主管审批）放行越归属发送', async () => {
+    const d = await svc.createDraft({ inquiryId: inqCross, actorUserId: WRONG });
+    await trackDraft(d.id);
+    await svc.review(d.id, 'approved', '审定', WRONG, ['sales_rep']);
+    await svc.grantException(custCross, WRONG, SUP, { reason: '原归属休假，临时代理' });
+    const res = await svc.send(d.id, WRONG, ['sales_rep']);
+    expect(res.sent).toBe(true);
+  });
+
+  it('渠道自动回执：即时发送、无承诺、不计首响、不推进漏斗', async () => {
+    const r = await svc.sendAutoReceipt(inqNoConsent, { channel: 'email' });
+    expect(r.counted).toBe(false);
+    draftIds.push(r.id);
+    const row = (await svc.getDraft(r.id)) as { kind: string; tier: string; sent_at: string | null };
+    expect(row.kind).toBe('receipt');
+    expect(row.tier).toBe('info');
+    expect(row.sent_at).not.toBeNull();
+  });
+});

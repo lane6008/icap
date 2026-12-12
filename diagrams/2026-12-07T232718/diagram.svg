@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1210" font-family="Noto Sans SC, sans-serif">
+  <defs>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#2563EB"/></linearGradient>
+    <linearGradient id="gCyan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#06B6D4"/><stop offset="1" stop-color="#0891B2"/></linearGradient>
+    <linearGradient id="gIndigo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6366F1"/><stop offset="1" stop-color="#4F46E5"/></linearGradient>
+    <linearGradient id="gAmber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/></linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#059669"/></linearGradient>
+    <linearGradient id="gViolet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#7C3AED"/></linearGradient>
+    <linearGradient id="gSlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#64748B"/><stop offset="1" stop-color="#475569"/></linearGradient>
+    <linearGradient id="gRose" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F43F5E"/><stop offset="1" stop-color="#E11D48"/></linearGradient>
+    <linearGradient id="gRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EF4444"/><stop offset="1" stop-color="#DC2626"/></linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.10"/></filter>
+  </defs>
+
+  <rect x="0" y="0" width="1680" height="1210" fill="#F8FAFC"/>
+  <text x="60" y="52" font-size="30" font-weight="bold" fill="#0F172A">ICAP 外贸询盘转化智能平台 · 总体技术架构</text>
+  <text x="60" y="84" font-size="15" fill="#64748B">全 TypeScript 统一技术栈（Node.js 前后端）· PDP V1.0 · 依据《ICAP PRD V1.3》· 阿里云广州（主）+ 新加坡（跨境采集）</text>
+
+  <!-- L1 客户端层 -->
+  <rect x="48" y="104" width="1324" height="112" rx="14" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="118" width="118" height="28" rx="14" fill="url(#gBlue)"/>
+  <text x="123" y="137" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">① 客户端层</text>
+  <rect x="64" y="156" width="400" height="48" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="80" y="176" font-size="15" font-weight="bold" fill="#1D4ED8">Web 工作台（React 18 + TypeScript）</text>
+  <text x="80" y="194" font-size="12" fill="#475569">marketing / sales / admin 三视角 · M1 今日工作台</text>
+  <rect x="488" y="156" width="400" height="48" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="504" y="176" font-size="15" font-weight="bold" fill="#1D4ED8">响应式移动端</text>
+  <text x="504" y="194" font-size="12" fill="#475569">核心工作台 / 审批 / 预警移动可用（响应式 Web）</text>
+  <rect x="912" y="156" width="444" height="48" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="928" y="176" font-size="15" font-weight="bold" fill="#1D4ED8">飞书客户端（M9 触达端）</text>
+  <text x="928" y="194" font-size="12" fill="#475569">出站通知 · 交互卡片审批（P2）· OAuth 登录（P2）</text>
+
+  <line x1="710" y1="216" x2="710" y2="234" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,232 716,232 710,240" fill="#94A3B8"/>
+  <text x="724" y="232" font-size="12" fill="#64748B">HTTPS / WSS · 会话 Cookie（HttpOnly）</text>
+
+  <!-- L2 网关层 -->
+  <rect x="48" y="240" width="1324" height="112" rx="14" fill="#ECFEFF" stroke="#A5F3FC" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="254" width="170" height="28" rx="14" fill="url(#gCyan)"/>
+  <text x="149" y="273" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">② 接入 / 治理网关</text>
+  <rect x="64" y="292" width="630" height="48" rx="10" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="80" y="312" font-size="15" font-weight="bold" fill="#0E7490">API 网关</text>
+  <text x="80" y="330" font-size="12" fill="#475569">TLS 1.2+ · 限流熔断 · 会话鉴权前置 · 路由 · WAF（管理端仅内网/VPN）</text>
+  <rect x="718" y="292" width="638" height="48" rx="10" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="734" y="312" font-size="15" font-weight="bold" fill="#0E7490">AI 安全网关（模型 / MCP 出站统一管控）</text>
+  <text x="734" y="330" font-size="12" fill="#475569">注入检测 · 敏感词 · Tool 级管控 · 技能/MCP 安装前准入 · 访问与安全日志</text>
+
+  <line x1="710" y1="352" x2="710" y2="370" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,368 716,368 710,376" fill="#94A3B8"/>
+  <text x="724" y="368" font-size="12" fill="#64748B">鉴权 → 能力判定 → 可见范围解析 → 业务处理</text>
+
+  <!-- L3 业务单体 -->
+  <rect x="48" y="376" width="1324" height="210" rx="14" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="390" width="130" height="28" rx="14" fill="url(#gIndigo)"/>
+  <text x="129" y="409" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">③ 业务主干</text>
+  <text x="210" y="409" font-size="15" font-weight="bold" fill="#3730A3">icap-api — NestJS 模块化单体（TypeScript · 单一部署单元 · 模块边界=未来服务边界）</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="64" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="132" y="449" font-weight="bold" fill="#4338CA">M1</text><text x="132" y="468" fill="#334155">工作台</text>
+    <rect x="208" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="276" y="449" font-weight="bold" fill="#4338CA">M2</text><text x="276" y="468" fill="#334155">市场询盘</text>
+    <rect x="352" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="420" y="449" font-weight="bold" fill="#4338CA">M3</text><text x="420" y="468" fill="#334155">销售转化</text>
+    <rect x="496" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="564" y="449" font-weight="bold" fill="#4338CA">M4</text><text x="564" y="468" fill="#334155">BI 看板</text>
+    <rect x="640" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="708" y="449" font-weight="bold" fill="#4338CA">M5</text><text x="708" y="468" fill="#334155">信息管理</text>
+    <rect x="784" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="852" y="449" font-weight="bold" fill="#4338CA">M6</text><text x="852" y="468" fill="#334155">规则设置</text>
+    <rect x="928" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="996" y="449" font-weight="bold" fill="#4338CA">M7</text><text x="996" y="468" fill="#334155">系统设置</text>
+    <rect x="1072" y="428" width="136" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="1140" y="449" font-weight="bold" fill="#4338CA">M8</text><text x="1140" y="468" fill="#334155">登录页</text>
+    <rect x="1216" y="428" width="140" height="52" rx="9" fill="#FFFFFF" stroke="#A5B4FC" stroke-width="1.5"/>
+    <text x="1286" y="449" font-weight="bold" fill="#4338CA">M9</text><text x="1286" y="468" fill="#334155">飞书集成</text>
+  </g>
+  <rect x="64" y="492" width="1292" height="36" rx="9" fill="#E0E7FF" stroke="#A5B4FC" stroke-width="1"/>
+  <text x="710" y="515" font-size="13" fill="#3730A3" text-anchor="middle">横切：RBAC 8 角色 · super_id 闭包 ｜ 漏斗状态机 S1–S8（事件溯源） ｜ Outbox + 幂等 ｜ 字段级脱敏 ｜ 审计埋点</text>
+  <text x="64" y="562" font-size="12" fill="#64748B">强一致流程 = 同一本地 ACID 事务（Prisma）· 高危动作统一经 authorize() 执行前三态判定 · 禁止跨模块直连他人表</text>
+
+  <line x1="710" y1="586" x2="710" y2="604" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,602 716,602 710,610" fill="#94A3B8"/>
+  <text x="724" y="602" font-size="12" fill="#64748B">进程内 / HTTP 契约（强类型 DTO）· 异步结果走事件回投</text>
+
+  <!-- L4 AI 内核 -->
+  <rect x="48" y="610" width="1324" height="180" rx="14" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="624" width="118" height="28" rx="14" fill="url(#gAmber)"/>
+  <text x="123" y="643" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">④ AI 内核</text>
+  <text x="198" y="643" font-size="15" font-weight="bold" fill="#92400E">agent-core — TypeScript · Qoder Agent SDK 运行底座（独立部署 · 独立扩缩）</text>
+  <rect x="64" y="662" width="600" height="112" rx="10" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="80" y="684" font-size="14" font-weight="bold" fill="#B45309">12 类业务 Agent（SDK 子 Agent 承载）</text>
+  <text x="80" y="706" font-size="12" fill="#475569">三道关（过滤/识别/查重）· 画像 · 背调 · 分派匹配</text>
+  <text x="80" y="726" font-size="12" fill="#475569">首响/跟进草稿 · 报价辅助 · PI/合同 · 谈判助手</text>
+  <text x="80" y="746" font-size="12" fill="#475569">寄样跟进 · 市场洞察 · 预警建议 · BI 报告</text>
+  <rect x="688" y="662" width="212" height="112" rx="10" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="704" y="684" font-size="14" font-weight="bold" fill="#B45309">RAG 证据门控</text>
+  <text x="704" y="706" font-size="12" fill="#475569">pgvector 混合检索</text>
+  <text x="704" y="726" font-size="12" fill="#475569">重排 · 证据等级过滤</text>
+  <text x="704" y="746" font-size="12" fill="#475569">未验证不得对外承诺</text>
+  <rect x="916" y="662" width="212" height="112" rx="10" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="932" y="684" font-size="14" font-weight="bold" fill="#B45309">DLP + 三态授权</text>
+  <text x="932" y="706" font-size="12" fill="#475569">本地 DLP 挂 SDK Hooks</text>
+  <text x="932" y="726" font-size="12" fill="#475569">allow / ask / deny</text>
+  <text x="932" y="746" font-size="12" fill="#475569">高危确认 · 一键熔断</text>
+  <rect x="1144" y="662" width="212" height="112" rx="10" fill="#FFFFFF" stroke="#FCD34D" stroke-width="1.5"/>
+  <text x="1160" y="684" font-size="14" font-weight="bold" fill="#B45309">Model Router + Eval</text>
+  <text x="1160" y="706" font-size="12" fill="#475569">多模型路由 · 地域合规</text>
+  <text x="1160" y="726" font-size="12" fill="#475569">降级模板+人工兜底</text>
+  <text x="1160" y="746" font-size="12" fill="#475569">离线评测集随 CI</text>
+
+  <line x1="710" y1="790" x2="710" y2="808" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,806 716,806 710,814" fill="#94A3B8"/>
+  <text x="724" y="806" font-size="12" fill="#64748B">SQL · 向量检索 · 缓存 · 对象读写</text>
+
+  <!-- L5 数据层 -->
+  <rect x="48" y="814" width="1324" height="120" rx="14" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="828" width="170" height="28" rx="14" fill="url(#gGreen)"/>
+  <text x="149" y="847" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">⑤ 数据层（广州驻留）</text>
+  <rect x="64" y="866" width="560" height="56" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="80" y="888" font-size="15" font-weight="bold" fill="#047857">ICAP_pg · PostgreSQL 16 + pgvector（HNSW）</text>
+  <text x="80" y="908" font-size="12" fill="#475569">person/department 人事只读引用 · icap_* 自建身份/业务/规则/审计 · RLS</text>
+  <rect x="648" y="866" width="340" height="56" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="664" y="888" font-size="15" font-weight="bold" fill="#047857">Redis</text>
+  <text x="664" y="908" font-size="12" fill="#475569">会话单点 · 限流/幂等 · BullMQ 延迟跟进</text>
+  <rect x="1012" y="866" width="344" height="56" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="1028" y="888" font-size="15" font-weight="bold" fill="#047857">OSS 对象存储</text>
+  <text x="1028" y="908" font-size="12" fill="#475569">附件/单证/背调快照 · 任务快照 · CRR 摆渡</text>
+
+  <line x1="710" y1="934" x2="710" y2="952" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,950 716,950 710,958" fill="#94A3B8"/>
+  <text x="724" y="950" font-size="12" fill="#64748B">指标 · 日志 · 链路（LLM/护栏专项埋点）</text>
+
+  <!-- L6 可观测 -->
+  <rect x="48" y="958" width="1324" height="96" rx="14" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="972" width="190" height="28" rx="14" fill="url(#gViolet)"/>
+  <text x="159" y="991" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">⑥ 可观测 / 安全运营</text>
+  <rect x="64" y="1008" width="310" height="36" rx="9" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="219" y="1031" font-size="13" fill="#5B21B6" text-anchor="middle">OpenTelemetry 全链路追踪</text>
+  <rect x="390" y="1008" width="310" height="36" rx="9" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="545" y="1031" font-size="13" fill="#5B21B6" text-anchor="middle">Prometheus + Grafana 指标</text>
+  <rect x="716" y="1008" width="310" height="36" rx="9" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="871" y="1031" font-size="13" fill="#5B21B6" text-anchor="middle">统一审计中心（保留 ≥2 年可导出）</text>
+  <rect x="1042" y="1008" width="314" height="36" rx="9" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="1199" y="1031" font-size="13" fill="#5B21B6" text-anchor="middle">KMS · 凭据占位符托管 · 轮转</text>
+
+  <line x1="710" y1="1054" x2="710" y2="1072" stroke="#94A3B8" stroke-width="2"/>
+  <polygon points="704,1070 716,1070 710,1078" fill="#94A3B8"/>
+
+  <!-- L7 云运行时 -->
+  <rect x="48" y="1078" width="1324" height="112" rx="14" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="64" y="1092" width="190" height="28" rx="14" fill="url(#gSlate)"/>
+  <text x="159" y="1111" font-size="14" font-weight="bold" fill="#FFFFFF" text-anchor="middle">⑦ 云运行时 · 双地域</text>
+  <rect x="64" y="1130" width="560" height="48" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="80" y="1150" font-size="14" font-weight="bold" fill="#334155">阿里云广州（主）· 业务事实源与数据驻留</text>
+  <text x="80" y="1168" font-size="12" fill="#475569">icap-api · agent-core · ICAP_pg 主库 · Redis · OSS · ACK</text>
+  <rect x="816" y="1130" width="540" height="48" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="832" y="1150" font-size="14" font-weight="bold" fill="#334155">新加坡（辅）· 跨境采集节点</text>
+  <text x="832" y="1168" font-size="12" fill="#475569">crawler-worker（Node + Playwright）境外采集与初过滤 · 采集区 OSS</text>
+  <line x1="628" y1="1154" x2="812" y2="1154" stroke="#0891B2" stroke-width="2"/>
+  <polygon points="628,1148 628,1160 620,1154" fill="#0891B2"/>
+  <polygon points="812,1148 812,1160 820,1154" fill="#0891B2"/>
+  <text x="720" y="1140" font-size="11" fill="#0E7490" text-anchor="middle">OSS CRR 摆渡</text>
+  <text x="720" y="1174" font-size="11" fill="#0E7490" text-anchor="middle">HTTPS 回调 · 仅非个人检索键出境</text>
+
+  <!-- 右侧竖条：M8 身份与权限 -->
+  <rect x="1396" y="104" width="240" height="520" rx="14" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="1396" y="104" width="240" height="44" rx="14" fill="url(#gRose)"/>
+  <text x="1516" y="132" font-size="15" font-weight="bold" fill="#FFFFFF" text-anchor="middle">M8 身份与权限（贯穿）</text>
+  <g font-size="12" fill="#334155">
+    <rect x="1412" y="164" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.2"/>
+    <text x="1426" y="186" font-weight="bold" fill="#BE123C">登录即定身份</text>
+    <text x="1426" y="206">bcrypt(cost=10) · 随机初始密码</text>
+    <text x="1426" y="224">首登强制改密 · 单点会话</text>
+    <rect x="1412" y="252" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.2"/>
+    <text x="1426" y="274" font-weight="bold" fill="#BE123C">角色定能力</text>
+    <text x="1426" y="294">8 角色 × 能力点 × effect</text>
+    <text x="1426" y="312">deny 优先 · 默认拒绝</text>
+    <rect x="1412" y="340" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.2"/>
+    <text x="1426" y="362" font-weight="bold" fill="#BE123C">层级定可见</text>
+    <text x="1426" y="382">super_id 递归闭包（带环保护）</text>
+    <text x="1426" y="400">self / subtree / org 三态</text>
+    <rect x="1412" y="428" width="208" height="76" rx="9" fill="#FFFFFF" stroke="#FDA4AF" stroke-width="1.2"/>
+    <text x="1426" y="450" font-weight="bold" fill="#BE123C">归属定客户</text>
+    <text x="1426" y="470">公海全员可见 · 私海范围内</text>
+    <text x="1426" y="488">保护期 · 回收 · 离职交接</text>
+    <rect x="1412" y="516" width="208" height="92" rx="9" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="1.2"/>
+    <text x="1426" y="538" font-weight="bold" fill="#BE123C">后端为准</text>
+    <text x="1426" y="558">逐请求复核能力与范围</text>
+    <text x="1426" y="576">越范围 403 · 前端隐藏仅体验</text>
+    <text x="1426" y="594">person/department 只读引用</text>
+  </g>
+
+  <!-- 右侧竖条：M7-06 安全护栏 -->
+  <rect x="1396" y="648" width="240" height="542" rx="14" fill="#FEF2F2" stroke="#FECACA" stroke-width="1.5" filter="url(#soft)"/>
+  <rect x="1396" y="648" width="240" height="44" rx="14" fill="url(#gRed)"/>
+  <text x="1516" y="676" font-size="15" font-weight="bold" fill="#FFFFFF" text-anchor="middle">M7-06 安全护栏四道防线</text>
+  <g font-size="12" fill="#334155">
+    <rect x="1412" y="708" width="208" height="92" rx="9" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.2"/>
+    <text x="1426" y="730" font-weight="bold" fill="#B91C1C">事前识别</text>
+    <text x="1426" y="750">入站注入检测与清洗</text>
+    <text x="1426" y="768">上下文 / 出口本地 DLP</text>
+    <text x="1426" y="786">技能/MCP 供应链检测</text>
+    <rect x="1412" y="812" width="208" height="92" rx="9" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.2"/>
+    <text x="1426" y="834" font-weight="bold" fill="#B91C1C">事中拦截</text>
+    <text x="1426" y="854">执行前三态授权（系统强制）</text>
+    <text x="1426" y="872">高危动作前置人工确认</text>
+    <text x="1426" y="890">一键熔断 · 不受对话绕过</text>
+    <rect x="1412" y="916" width="208" height="92" rx="9" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.2"/>
+    <text x="1426" y="938" font-weight="bold" fill="#B91C1C">事后恢复</text>
+    <text x="1426" y="958">软删除 · 批量阈值审批</text>
+    <text x="1426" y="976">任务级快照整轮回滚</text>
+    <text x="1426" y="994">企业级备份兜底</text>
+    <rect x="1412" y="1020" width="208" height="92" rx="9" fill="#FFFFFF" stroke="#FCA5A5" stroke-width="1.2"/>
+    <text x="1426" y="1042" font-weight="bold" fill="#B91C1C">全程留痕</text>
+    <text x="1426" y="1062">意图→规划→工具→产出</text>
+    <text x="1426" y="1080">拦截/放行可解释可导出</text>
+    <text x="1426" y="1098">规则 prompt 快照可重放</text>
+    <rect x="1412" y="1124" width="208" height="52" rx="9" fill="#FEE2E2" stroke="#FCA5A5" stroke-width="1.2"/>
+    <text x="1426" y="1146" font-weight="bold" fill="#B91C1C">M9 飞书护栏</text>
+    <text x="1426" y="1164">渠道非事实源 · 摘要+回链</text>
+  </g>
+</svg>

@@ -1,0 +1,40 @@
+// 基础 BI 看板端点（WP-15 / M4-01/02/03、PRD 9.1）。
+// 只读聚合 + 物化视图刷新；口径与 9.1 一致（详见 AnalyticsService / @icap/domain/analytics/metrics）。
+// - GET  /analytics/funnel   漏斗阶段存量/流量/转化/流失（analytics:view）
+// - GET  /analytics/sales    首响达标 · 3 次跟进覆盖 · 赢单率 · 报价→赢单 · 成交周期（analytics:view）
+// - GET  /analytics/recon    投影 vs 事件流回放对账差异（analytics:view）
+// - POST /analytics/refresh  刷新 mv_funnel_stage（analytics:refresh，技术维护）
+import { Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { AnalyticsService } from './analytics.service.js';
+import { PermissionGuard } from '../auth/permission.guard.js';
+import { RequireCapability } from '../auth/capability.decorator.js';
+
+@Controller('analytics')
+@UseGuards(PermissionGuard)
+export class AnalyticsController {
+  constructor(private readonly analytics: AnalyticsService) {}
+
+  @Get('funnel')
+  @RequireCapability('analytics:view')
+  funnel(@Query('sinceDays') sinceDays?: string): Promise<unknown> {
+    return this.analytics.funnel(sinceDays ? Number(sinceDays) : undefined);
+  }
+
+  @Get('sales')
+  @RequireCapability('analytics:view')
+  sales(@Query('sinceDays') sinceDays?: string): Promise<unknown> {
+    return this.analytics.sales(sinceDays ? Number(sinceDays) : undefined);
+  }
+
+  @Get('recon')
+  @RequireCapability('analytics:view')
+  recon(@Query('limit') limit?: string): Promise<unknown> {
+    return this.analytics.recon(limit ? Number(limit) : undefined);
+  }
+
+  @Post('refresh')
+  @RequireCapability('analytics:refresh')
+  refresh(): Promise<{ refreshedAt: string }> {
+    return this.analytics.refresh();
+  }
+}

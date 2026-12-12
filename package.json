@@ -1,0 +1,33 @@
+{
+  "name": "icap",
+  "private": true,
+  "version": "0.1.0",
+  "description": "外贸询盘转化智能平台 ICAP — 全 TypeScript monorepo",
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:cov": "turbo run test:cov",
+    "db:generate": "pnpm --filter @icap/db db:generate",
+    "db:migrate": "pnpm --filter @icap/db db:migrate",
+    "db:deploy": "pnpm --filter @icap/db db:deploy",
+    "db:verify": "pnpm --filter @icap/db db:verify",
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "clean": "turbo run clean && rm -rf node_modules"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "eslint": "^9.12.0",
+    "prettier": "^3.3.3",
+    "turbo": "^2.2.3",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.8.1",
+    "vitest": "^2.1.2"
+  }
+}

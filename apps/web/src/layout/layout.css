@@ -1,0 +1,295 @@
+/* ICAP 三层布局视觉 —— 沿用 UI 参考「共享视觉语言」：
+   顶部白条 + 左侧窄图标一级导航 + 二级左栏（eyebrow+标题+说明+子导航）+ 浅灰底内容区白卡。 */
+.icap-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #f5f6f8;
+}
+
+/* ── 顶部白条 ───────────────────────────── */
+.icap-topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 60px;
+  padding: 0 20px;
+  background: #fff;
+  border-bottom: 1px solid #ebedf0;
+  flex: 0 0 auto;
+}
+.icap-topbar .brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+}
+.icap-topbar .brand b {
+  font-size: 16px;
+  color: #1f2329;
+}
+.icap-topbar .brand span {
+  font-size: 12px;
+  color: #8a9099;
+}
+.icap-topbar .module-name {
+  font-size: 14px;
+  color: #4e5969;
+  padding: 0 12px;
+  border-left: 1px solid #ebedf0;
+}
+.icap-topbar .spacer {
+  flex: 1;
+}
+.icap-topbar .user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #1f2329;
+}
+
+/* ── 主体三栏 ───────────────────────────── */
+.icap-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 一级：窄图标主导航 */
+.icap-rail {
+  width: 76px;
+  flex: 0 0 76px;
+  background: #fff;
+  border-right: 1px solid #ebedf0;
+  padding: 10px 0;
+  overflow-y: auto;
+}
+.icap-rail .rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  margin: 2px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #4e5969;
+  font-size: 12px;
+  text-align: center;
+  position: relative;
+  transition: background 0.15s, color 0.15s;
+}
+.icap-rail .rail-item .anticon {
+  font-size: 20px;
+}
+.icap-rail .rail-item:hover {
+  background: #f2f3f5;
+}
+.icap-rail .rail-item.active {
+  background: #e8f1ff;
+  color: #1677ff;
+  font-weight: 600;
+}
+.icap-rail .rail-badge {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+}
+
+/* 二级：左栏子导航 */
+.icap-subnav {
+  width: 260px;
+  flex: 0 0 260px;
+  background: #fbfcfd;
+  border-right: 1px solid #ebedf0;
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+.icap-subnav .eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #8a9099;
+  font-weight: 600;
+}
+.icap-subnav .sub-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1f2329;
+  margin: 2px 0 8px;
+}
+.icap-subnav .sub-desc {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8a9099;
+  margin-bottom: 16px;
+}
+.icap-subnav .sub-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #1f2329;
+  font-size: 14px;
+  margin-bottom: 4px;
+  transition: background 0.15s;
+}
+.icap-subnav .sub-item .anticon {
+  color: #8a9099;
+}
+.icap-subnav .sub-item:hover {
+  background: #eef0f3;
+}
+.icap-subnav .sub-item.active {
+  background: #e8f1ff;
+  color: #1677ff;
+  font-weight: 600;
+}
+.icap-subnav .sub-item.active .anticon {
+  color: #1677ff;
+}
+
+/* 内容区 */
+.icap-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+.icap-content .page-head .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #1677ff;
+  font-weight: 700;
+}
+.icap-content .page-head h1 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1f2329;
+  margin: 4px 0 6px;
+}
+.icap-content .page-head .lead {
+  font-size: 13px;
+  color: #8a9099;
+  margin-bottom: 20px;
+}
+
+/* 编号小节 */
+.icap-section-label {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #1677ff;
+  font-weight: 700;
+  margin: 8px 0 12px;
+}
+.icap-feature-card {
+  background: #fff;
+  border: 1px solid #ebedf0;
+  border-radius: 8px;
+  padding: 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+.icap-feature-card .num {
+  color: #1677ff;
+  font-weight: 800;
+  font-size: 14px;
+  margin-right: 8px;
+}
+.icap-feature-card .code {
+  font-size: 12px;
+  color: #8a9099;
+}
+.icap-feature-card .ftitle {
+  font-size: 14px;
+  color: #1f2329;
+  font-weight: 600;
+  margin: 6px 0 4px;
+}
+
+/* ── 操作型页面：「需要做什么操作」区块 ───────────────────────────── */
+.ops-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.ops-action {
+  border: 1px solid #ebedf0;
+  border-radius: 8px;
+  padding: 12px;
+  background: #fbfcfd;
+}
+.ops-action-when {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #8a9099;
+}
+
+/* ── M1 今日工作台：四板块等高 + 板块内部滚动（保持页面规整）─────── */
+/* 口径：卡头（small）约 40px，卡体上下内边距约 24px，表格列名行约 39px；
+   高度一律用 max-height/height 直接给定，不依赖 flex 链（antd 同名规则与我们同优先级，会随注入顺序翻车）。 */
+.wb-panel {
+  --wb-h: clamp(260px, calc((100vh - 340px) / 2), 420px);
+  height: var(--wb-h);
+}
+/* 卡体：定高 + 兜底（万一估算偏差，卡体自己再出滑动条，内容不会不可达；项目未引 antd reset，必须自带 border-box） */
+.wb-panel > .ant-card-body {
+  box-sizing: border-box;
+  height: calc(var(--wb-h) - 40px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* 文本/条目区（规则提示）：超出部分走自身滑动条 */
+.wb-scroll {
+  box-sizing: border-box;
+  max-height: calc(var(--wb-h) - 64px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* 表体：覆盖 antd 内联 maxHeight，表头固定、表体出纵向滑动条（!important 才能压过内联样式）。
+   此处不设 scrollbar-width：rc-table 按默认滚动条宽度补偿表头内边距，改细会让表头列位偏移。 */
+.wb-panel .ant-table-body {
+  max-height: calc(var(--wb-h) - 104px) !important;
+  overflow-y: auto !important;
+}
+
+/* 改判弹窗内的询盘单详情：整块限高内部滚动，长邮件不撑破弹窗、表单始终可见 */
+.inq-brief {
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+/* 原文正文：保留换行与连续空格，定高出滑动条 */
+.inq-brief-body {
+  box-sizing: border-box;
+  max-height: 168px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.65;
+  background: #fafafa;
+  border-left: 3px solid #d9d9d9;
+  padding: 8px 10px;
+  scrollbar-width: thin;
+}
+
+/* 登录页 */
+.icap-login-wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eef3fb 0%, #f5f6f8 60%);
+}
+.icap-login-card {
+  width: 380px;
+  background: #fff;
+  border: 1px solid #ebedf0;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
+}

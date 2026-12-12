@@ -1,0 +1,19 @@
+// Prisma 基线：ICAP 采用「原生 SQL 迁移为权威 + Prisma 客户端辅助」。
+// 复杂特性（RLS / pgvector HNSW / 触发器 / 列级 GRANT / 部分唯一索引）由 migrations/*.sql 维护。
+// 后续按 WP 追加 model 以便类型化只读访问；写路径仍走 @icap/db/client 的 SQL。
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("ICAP_DATABASE_URL")
+}
+
+// 迁移版本记账（结构见 packages/db/src/migrate.ts 与 migrations/）
+model icap_schema_migrations {
+  version    String   @id
+  applied_at DateTime @default(now())
+
+  @@schema "public"
+}

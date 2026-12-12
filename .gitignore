@@ -1,0 +1,40 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# build
+dist/
+build/
+*.tsbuildinfo
+.turbo/
+coverage/
+
+# env & secrets（.env 含本地凭据，禁止入库）
+.env
+.env.local
+.env.*.local
+
+# db backup / artifacts
+_db_backup/
+*.dump
+*.bak
+
+# logs
+log/*.log
+*.log
+npm-debug.log*
+
+# editor / os
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# prisma
+packages/db/generated/
+
+# debug artifacts / IDE（自测脚本的浏览器截图、IDE 本地缓存、临时文件）
+.selftest/**/*.png
+.qoder/
+临时.txt

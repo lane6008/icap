@@ -1,0 +1,75 @@
+name: CI
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+# 单条 TypeScript 流水线；PR 合并前 required checks 全部通过方可合并（PDP B2）。
+jobs:
+  quality:
+    name: lint / typecheck / unit / build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm -r --filter @icap/domain run test:cov
+      - run: pnpm build
+
+  security:
+    name: secret-scan / SAST / deps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: dependency audit
+        run: npx --yes npm audit --omit=dev || true
+      # SAST：CodeQL 或 semgrep（此处占位，按仓库启用）
+      - name: SAST placeholder
+        run: echo "启用 CodeQL/semgrep 后在此执行并阻断高危"
+
+  integration:
+    name: db migration + verify (testcontainers)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: ICAP_pg
+          POSTGRES_PASSWORD: 1234
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: '1234'
+      PGDATABASE: ICAP_pg
+      PGCLIENTENCODING: UTF8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with: { version: 10.32.1 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: apply migrations
+        run: pnpm --filter @icap/db run db:deploy
+      - name: structural/gate assertions
+        run: psql -f packages/db/sql/verify.sql
+
+  # AI Eval 与安全用例随 WP-05/11/12/14 加入并通过后设为 required。

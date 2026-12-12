@@ -1,0 +1,40 @@
+{
+  "name": "@icap/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./src/client.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "node --experimental-strip-types src/migrate.ts deploy",
+    "db:deploy": "node --experimental-strip-types src/migrate.ts deploy",
+    "db:migrate:comments": "node --experimental-strip-types src/migrate.ts deploy --only=0021,0022,0023,0024,0025,0026,0027,0028",
+    "db:verify": "node sql/run_psql.mjs -f sql/verify.sql",
+    "db:verify:psql": "psql -f sql/verify.sql",
+    "db:comments:check": "node sql/run_psql.mjs -f sql/check_comments.sql",
+    "db:comments:check:node": "node sql/check_comments.mjs",
+    "clean": "rm -rf dist .turbo"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.20.0",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "prisma": "^5.20.0",
+    "typescript": "^5.6.3"
+  }
+}

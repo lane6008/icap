@@ -1,0 +1,71 @@
+# ICAP 本地/单机部署栈（广州主节点）。生产主库为 RDS PostgreSQL 16，不进容器。
+# 新加坡采集节点独立 compose（crawler-worker + OSS CRR）。
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  icap-api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    env_file:
+      - ../.env
+    environment:
+      API_PORT: "3001"
+    ports:
+      - "3001:3001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  agent-core:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.agent
+    env_file:
+      - ../.env
+    environment:
+      AGENT_CORE_PORT: "3002"
+    ports:
+      - "3002:3002"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.web
+    environment:
+      WEB_PORT: "5173"
+    ports:
+      - "8080:80"
+    depends_on:
+      - icap-api
+    restart: unless-stopped
+
+  # 可选：本地无独立 PG 时启用；生产使用 RDS PostgreSQL 16 + pgvector（ICAP_pg）。
+  # postgres:
+  #   image: pgvector/pgvector:pg16
+  #   environment:
+  #     POSTGRES_DB: ICAP_pg
+  #     POSTGRES_PASSWORD: 1234
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+
+volumes:
+  redis_data:
+  # pg_data:
