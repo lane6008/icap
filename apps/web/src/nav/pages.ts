@@ -4,7 +4,7 @@
 //  - BI 看板（M4）只挂 raw 只读面板，不提供业务操作；
 //  - 未在此注册的叶子 = 后端未开放对应接口，沿用思维导图功能卡。
 import type { PageSpec } from '../pages/ops/types.js';
-import { M9_SPECS, M10_SPECS } from './specs/account.js';
+import { M8_ACCOUNT_SPECS, M9_SPECS, M10_SPECS } from './specs/account.js';
 import { M4_SPECS } from './specs/analytics.js';
 import { M3_SPECS } from './specs/conversion.js';
 import { M2_SPECS } from './specs/inquiry.js';
@@ -21,6 +21,7 @@ export const PAGE_SPECS: Record<string, PageSpec> = {
   ...M6_SPECS,
   ...M7_SPECS,
   ...M8_SPECS,
+  ...M8_ACCOUNT_SPECS,
   ...M9_SPECS,
   ...M10_SPECS,
 };

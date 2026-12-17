@@ -9,6 +9,8 @@ import { KnowledgeService } from '../knowledge/knowledge.service.js';
 import { QuotationService } from './quotation.service.js';
 
 const RUN = `wp13-${Date.now()}`;
+// 本套件启动时间戳：清理只删本次产生的留痕，不连带抹掉 demo_seed 预置的 Agent 审计行。
+const RUN_START = new Date();
 let dbReady = false;
 let SUB = 0; // 提交人（sales_rep）
 let SUP = 0; // 上级（sales_supervisor）
@@ -51,22 +53,18 @@ async function seedUsers() {
   const u = await appPool.query(`INSERT INTO icap_user (org_id, username, display_name, password_hash) VALUES (1,$1,$1,'x') RETURNING id`, [`${RUN}-sup`]);
   SUP = Number(u.rows[0].id);
   userIds.push(SUP);
-  // 闭包：SUP 的下级闭包含 SUB 与自身
-  const oc = await ownerPool.connect();
-  try {
-    await oc.query(`SET session_replication_role = replica`);
-    await oc.query(`INSERT INTO icap_user_closure (org_id, user_id, ancestor_id, depth) VALUES (1,$1,$2,1),(1,$2,$2,0)`, [SUB, SUP]);
-    await oc.query(`RESET session_replication_role`);
-  } finally {
-    oc.release();
-  }
+  // 上下级关系必须落在持久事实源 icap_user.manager_user_id，再走 build_user_closure 生成闭包：
+  // 该函数是「整表 DELETE 后按 manager_user_id 递归重建」，而 identity / permissions 其他用例会并发触发重建，
+  // 直接向 icap_user_closure 插行会在别人重建的那一瞬消失，使「严格上级批准/驳回」时好时坏（全量跑偶发失败）。
+  await appPool.query(`UPDATE icap_user SET manager_user_id=$1 WHERE org_id=1 AND id=$2`, [SUP, SUB]);
+  await appPool.query(`SELECT build_user_closure(1)`);
 }
 
 async function purge() {
   const c = await ownerPool.connect();
   try {
     await c.query(`SET session_replication_role = replica`);
-    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='quotation.agent'`);
+    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='quotation.agent' AND created_at >= $1`, [RUN_START]);
     await c.query(`DELETE FROM approval_node WHERE org_id=1 AND quotation_id = ANY($1::bigint[])`, [quotIds]);
     await c.query(`DELETE FROM quotation WHERE org_id=1 AND id = ANY($1::bigint[])`, [quotIds]);
     await c.query(`DELETE FROM icap_user_closure WHERE org_id=1 AND user_id = ANY($1::bigint[])`, [userIds]);
@@ -176,10 +174,21 @@ describe.skipIf(!dbReady)('QuotationService（真实库）', () => {
     await svc.submit(r.id, SUB); // 自决批准
     const rev = await svc.revise(r.id, { elements: { ...FULL, unit_price: 0.15 } }, SUB);
     quotIds.push(rev.id);
-    expect(rev.version).toBe(2);
+    expect(rev.version).toBe(r.version + 1);
     const orig = (await svc.getQuotation(r.id)) as { status: string; version: number };
     expect(orig.status).toBe('approved');
-    expect(orig.version).toBe(1);
+    expect(orig.version).toBe(r.version);
+  });
+
+  it('同一询盘重复出单 → 接版本链而非并行 v1（supersedes 指向上版）', async () => {
+    const a = await svc.create({ inquiryId: inq, elements: { ...FULL }, amountUsd: 1200, discountRate: 0.02, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(a.id);
+    const b = await svc.create({ inquiryId: inq, elements: { ...FULL, unit_price: 0.2 }, amountUsd: 1300, discountRate: 0.02, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(b.id);
+    expect(b.version).toBe(a.version + 1);
+    expect(b.supersedesId).toBe(a.id);
+    const { rows } = await appPool.query(`SELECT count(*)::int AS n FROM quotation WHERE org_id=1 AND inquiry_id=$1 AND version=1 AND deleted_at IS NULL`, [inq]);
+    expect(Number(rows[0]?.n)).toBe(1); // 不产生并行 v1
   });
 
   it('职能会签否决 → 整单 rejected', async () => {
@@ -191,5 +200,25 @@ describe.skipIf(!dbReady)('QuotationService（真实库）', () => {
     expect(rows.length).toBeGreaterThanOrEqual(1);
     const res = await svc.decideNode(Number(rows[0].id), 'rejected', '认证声明与出口管制冲突', SUP);
     expect(res.quotationStatus).toBe('rejected');
+  });
+
+  it('详情附带待决职能会签节点（按单号兜底会签的入口）；无待决节点时为 null', async () => {
+    const r = await svc.create({ inquiryId: inq, elements: { ...FULL, cert_requirement: 'CE' }, amountUsd: 60000, discountRate: 0.03, cost: COST_FULL, actorUserId: SUB });
+    quotIds.push(r.id);
+    await svc.submit(r.id, SUB); // 非自决 → 上级 + 职能会签 pending
+    const detail = (await svc.getQuotation(r.id)) as { node_id: number | null; duty_tag: string | null };
+    expect(Number(detail.node_id)).toBeGreaterThan(0);
+    expect(['finance', 'legal', 'tech']).toContain(String(detail.duty_tag));
+    const { rows: pend } = await appPool.query(
+      `SELECT id FROM approval_node WHERE org_id=1 AND quotation_id=$1 AND node_kind='countersign' AND status='pending' ORDER BY seq, id`,
+      [r.id],
+    );
+    expect(Number(pend[0].id)).toBe(Number(detail.node_id)); // 取 seq 最小的待决节点（与待办列表同口径）
+    // 会签完的单据不再挂待决节点 → 兜底按钮不出现
+    for (const n of pend) {
+      await svc.decideNode(Number(n.id), 'approved', '成本与条款口径无异议', SUP);
+    }
+    const done = (await svc.getQuotation(r.id)) as { node_id: number | null };
+    expect(done.node_id).toBeNull();
   });
 });

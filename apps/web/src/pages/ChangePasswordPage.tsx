@@ -40,7 +40,7 @@ export function ChangePasswordPage() {
         <div style={{ marginBottom: 16 }}>
           <div style={{ fontSize: 12, letterSpacing: '0.1em', color: '#1677ff', fontWeight: 700 }}>账户安全</div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#1f2329' }}>首次登录，请修改密码</div>
-          <div style={{ fontSize: 12, color: '#8a9099' }}>≥10 位、非字典词、不同于临时密码与最近 5 个历史密码</div>
+          <div style={{ fontSize: 12, color: '#8a9099' }}>≥6 位、非字典词、不同于临时密码与最近 5 个历史密码</div>
         </div>
         {error ? <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} /> : null}
         <Form layout="vertical" onFinish={onFinish}>

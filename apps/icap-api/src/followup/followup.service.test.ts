@@ -1,9 +1,9 @@
 // WP-12 首响/发件门控集成测试（真实库；无库跳过）。
 // 覆盖：草稿生成待审、100% 人工审定、承诺类强制主管审定 + 仅引用已验证、越权发件拦截、
-//   未确认可开发不触达、通道合规拦截（无许可）、白名单例外放行、自动回执不计首响、发送成功留痕。
+//   未确认可开发不触达、通道合规拦截（无许可）、白名单例外放行、自动回执不计首响 + 发件账号留痕、发送成功留痕。
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { appPool, ownerPool } from '@icap/db';
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { CalendarService } from '../sla/calendar.service.js';
 import { FerryService } from '../ferry/ferry.service.js';
 import { DiligenceService } from '../diligence/diligence.service.js';
@@ -12,6 +12,8 @@ import { FunnelService } from '../funnel/funnel.service.js';
 import { FollowupService } from './followup.service.js';
 
 const RUN = `wp12-${Date.now()}`;
+// 本套件启动时间戳：清理只删本次留痕，不连带抹掉 demo_seed 预置的 Agent 审计行。
+const RUN_START = new Date();
 const OWNER = 5001; // 归属销售
 const WRONG = 5002; // 越权发件人
 const SUP = 5003; // 销售主管（承诺审定/例外审批）
@@ -75,8 +77,18 @@ async function purge() {
   const c = await ownerPool.connect();
   try {
     await c.query(`SET session_replication_role = replica`);
-    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='followup.agent'`);
-    await c.query(`DELETE FROM review_queue WHERE org_id=1 AND queue_type='draft_review'`);
+    // 两条清理都必须限定到本套件：
+    // agent_audit_event 按启动时间窗口（早期写法整段抹 tool_id='followup.agent'，会连 demo_seed 预置留痕一起清掉，
+    //   并发跑的 guardrail 等文件刚好拿这些行做回放样本 → 全量 vitest 偶发失败）；
+    // review_queue 按本次草稿 id（早期写法 queue_type='draft_review' 全清，同样破坏演示待审队列）。
+    await c.query(`DELETE FROM agent_audit_event WHERE org_id=1 AND tool_id='followup.agent' AND created_at >= $1`, [RUN_START]);
+    await c.query(
+      `DELETE FROM review_queue WHERE org_id=1 AND queue_type='draft_review' AND (
+         ref_id = ANY($1::bigint[])
+         OR ref_id IN (SELECT id FROM inquiry_draft WHERE org_id=1 AND inquiry_id = ANY($2::bigint[]))
+       )`,
+      [draftIds, inqIds],
+    );
     if (draftIds.length > 0) await c.query(`DELETE FROM inquiry_draft WHERE id = ANY($1::bigint[])`, [draftIds]);
     await c.query(`DELETE FROM inquiry_draft WHERE org_id=1 AND inquiry_id = ANY($1::bigint[])`, [inqIds]);
     await c.query(`DELETE FROM funnel_event WHERE org_id=1 AND inquiry_id = ANY($1::bigint[])`, [inqIds]);
@@ -212,13 +224,29 @@ describe.skipIf(!dbReady)('FollowupService（真实库）', () => {
     expect(res.sent).toBe(true);
   });
 
-  it('渠道自动回执：即时发送、无承诺、不计首响、不推进漏斗', async () => {
+  it('渠道自动回执：即时发送、无承诺、不计首响、不推进漏斗，未选账号按清单首个留痕', async () => {
     const r = await svc.sendAutoReceipt(inqNoConsent, { channel: 'email' });
     expect(r.counted).toBe(false);
     draftIds.push(r.id);
-    const row = (await svc.getDraft(r.id)) as { kind: string; tier: string; sent_at: string | null };
+    const row = (await svc.getDraft(r.id)) as { kind: string; tier: string; sent_at: string | null; sender_account: string | null };
     expect(row.kind).toBe('receipt');
     expect(row.tier).toBe('info');
     expect(row.sent_at).not.toBeNull();
+    expect(row.sender_account).toBe(r.senderAccount); // 与草稿同口径：回执也把实际身份落库
+  });
+
+  it('回执选定发件账号：命中清单则按所选落库，不在清单内直接拒绝', async () => {
+    const email = (await svc.listChannelAccounts()).filter((a) => a.channel === 'email');
+    expect(email.length).toBeGreaterThan(0);
+    const picked = email[email.length - 1];
+    if (!picked) return;
+    const r = await svc.sendAutoReceipt(inqNoConsent, { channel: 'email', senderAccount: picked.account });
+    draftIds.push(r.id);
+    expect(r.senderAccount).toBe(picked.account); // 不是永远取首个
+    const ghost = await svc
+      .sendAutoReceipt(inqNoConsent, { channel: 'email', senderAccount: 'ghost@no-such-account.test' })
+      .then(() => null)
+      .catch((e: unknown) => e);
+    expect(ghost).toBeInstanceOf(BadRequestException);
   });
 });

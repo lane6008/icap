@@ -1,0 +1,35 @@
+PASS API 已加载新代码（/health 200） | status=200
+PASS 登录 demo（gm 旁路，analytics:view company） | status=200
+PASS /analytics/overview sinceDays=7 → 200 | status=200
+PASS /analytics/funnel sinceDays=7 → 200 | status=200
+PASS /analytics/channels sinceDays=7 → 200 | status=200
+PASS /analytics/people sinceDays=7 → 200 | status=200
+PASS /analytics/sales sinceDays=7 → 200 | status=200
+PASS /analytics/recon sinceDays=7 → 200 | status=200
+PASS /analytics/overview sinceDays=30 → 200 | status=200
+PASS /analytics/funnel sinceDays=30 → 200 | status=200
+PASS /analytics/channels sinceDays=30 → 200 | status=200
+PASS /analytics/people sinceDays=30 → 200 | status=200
+PASS /analytics/sales sinceDays=30 → 200 | status=200
+PASS /analytics/recon sinceDays=30 → 200 | status=200
+PASS /analytics/overview sinceDays=3650 → 200 | status=200
+PASS /analytics/funnel sinceDays=3650 → 200 | status=200
+PASS /analytics/channels sinceDays=3650 → 200 | status=200
+PASS /analytics/people sinceDays=3650 → 200 | status=200
+PASS /analytics/sales sinceDays=3650 → 200 | status=200
+PASS /analytics/recon sinceDays=3650 → 200 | status=200
+PASS overview.kpi 十字段齐备
+PASS overview.metrics 环比表 10 行 | n=10
+PASS overview 分布桶存在（stock/level/channel/destination）
+PASS overview.rfm 为数组（散点源）
+PASS funnel 扩展键齐备（stockBuckets/inflowBuckets/conversionSeries/reach/daily/dailyByStage/lostReasons）
+PASS channels 扩展键齐备（channels/gates/dedup/ownership/sourceHealth/queueTypes/totals）
+PASS people.rows 为数组且字段完整
+PASS sales 扩展键齐备（firstResponseHistogram/amountHistogram/quotationStatus/approvalLatency/dealCycleWeekly）
+PASS 所有 {numerator,denominator,rate} 比率自洽（含空集→null） | checked=4 bad=0
+PASS 渠道有效率截断合法（valid≤leads 且 0≤validRate≤1） | bad=0
+PASS 维度中文标签覆盖关键枚举（零漏英文） | missing=
+PASS 返回目的国码全部有中文映射 | returned=DE,US,AE,AU,BR,CA,CH,EG missing=
+PASS 登录 sales_rep（zhengshiyi） | status=200
+PASS sales_rep 打 6 端点全 403（deny 优先不回退） | denied=6/6
+=== fail=0 ===

@@ -1,0 +1,53 @@
+=== 1. 基线（collection_source 账号配置）===
+启用数据源 14 行；企业邮箱 mailboxes=销售<sales@icap.demo> / 售后<support@icap.demo> / OEM<oem@icap.demo>
+OK   企业邮箱配了多个邮箱（≥2，才需要选） :: 3
+WhatsApp numbers=2、Facebook pages=2、Instagram accounts=2、阿里 sellerAccount=aliId:2200000000001
+
+=== 2. 销售侧取草稿预览 ===
+使用账号 zhengshiyi（角色见 icap_user_role）；该账号无 source:health 权限也能拿到账号清单
+该账号是否持有 source:health（运维口数据源查看）= 否
+OK   草稿预览可取到（存在处于待跟进环节的询盘） :: DEMO-4005
+
+=== 3. 草稿预览回传的 channel_accounts ===
+渠道键：alibaba, email, facebook, instagram, linkedin, whatsapp
+  alibaba: [{"value":"aliId:2200000000001","label":"aliId:2200000000001","detail":"站点 www.alibaba.com"}]
+  email: [{"value":"sales@icap.demo","label":"销售","detail":"发件服务器 smtp.exmail.qq.com"},{"value":"support@icap.demo","label":"售后","detail":"发件服务器 smtp.mxhichina.com"},{"value":"oem@icap.demo","label":"OEM","detail":"发件服务器 smtp.office365.com"}]
+  facebook: [{"value":"102938475610293","label":"ICAP 官方主页","detail":""},{"value":"102938475610294","label":"ICAP 欧美业务主页","detail":""}]
+  instagram: [{"value":"17841400000000001","label":"ICAP 官方 IG","detail":""},{"value":"17841400000000002","label":"ICAP 欧美业务 IG","detail":""}]
+  linkedin: [{"value":"sales@icap.demo","label":"销售","detail":""}]
+  whatsapp: [{"value":"10293847561029301","label":"新加坡主号","detail":"号码 +6581234567"},{"value":"10293847561029302","label":"多语言备用号","detail":"号码 +6581234568"}]
+OK   email 清单数量 = 已启用邮箱数 :: {"api":3,"db":3}
+OK   email 清单带出中文备注名（销售/售后/OEM） :: ["销售","售后","OEM"]
+OK   email 清单顺序即下拉顺序（首个=销售邮箱） :: sales@icap.demo vs sales@icap.demo
+OK   email 清单带中文前缀的发件服务器说明 :: 发件服务器 smtp.exmail.qq.com
+OK   whatsapp 清单取号码池（展示名用名称、补充用手机号） :: [{"value":"10293847561029301","label":"新加坡主号","detail":"号码 +6581234567"},{"value":"10293847561029302","label":"多语言备用号","detail":"号码 +6581234568"}]
+OK   facebook 清单取主页、instagram 取账号 :: {"fb":2,"ig":2}
+OK   alibaba 取顶层单账号（站点作补充） :: [{"value":"aliId:2200000000001","label":"aliId:2200000000001","detail":"站点 www.alibaba.com"}]
+OK   无账号概念的渠道不进清单（website/card/manual） :: ["whatsapp","linkedin","email","alibaba","facebook","instagram"]
+OK   默认发件账号 = 该询盘渠道清单首个 :: website -> null
+OK   草稿预览响应不含任何敏感凭据字串 :: []
+
+=== 4. 发件账号落库留痕 ===
+POST 指定第 2 个邮箱(support@icap.demo) -> 201 {"id":1594,"tier":"info","status":"pending_review","knowledgeRefs":[]}
+OK   指定账号原样落库 :: {"sender_account":"support@icap.demo","channel":"email"}
+POST 不带 senderAccount -> 201 {"id":1595,"tier":"info","status":"pending_review","knowledgeRefs":[]}
+OK   未选账号按清单首个兜底落库 :: {"sender_account":"sales@icap.demo"}
+POST 清单外账号 -> 400 {"message":"发件账号「ghost@nowhere.demo」不在该渠道已启用的账号清单中，请重新选择","error":"Bad Request","statusCode":400}
+OK   清单外账号被拒绝（400） :: 400
+OK   拒绝理由是中文且说清怎么办 :: {"message":"发件账号「ghost@nowhere.demo」不在该渠道已启用的账号清单中，请重新选择","error":"Bad Request","statusCode":400}
+POST 通道=人工录入（无账号概念）却传了账号 -> 201 {"id":1596,"tier":"info","status":"pending_review","knowledgeRefs":[]}
+OK   无账号概念的通道不落账号（忽略传入值） :: {"sender_account":null}
+POST 通道=WhatsApp 选第 2 个号 -> 201 {"id":1597,"tier":"info","status":"pending_review","knowledgeRefs":[]}
+OK   WhatsApp 也能落所选号码账号 :: {"sender_account":"10293847561029302"}
+
+=== 5. 待审定草稿列表 ===
+待审草稿 7 行；样例 [{"id":"1523","inquiry_id":"4561","channel":"website","kind":"followup_3","tier":"commit","sender_account":null,"created_at":"2026-12-07T13:00:22.654Z"},{"id":"1521","inquiry_id":"4559","channel":"alibaba","kind":"followup_2","tier":"commit","sender_account":null,"created_at":"2026-12-13T13:00:22.654Z"}]
+OK   列表行含 sender_account 字段 :: ["id","inquiry_id","channel","kind","tier","sender_account","created_at"]
+OK   本次造的草稿均在待审列表，且账号按预期可见（人工录入通道应为空） :: ["1594:email:support@icap.demo","1595:email:sales@icap.demo","1596:manual:null","1597:whatsapp:10293847561029302"]
+
+=== 6. 清理 ===
+删除本脚本新增草稿 4 行：1594,1595,1596,1597
+近 10 分钟内带发件账号的残留草稿行 = 0
+
+=== 结果 ===
+失败项 0 个

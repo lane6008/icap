@@ -1,0 +1,15 @@
+﻿    ext    | stage | sub  | diligence | gate_diligence | gate_first_response | gate_quotation | gate_sample 
+-----------+-------+------+-----------+----------------+---------------------+----------------+-------------
+ DEMO-4005 | S5    | S5-2 | approved  | OK             | OK                  | MISS           | MISS
+ DEMO-4014 | S5    | S5-3 | approved  | OK             | OK                  | MISS           | MISS
+ DEMO-4006 | S6    |      | approved  | OK             | OK                  | OK             | MISS
+ DEMO-4015 | S6    |      | approved  | OK             | OK                  | OK             | MISS
+ DEMO-4007 | S7    |      | approved  | OK             | OK                  | OK             | OK
+ DEMO-4016 | S7    |      | approved  | OK             | OK                  | OK             | OK
+ DEMO-4008 | S8    |      | approved  | OK             | OK                  | OK             | OK
+（7 行）
+
+ ext | stage | missing 
+-----+-------+---------
+（0 行）
+

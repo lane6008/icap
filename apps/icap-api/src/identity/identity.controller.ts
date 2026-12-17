@@ -7,6 +7,11 @@
 // - PATCH /identity/users/:id/duty-tag           授予/撤销 duty_tag（identity:duty_tag:manage，仅 system_admin）
 // - PATCH /identity/users/:id/delegated-confirmer 登记受托确认人（identity:delegate:manage）
 // - POST  /identity/heartbeat                    会话心跳（仅需会话，无 capability）
+// - GET   /identity/presence-config              在线判定窗口（心跳 TTL）回显（setting:edit）
+// - PATCH /identity/presence-config              保存在线判定窗口（setting:edit；改后人员列表在线判定即时生效）
+// - GET   /identity/home-routes                  角色 → 登录跳转首页列表（登录态即可）
+// - GET   /identity/home-routes/options          可选落地页白名单（登录态即可）
+// - PATCH /identity/home-routes/:role            保存某角色的登录跳转首页（setting:edit）
 // - GET   /identity/users/:id/stats              工作统计（identity:stats:view）
 // - GET   /identity/persons?line=marketing|sales      花名册（person 表基本信息，按部门线过滤；identity:user:view）
 // - POST  /identity/persons/:personId/enroll    从花名册添加到系统（生成 icap_user+role；identity:user:manage）
@@ -103,6 +108,40 @@ export class IdentityController {
   @Post('heartbeat')
   async heartbeat(@Req() req: AuthedReq): Promise<{ ok: boolean }> {
     return this.identity.heartbeat(req.user!.userId);
+  }
+
+  /** 在线判定窗口（心跳 TTL）配置：M8-11「登录防护与会话」页维护，仅 setting:edit（system_admin）。 */
+  @Get('presence-config')
+  @RequireCapability('setting:edit')
+  async presenceConfig(): Promise<Record<string, unknown>> {
+    return this.identity.presenceConfig();
+  }
+
+  @Patch('presence-config')
+  @RequireCapability('setting:edit')
+  async savePresenceConfig(@Body() body: { ttlSeconds?: number }, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    return this.identity.savePresenceConfig(body?.ttlSeconds, { userId: req.user!.userId });
+  }
+
+  /** 角色 → 登录跳转首页（M8-10）：列表与候选仅需登录（gm/owner 也能看），保存需 setting:edit。 */
+  @Get('home-routes')
+  async listHomeRoutes(): Promise<Record<string, unknown>[]> {
+    return this.identity.listHomeRoutes();
+  }
+
+  @Get('home-routes/options')
+  homeRouteOptions(): { route: string; label: string }[] {
+    return this.identity.homeRouteOptions();
+  }
+
+  @Patch('home-routes/:role')
+  @RequireCapability('setting:edit')
+  async saveHomeRoute(
+    @Param('role') role: string,
+    @Body() body: { route?: string },
+    @Req() req: AuthedReq,
+  ): Promise<Record<string, unknown>> {
+    return this.identity.saveHomeRoute(role, body?.route, { userId: req.user!.userId });
   }
 
   @Get('users/:id/stats')

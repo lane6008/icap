@@ -2,16 +2,17 @@
 // 列表不堆原始字段：状态列渲染为彩色 Tag，完整内容走「查看详情」弹窗，所有写操作走操作弹窗。
 // 深链（工作台「去处理」跳转用）：act=要打开的操作 key；focus=行定位编号；f_<字段名>=页面级操作的预填值。
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MutableRefObject, ReactElement } from 'react';
+import type { CSSProperties, MutableRefObject, ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Col, Empty, Input, Popconfirm, Popover, Row, Select, Space, Statistic, Table, Typography, message } from 'antd';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Alert, Button, Card, Col, Empty, Input, Popconfirm, Popover, Row, Select, Space, Statistic, Table, Tooltip, Typography, message } from 'antd';
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
-import { apiGet, apiPatch, apiPost } from '../../api.js';
+import { apiDelete, apiGet, apiPatch, apiPost } from '../../api.js';
 import { DataPanel } from '../Panels.js';
 import { DataView } from '../DataView.js';
 import { ActionModal } from './ActionModal.js';
+import { ActionFormCard } from './ActionFormCard.js';
 import { CardPullModal } from './CardPullModal.js';
 import { EmailConfigModal } from './EmailConfigModal.js';
 import { FacebookConfigModal } from './FacebookConfigModal.js';
@@ -20,13 +21,20 @@ import { LinkedinConfigModal } from './LinkedinConfigModal.js';
 import { WhatsAppConfigModal } from './WhatsAppConfigModal.js';
 import { FerryConfigModal } from './FerryConfigModal.js';
 import { GeminiConfigModal } from './GeminiConfigModal.js';
-import { DiligenceRunModal } from './DiligenceRunModal.js';
+import { RiskGateItemModal } from './RiskGateItemModal.js';
 import { DetailModal } from './DetailModal.js';
-import { errText, fieldLabel, isPlainObject, renderValue } from './cells.js';
+import { SampleVoucherModal } from './SampleVoucherModal.js';
+import { errText, fieldLabel, isPlainObject, renderToned, renderValue } from './cells.js';
 import { valueLabel } from './labels.js';
 import type { ActionDef, ListDef, PageSpec, StatCardsDef } from './types.js';
 
 const TOKEN_RE = /:([A-Za-z0-9_]+)/g;
+
+/**
+ * 列表单元格换行口径：一屏把列显示全（不做横向滚动、不截断省略号），内容占行超长时自动分行。
+ * word-break: break-word + overflow-wrap: anywhere 保证长中文、长串（编号 / 路径 / 检测串）都能断行而不是撑破列。
+ */
+const WRAP_CELL: CSSProperties = { whiteSpace: 'normal', wordBreak: 'break-word', overflowWrap: 'anywhere' };
 
 interface DeepLink {
   act: string;
@@ -49,6 +57,21 @@ function readDeepLink(sp: URLSearchParams): DeepLink | null {
   return { act, focus, fill };
 }
 
+/**
+ * 深链预填字段（f_*）→ 组件型动作的行上下文：组件按行字段取值，故表单字段名需换回行字段名
+ * （inquiryId → id、customerId → customer_id）；纯数字值转成 number，避免组件内按编号查询失配。
+ */
+const FILL_ROW_KEYS: Record<string, string> = { inquiryId: 'id', customerId: 'customer_id' };
+function rowFromFill(fill: Record<string, string>): Record<string, unknown> | null {
+  const row: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(fill)) {
+    if (value === '') continue;
+    const num = Number(value);
+    row[FILL_ROW_KEYS[name] ?? name] = Number.isNaN(num) ? value : num;
+  }
+  return Object.keys(row).length > 0 ? row : null;
+}
+
 /** 行定位：行主键或行内常见关联编号命中 focus 即算命中。 */
 const FOCUS_KEYS = ['id', 'inquiry_id', 'raw_id', 'customer_id', 'quotation_id', 'draft_id', 'report_id'];
 function matchFocus(row: Record<string, unknown>, idKey: string, focus: string): boolean {
@@ -64,27 +87,27 @@ function fillPath(path: string, row: Record<string, unknown>, idKey: string): st
 /** 仅 system_admin 的能力点（后端 ferry:manage 等只授系统管理员），不走 full-access 旁路。 */
 const SYSTEM_ADMIN_ROLE = 'system_admin';
 
-/** 按角色隐藏单个操作：adminOnly 一律只认 system_admin；full-access（system_admin/gm/owner）放行其余全部；否则操作需命中 roles 白名单（缺省=可见即可操作）。 */
+/** 按角色隐藏单个操作：adminOnly 一律只认 system_admin；noFullAccess 只认 roles 白名单（不走 full-access 旁路）；其余 full-access（system_admin/gm/owner）放行全部，否则操作需命中 roles 白名单（缺省=可见即可操作）。 */
 function canRunAction(a: ActionDef, userRoles: string[], isFullAccess: boolean): boolean {
   if (a.adminOnly) return userRoles.includes(SYSTEM_ADMIN_ROLE);
+  if (a.noFullAccess) return !!a.roles && a.roles.some((r) => userRoles.includes(r));
   return isFullAccess || !a.roles || a.roles.some((r) => userRoles.includes(r));
 }
 
 function ActionBoard({
   actions,
   onRun,
-  onComponent,
 }: {
   actions: ActionDef[];
+  /** 统一点击入口（OpsPage 的 runPageAction：二期占位只提示、组件型开组件、其余开弹窗）。 */
   onRun: (a: ActionDef) => void;
-  onComponent: (a: ActionDef) => void;
 }) {
   return (
     <Card size="small" title="需要做什么操作" style={{ marginBottom: 16 }}>
       <div className="ops-actions">
         {actions.map((a) => (
           <div className="ops-action" key={a.key}>
-            <Button type="primary" danger={a.danger} onClick={() => (a.component ? onComponent(a) : onRun(a))}>
+            <Button type="primary" danger={a.danger} onClick={() => onRun(a)}>
               {a.label}
             </Button>
             {a.when ? <div className="ops-action-when">{a.when}</div> : null}
@@ -121,6 +144,8 @@ function resultIcon(type: DirectResult['type']): ReactElement {
 }
 
 function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: ListCardProps & { row: Record<string, unknown>; idKey: string }) {
+  // 行内跳转（action.goto）：跳到站内另一个二级页面并带 focus 深链，供目标页定位本行。
+  const navigate = useNavigate();
   // 行内直接执行（如手动拉取）的成功/失败结果：以锚定在按钮旁的浮层气泡卡片展示，数秒后自动消失。
   const [directMsg, setDirectMsg] = useState<{ key: string; type: DirectResult['type']; text: string } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -136,19 +161,27 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
 
   return (
     <Space size={4} wrap>
-      {list.detail ? (
+      {list.detail && (!list.detail.rowVisible || list.detail.rowVisible(row)) ? (
         <Button type="link" size="small" onClick={() => onDetail(list.detail!.label, fillPath(list.detail!.path, row, idKey))}>
           {list.detail.label}
         </Button>
       ) : null}
-      {(list.rowActions ?? []).filter((a) => !a.rowVisible || a.rowVisible(row)).map((a) =>
-        a.component ? (
-          <Button key={a.key} type="link" size="small" danger={a.danger} onClick={() => onComponent(a, row, idKey)}>
+      {(list.details ?? [])
+        .filter((d) => !d.rowVisible || d.rowVisible(row))
+        .map((d) => (
+          <Button key={d.label} type="link" size="small" onClick={() => onDetail(d.label, fillPath(d.path, row, idKey))}>
+            {d.label}
+          </Button>
+        ))}
+      {(list.rowActions ?? []).filter((a) => !a.rowVisible || a.rowVisible(row)).map((a) => {
+        // rowDisabled：按钮仍渲染但虚化不可点（如已分派线索的改判 / 分派），悬停给原因
+        const disabled = a.rowDisabled?.(row) === true;
+        const node = a.component ? (
+          <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => onComponent(a, row, idKey)}>
             {a.label}
           </Button>
         ) : a.direct ? (
           <Popover
-            key={a.key}
             trigger={[]}
             placement="top"
             open={directMsg?.key === a.key}
@@ -166,20 +199,45 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
                 title={a.confirmText ?? '确认执行该操作？'}
                 okText="执行"
                 cancelText="取消"
+                disabled={disabled}
                 onConfirm={() => handleDirect(a)}
               >
-                <Button type="link" size="small" danger={a.danger}>
+                <Button type="link" size="small" danger={a.danger} disabled={disabled}>
                   {a.label}
                 </Button>
               </Popconfirm>
             </span>
           </Popover>
-        ) : (
-          <Button key={a.key} type="link" size="small" danger={a.danger} onClick={() => onRun(a, row, idKey)}>
+        ) : a.openDetail ? (
+          // 只读详情弹窗（与 list.detail 同源，但排在行操作序列里，顺序可控）
+          <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => onDetail(a.openDetail!.title, fillPath(a.openDetail!.path, row, idKey))}>
             {a.label}
           </Button>
-        ),
-      )}
+        ) : a.goto ? (
+          // 跳转到另一个二级页面操作（带 focus 深链定位本行）
+          <Button
+            type="link"
+            size="small"
+            danger={a.danger}
+            disabled={disabled}
+            onClick={() => navigate(`${a.goto!.path}?focus=${encodeURIComponent(String(row[a.goto!.focusKey ?? idKey] ?? ''))}`)}
+          >
+            {a.label}
+          </Button>
+        ) : (
+          <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => onRun(a, row, idKey)}>
+            {a.label}
+          </Button>
+        );
+        // disabled 按钮本身不吃鼠标事件，需外层可悬停元素才能触发 Tooltip
+        return disabled ? (
+          <Tooltip key={a.key} title={a.disabledHint ?? '该行当前不可执行此操作'}>
+            <span style={{ display: 'inline-flex' }}>{node}</span>
+          </Tooltip>
+        ) : (
+          <span key={a.key} style={{ display: 'inline-flex' }}>{node}</span>
+        );
+      })}
     </Space>
   );
 }
@@ -246,23 +304,24 @@ function ListCard({ list: listIn, onRun, onDirect, onComponent, onDetail, link, 
       ? ({ ...(q.data as Record<string, unknown>), [idKey]: (q.data as Record<string, unknown>)[idKey] ?? id } as Record<string, unknown>)
       : null;
 
-  const hasOps = Boolean(list.detail) || Boolean(list.rowActions?.length);
+  const hasOps = Boolean(list.detail) || Boolean(list.details?.length) || Boolean(list.rowActions?.length);
   const columns: ColumnsType<Record<string, unknown>> = [
     ...list.columns.map((c) => ({
       // 列名一律取中文：列定义未给 label 或 label 与字段名同名时，回落到全局字段映射
       title: !c.label || c.label === c.key ? fieldLabel(c.key) : c.label,
       dataIndex: c.key,
       width: c.width,
-      ellipsis: c.ellipsis ?? true,
-      render: (v: unknown) => renderValue(v, c.status, c.labels, c.key),
+      onCell: () => ({ style: WRAP_CELL }),
+      render: (v: unknown, row: Record<string, unknown>) =>
+        c.toneKey ? renderToned(v, row[c.toneKey]) : renderValue(v, c.status, c.labels, c.key),
     })),
     ...(hasOps
       ? [
           {
             title: '操作',
             key: '__ops',
-            fixed: 'right' as const,
-            width: 220,
+            width: 200,
+            onCell: () => ({ style: WRAP_CELL }),
             render: (_: unknown, row: Record<string, unknown>) => (
               <RowOps list={list} row={row} idKey={idKey} onRun={onRun} onDirect={onDirect} onComponent={onComponent} onDetail={onDetail} />
             ),
@@ -358,8 +417,9 @@ function ListCard({ list: listIn, onRun, onDirect, onComponent, onDetail, link, 
             rowKey="__rk"
             columns={columns}
             dataSource={keyedRows}
+            // 固定表格布局：列宽按声明的 width 分配（未声明则等分），总宽恒等于容器宽度 → 一屏显示全列，不横向滚动
+            tableLayout="fixed"
             pagination={{ defaultPageSize: list.pageSize ?? 20, hideOnSinglePage: true, showSizeChanger: true, pageSizeOptions: [10, 20, 50, 100] }}
-            scroll={{ x: 'max-content' }}
           />
         ) : (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={list.emptyText ?? '暂无数据'} />
@@ -403,12 +463,53 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   const [liCfg, setLiCfg] = useState<{ row: Record<string, unknown> } | null>(null);
   const [waCfg, setWaCfg] = useState<{ row: Record<string, unknown> } | null>(null);
   const [ferryCfg, setFerryCfg] = useState<{ row: Record<string, unknown> } | null>(null);
-  // Gemini 联网搜索（背调新增数据源）专属配置弹窗；背调选源弹窗支持页面级（无行）与行级两种入口。
+  // Gemini 联网搜索（背调新增数据源）专属配置弹窗。
   const [geminiCfg, setGeminiCfg] = useState<{ row: Record<string, unknown> } | null>(null);
-  const [diligenceRun, setDiligenceRun] = useState<{ row: Record<string, unknown> | null } | null>(null);
+  // 背调选源弹窗不在此列：M3 背调页走专用组件 pages/ops/DiligencePage.tsx（直接挂 DiligenceRunModal）。
+  // 风控闸门单项阈值修改（提交审批）：行即闸门项目。
+  const [riskGateItem, setRiskGateItem] = useState<{ row: Record<string, unknown> } | null>(null);
+  // 寄样凭证查看（行操作 component='sample-voucher'）：行即寄样记录。
+  const [sampleVoucher, setSampleVoucher] = useState<{ row: Record<string, unknown> } | null>(null);
 
   const run = (action: ActionDef, row: Record<string, unknown> | null = null, rowIdKey = 'id', fill?: Record<string, string>): void =>
     setModal({ action, row, rowIdKey, fill });
+
+  /** 页面级动作统一入口：二期占位（comingSoon）只提示文案；导出（exportPath）直接下载文件；组件型开组件；其余开弹窗。 */
+  const runPageAction = (a: ActionDef): void => {
+    if (a.comingSoon) {
+      message.info(a.comingSoon);
+      return;
+    }
+    if (a.exportPath) {
+      void exportFile(a);
+      return;
+    }
+    if (a.component) openComponent(a, null, 'id');
+    else run(a);
+  };
+
+  /** 页面级导出（action.exportPath）：只读 GET 取 { filename, text } → 浏览器下载文本文件；不弹窗、不写库。 */
+  const exportFile = async (a: ActionDef): Promise<void> => {
+    try {
+      const data = await apiGet<{ filename?: string; text?: string }>(a.exportPath ?? a.path);
+      const text = typeof data?.text === 'string' ? data.text : '';
+      if (!text) {
+        message.warning('报告内容为空，未导出');
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = data.filename ?? `${a.label}.txt`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      message.success(`${a.label}已完成`);
+    } catch (e) {
+      message.error(errText(e));
+    }
+  };
 
   /** 自定义组件弹窗的统一分发（页面级操作无行上下文，row 为 null）。 */
   const openComponent = useCallback((a: ActionDef, row: Record<string, unknown> | null, idKey: string): void => {
@@ -421,7 +522,8 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     else if (a.component === 'whatsapp-config') setWaCfg({ row: r });
     else if (a.component === 'ferry-config') setFerryCfg({ row: r });
     else if (a.component === 'gemini-config') setGeminiCfg({ row: r });
-    else if (a.component === 'diligence-run') setDiligenceRun({ row });
+    else if (a.component === 'risk-gate-item') setRiskGateItem({ row: r });
+    else if (a.component === 'sample-voucher') setSampleVoucher({ row: r });
     else run(a, row, idKey);
   }, []);
 
@@ -461,7 +563,9 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
           if (qs) path = `${path}?${qs}`;
         }
         const method = a.method ?? 'POST';
-        const data = method === 'PATCH' ? await apiPatch(path, {}) : await apiPost(path, {});
+        // direct 支持 DELETE（如取消发件白名单例外）：无请求体，只按路径占位符定位行
+        const data =
+          method === 'DELETE' ? await apiDelete(path) : method === 'PATCH' ? await apiPatch(path, {}) : await apiPost(path, {});
         return a.resultToast?.(data) ?? { type: 'success', text: `${a.label}已执行` };
       } catch (e) {
         return { type: 'error', text: errText(e) };
@@ -475,6 +579,8 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   // 页面级操作：直接打开弹窗并预填 f_* 字段；行操作交给对应 ListCard 定位后再打开
   const rowActKeys = (spec.lists ?? []).flatMap((l) => (l.rowActions ?? []).map((a) => a.key));
   const visibleActions = (spec.actions ?? []).filter((a) => canRunAction(a, userRoles, isFullAccess));
+  // 页面内表单（spec.forms）：不出触发按钮、不弹窗，页面即表单；只读视图下不渲染（同 actions）。
+  const visibleForms = readOnly ? [] : (spec.forms ?? []).filter((a) => canRunAction(a, userRoles, isFullAccess));
   const pageAction = !readOnly && link?.act && !rowActKeys.includes(link.act) ? visibleActions.find((a) => a.key === link.act) : undefined;
 
   useEffect(() => {
@@ -483,7 +589,11 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     if (doneRef.current === key) return;
     if (pageAction) {
       doneRef.current = key;
-      run(pageAction, null, 'id', link.fill);
+      if (pageAction.comingSoon) message.info(pageAction.comingSoon);
+      else if (pageAction.exportPath) void exportFile(pageAction);
+      // 组件型动作（如「执行背调」选源弹窗）：走专属组件并把 f_* 预填还原成行上下文，否则会落到通用空弹窗
+      else if (pageAction.component) openComponent(pageAction, rowFromFill(link.fill), 'id');
+      else run(pageAction, null, 'id', link.fill);
       clearLink();
       return;
     }
@@ -502,10 +612,26 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
 
   return (
     <div>
-      {spec.note ? <Alert type="info" showIcon message={spec.note} style={{ marginBottom: 16 }} /> : null}
+      {/* 页面说明一律走页头浅色文字（菜单 desc），不再用蓝框 Alert 重复一遍（用户口径：功能说明已有浅色文字，不要蓝框+文字）。 */}
       {spec.stats ? <StatCards stats={spec.stats} /> : null}
+      {visibleForms.map((a) => (
+        <ActionFormCard key={a.key} action={a} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
+      ))}
       {visibleActions.length && !readOnly ? (
-        <ActionBoard actions={visibleActions} onRun={(a) => run(a)} onComponent={(a) => openComponent(a, null, 'id')} />
+        spec.actionsInline ? (
+          // 不出「需要做什么操作」卡片：只留一排按钮，说明文字收进悬停提示
+          <Space wrap size={8} style={{ marginBottom: 16 }}>
+            {visibleActions.map((a) => (
+              <Tooltip key={a.key} title={a.when}>
+                <Button type="primary" danger={a.danger} onClick={() => runPageAction(a)}>
+                  {a.label}
+                </Button>
+              </Tooltip>
+            ))}
+          </Space>
+        ) : (
+          <ActionBoard actions={visibleActions} onRun={(a) => runPageAction(a)} />
+        )
       ) : null}
       {(spec.lists ?? []).map((list, i) => (
         <ListCard
@@ -587,11 +713,16 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
         onClose={() => setGeminiCfg(null)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
       />
-      <DiligenceRunModal
-        open={diligenceRun != null}
-        row={diligenceRun?.row ?? null}
-        onClose={() => setDiligenceRun(null)}
+      <RiskGateItemModal
+        open={riskGateItem != null}
+        row={riskGateItem?.row ?? null}
+        onClose={() => setRiskGateItem(null)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <SampleVoucherModal
+        open={sampleVoucher != null}
+        recordId={sampleVoucher?.row ? Number(sampleVoucher.row.id) : null}
+        onClose={() => setSampleVoucher(null)}
       />
     </div>
   );

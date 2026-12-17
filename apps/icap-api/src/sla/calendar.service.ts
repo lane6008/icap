@@ -1,13 +1,31 @@
 // 工作日历服务（WP-03 / M6-08）：把 libs/sla 接到 work_calendar 数据侧。
 // - load：读取维护日历条目 → CalendarDay[]（供 libs/sla 纯函数）。
-// - computeDeadline：SLA 截止 = addWorkHours(锚点, 工作小时)；跨越"未维护年份"→ 触发回落告警（source=fallback，不入库）。
-// - 维护：upsert/remove（system_admin，capability=calendar:edit）。
-import { Injectable, Logger } from '@nestjs/common';
+// - calendar：load + 每周工作日规则（icap_setting），供全系统计时统一取用。
+// - computeDeadline：SLA 截止 = addWorkHours(锚点, 工作小时)；跨越"未维护年份"→ 触发告警（该年份按每周工作日规则计时，不入库）。
+// - 维护：upsert/remove（calendar:edit）；每周规则 saveWeekRule（保存即生效）。
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { appPool } from '@icap/db';
-import { addWorkHours, countWorkDays, diffWorkHours, isWorkTime, nextWorkInstant, type Calendar, type CalendarDay, type Interval } from '@icap/domain';
+import {
+  addWorkHours,
+  countWorkDays,
+  diffWorkHours,
+  isWorkTime,
+  nextWorkInstant,
+  normalizeWeekRule,
+  validateWeekRule,
+  weekRuleText,
+  type Calendar,
+  type CalendarDay,
+  type Interval,
+  type WeekRule,
+  type WeekRuleInput,
+} from '@icap/domain';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const DEFAULT_TZ = process.env.ICAP_TZ ?? 'Asia/Shanghai';
+/** 每周工作日规则设置键（未单独维护的日期按此计时）。 */
+const WEEK_RULE_KEY = 'calendar.week_rule';
 
 @Injectable()
 export class CalendarService {
@@ -61,6 +79,53 @@ export class CalendarService {
     return Number(p.find((x) => x.type === 'year')?.value);
   }
 
+  /** 当前生效的每周工作日规则（读时归一回落默认，不缓存：改完下一次查询即生效）。 */
+  async weekRule(): Promise<WeekRule> {
+    const { rows } = await appPool.query(`SELECT value FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`, [ORG_ID, WEEK_RULE_KEY]);
+    return normalizeWeekRule(rows[0]?.value);
+  }
+
+  /** 页面回显：字段名与前端表单同名（workdays 以字符串数组下发，匹配下拉候选）。 */
+  async weekRuleView(): Promise<Record<string, unknown>> {
+    const { rows } = await appPool.query(`SELECT value, updated_at FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`, [ORG_ID, WEEK_RULE_KEY]);
+    const stored = rows[0]?.value as WeekRuleInput | undefined;
+    const rule = normalizeWeekRule(stored);
+    const configured = stored != null && validateWeekRule(stored).ok;
+    return {
+      workdays: rule.workdays.map(String),
+      workStart: rule.workStart,
+      workEnd: rule.workEnd,
+      tz: rule.tz,
+      rule_text: weekRuleText(rule),
+      source_text: configured ? '已配置' : '系统默认',
+      updated_at: rows[0]?.updated_at ? new Date(rows[0].updated_at as string).toISOString() : null,
+    };
+  }
+
+  /** 保存每周工作日规则（保存即生效）：非法入参 400 且不落库。 */
+  async saveWeekRule(body: WeekRuleInput | null | undefined, actor: { userId: number }): Promise<Record<string, unknown>> {
+    const parsed = validateWeekRule(body ?? {});
+    if (!parsed.ok) throw new BadRequestException({ code: 'WEEK_RULE_INVALID', message: parsed.error });
+    await appPool.query(
+      `INSERT INTO icap_setting (org_id, key, value, updated_by)
+       VALUES ($1,$2,$3::jsonb,$4)
+       ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [ORG_ID, WEEK_RULE_KEY, JSON.stringify(parsed.rule), actor.userId],
+    );
+    await appPool.query(
+      `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
+       VALUES ($1,$2,'user',$3,'calendar_week_rule_update','calendar.week-rule','allow','week_rule',$4::jsonb)`,
+      [ORG_ID, randomUUID(), actor.userId, JSON.stringify({ rule: parsed.rule })],
+    );
+    this.logger.log(JSON.stringify({ event: 'calendar_week_rule_update', rule: parsed.rule, actorUserId: actor.userId }));
+    return this.weekRuleView();
+  }
+
+  /** 全系统计时统一入口：逐日维护 + 每周工作日规则（未维护日期按规则判定）。 */
+  async calendar(teamScope = 'all'): Promise<Calendar> {
+    return { days: await this.load(teamScope), defaultTz: DEFAULT_TZ, weekRule: await this.weekRule() };
+  }
+
   /** SLA 截止：锚点 + 工作小时（可扣除挂起区间）；返回截止与命中的降级日期。 */
   async computeDeadline(
     anchor: Date,
@@ -68,8 +133,7 @@ export class CalendarService {
     opts: { teamScope?: string; paused?: Interval[] } = {},
   ): Promise<{ deadline: Date; fallbackYears: number[] }> {
     const teamScope = opts.teamScope ?? 'all';
-    const days = await this.load(teamScope);
-    const cal: Calendar = { days, defaultTz: DEFAULT_TZ };
+    const cal = await this.calendar(teamScope);
     const deadline = addWorkHours(cal, anchor, workHours, opts.paused ?? [], teamScope);
     const traversed = this.yearsBetween(anchor, deadline, DEFAULT_TZ);
     const maintained = await this.maintainedYears(teamScope);
@@ -80,7 +144,7 @@ export class CalendarService {
         JSON.stringify({
           event: 'sla_calendar_fallback',
           years: fallbackYears,
-          note: '工作日历未维护该年份，回落周一至周五 09:00–18:00 计时',
+          note: '工作日历未维护该年份的具体日期，按每周工作日规则计时',
           teamScope,
         }),
       );
@@ -90,23 +154,24 @@ export class CalendarService {
 
   /** 已耗工作小时（对账/看板用）。 */
   async elapsedWorkHours(from: Date, to: Date, opts: { teamScope?: string; paused?: Interval[] } = {}): Promise<number> {
-    const teamScope = opts.teamScope ?? 'all';
-    const cal: Calendar = { days: await this.load(teamScope), defaultTz: DEFAULT_TZ };
-    return diffWorkHours(cal, from, to, opts.paused ?? [], teamScope);
+    const cal = await this.calendar(opts.teamScope ?? 'all');
+    return diffWorkHours(cal, from, to, opts.paused ?? [], opts.teamScope ?? 'all');
   }
 
   /** 区间工作日数（成交周期口径，9.1：入库→won 置位，中位 + P90 不用均值）。 */
   async workDaysBetween(from: Date, to: Date, teamScope = 'all'): Promise<number> {
-    const cal: Calendar = { days: await this.load(teamScope), defaultTz: DEFAULT_TZ };
+    const cal = await this.calendar(teamScope);
     return countWorkDays(cal, from, to, teamScope);
   }
 
-  isWorkTimeNow(days: CalendarDay[], at = new Date()): boolean {
-    return isWorkTime({ days, defaultTz: DEFAULT_TZ }, at);
+  /** 当前是否处于工作时段（口径与计时同源：逐日维护 + 每周规则）。 */
+  async isWorkTimeNow(at = new Date()): Promise<boolean> {
+    return isWorkTime(await this.calendar(), at);
   }
 
-  nextWork(days: CalendarDay[], at: Date): Date {
-    return nextWorkInstant({ days, defaultTz: DEFAULT_TZ }, at);
+  /** 下一个工作瞬时（口径同上）。 */
+  async nextWork(at: Date): Promise<Date> {
+    return nextWorkInstant(await this.calendar(), at);
   }
 
   // —— 维护 ——

@@ -1,7 +1,13 @@
 // 工作日历 SLA 内核（M6-08 / M6-06）—— 全系统 SLA 唯一计时基准。
 // 业务域禁止裸毫秒/小时常量（见 eslint 本地规则 no-raw-time-constants，sla 为权威实现故豁免）。
-// 覆盖：周末 / 法定节假日(holiday) / 调休上班(makeup) / DST；缺失年份回落"周一至周五 09:00–18:00"并标记 source=fallback。
+// 覆盖：周末 / 法定节假日(holiday) / 调休上班(makeup) / DST；未单独维护的日期按每周工作日规则计时（source=week_rule），
+// 未配置规则时才回落"周一至周五 09:00–18:00"（source=fallback）。
 // 所有墙钟时刻按各日 tz 解析为瞬时（UTC ms），跨天以 tz 日历推进，保证与人工核算一致。
+// 每周工作日规则（week-rule.ts）：未单独维护的日期按配置的工作日 / 休息日与工作时段计时，
+// 未配置时回落"周一至周五 09:00–18:00"。
+import type { WeekRule, WeekdayIndex } from './week-rule.js';
+
+export * from './week-rule.js';
 
 export type DayType = 'work' | 'rest' | 'holiday' | 'makeup';
 
@@ -19,7 +25,7 @@ export interface WorkWindow {
   endMin: number;
 }
 
-export type DaySource = 'calendar' | 'fallback';
+export type DaySource = 'calendar' | 'week_rule' | 'fallback';
 
 export interface ResolvedDay {
   dateKey: string;
@@ -31,6 +37,8 @@ export interface ResolvedDay {
 export interface Calendar {
   days: CalendarDay[];
   defaultTz?: string; // 回落日使用的时区
+  /** 每周工作日规则（可选）：未单独维护的日期按此判定工作日 / 休息日与工作时段。 */
+  weekRule?: WeekRule;
 }
 
 export interface Interval {
@@ -127,14 +135,36 @@ function windowsFromDay(day: CalendarDay): WorkWindow[] {
   return [{ startMin: start, endMin: end }];
 }
 
-/** 解析某瞬时所在日历日（含回落）。 */
+/** 全司范围的两种历史写法（all 为代码默认，company 为早期录入）。 */
+const GLOBAL_SCOPES = new Set(['all', 'company']);
+
+/**
+ * 解析某瞬时所在日历日。
+ * 优先级：逐日维护（具体团队 ＞ 全司）＞ 每周工作日规则 ＞ 内置回落（周一至周五 09:00–18:00）。
+ */
 export function resolveDay(cal: Calendar, instantMs: number, teamScope = 'all'): ResolvedDay {
   const tz = cal.defaultTz ?? FALLBACK_TZ;
   const z = zonedParts(instantMs, tz);
   const dateKey = dateKeyOf(z.y, z.mo, z.d);
-  const found = cal.days.find((d) => d.date === dateKey && (d.teamScope === teamScope || d.teamScope === 'all'));
+  const sameDay = cal.days.filter((d) => d.date === dateKey);
+  const found = sameDay.find((d) => d.teamScope === teamScope) ?? sameDay.find((d) => GLOBAL_SCOPES.has(d.teamScope));
   if (found) {
     return { dateKey, tz: found.tz, windows: windowsFromDay(found), source: 'calendar' };
+  }
+  const rule = cal.weekRule;
+  if (rule) {
+    const ruleTz = rule.tz || tz;
+    const start = parseHHmm(rule.workStart, FALLBACK_START_MIN);
+    const end = parseHHmm(rule.workEnd, FALLBACK_END_MIN);
+    // 星期几按规则自己的时区判定（与默认时区不同日时也不误判）
+    const dow = ruleTz === tz ? z.dow : zonedParts(instantMs, ruleTz).dow;
+    const isWorkday = rule.workdays.includes(dow as WeekdayIndex);
+    return {
+      dateKey,
+      tz: ruleTz,
+      windows: isWorkday && end > start ? [{ startMin: start, endMin: end }] : [],
+      source: 'week_rule',
+    };
   }
   // 回落：周一至周五 09:00–18:00，否则非工作日
   const isWeekday = z.dow >= 1 && z.dow <= 5;

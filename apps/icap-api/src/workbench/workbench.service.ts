@@ -6,33 +6,39 @@
 // 经理与主管的待办并入本部门工作台（不再单设管理工作台）；admin工作台仅 system_admin（canView 后端兜底 403）。
 // 提交上级 / 提交系统管理员 → review_queue（escalate_leader / escalate_admin + assigned_role + 提交人留痕）。
 // 规则提示读 compliance_rule 生效版本（无 rule_prompt 表），未落库项回落领域默认阈值并给出 M6 深链。
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { appPool } from '@icap/db';
 import {
   classifyCountdown,
-  classifyStall,
   sortByAlert,
   firstResponseSlaWorkHours,
-  STAGE_STALL_THRESHOLDS,
   diffWorkHours,
   upperRole,
   ESCALATION_ADMIN_ROLE,
   MARKETING_LINE,
   SALES_LINE,
   FULL_ACCESS_ROLES,
+  DEFAULT_STAGE_TIMEOUT_RULES,
+  isFirstResponseDone,
+  FUNNEL_STAGE_NAMES,
+  FUNNEL_SUB_STAGE_NAMES,
+  isFunnelSubStage,
   type AlertLevel,
   type Calendar,
   type FunnelStage,
+  type StageTimeoutRules,
 } from '@icap/domain';
 import { CalendarService } from '../sla/calendar.service.js';
 import { FerryService } from '../ferry/ferry.service.js';
 import { IngestService } from '../ingest/ingest.service.js';
 import { PermissionService } from '../auth/permissions.js';
+import { StageTimeoutService } from '../rules/stage-timeout.service.js';
+import { DedupRuleService } from '../rules/dedup.service.js';
+import { AssignRuleService } from '../rules/assign.service.js';
 import { WorkbenchTaskService } from './workbench-task.service.js';
 import type { Channel } from '@icap/domain';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
-const DEFAULT_TZ = process.env.ICAP_TZ ?? 'Asia/Shanghai';
 const LIMIT = 50;
 const ESCALATE_DUE_WORK_HOURS = 4; // 升级事项与人工复核同时限（M6-06/D3.15）
 // 可作为升级关联对象的类型（与 0040 后的 review_queue.ref_type CHECK 同集合）：
@@ -77,16 +83,13 @@ const CHANNEL_CN: Record<string, string> = {
   manual: '手动录入',
   feishu_forward: '飞书转发',
 };
-const STAGE_CN: Record<string, string> = {
-  S1: 'S1 询盘入库',
-  S2: 'S2 已合格',
-  S3: 'S3 已分派',
-  S4: 'S4 已背调',
-  S5: 'S5 已首响',
-  S6: 'S6 已报价',
-  S7: 'S7 已寄样',
-  S8: 'S8 赢单',
-  lost: '已丢单',
+// 漏斗阶段中文名（与 domain 权威口径同源）；S5 商机跟进另按跟进环节补子阶段名。
+const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已丢单' };
+const SUB_STAGE_CN: Record<string, string> = { ...FUNNEL_SUB_STAGE_NAMES };
+/** 阶段展示口径：S5 商机跟进带跟进环节（首响 / 二次跟进 / 三次跟进），其余只写阶段名。 */
+const stageLabel = (stage: unknown, subStage?: unknown): string => {
+  const name = cn(STAGE_CN, stage);
+  return isFunnelSubStage(subStage) ? `${name}·${SUB_STAGE_CN[subStage]}` : name;
 };
 const TOPIC_CN: Record<string, string> = {
   'feishu.notify': '飞书通知投递',
@@ -125,6 +128,8 @@ export interface QueueItem {
   remainingWorkHours: number;
   alert: AlertLevel;
   reason?: string | null;
+  /** 阶段超时提示（写明哪个环节将超时 / 已超时）；正常态为空。 */
+  timeoutText?: string | null;
   /** 处理该事项的操作对象编号（如会签确认 → 待决职能会签节点编号）；无对应对象时为空。 */
   opRef?: number | null;
   /** 配置驱动的处理入口深链；工作台由任务定义给出。 */
@@ -253,6 +258,9 @@ export class WorkbenchService {
     private readonly ferry: FerryService,
     private readonly perms: PermissionService,
     private readonly ingest: IngestService,
+    @Optional() private readonly stageTimeout?: StageTimeoutService,
+    @Optional() private readonly dedupRules?: DedupRuleService,
+    @Optional() private readonly assignRules?: AssignRuleService,
   ) {}
 
   /** 依角色推导默认视角（登录首屏即见本角色队列）；admin工作台仅 system_admin。 */
@@ -272,13 +280,87 @@ export class WorkbenchService {
   }
 
   private async calendar(): Promise<Calendar> {
-    return { days: await this.cal.load(), defaultTz: DEFAULT_TZ };
+    return this.cal.calendar();
   }
 
   /** 剩余工作小时：now → due（due<now 为负=已超时）。 */
   private async remaining(cal: Calendar, due: Date | null): Promise<number> {
     if (!due) return Infinity;
     return diffWorkHours(cal, new Date(), due, [], 'all');
+  }
+
+  /** 当前生效的阶段超时规则（M6 超时规则；服务未注入时回落领域默认，保证工作台恒可用）。 */
+  private async stageRules(): Promise<StageTimeoutRules> {
+    return (await this.stageTimeout?.rules()) ?? DEFAULT_STAGE_TIMEOUT_RULES;
+  }
+
+  /**
+   * 阶段超时事项（M6 超时规则口径）：按「下一步待执行环节」的「完成时间 / 预警时间」配置逐条判定。
+   * 超时预警写的是还没执行的环节（当前状态 S5已二次跟进 → 写「三次跟进」）；计时起点为进入当前阶段 / 环节的时刻。
+   * 等级取「阶段超时」与「首响倒计时」两者较急者；persons 为 null 表示不限归属人。
+   */
+  private async stageTimeoutItems(
+    cal: Calendar,
+    rules: StageTimeoutRules,
+    stages: FunnelStage[],
+    persons: number[] | null,
+  ): Promise<QueueItem[]> {
+    if (stages.length === 0) return [];
+    const { rows } = await appPool.query(
+      `SELECT i.id, i.level, i.funnel_stage, i.funnel_sub_stage, i.stage_entered_at, i.sla_due_at, i.owner_person_id,
+              br.review_status AS diligence_review_status, br.redline AS diligence_redline
+         FROM inquiry i
+         LEFT JOIN LATERAL (
+           SELECT b.review_status, b.redline FROM background_report b
+            WHERE b.org_id=i.org_id
+              AND (b.inquiry_id=i.id OR (i.customer_id IS NOT NULL AND b.customer_id=i.customer_id))
+            ORDER BY (b.inquiry_id=i.id)::int DESC, b.created_at DESC, b.id DESC LIMIT 1
+         ) br ON true
+        WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.funnel_stage = ANY($2::text[])
+          AND ($3::bigint[] IS NULL OR i.owner_person_id = ANY($3::bigint[]))
+        ORDER BY i.stage_entered_at LIMIT $4`,
+      [ORG_ID, stages, persons, LIMIT],
+    );
+    const now = new Date();
+    const out: QueueItem[] = [];
+    for (const r of rows) {
+      const stage = r.funnel_stage as FunnelStage;
+      const subStage = (r.funnel_sub_stage ?? null) as string | null;
+      const entered = new Date(r.stage_entered_at);
+      const elapsed = await diffWorkHoursAsync(cal, entered, now);
+      // 下一步待执行环节的阈值：当前状态已完成的那个环节不再预警
+      const st = StageTimeoutService.assess(
+        rules,
+        {
+          stage,
+          subStage,
+          inquiryStatus: 'active',
+          assigned: r.owner_person_id != null,
+          diligenceReviewStatus: r.diligence_review_status,
+          diligenceRedline: r.diligence_redline,
+        },
+        elapsed,
+      );
+      const stageAlert: AlertLevel = st.level === 'breached' ? 'breached' : st.level === 'warning' ? 'yellow' : 'ok';
+      // 首响已执行（已进入 S5-2 二次跟进及之后，或 S6 及之后）即不再计首响倒计时：已执行的环节不预警。
+      const due = !isFirstResponseDone(stage, subStage) && r.sla_due_at ? new Date(r.sla_due_at) : null;
+      const remaining = due ? await this.remaining(cal, due) : Infinity;
+      const alert: AlertLevel = worseAlert(stageAlert, classifyCountdown(remaining));
+      out.push({
+        kind: `stage_${st.stageKey ?? stage}`,
+        refType: 'inquiry',
+        refId: Number(r.id),
+        title: `询盘 #${r.id}（${stageLabel(stage, subStage)}${r.level ? ' · ' + levelCn(r.level) : ''}）`,
+        level: r.level,
+        stage,
+        dueAt: due ? due.toISOString() : null,
+        // 剩余取「首响截止」与「阶段完成时间」两者较急者
+        remainingWorkHours: Math.min(remaining, st.remainingWorkHours ?? Infinity),
+        alert,
+        timeoutText: st.text,
+      });
+    }
+    return out;
   }
 
   async today(view: WorkbenchView, actor: Actor): Promise<WorkbenchResult> {
@@ -311,7 +393,10 @@ export class WorkbenchService {
     pendingQueue.push(...unowned);
     const escalations = await this.escalationItems(cal, actor);
     const todayNew = await this.todayNewItems(null);
-    const alerts = await this.marketingAlerts(cal);
+    // 预警区：首响 SLA + 市场线阶段（S1 入库 / S2 合格）超时预警，均按 M6 超时规则配置口径
+    const rules = await this.stageRules();
+    const stageItems = await this.stageTimeoutItems(cal, rules, ['S1', 'S2'], null);
+    const alerts = [...(await this.marketingAlerts(cal)), ...stageItems.filter((i) => i.alert !== 'ok')];
     const anomalies = await this.collectionAnomalies('all');
     const counts = this.alertCounts([...pendingQueue, ...escalations, ...alerts]);
     return {
@@ -342,43 +427,10 @@ export class WorkbenchService {
     // inquiry.owner_person_id 存的是 person 编号（由归属同步角色维护），须先把登录用户及其下级换算成 person 编号，
     // 否则按 icap_user.id 过滤会一条也查不出来（销售工作台恒空）。
     const persons = await this.scopePersons(actor);
-    const { rows } =
-      persons.length > 0
-        ? await appPool.query(
-            `SELECT id, level, funnel_stage, stage_entered_at, sla_due_at, channel, customer_id
-               FROM inquiry
-              WHERE org_id=$1 AND owner_person_id = ANY($2::bigint[]) AND deleted_at IS NULL AND status='active'
-                AND funnel_stage IN ('S3','S4','S5','S6','S7')
-              ORDER BY stage_entered_at LIMIT $3`,
-            [ORG_ID, persons, LIMIT],
-          )
-        : { rows: [] as Record<string, unknown>[] };
-    const pendingQueue: QueueItem[] = [];
-    const alerts: QueueItem[] = [];
-    const now = new Date();
-    for (const r of rows) {
-      const stage = r.funnel_stage as FunnelStage;
-      const entered = new Date(r.stage_entered_at);
-      const elapsed = await diffWorkHoursAsync(cal, entered, now);
-      const stall = classifyStall(elapsed, stage);
-      const due = r.sla_due_at ? new Date(r.sla_due_at) : null;
-      const remaining = due ? await this.remaining(cal, due) : Infinity;
-      const countdownAlert = classifyCountdown(remaining);
-      const alert: AlertLevel = worseAlert(stall, countdownAlert);
-      const item: QueueItem = {
-        kind: `stage_${stage}`,
-        refType: 'inquiry',
-        refId: Number(r.id),
-        title: `询盘 #${r.id}（${cn(STAGE_CN, stage)}${r.level ? ' · ' + levelCn(r.level) : ''}）`,
-        level: r.level,
-        stage,
-        dueAt: due ? due.toISOString() : null,
-        remainingWorkHours: remaining,
-        alert,
-      };
-      pendingQueue.push(item);
-      if (alert !== 'ok') alerts.push(item);
-    }
+    const rules = await this.stageRules();
+    const stageItems = await this.stageTimeoutItems(cal, rules, ['S3', 'S4', 'S5', 'S6', 'S7'], persons);
+    const pendingQueue: QueueItem[] = [...stageItems];
+    const alerts: QueueItem[] = stageItems.filter((i) => i.alert !== 'ok');
     // 本线配置驱动待办（报价审批 / 背调复核等），并入部门工作台
     pendingQueue.push(...(await this.configTasks(cal, actor, 'sales')));
     const escalations = await this.escalationItems(cal, actor);
@@ -725,6 +777,9 @@ export class WorkbenchService {
          FROM inquiry i
         WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.sla_due_at IS NOT NULL
           AND i.sla_due_at < now() + interval '4 hour'
+          -- 首响未执行才提示：S1–S4 全量，加上 S5 商机跟进里仍停在 S5-1 首响环节的
+          AND (i.funnel_stage IN ('S1','S2','S3','S4')
+               OR (i.funnel_stage='S5' AND COALESCE(i.funnel_sub_stage,'S5-1')='S5-1'))
         ORDER BY i.sla_due_at LIMIT $2`,
       [ORG_ID, LIMIT],
     );
@@ -802,10 +857,16 @@ export class WorkbenchService {
       [ORG_ID],
     );
     const c = cnt[0] ?? {};
+    const stageSummary = StageTimeoutService.summarize(await this.stageRules());
+    // M6-02 查重归一生效规则（未注入/未配置回落领域默认），供市场工作台规则总览展示
+    const dedupRule = await this.dedupRules?.rules();
+    // M6-04/05 分派与公私海生效规则（合并页，未注入/未配置回落领域默认）
+    const assignRule = await this.assignRules?.rules();
     const sla: RuleHint[] = [
       { key: 'first_response', label: '首响时限', value: 'A 级 ≤4 工作小时 / 其余 ≤24 工作小时', link: link('/app/M6/sla-rule') },
       { key: 'review', label: '人工复核与升级时限', value: `≤${ESCALATE_DUE_WORK_HOURS} 工作小时`, link: link('/app/M6/sla-rule') },
-      { key: 'stall', label: '阶段停滞', value: `S5/S6 >7 工作日黄、>14 工作日红（${STAGE_STALL_THRESHOLDS.S6.warningWorkHours}/${STAGE_STALL_THRESHOLDS.S6.criticalWorkHours} 工作小时）`, link: link('/app/M6/sla-rule') },
+      { key: 'stage_complete', label: '阶段完成时间', value: stageSummary.complete, link: link('/app/M6/sla-rule') },
+      { key: 'stage_warn', label: '阶段预警时间', value: stageSummary.warn, link: link('/app/M6/sla-rule') },
       { key: 'calendar', label: '工作日历', value: `已维护 ${Number(c.work_days ?? 0)} 个工作日（唯一 SLA 计时基准）`, link: link('/app/M6/calendar') },
     ];
     if (view === 'marketing')
@@ -818,14 +879,21 @@ export class WorkbenchService {
             : '未配置（回落领域默认阈值）',
           link: link('/app/M6/collection'),
         },
-        { key: 'dedup', label: '查重归一规则', value: '邮箱 / 域名 / 联系人三键归一（M6-02 配置界规划中）', link: link('/app/M6/dedup') },
-        { key: 'assign', label: '分派规则', value: `${Number(c.assign_rules ?? 0)} 条启用，未命中兜底入公海`, link: link('/app/M6/assign-rule') },
+        {
+          key: 'dedup',
+          label: '查重归一规则',
+          value: dedupRule
+            ? `强键加权归一；客户窗口 ${dedupRule.customerWindowDays} 天 / 同单窗口 ${dedupRule.dealWindowDays} 天 / 合并线 ${dedupRule.mergeThreshold} / 自动合并 ${dedupRule.autoMerge ? '开' : '关'}`
+            : '强键加权归一（邮箱/电话/公司名/域名，未注入回落领域默认）',
+          link: link('/app/M6/dedup'),
+        },
+        { key: 'assign', label: '分派规则', value: assignRule ? `${Number(c.assign_rules ?? 0)} 条定向启用；认领上限 ${assignRule.defaultClaimCap} / 保护期 ${assignRule.protectionNewDays} 自然日（未命中兜底入公海）` : `${Number(c.assign_rules ?? 0)} 条启用，未命中兜底入公海`, link: link('/app/M6/assign-rule') },
         ...sla,
       ];
     if (view === 'sales')
       return [
-        { key: 'protection', label: '公海保护期', value: '新分配 7 天 / 已联系 30 天 / 有商机 60 天（自然日）', link: link('/app/M6/sea-rule') },
-        { key: 'claim_release', label: '领取未首触', value: '48 自然小时未首触自动释放，回收前 24 小时提醒', link: link('/app/M6/sea-rule') },
+        { key: 'protection', label: '公海保护期', value: assignRule ? `新分配 ${assignRule.protectionNewDays} 天 / 已联系 ${assignRule.protectionContactedDays} 天 / 有商机 ${assignRule.protectionOpportunityDays} 天（自然日）` : '新分配 7 天 / 已联系 30 天 / 有商机 60 天（自然日）', link: link('/app/M6/assign-rule') },
+        { key: 'claim_release', label: '领取未首触', value: assignRule ? `${assignRule.claimFirstTouchHours} 自然小时未首触自动释放，回收前 ${assignRule.recycleReminderHours} 小时提醒` : '48 自然小时未首触自动释放，回收前 24 小时提醒', link: link('/app/M6/assign-rule') },
         { key: 'send_perm', label: '发件权限', value: '收件客户归属须=发件人，越权执行前拦截', link: link('/app/M6/send-perm') },
         {
           key: 'diligence_channel',

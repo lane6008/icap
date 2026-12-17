@@ -48,6 +48,7 @@ const DOMAIN_LABELS: Record<string, string> = {
   customer: '客户', knowledge: '知识库', assign: '分派', ownership: '归属', publicsea: '公海',
   workbench: '工作台', dashboard: '经营看板', analytics: '统计分析', advisory: '预警建议', diligence: '背调',
   review: '复核', consent: '合规同意', compliance: '跨境合规', ferry: '数据摆渡', guardrail: '安全护栏',
+  rule: '业务规则',
   risk_gate: '风险闸门', circuit_breaker: '熔断', snapshot: '快照回滚', audit: '审计', notify: '通知',
   feishu: '飞书集成', calendar: '工作日历', data: '数据导入', channel: '渠道', source: '数据源',
   collection: '采集', identity: '身份', user: '用户', role: '角色', duty_tag: '职能标签',

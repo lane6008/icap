@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Alert, Modal, Typography } from 'antd';
 import { apiGet } from '../../api.js';
 import { DataView } from '../DataView.js';
+import { InquiryBrief } from './InquiryBrief.js';
 import { errText } from './cells.js';
 
 export interface DetailModalProps {
@@ -14,6 +15,8 @@ export interface DetailModalProps {
 }
 
 export function DetailModal({ title, path, open, onClose }: DetailModalProps) {
+  // 原始件详情（/ingest/raw/:id）走专用可读版式：原文 + 三道关结论 + 人工复核轨迹，其余回落通用 DataView
+  const isRawBrief = path.startsWith('/ingest/raw/');
   const q = useQuery({
     queryKey: ['ops-detail', path],
     queryFn: () => apiGet(path),
@@ -36,6 +39,8 @@ export function DetailModal({ title, path, open, onClose }: DetailModalProps) {
         <Typography.Text type="secondary">加载中…</Typography.Text>
       ) : q.isError ? (
         <Alert type="warning" showIcon message={errText(q.error)} />
+      ) : isRawBrief ? (
+        <InquiryBrief data={q.data} />
       ) : (
         <DataView data={q.data} />
       )}

@@ -89,8 +89,10 @@ export type DedupDecision = 'new' | 'merge' | 'review';
 export interface DedupThresholds {
   merge: number; // ≥ merge 判定同一
   review: number; // ≥ review 且 < merge 疑似 → 人工
+  /** 自动合并总开关（M6-02 可配）：false 时达合并线也转人工仲裁；缺省视为开。 */
+  autoMerge?: boolean;
 }
-export const DEFAULT_DEDUP_THRESHOLDS: DedupThresholds = { merge: 0.9, review: 0.6 };
+export const DEFAULT_DEDUP_THRESHOLDS: DedupThresholds = { merge: 0.9, review: 0.6, autoMerge: true };
 
 export interface DedupInput {
   similarity: number; // 0–1，Agent/算法给出的实体相似总分
@@ -108,7 +110,8 @@ export interface DedupOutcome {
 
 /**
  * 查重决策（含纪律）：
- *  - sim ≥ merge 且 非他人私海 → merge（同客户跨渠道合并，保留多来源）
+ *  - sim ≥ merge 且 autoMerge 开 且 非他人私海 → merge（同客户跨渠道合并，保留多来源）
+ *  - sim ≥ merge 但 autoMerge 关 → review（保守模式：达线也交人工，M6-02 总开关）
  *  - sim ≥ merge 但命中他人私海 → review（禁止静默并入他人私海，转人工仲裁）
  *  - review ≤ sim < merge → review（疑似不静默合并）
  *  - sim < review → new
@@ -119,6 +122,9 @@ export function decideDedup(input: DedupInput, th: DedupThresholds = DEFAULT_DED
     input.targetOwnerPersonId != null && input.requesterPersonId != null && input.targetOwnerPersonId !== input.requesterPersonId;
 
   if (sim >= th.merge) {
+    if (th.autoMerge === false) {
+      return { decision: 'review', confidence: sim, reason: '自动合并开关已关闭（保守模式），疑似同一客户转人工仲裁' };
+    }
     if (isOthersPrivateSea) {
       return { decision: 'review', confidence: sim, reason: '命中他人私海客户，禁止静默并入，转人工仲裁' };
     }

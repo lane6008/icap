@@ -1,0 +1,21 @@
+login status=200 cookie=ok
+demo userId=396 personId=null
+seed owner personId=14
+return(S4) status=201 body={"ok":true,"inquiryId":2537,"stageEvent":{"inquiryId":2537,"traceId":"12ecdbde-ef32-46dc-a0e7-437bc1c18cdf","fromStage":"S4","toStage":"S3","eventWritten":true,"projected":true}}
+PASS 退单接口成功（200/201） | status=201
+PASS 写入退单事件 | from=S4 to=S3
+PASS 阶段回 S3 | stage=S3
+PASS 归属已释放 | owner=null
+PASS 事件流留痕 return | [{"event_type":"return","from_stage":"S4","to_stage":"S3","reason":"manual: 退单：自检：归属人长期无响应"}]
+return(S8) status=409 body={"code":"RETURN_NOT_ALLOWED","message":"S8 已成交不可退单"}
+PASS S8 退单被拒 409
+PASS S8 归属未被释放
+sample create status=201 body={"id":13,"inquiryId":2537,"hasVoucher":true}
+PASS 寄样登记 201/200 | id=13
+sample list status=200 rows=1 first={"id":"13","inquiry_id":"2537","customer_id":null,"note":"自检：寄 2 套 30ml 玻璃瓶样品","voucher_name":"voucher.png","voucher_mime":"image/png","voucher_size":70,"has_voucher":true,"created_by":"396","created_at":"2026-12-16T10:26:45.068Z","created_by_name":"演示账号"}
+PASS 寄样列表可查
+PASS 列表不回传凭证内容
+PASS 凭证可读且内容一致 | mime=image/png size=70
+PASS 空理由退单被拦 400 | status=400
+cleanup done (2 条临时询盘)
+=== fail=0 ===

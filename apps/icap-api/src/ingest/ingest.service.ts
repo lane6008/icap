@@ -424,6 +424,28 @@ export class IngestService implements OnModuleInit {
     return { ok: true, warnings };
   }
 
+  // 采集计划批量（业务口）：对多个数据源套用同一套采集计划（启用 / 业务场景 / 自动采集间隔）。
+  // 逐源复用 updateSource（同一套合并与校验口径）；个别源不存在或校验不过时记入 skipped，不中断其余源。
+  async updateSourcesPlan(
+    ids: number[],
+    input: { enabled?: boolean; scenarios?: unknown; pullIntervalMin?: number },
+  ): Promise<{ ok: boolean; updated: number[]; skipped: { id: number; reason: string }[]; warnings: string[] }> {
+    const updated: number[] = [];
+    const skipped: { id: number; reason: string }[] = [];
+    const warnings: string[] = [];
+    const config = input.pullIntervalMin !== undefined ? { pullIntervalMin: Number(input.pullIntervalMin) } : undefined;
+    for (const id of ids) {
+      try {
+        const r = await this.updateSource(id, { enabled: input.enabled, scenarios: input.scenarios, config });
+        updated.push(id);
+        for (const w of r.warnings) warnings.push(`数据源 ${id}：${w}`);
+      } catch (e) {
+        skipped.push({ id, reason: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    return { ok: skipped.length === 0, updated, skipped, warnings };
+  }
+
   // —— 台账查询（M2-03）：原始件仅追加不可改删，但需带出「三道关后的状态」——
   // 三关结论的权威落点是 inquiry.triage（inquiry_raw 的 triage_* 列因仅追加约束不回填），
   //   故按 inquiry.raw_id 反查关联询盘，并带出未关闭的人工复核队列项。
@@ -454,7 +476,7 @@ export class IngestService implements OnModuleInit {
               i.id AS inquiry_id,
               CASE WHEN i.id IS NULL THEN 'unprocessed' WHEN i.status='active' THEN 'passed'
                    WHEN i.status='review' THEN 'review' ELSE 'rejected' END AS gate_state,
-              i.status AS inquiry_status, i.level, i.score, i.confidence, i.funnel_stage,
+              i.status AS inquiry_status, i.level, i.score, i.confidence, i.funnel_stage, i.owner_person_id,
               i.triage->'filter'->>'category'  AS gate_filter,
               CASE WHEN i.id IS NULL THEN NULL
                    WHEN (i.triage->'identify'->>'missingCritical')='true' THEN 'incomplete'
@@ -464,7 +486,7 @@ export class IngestService implements OnModuleInit {
               rq.due_at                        AS review_due_at
          FROM inquiry_raw r
          LEFT JOIN LATERAL (
-           SELECT id, status, level, score, confidence, funnel_stage, triage
+           SELECT id, status, level, score, confidence, funnel_stage, owner_person_id, triage
              FROM inquiry
             WHERE org_id=r.org_id AND raw_id=r.id AND deleted_at IS NULL
             ORDER BY updated_at DESC LIMIT 1

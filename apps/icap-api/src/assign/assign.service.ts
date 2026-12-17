@@ -4,7 +4,7 @@
 // 保护期（自然日）/超时回收（自然小时，D4③）；回收前 24h 提醒；离职交接。
 // 注：投影直写目前与 ownership 同事务由 icap_app 完成；WP-07 引入 trg_inquiry_projection_guard + icap_ownership_sync 角色后，
 //     投影写改由该专用角色经 outbox relay 消费（本包已发出 ownership.changed 事件供其对账重放）。
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { appPool, ownershipPool, tx } from '@icap/db';
 import {
@@ -12,12 +12,14 @@ import {
   detectCollision,
   computeProtectionEnd,
   evaluateRecycle,
-  DEFAULT_CLAIM_CAP,
+  DEFAULT_ASSIGN_RULE,
   type AssignCandidate,
+  type AssignRule,
   type AssignSignals,
   type DirectedRule,
   type AssignResult,
 } from '@icap/domain';
+import { AssignRuleService } from '../rules/assign.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const SUPERVISOR_ROLES = new Set(['sales_supervisor', 'sales_manager', 'marketing_manager', 'ops_supervisor', 'gm', 'owner']);
@@ -34,6 +36,13 @@ export interface AssignDecision {
 export class AssignService {
   private readonly logger = new Logger('assign');
 
+  constructor(@Optional() private readonly assignRules?: AssignRuleService) {}
+
+  /** 当前生效的分派与公私海规则（M6-04/05 合并页可配；未注入/未配置回落领域默认）。 */
+  async #rule(): Promise<AssignRule> {
+    return (await this.assignRules?.rules()) ?? DEFAULT_ASSIGN_RULE;
+  }
+
   /** 载入候选池（assign_profile + 当前私海负载）。 */
   async loadCandidates(): Promise<AssignCandidate[]> {
     const { rows } = await appPool.query(
@@ -48,13 +57,14 @@ export class AssignService {
         WHERE p.org_id=$1 AND p.deleted_at IS NULL`,
       [ORG_ID],
     );
+    const rule = await this.#rule();
     return rows.map((r) => ({
       personId: Number(r.person_id),
       region: r.region,
       productLines: Array.isArray(r.product_lines) ? r.product_lines : [],
       languages: Array.isArray(r.languages) ? r.languages : [],
       seniority: Number(r.seniority),
-      loadCap: Number(r.load_cap) || DEFAULT_CLAIM_CAP,
+      loadCap: Number(r.load_cap) || rule.defaultClaimCap,
       groupTags: Array.isArray(r.group_tags) ? r.group_tags : [],
       enabled: Boolean(r.enabled),
       currentLoad: Number(r.current_load),
@@ -113,11 +123,115 @@ export class AssignService {
       if (!decision.allowed) throw new ConflictException({ code: 'COLLISION', message: decision.message, conflictOwnerPersonId: decision.conflictOwnerPersonId });
     }
 
-    const protectionEnd = result.sea === 'private' ? computeProtectionEnd(new Date(), 'newAssign') : null;
+    const protectionEnd = result.sea === 'private' ? computeProtectionEnd(new Date(), 'newAssign', await this.#rule()) : null;
     await this.commitOwnership(entityType, entityId, inq.customer_id, inquiryId, result, protectionEnd, 'assign', null);
     const traceId = randomUUID();
     this.logger.log(JSON.stringify({ event: 'assign_done', inquiryId, customerId: inq.customer_id, sea: result.sea, owner: result.personId, method: result.method, score: result.matchScore, traceId }));
     return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId };
+  }
+
+  /**
+   * Agent 自动补分派（分派主链路的补漏）：
+   * 扫描「有效且尚无任何归属记录」的询盘，逐条按销售业务画像（区域 / 产品线 / 语言 / 资深级 / 当前负载）自动匹配。
+   * 已有归属记录的一律不碰（含已分派、已入公海、已释放、已认领）；单条失败只记日志，不阻断整轮。
+   * AI 未能落到人的（公海兜底 / 无归属记录）由 M2 行操作「手动分派」人工兜底，见 manualAssign。
+   */
+  async autoAssignSweep(limit = 50): Promise<{ scanned: number; assigned: number; publicSea: number; failed: number }> {
+    const { rows } = await appPool.query(
+      `SELECT i.id
+         FROM inquiry i
+        WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.owner_person_id IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM ownership o
+             WHERE o.org_id=i.org_id AND o.deleted_at IS NULL
+               AND ((i.customer_id IS NOT NULL AND o.entity_type='customer' AND o.entity_id=i.customer_id)
+                 OR (i.customer_id IS NULL     AND o.entity_type='inquiry'  AND o.entity_id=i.id))
+          )
+        ORDER BY i.created_at LIMIT $2`,
+      [ORG_ID, Math.min(limit, 200)],
+    );
+    let assigned = 0;
+    let publicSea = 0;
+    let failed = 0;
+    for (const r of rows) {
+      const id = Number(r.id);
+      try {
+        const d = await this.assignInquiryFor(id);
+        if (d.result.sea === 'private' && d.result.personId != null) assigned += 1;
+        else publicSea += 1;
+      } catch (e) {
+        failed += 1;
+        this.logger.warn(JSON.stringify({ event: 'auto_assign_sweep_failed', inquiryId: id, reason: (e as Error).message }));
+      }
+    }
+    return { scanned: rows.length, assigned, publicSea, failed };
+  }
+
+  /**
+   * 手动分派（M2 兜底）：只在 AI 自动分派未落到人时可用
+   * （无可用候选人入公海 / 撞单待仲裁 / 分派异常导致尚无归属记录）。
+   * 人工指定归属销售；已分派线索一律拒绝（不夺单，改派走 ownership:manage 的主管改派）。
+   */
+  async manualAssign(inquiryId: number, toPersonId: number, reason: string, actorUserId: number | null): Promise<AssignDecision> {
+    const { rows } = await appPool.query(
+      `SELECT id, customer_id, status, owner_person_id FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`,
+      [ORG_ID, inquiryId],
+    );
+    const inq = rows[0];
+    if (!inq) throw new NotFoundException(`inquiry ${inquiryId} 不存在`);
+    if (inq.status !== 'active') throw new BadRequestException('仅有效询盘可分派');
+    if (inq.owner_person_id != null) {
+      throw new ConflictException({
+        code: 'ALREADY_ASSIGNED',
+        message: '该询盘已分派；手动分派只用于 AI 未能自动分派的线索，改派请走主管改派',
+      });
+    }
+    if (!Number.isInteger(toPersonId) || toPersonId <= 0) throw new BadRequestException('非法目标归属人');
+    const text = String(reason ?? '').trim();
+    if (!text) throw new BadRequestException('手动分派必须填写说明（留痕）');
+    const { rows: ps } = await appPool.query(`SELECT id FROM person WHERE id=$1 AND status=1`, [toPersonId]);
+    if (ps.length === 0) throw new BadRequestException(`人员 ${toPersonId} 不存在或已离职`);
+
+    // 撞单前置：客户已有他人私海活跃归属 → 拒绝（手动分派不是改派，不得夺单）
+    const entityType = inq.customer_id ? 'customer' : 'inquiry';
+    const entityId = inq.customer_id ?? inq.id;
+    const cur = await this.currentOwnership(entityType, entityId);
+    const decision = detectCollision({
+      existingOwnerPersonId: cur?.owner_person_id ?? null,
+      existingSea: (cur?.sea ?? 'public') as 'private' | 'public',
+      requesterPersonId: toPersonId,
+      isSupervisor: false,
+    });
+    if (!decision.allowed) {
+      throw new ConflictException({ code: 'COLLISION', message: decision.message, conflictOwnerPersonId: decision.conflictOwnerPersonId });
+    }
+
+    const result: AssignResult = { sea: 'private', personId: toPersonId, method: 'rule', matchScore: 1, reasons: [`手动分派：${text}`] };
+    const protectionEnd = computeProtectionEnd(new Date(), 'newAssign', await this.#rule());
+    await this.commitOwnership(entityType, entityId, inq.customer_id, inquiryId, result, protectionEnd, 'manual', actorUserId);
+    const traceId = randomUUID();
+    this.logger.log(JSON.stringify({ event: 'manual_assign_done', inquiryId, toPersonId, actorUserId, traceId }));
+    return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId };
+  }
+
+  /** 手动分派候选（销售业务画像 + 当前私海负载），供 M2 手动分派弹窗选人。 */
+  async listCandidates(): Promise<unknown[]> {
+    const { rows } = await appPool.query(
+      `SELECT p.person_id, COALESCE(per.real_name, '人员 ' || p.person_id) AS real_name,
+              p.region, p.product_lines, p.languages, p.seniority, p.load_cap, p.enabled,
+              COALESCE(l.n, 0)::int AS current_load
+         FROM assign_profile p
+         LEFT JOIN person per ON per.id = p.person_id AND per.status = 1
+         LEFT JOIN (
+           SELECT owner_person_id, count(*)::int n FROM ownership
+            WHERE org_id=$1 AND entity_type='customer' AND sea='private' AND deleted_at IS NULL
+            GROUP BY owner_person_id
+         ) l ON l.owner_person_id = p.person_id
+        WHERE p.org_id=$1 AND p.deleted_at IS NULL
+        ORDER BY p.enabled DESC, COALESCE(l.n, 0) ASC, p.person_id`,
+      [ORG_ID],
+    );
+    return rows;
   }
 
   /**
@@ -145,7 +259,7 @@ export class AssignService {
     if (load >= cap) throw new ConflictException({ code: 'CLAIM_CAP', message: `已达私海认领上限 ${cap}，不可继续认领` });
 
     const result: AssignResult = { sea: 'private', personId, method: 'rule', matchScore: 1, reasons: [`主动认领（${decision.action}）`] };
-    const protectionEnd = computeProtectionEnd(new Date(), 'newAssign');
+    const protectionEnd = computeProtectionEnd(new Date(), 'newAssign', await this.#rule());
     await this.commitOwnership(entityType, entityId, inq.customer_id, inquiryId, result, protectionEnd, 'claim', actorUserId);
     return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId: randomUUID() };
   }
@@ -159,7 +273,7 @@ export class AssignService {
     const entityType = inq.customer_id ? 'customer' : 'inquiry';
     const entityId = inq.customer_id ?? inq.id;
     const result: AssignResult = { sea: 'private', personId: toPersonId, method: 'rule', matchScore: 1, reasons: ['主管改派'] };
-    const protectionEnd = computeProtectionEnd(new Date(), 'newAssign');
+    const protectionEnd = computeProtectionEnd(new Date(), 'newAssign', await this.#rule());
     await this.commitOwnership(entityType, entityId, inq.customer_id, inquiryId, result, protectionEnd, 'manual', actorUserId);
     return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId: randomUUID() };
   }
@@ -170,6 +284,24 @@ export class AssignService {
     const inq = rows[0];
     if (!inq) throw new NotFoundException(`inquiry ${inquiryId} 不存在`);
     const result: AssignResult = { sea: 'public', personId: null, method: 'public_fallback', matchScore: 0, reasons: ['手动释放回公海'] };
+    await this.commitOwnership(inq.customer_id ? 'customer' : 'inquiry', inq.customer_id ?? inq.id, inq.customer_id, inquiryId, result, null, 'manual', actorUserId);
+  }
+
+  /** 退单前置校验：线索须存在、已派单且为有效询盘（先校验再改，避免阶段不可退时归属已被释放）。 */
+  async assertReturnable(inquiryId: number): Promise<void> {
+    const { rows } = await appPool.query(`SELECT id, owner_person_id, status FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, inquiryId]);
+    const inq = rows[0];
+    if (!inq) throw new NotFoundException(`inquiry ${inquiryId} 不存在`);
+    if (inq.owner_person_id == null) throw new BadRequestException('该线索尚未派单，无需退单');
+    if (inq.status !== 'active') throw new BadRequestException('仅有效询盘可退单');
+  }
+
+  /** 退单：释放归属回公海（理由写入归属备注与 outbox）；阶段回 S3 线索分派由 FunnelService 完成。 */
+  async returnToPublic(inquiryId: number, reason: string, actorUserId: number | null = null): Promise<void> {
+    const { rows } = await appPool.query(`SELECT id, customer_id FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, inquiryId]);
+    const inq = rows[0];
+    if (!inq) throw new NotFoundException(`inquiry ${inquiryId} 不存在`);
+    const result: AssignResult = { sea: 'public', personId: null, method: 'public_fallback', matchScore: 0, reasons: [`退单：${reason}`] };
     await this.commitOwnership(inq.customer_id ? 'customer' : 'inquiry', inq.customer_id ?? inq.id, inq.customer_id, inquiryId, result, null, 'manual', actorUserId);
   }
 
@@ -185,6 +317,7 @@ export class AssignService {
     );
     let recycled = 0;
     let reminded = 0;
+    const rule = await this.#rule();
     for (const o of rows) {
       const verdict = evaluateRecycle({
         sea: 'private',
@@ -193,6 +326,8 @@ export class AssignService {
         claimedAt: o.protection_start ? new Date(o.protection_start) : null,
         firstTouchAt: o.last_touch ? new Date(o.last_touch) : null,
         now,
+        claimFirstTouchHours: rule.claimFirstTouchHours,
+        recycleReminderHours: rule.recycleReminderHours,
       });
       if (verdict.action === 'recycle') {
         await this.commitOwnership('customer', Number(o.entity_id), Number(o.entity_id), null, { sea: 'public', personId: null, method: 'public_fallback', matchScore: 0, reasons: [verdict.reason ?? '回收'] }, null, 'recycle', null, true);
@@ -227,7 +362,7 @@ export class AssignService {
 
   private async personCap(personId: number): Promise<number> {
     const { rows } = await appPool.query(`SELECT load_cap FROM assign_profile WHERE org_id=$1 AND person_id=$2 AND deleted_at IS NULL`, [ORG_ID, personId]);
-    return rows[0] ? Number(rows[0].load_cap) : DEFAULT_CLAIM_CAP;
+    return rows[0] ? Number(rows[0].load_cap) : (await this.#rule()).defaultClaimCap;
   }
 
   /** 归属权威源 + outbox 单事务（icap_app）；投影回写另经 icap_ownership_sync 角色（写保护双层）。

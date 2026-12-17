@@ -22,6 +22,19 @@ const svc = new WorkbenchService(
 );
 const PERSON = 910001;
 
+/**
+ * 按 username 动态取 icap_user 编号（同 .selftest/timeline_selfcheck.mjs 口径）。
+ * demo_seed 每次重跑都重建 icap_user（identity 只增不减），硬编码 850/851/853/854 一类编号
+ * 在重跑后必漂；而升级链「承接人优先取直接上级」依赖 manager_user_id 真实存在，
+ * 取错账号会让 assigned_user_id 回落成「任一持该角色的最小 id」，断言即失真。
+ */
+async function userIdOf(username: string): Promise<number> {
+  const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1 AND deleted_at IS NULL`, [username]);
+  const id = Number(rows[0]?.id ?? 0);
+  if (!id) throw new Error(`demo_seed 缺少演示账号 ${username}，无法验证升级链`);
+  return id;
+}
+
 try {
   await appPool.query('SELECT 1');
   dbReady = true;
@@ -33,7 +46,10 @@ async function purge() {
   const c = await ownerPool.connect();
   try {
     await c.query(`SET session_replication_role = replica`);
-    await c.query(`DELETE FROM review_queue WHERE org_id=1 AND (reason LIKE $1 OR submitted_by_user_id IS NOT NULL)`, [`%${RUN}%`]);
+    // 只删本套件落单的待办：本文件每一行 review_queue（含 escalate 落单）的 reason 均带 ${RUN} 前缀。
+    // 早期写法附带「OR submitted_by_user_id IS NOT NULL」会把 demo_seed 预置的升级待办一并清掉，
+    // 并发跑的其他文件（analytics / diligence）正读这些行，且演示台账会莫名变空。
+    await c.query(`DELETE FROM review_queue WHERE org_id=1 AND reason LIKE $1`, [`%${RUN}%`]);
     await c.query(`DELETE FROM collection_source WHERE org_id=1 AND label LIKE $1`, [`${RUN}%`]);
     await c.query(`DELETE FROM outbox_event WHERE org_id=1 AND (dedup_key LIKE $1 OR topic LIKE $2)`, [`${RUN}%`, `${RUN}%`]);
     await c.query(`DELETE FROM inquiry WHERE org_id=1 AND external_ref LIKE $1`, [`${RUN}%`]);
@@ -136,15 +152,15 @@ describe.skipIf(!dbReady)('WorkbenchService（真实库）', () => {
   it('提交上级：一线落直属主管、主管落部门经理（含提交人与时限）', async () => {
     await purge();
     const spec = await appPool.query(`SELECT id FROM inquiry WHERE org_id=1 AND deleted_at IS NULL ORDER BY id LIMIT 1`).then((r) => Number(r.rows[0]?.id ?? 1));
-    // wangwu(854) 为纯运营专员，直属上级 lisi(853) 持运营主管角色；ajun(851) 为运营主管
-    const SUB = 854;
-    const SUP = 853;
+    // wangwu 为纯运营专员，其直接上级 lisi 持运营主管角色；ajun 为另一运营主管（部门线内可比）
+    const SUB = await userIdOf('wangwu');
+    const SUP = await userIdOf('lisi');
     const asSpecialist = await svc.escalate({ kind: 'leader', refType: 'inquiry', refId: spec, reason: `${RUN}-up` }, { userId: SUB, roles: ['ops_specialist'] });
     expect(asSpecialist.assignedRole).toBe('ops_supervisor');
     expect(asSpecialist.assignedUserId).toBe(SUP); // 优先派给直接上级
     expect(asSpecialist.queueType).toBe('escalate_leader');
     expect(new Date(asSpecialist.dueAt!).getTime()).toBeGreaterThan(Date.now()); // ≤4 工作小时窗口
-    const asSupervisor = await svc.escalate({ kind: 'leader', refType: 'inquiry', refId: spec, reason: `${RUN}-up2` }, { userId: 851, roles: ['ops_supervisor'] });
+    const asSupervisor = await svc.escalate({ kind: 'leader', refType: 'inquiry', refId: spec, reason: `${RUN}-up2` }, { userId: await userIdOf('ajun'), roles: ['ops_supervisor'] });
     expect(asSupervisor.assignedRole).toBe('marketing_manager');
     // 幂等：同人同对象同类型不重复落单
     const again = await svc.escalate({ kind: 'leader', refType: 'inquiry', refId: spec, reason: `${RUN}-up` }, { userId: SUB, roles: ['ops_specialist'] });
@@ -164,7 +180,7 @@ describe.skipIf(!dbReady)('WorkbenchService（真实库）', () => {
 
   it('提交系统管理员：固定落 system_admin（含采集/出站异常对象），链顶不再向上派单', async () => {
     await purge();
-    const as = { userId: 854, roles: ['ops_specialist'] };
+    const as = { userId: await userIdOf('wangwu'), roles: ['ops_specialist'] };
     const admin = await svc.escalate({ kind: 'admin', refType: 'inquiry', refId: 1, reason: `${RUN}-adm` }, as);
     expect(admin).toMatchObject({ queueType: 'escalate_admin', assignedRole: 'system_admin' });
     // 采集源异常（M1-01-02）：0040 后 ref_type 可指运维对象
@@ -175,7 +191,7 @@ describe.skipIf(!dbReady)('WorkbenchService（真实库）', () => {
     const srcId = Number(src[0]!.id);
     const ops = await svc.escalate({ kind: 'admin', refType: 'collection_source', refId: srcId, reason: `${RUN}-adm-ops` }, as);
     expect(ops).toMatchObject({ queueType: 'escalate_admin', assignedRole: 'system_admin' });
-    const view = await svc.today('admin', { userId: 850, roles: ['system_admin'] });
+    const view = await svc.today('admin', { userId: await userIdOf('admin'), roles: ['system_admin'] });
     expect(view.zones.escalations.some((x) => x.kind === 'escalate_admin' && x.reason === `${RUN}-adm`)).toBe(true);
     const escalated = view.zones.escalations.find((x) => x.reason === `${RUN}-adm-ops`);
     expect(escalated?.refType).toBe('collection_source');
@@ -183,7 +199,7 @@ describe.skipIf(!dbReady)('WorkbenchService（真实库）', () => {
     // 缺说明 / 不支持的对象类型 / 已在链顶 → 拒绝
     await expect(svc.escalate({ kind: 'admin', refId: 1 }, as)).rejects.toBeInstanceOf(BadRequestException);
     await expect(svc.escalate({ kind: 'admin', refType: 'person', refId: 1, reason: `${RUN}-bad` }, as)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(svc.escalate({ kind: 'leader', refId: 1, reason: `${RUN}-top` }, { userId: 854, roles: ['gm'] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(svc.escalate({ kind: 'leader', refId: 1, reason: `${RUN}-top` }, { userId: as.userId, roles: ['gm'] })).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('admin：异常区含 down 采集源 + failed outbox；统计聚合；重试幂等', async () => {

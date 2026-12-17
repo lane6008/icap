@@ -3,7 +3,7 @@
 // - POST /feishu/notify/group  出站群 Webhook 通知（notify:send）
 // - POST /feishu/bind          open_id 绑定维护（feishu:bind，仅 system_admin）
 // - POST /feishu/events        入站事件留痕（notify:send，幂等；P1 回流骨架）
-// - GET  /feishu/events        最近出站/入站留痕（notify:send，摘要不含明文）
+// - GET  /feishu/events        最近出站/入站留痕（notify:log:view，摘要不含明文；读与发已解耦）
 // - POST /feishu/password/reset 管理员重置 + 飞书直发（password:reset；绑定路径不回传明文）
 // - POST /feishu/verify/issue  敏感操作验证码下发（登录态即可，下发给本人）
 // - POST /feishu/verify/verify 校验并单次消费验证码（登录态即可）
@@ -45,7 +45,7 @@ export class FeishuController {
   }
 
   @Get('events')
-  @RequireCapability('notify:send')
+  @RequireCapability('notify:log:view')
   events(@Query('limit') limit?: string): Promise<unknown> {
     return this.feishu.recentEvents(limit ? Number(limit) : 50);
   }

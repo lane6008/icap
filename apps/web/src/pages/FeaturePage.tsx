@@ -3,17 +3,26 @@
 //  - render 指定的叶子复用真实工作台 / 工具箱 / 采集过滤规则面板；
 //  - 其余叶子若在 nav/pages.ts 注册了操作规格，则渲染操作型页面（需要做什么操作 + 弹窗 + 仅主要字段与状态的列表）；
 //  - 未注册规格的叶子（后端尚未开放接口）沿用思维导图功能卡。
-import { Alert, Card, Col, Row, Tag, Typography } from 'antd';
+import { Card, Col, Row, Tag, Typography } from 'antd';
 import { useParams } from 'react-router-dom';
 import { findItem, findModule } from '../nav/menu.js';
 import { canOperateItem } from '../nav/permMatrix.js';
 import { specFor } from '../nav/pages.js';
 import { useSession } from '../session.js';
 import { OpsPage } from './ops/OpsPage.js';
+import { DiligencePage } from './ops/DiligencePage.js';
+import { FollowupPage } from './ops/FollowupPage.js';
 import { FilterRulesPanel } from './FilterRulesPanel.js';
+import { DedupRulesPanel } from './DedupRulesPanel.js';
+import { DiligenceRulesPanel } from './DiligenceRulesPanel.js';
+import { AssignRulesPanel } from './AssignRulesPanel.js';
 import { PermissionMatrixPage } from './PermissionMatrixPage.js';
 import { Workbench } from '../workbench/Workbench.js';
-import { ToolboxTabs } from '../workbench/ToolboxDrawer.js';
+import { ToolboxTabs, ToolboxTool } from '../workbench/ToolboxDrawer.js';
+import { BiOverviewPage } from './bi/BiOverviewPage.js';
+import { BiFunnelPage } from './bi/BiFunnelPage.js';
+import { BiOperationsPage } from './bi/BiOperationsPage.js';
+import { BiSalesPage } from './bi/BiSalesPage.js';
 
 export function FeaturePage() {
   const { moduleKey, itemKey } = useParams();
@@ -42,13 +51,25 @@ export function FeaturePage() {
       </div>
 
       {readOnly ? (
-        <Alert type="info" showIcon message="只读视图：你有权查看本页面数据，但不具备该模块的操作权限。" style={{ marginBottom: 16 }} />
+        // 只读提示同样不用蓝框：一行浅色文字即可（页面说明一律走浅色文字，不用蓝框+文字）
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 16 }}>
+          只读视图：你有权查看本页面数据，但不具备该模块的操作权限。
+        </Typography.Paragraph>
       ) : null}
 
       {item.render === 'workbench' ? <Workbench view={item.view ?? 'marketing'} /> : null}
-      {item.render === 'toolbox' ? <ToolboxTabs /> : null}
+      {item.render === 'toolbox' ? (item.tool ? <ToolboxTool tool={item.tool} /> : <ToolboxTabs />) : null}
       {item.render === 'filter-rules' ? <FilterRulesPanel /> : null}
+      {item.render === 'dedup-rules' ? <DedupRulesPanel /> : null}
+      {item.render === 'diligence-rules' ? <DiligenceRulesPanel readOnly={readOnly} /> : null}
+      {item.render === 'assign-rules' ? <AssignRulesPanel readOnly={readOnly} /> : null}
       {item.render === 'permission' ? <PermissionMatrixPage /> : null}
+      {item.render === 'diligence' ? <DiligencePage readOnly={readOnly} /> : null}
+      {item.render === 'followup' ? <FollowupPage readOnly={readOnly} userRoles={user?.roles ?? []} /> : null}
+      {item.render === 'bi-overview' ? <BiOverviewPage /> : null}
+      {item.render === 'bi-funnel' ? <BiFunnelPage /> : null}
+      {item.render === 'bi-operations' ? <BiOperationsPage /> : null}
+      {item.render === 'bi-sales' ? <BiSalesPage /> : null}
 
       {spec ? <OpsPage spec={spec} readOnly={readOnly} userRoles={user?.roles ?? []} isFullAccess={isFull} /> : null}
 

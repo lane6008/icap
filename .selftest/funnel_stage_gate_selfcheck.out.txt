@@ -1,0 +1,32 @@
+health=200
+PASS API 已加载新代码（健康检查 200）
+PASS 登录 demo（gm + sales_supervisor） | status=200
+temp inquiry=2526（S4，无背调报告 / 无首响）
+S4→S5 无凭证 => 409 {"code":"STAGE_GATE_MISSING","message":"缺少 S4→S5 的前置凭证：背调已确认可开发、首响已发出；阶段不可直写，请先完成上一环节动作","missing":["diligence","firstResponse"]}
+PASS S4→S5 缺背调与首响 → 409 STAGE_GATE_MISSING | status=409
+PASS 拦截理由为中文且写明缺的前置凭证 | 缺少 S4→S5 的前置凭证：背调已确认可开发、首响已发出；阶段不可直写，请先完成上一环节动作
+PASS 拦截同时回传 missing 清单（前端可定位） | diligence/firstResponse
+PASS 拦截不写漏斗事件 | events=0
+PASS 拦截不改阶段投影 | stage=S4
+PASS 已背调但首响未发出 → 仍 409 且缺 firstResponse | firstResponse
+PASS approved 但命中红线（未改判）→ 仍拦 | diligence/firstResponse
+PASS 背调已确认 + 首响已发出 → S4→S5 放行 | status=201 {"inquiryId":2526,"traceId":"7fb9f261-2d8a-4ef6-86ff-41602c647dd0","fromStage":"S4","toStage":"S5","fromSubStage":null,"
+PASS 放行后投影落到 S5 | stage=S5
+PASS S5→S6 无 approved 报价单 → 409 | quotation
+PASS 补 approved 报价单 → S5→S6 放行 | status=201 stage=S6
+PASS S6→S7 无寄样登记 → 409 | sample
+PASS 补寄样登记 → S6→S7 放行 | status=201 stage=S7
+PASS S7→S6 回退放行（纠错动作不设门） | status=201 stage=S6
+PASS S5+ 演示询盘凭证齐全（背调/首响/报价/寄样按阶段）
+PASS S5+ 演示询盘样本量符合种子（≥6 条） | n=8
+PASS 无遗留 selftest 询盘（种子重跑已清干净） | n=1
+PASS 列表可读且带 S7 行 | status_http=200 s7=2/16
+PASS S7 行的背调报告不是待确认（数据已闭环） | approved
+PASS 列表「当前状态」全部中文结果值（不直出阶段码） | S8已成交/S7已寄样/S6已报价/S4已背调/S5已二次跟进/S5已三次跟进/S4待背调/S3已分派/S2已入库/S1已采集
+PASS gotoStage 统一带 rowDisabled + disabledHint
+PASS 五个阶段动作都传入收口状态集与中文提示 | count=5
+PASS 丢单终态行不出现在阶段动作（整行隐藏）
+PASS 跟进动作前置为「S4已背调」集
+PASS 寄样/赢单动作前置为「已报价」集
+cleanup done (inq=2526)
+=== fail=0 ===

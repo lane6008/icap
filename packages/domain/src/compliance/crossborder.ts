@@ -18,6 +18,16 @@ export function isLawfulBasis(v: string | null | undefined): v is LawfulBasis {
   return !!v && (LAWFUL_BASES as readonly string[]).includes(v);
 }
 
+/**
+ * 出境白名单字段 → 中文（页面列表用）。
+ * 与 ferry/task 的 EXPORTABLE_FIELDS 同源：页面一律展示中文名，不直出字段码。
+ */
+export const EXPORTABLE_FIELD_LABEL: Record<string, string> = {
+  domain: '企业域名',
+  publicCompanyName: '公开企业名称',
+  publicProfileUrl: '公开主页链接',
+};
+
 export interface CrossBorderAttestation {
   piaApproved: boolean; // PIA 评估报告已出具并签署
   exportPathConfirmed: boolean; // 出境法定路径已确认

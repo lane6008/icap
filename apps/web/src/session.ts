@@ -18,23 +18,35 @@ export interface MeResponse {
   user: SessionUser | null;
   /** 菜单可见性在线覆盖（null=未自定义，前端回落 nav/permMatrix 的代码默认）。 */
   permMenu?: MenuMatrix | null;
+  /** 角色 → 登录跳转首页（服务端已含缺省补全；null=未登录）。 */
+  homeRoutes?: Record<string, string> | null;
 }
 
-export async function apiLogin(username: string, password: string): Promise<{ user: SessionUser; csrfToken: string }> {
+export async function apiLogin(
+  username: string,
+  password: string,
+): Promise<{ user: SessionUser; csrfToken: string; homeRoutes: Record<string, string> | null }> {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
     body: JSON.stringify({ username, password }),
   });
-  const data = (await res.json().catch(() => ({}))) as { user?: SessionUser; csrfToken?: string; code?: string; message?: string };
+  const data = (await res.json().catch(() => ({}))) as {
+    user?: SessionUser;
+    csrfToken?: string;
+    homeRoutes?: Record<string, string> | null;
+    code?: string;
+    message?: string;
+  };
   if (!res.ok) throw new Error(data.message || `登录失败（${res.status}）`);
   const user = data.user as SessionUser;
+  const homeRoutes = data.homeRoutes ?? null;
   // 登录成功：标记本标签页已认证（刷新保留、关闭清空），并立即把 ['me'] 缓存置为该用户，
   // 避免 AppLayout 读到 /login 期缓存的 null（staleTime 内不重取）而把刚登录的用户弹回 /login。
   markTabAuthed();
-  queryClient.setQueryData(['me'], { user });
-  return { user, csrfToken: (data.csrfToken as string) ?? '' };
+  queryClient.setQueryData(['me'], { user, homeRoutes });
+  return { user, csrfToken: (data.csrfToken as string) ?? '', homeRoutes };
 }
 
 export async function apiLogout(): Promise<void> {
@@ -53,6 +65,22 @@ export async function apiChangePassword(currentPassword: string, newPassword: st
     const data = (await res.json().catch(() => ({}))) as { message?: string };
     throw new Error(data.message || `改密失败（${res.status}）`);
   }
+}
+
+/**
+ * 登录页自助密码找回（免登录端点）：只提交登录名；临时密码由后端经飞书私聊直发本人，
+ * 前端与接口响应均不接触任何明文（未绑定飞书 / 账号不存在一律回同一句提示，不泄露账号状态）。
+ */
+export async function apiForgotPassword(username: string): Promise<string> {
+  const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ username }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { message?: string };
+  if (!res.ok) throw new Error(data.message || `提交失败（${res.status}）`);
+  return data.message ?? '若该账号存在且已绑定飞书，临时密码已通过飞书私聊发送给您本人。';
 }
 
 /** 当前会话用户；undefined=加载中，null=未登录。 */
@@ -77,6 +105,7 @@ export function useSession() {
   return {
     user: q.data?.user ?? null,
     permMenu: q.data?.permMenu ?? null,
+    homeRoutes: q.data?.homeRoutes ?? null,
     isLoading: q.isLoading,
     refetch: q.refetch,
   };

@@ -1,0 +1,63 @@
+== 0) 基线 ==
+   collection_source 行数 = 11
+   可勾选的境外背调数据源 = 3 709:WhatsApp 商务号, 710:Facebook 主页私信, 711:Instagram 商务私信
+   本次背调目标 = DEMO-4014 inquiry= 4509 customer= 2341
+
+== 1) POST /diligence/run（已勾选境外源 + 2 条补充网址，其中同址重复 1 条 + 非法 1 条） ==
+   -> 201
+   快照条数 = 5  其中补充网址 = 2
+   补充网址快照 = [{"id":0,"channel":"supplement","label":"registry.example.gov","region":"sg","accessMode":"manual_url","dataSources":["manual_supplement_url"],"url":"https://registry.example.gov/entity/supplement-sg-co","layer":"trade"},{"id":0,"channel":"supplement","label":"beian.example.cn","region":"cn","accessMode":"manual_url","dataSources":["manual_supplement_url"],"url":"https://beian.example.cn/org/supplement-cn","layer":"entity"}]
+   supplementRejections = [{"url":"notaurl","reason":"不是合法网址（需以 http:// 或 https:// 开头）"},{"url":"ftp://files.example.com/list","reason":"仅支持 http/https（当前为 ftp）"}]
+   supplementNotes = ["1 条境内补充网址已随报告登记（境内页面本地直连，不涉及出境取证）","1 条境外补充网址已随境外数据源的取证指令一并下发（仅公开主页链接入出境清单）"]
+   [OK] 同址去重后剩 2 条 :: 实际 2
+   [OK] 补充快照 id=0（不占真实数据源主键）
+   [OK] 快照带 hostname 作标签 :: registry.example.gov
+   [OK] accessMode=manual_url
+   [OK] 非法网址回传中文原因（不以 http/https 开头） :: [{"url":"notaurl","reason":"不是合法网址（需以 http:// 或 https:// 开头）"},{"url":"ftp://files.example.com/list","reason":"仅支持 http/https（当前为 ftp）"}]
+   [OK] 非 http 协议被拒并说明当前协议
+   [OK] 境内网址 TLD 启发式判为 cn
+   [OK] 境内网址只登记不下境 :: ["1 条境内补充网址已随报告登记（境内页面本地直连，不涉及出境取证）","1 条境外补充网址已随境外数据源的取证指令一并下发（仅公开主页链接入出境清单）"]
+   run1.ferryTasks = [{"taskId":"background_check.709.r807.202612161259","sourceId":709,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.710.r807.202612161259","sourceId":710,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.711.r807.202612161259","sourceId":711,"allowed":3,"blocked":0,"dedup":false}]  ferryErrors = []
+   近 5 分钟去程摆渡任务 = 6  含补充网址的 = 6
+      manifest = [{"field":"domain","value":"supplement-selfcheck.example.com"},{"field":"publicCompanyName","value":"Alpine Aussteller AG"},{"field":"publicProfileUrl","value":"https://registry.example.gov/entity/supplement-sg-co"}]
+   [OK] 境外补充网址以 publicProfileUrl 入出境清单
+   [OK] 境内补充网址不入出境清单
+   [OK] 已勾选境外源全部入队 :: 3/3
+   [OK] 出境目标字段只用白名单（domain/publicCompanyName/publicProfileUrl）
+
+== 2) GET /diligence/:id 报告回显 ==
+   [OK] 详情接口 sources 含 supplement 快照
+   [OK] 库内 sources 落库含补充网址 url/layer
+   trade 层 = {"layer":"trade","source":"none；人工补充网址 https://registry.example.gov/entity/supplement-sg-co（待取证）","notFound":true,"verified":false,"conclusion":"未查到","observedAt":"2026-12-16T12:59:59.366Z"}
+   judicial 层 source = none
+   [OK] 证据链 trade 层来源含补充网址 :: none；人工补充网址 https://registry.example.gov/entity/supplement-sg-co（待取证）
+   [OK] 补充网址不篡改已核事实（verified 仍为布尔） :: false
+   [OK] 未提及层不被污染
+
+== 3) M8 数据源行数 = 11 （前值 11 ） ==
+   [OK] 补充网址不登记为 M8 数据源
+
+== 4) POST /diligence/run（不勾选任何数据源 + 1 条境外补充网址） ==
+   -> 201
+   supplementNotes = ["1 条境外补充网址本次仅登记未下发取证：需同时勾选至少一个位于新加坡前置区的背调数据源"]
+   ferryTasks = []
+   [OK] 无境外源时说明「仅登记未下发取证」 :: ["1 条境外补充网址本次仅登记未下发取证：需同时勾选至少一个位于新加坡前置区的背调数据源"]
+   [OK] 无境外源时不产生摆渡任务 :: []
+   [OK] layer 缺省 → 不限层（null）
+
+== 5) 单次最多 10 条 ==
+   采纳 = 10  拒绝 = 3
+   拒绝原因样例 = {"url":"https://over.example.com/10","reason":"超出单次最多 10 条"}
+   [OK] 采纳上限 10 条 :: 实际 10
+   [OK] 超出部分带中文原因不静默丢弃
+
+== 6) 自测新增报告 = 807, 808, 809 ==
+   请重跑 seed 恢复基线：node sql/run_psql.mjs -f sql/demo_seed.sql
+
+接口调用序列：
+   POST /diligence/run -> 201
+   GET /diligence/807 -> 200
+   POST /diligence/run -> 201
+   POST /diligence/run -> 201
+
+失败项 = 0 

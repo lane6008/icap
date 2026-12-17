@@ -1,4 +1,4 @@
-// 外贸工具箱（WP-18 / M1-04-01…05）—— 只读计算，不新增表/角色/能力，不落业务库。
+// 外贸工具箱（WP-18 / M11-01-01…05）—— 只读计算，不新增表/角色/能力，不落业务库。
 // 复用所属单据既有 capability（workbench:view / quotation:view / won:confirm）；结果仅回填草稿或展示。
 // 每次调用与结果入 agent_audit_event（intent='toolbox'，仅追加）；缺参数/待核价返回 pending_*（不臆造数字）。
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -17,7 +17,6 @@ import {
 import { CalendarService } from '../sla/calendar.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
-const DEFAULT_TZ = process.env.ICAP_TZ ?? 'Asia/Shanghai';
 
 interface InquiryRow {
   level: 'A' | 'B' | 'C' | 'D' | null;
@@ -50,7 +49,7 @@ export class ToolboxService {
     const { rows } = await appPool.query(`SELECT level, created_at FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL LIMIT 1`, [ORG_ID, inquiryId]);
     const r = rows[0] as InquiryRow | undefined;
     if (!r) throw new NotFoundException({ code: 'INQUIRY_NOT_FOUND', message: `询盘 ${inquiryId} 不存在` });
-    const calendar = { days: await this.cal.load(), defaultTz: DEFAULT_TZ };
+    const calendar = await this.cal.calendar();
     const result = firstResponseCountdown({ level: r.level ?? null, anchor: r.created_at ?? null, now: new Date(), calendar });
     await this.#audit(actorUserId, 'first_response_countdown', result.status);
     return { inquiryId, result };

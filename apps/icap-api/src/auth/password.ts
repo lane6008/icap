@@ -41,9 +41,9 @@ export async function verifyPassword(plain: string, hash: string, algo: HashAlgo
   }
 }
 
-// 临时密码：剔除易混淆字符（0/O/1/l/I），CSPRNG 采样。
+// 临时密码：剔除易混淆字符（0/O/1/l/I），CSPRNG 采样；默认 6 位（与登录密码口径一致）。
 const TEMP_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-export function generateTempPassword(len = 12): string {
+export function generateTempPassword(len = 6): string {
   const bytes = randomBytes(len);
   let out = '';
   for (let i = 0; i < len; i++) out += TEMP_ALPHABET[(bytes[i] as number) % TEMP_ALPHABET.length];
@@ -57,12 +57,12 @@ const DICT = new Set([
 ]);
 
 export interface PolicyConfig {
-  minLength: number; // ≥10
+  minLength: number; // ≥6
   rejectDict: boolean;
   rejectRecentHistory: number; // 不得复用最近 N（=5）
 }
 export const DEFAULT_POLICY: PolicyConfig = {
-  minLength: 10,
+  minLength: 6,
   rejectDict: true,
   rejectRecentHistory: 5,
 };

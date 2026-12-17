@@ -9,6 +9,53 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 /** 层级问题码值 → 中文（自检明细文案用）。 */
 const HIERARCHY_KIND_CN: Record<string, string> = { self: '自引用', dangling: '上级悬空', cycle: '成环' };
 
+/** 自检项码 → 中文项目名（页面逐行展示用；不直出英文检查码）。 */
+const CHECK_ITEM_CN: Record<string, string> = {
+  connection: '数据库连接',
+  identity_tables: '身份表与角色种子',
+  person_readonly: '人事表只读引用',
+  hierarchy_cycle: '汇报层级无环',
+  permission_matrix: '权限矩阵完整性',
+  rule_version: '规则提示词版本',
+  migration_version: '数据库迁移版本',
+  projection_recon: '漏斗投影对账',
+  calendar_health: '工作日历健康度',
+};
+
+/** 结论码 → 中文（导出报告用；页面列另有列级映射）。 */
+const CHECK_STATUS_CN: Record<string, string> = { ok: '通过', warn: '告警', fail: '失败' };
+
+/**
+ * 各检查项出问题时的处理入口（中文指引）：页面「处理入口」列与导出报告共用，
+ * 避免「查出问题却不知道去哪修」。库级问题（连接 / 授权 / 迁移 / 种子）明确标注需运维执行，本页不提供一键修复。
+ */
+const CHECK_HANDLING_CN: Record<string, string> = {
+  connection: '需运维排查数据库服务与连接配置，恢复后刷新本页',
+  identity_tables: '需运维补执行数据库迁移与角色初始化种子（库级操作，本页不提供修复）',
+  person_readonly: '需运维调整数据库授权：应用账号对人事表只保留只读权限',
+  hierarchy_cycle: '系统设置 → 权限设置 → 人员列表 → 行内「修改」→ 改正直属上级',
+  permission_matrix: '系统设置 → 权限设置 → 在对应角色行修正能力授权',
+  rule_version: '规则提示词表随「规则设置」模块接入后自动恢复，无需处理',
+  migration_version: '需运维补执行未应用的数据库迁移（库级操作）',
+  projection_recon: '市场询盘 → 有效询盘列表 → 漏斗对账修复（按事件流重放，幂等）',
+  calendar_health: '规则设置 → 工作日历 → 维护日历日（补齐当年节假日 / 调休）',
+};
+
+/** 未登记检查项的兜底指引。 */
+const HANDLING_FALLBACK = '请联系系统管理员核实';
+
+const pad2 = (n: number): string => String(n).padStart(2, '0');
+
+/** 本地时间 → `YYYY-MM-DD HH:mm:ss`（报告正文用）。 */
+function formatLocal(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+/** 本地时间 → `YYYYMMDD_HHmmss`（报告文件名用）。 */
+function formatCompact(d: Date): string {
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+}
+
 @Injectable()
 export class DbcheckService {
   private readonly logger = new Logger('dbcheck');
@@ -36,6 +83,53 @@ export class DbcheckService {
     const overall = overallStatus(checks);
     this.logger.log(JSON.stringify({ event: 'dbcheck_run', overall, fails: checks.filter((c) => c.status === 'fail').length, warns: checks.filter((c) => c.status === 'warn').length }));
     return { overall, checks, at: new Date().toISOString() };
+  }
+
+  /** 自检项逐行列表（页面用）：项目（中文）/ 结论 / 明细 / 指标 / 处理入口；onlyIssues=true 只留失败与告警项。 */
+  async listChecks(onlyIssues = false): Promise<Array<Record<string, unknown>>> {
+    const r = await this.runAll();
+    const rows = r.checks.map((c) => ({
+      id: c.id,
+      item: CHECK_ITEM_CN[c.id] ?? c.id,
+      status: c.status,
+      detail: c.detail,
+      metric: c.metric ?? null,
+      // 处理入口只给问题项：通过项无需处理，留空避免整列噪音。
+      handling: c.status === 'ok' ? null : (CHECK_HANDLING_CN[c.id] ?? HANDLING_FALLBACK),
+    }));
+    return onlyIssues ? rows.filter((x) => x.status !== 'ok') : rows;
+  }
+
+  /**
+   * 导出用文本报告：生成时间 / 整体结论 / 逐项结论与明细，问题项附处理入口。
+   * 只读（不写库、不留痕），前端据此下载为 .txt，便于存档或交给运维。
+   */
+  async report(): Promise<{ filename: string; text: string }> {
+    const r = await this.runAll();
+    const at = new Date(r.at);
+    const n = (s: string): number => r.checks.filter((c) => c.status === s).length;
+    const lines: string[] = [
+      'ICAP 数据库自检报告',
+      `生成时间：${formatLocal(at)}`,
+      `整体结论：${r.overall === 'degraded' ? '降级（存在失败项）' : '健康'}（共 ${r.checks.length} 项：通过 ${n('ok')} / 告警 ${n('warn')} / 失败 ${n('fail')}）`,
+      '口径：出现「失败」即整体判定为降级；「告警」不阻断，但需按处理入口跟进。',
+      '',
+      '【检查项明细】',
+    ];
+    r.checks.forEach((c, i) => {
+      lines.push(`${i + 1}. ${CHECK_ITEM_CN[c.id] ?? c.id} —— ${CHECK_STATUS_CN[c.status] ?? c.status}`);
+      lines.push(`   明细：${c.detail}`);
+      if (c.metric != null) lines.push(`   指标值：${c.metric}`);
+      if (c.status !== 'ok') lines.push(`   处理入口：${CHECK_HANDLING_CN[c.id] ?? HANDLING_FALLBACK}`);
+    });
+    return { filename: `数据库自检报告_${formatCompact(at)}.txt`, text: lines.join('\n') };
+  }
+
+  /** 自检统计（页面顶部方框）：检查项总数 / 通过 / 告警 / 失败。 */
+  async stats(): Promise<{ total: number; ok: number; warn: number; fail: number }> {
+    const r = await this.runAll();
+    const n = (s: string): number => r.checks.filter((c) => c.status === s).length;
+    return { total: r.checks.length, ok: n('ok'), warn: n('warn'), fail: n('fail') };
   }
 
   private async checkIdentityTables(): Promise<DbCheckResult> {

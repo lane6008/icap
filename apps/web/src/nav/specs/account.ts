@@ -1,17 +1,64 @@
-// M9 账户与安全 + M10 飞书集成：改密 / 会话心跳 / 二次因子验证码 / open_id 绑定 / 出站通知 / 临时密码直发。
-import type { ActionDef, PageSpec } from '../../pages/ops/types.js';
+// M9 账户与安全（本人自助：修改登录名 / 密码修改）+ M8 登录防护与会话 + M10 飞书集成。
+// 同一动作只保留一个入口：本人改密在 M9/change-password，管理员/上级重置在 M10/temp-password（飞书私聊直发）；
+// 员工本人忘记密码走登录页自助找回（POST /auth/forgot-password），账户与安全菜单不再保留该入口。
+import type { ActionDef, ListDef, PageSpec } from '../../pages/ops/types.js';
 import { LIST_FEISHU_EVENTS, LIST_USERS } from './shared.js';
+
+const ACT_CHANGE_USERNAME: ActionDef = {
+  key: 'change-username',
+  label: '修改登录名',
+  when: '本人自助修改：需校验当前密码，新登录名在组织内唯一；修改后请用新登录名登录（当前会话不失效）。',
+  path: '/auth/change-username',
+  fields: [
+    {
+      name: 'newUsername',
+      label: '新登录名',
+      required: true,
+      placeholder: '如 zhangsan01',
+      hint: '3–32 位，仅可含字母、数字、点、下划线与连字符；组织内唯一',
+    },
+    {
+      name: 'currentPassword',
+      label: '当前密码',
+      type: 'password',
+      required: true,
+      // 身份验证字段：不接受浏览器 / 密码管理器自动带入，必须本人手动输入
+      noAutofill: true,
+      placeholder: '请手动输入当前登录密码',
+      hint: '为确认是本人操作，请手动输入当前登录密码（系统不会自动带入已保存的密码）',
+    },
+  ],
+  submitText: '确认修改',
+  successText: '登录名已修改成功，下次请用新登录名登录（当前会话仍有效）',
+};
 
 const ACT_CHANGE_PASSWORD: ActionDef = {
   key: 'change-password',
   label: '修改密码',
-  when: '后端校验弱口令并风险提示；首登未改密前会话仅放行改密',
+  when: '输入旧密码 + 两次新密码；系统按弱口令策略校验并提示风险。修改成功后旧会话全部失效，需用新密码重新登录。',
   path: '/auth/change-password',
+  confirm: '修改成功后当前会话立即失效，需用新密码重新登录；系统会经飞书私聊向您本人发送「密码已修改」通知（不含密码明文）。请确认无误后再提交。',
   fields: [
-    { name: 'currentPassword', label: '当前密码', required: true },
-    { name: 'newPassword', label: '新密码', required: true, hint: '弱口令会被拒绝并提示风险' },
+    { name: 'currentPassword', label: '旧密码', type: 'password', required: true },
+    {
+      name: 'newPassword',
+      label: '新密码',
+      type: 'password',
+      required: true,
+      hint: '弱口令提示：至少 6 位；不得命中弱口令字典；不得与临时密码相同；不得复用最近 5 个历史密码。不符合会被拒绝并提示具体风险。',
+    },
+    {
+      name: 'confirmPassword',
+      label: '确认新密码',
+      type: 'password',
+      required: true,
+      sameAs: 'newPassword',
+      sameAsMessage: '两次输入的新密码不一致',
+      hint: '需与「新密码」完全一致',
+    },
   ],
   submitText: '确认改密',
+  successText: '密码已修改成功，原有会话已全部退出，请用新密码重新登录',
 };
 
 const ACT_HEARTBEAT: ActionDef = {
@@ -25,8 +72,10 @@ const ACT_HEARTBEAT: ActionDef = {
 const ACT_VERIFY_ISSUE: ActionDef = {
   key: 'verify-issue',
   label: '下发验证码',
-  when: '敏感操作二次因子；验证码飞书私聊发给本人',
+  when: '敏感操作二次因子验证码下发：待二期开发',
   path: '/feishu/verify/issue',
+  // 二期功能：点击只提示，不开弹窗、不调接口（后端端点保留但前端不提供入口）
+  comingSoon: '待二期开发',
   fields: [{ name: 'purpose', label: '用途', required: true, placeholder: '如 quotation.approve（报价审批）' }],
   submitText: '下发',
 };
@@ -34,13 +83,37 @@ const ACT_VERIFY_ISSUE: ActionDef = {
 const ACT_VERIFY_VERIFY: ActionDef = {
   key: 'verify-verify',
   label: '校验验证码',
-  when: '校验通过即单次消费，不可复用',
+  when: '验证码校验与单次消费：待二期开发',
   path: '/feishu/verify/verify',
+  comingSoon: '待二期开发',
   fields: [
     { name: 'purpose', label: '用途', required: true, placeholder: '如 quotation.approve（报价审批）' },
     { name: 'code', label: '验证码', required: true },
   ],
   submitText: '校验',
+};
+
+// 在线判定窗口（心跳 TTL）设置：页面内表单，进页面回显当前值后直接改；
+// 后端写接口需 setting:edit（仅 system_admin），故 adminOnly 避免 gm/owner 看到表单却吃 403。
+const ACT_PRESENCE_TTL: ActionDef = {
+  key: 'presence-ttl',
+  label: '在线判定窗口设置',
+  when: '超过该时长没有心跳即判为离线；保存后人员列表的在线状态按新窗口即时判定。',
+  method: 'PATCH',
+  path: '/identity/presence-config',
+  defaultsFrom: '/identity/presence-config',
+  adminOnly: true,
+  fields: [
+    {
+      name: 'ttlSeconds',
+      label: '在线判定窗口（秒）',
+      type: 'number',
+      required: true,
+      hint: '可填 30~1800 的整数秒（上限对齐会话空闲超时 30 分钟），默认 90 秒。',
+    },
+  ],
+  submitText: '保存设置',
+  successText: '在线判定窗口已保存，人员列表在线状态按新窗口判定',
 };
 
 const ACT_RESET_PASSWORD: ActionDef = {
@@ -50,7 +123,7 @@ const ACT_RESET_PASSWORD: ActionDef = {
   path: '/feishu/password/reset',
   danger: true,
   confirm: '重置后该账号旧会话立即失效，且临时密码仅通过飞书私聊发给本人。确认重置？',
-  fields: [{ name: 'userId', label: '用户编号', type: 'number', required: true }],
+  fields: [{ name: 'userId', label: '用户编号', type: 'number', required: true, hint: '用户编号见「飞书集成 → 应用与身份映射」列表' }],
   submitText: '重置并直发',
 };
 
@@ -110,26 +183,66 @@ const ACT_FEISHU_INBOUND: ActionDef = {
 };
 
 export const M9_SPECS: Record<string, PageSpec> = {
-  'M9/login': {
-    note: '登录本身在登录页完成；此处提供当前会话核验与改密入口。',
-    actions: [ACT_CHANGE_PASSWORD],
-    raw: [{ title: '当前会话', note: '当前登录账号与角色', path: '/auth/me' }],
+  'M9/username': {
+    note: '登录名由本人自助修改：需校验当前密码，新登录名在组织内唯一。忘记密码请在登录页自助找回（临时密码经飞书私聊直发本人）。',
+    // 本人自助表单直接放在页面上（不再「按钮 + 弹窗」）：页面即表单，填完直接提交
+    forms: [ACT_CHANGE_USERNAME],
   },
-  'M9/home-jump': {
-    note: '登录成功按角色跳转首页：总经理/老板→经营看板；系统管理员→管理员工作台；销售角色→销售工作台；市场/运营角色→市场工作台。',
-    raw: [{ title: '当前用户与角色', note: '读取当前账号角色，据此决定首页跳转', path: '/auth/me' }],
+  'M9/change-password': {
+    note: '修改密码需输入旧密码并两次输入新密码；系统按弱口令策略校验并提示风险。修改成功后旧会话全部失效、需用新密码重新登录，并经飞书私聊向本人发送「密码已修改」通知（不含密码明文）。忘记密码请在登录页自助找回。',
+    forms: [ACT_CHANGE_PASSWORD],
   },
-  'M9/password': {
-    note: '改密时后端校验弱口令并给出风险提示；此处可直接验证提示是否生效。',
-    actions: [ACT_CHANGE_PASSWORD],
+};
+
+// ── M8-10 角色化跳转首页：角色 → 登录落地页（可改）─────────────────────────────
+// 写接口需 setting:edit（仅 system_admin），故 adminOnly 避免 gm/owner 看到按钮却吃 403；列表本身登录即可看。
+const ACT_EDIT_HOME_ROUTE: ActionDef = {
+  key: 'edit-home-route',
+  label: '修改',
+  when: '选择该角色登录成功后跳转的首页；保存后下次登录生效',
+  method: 'PATCH',
+  path: '/identity/home-routes/:role',
+  rowIdKey: 'role',
+  adminOnly: true,
+  fields: [
+    {
+      name: 'route',
+      label: '跳转首页',
+      type: 'select',
+      required: true,
+      optionsFrom: { path: '/identity/home-routes/options', valueKey: 'route', labelKey: 'label' },
+      hint: '请确保该角色有权查看所选页面（菜单可见性在「权限设置」维护）。',
+    },
+  ],
+  rowDefaults: { route: 'route' },
+  submitText: '保存',
+  successText: '该角色的登录跳转首页已保存，下次登录生效',
+};
+
+const LIST_HOME_ROUTES: ListDef = {
+  title: '角色 → 登录跳转首页',
+  note: '一人多角色（含兼任）时，按 老板 > 总经理 > 系统管理员 > 销售线 > 市场线 的优先级取靠前角色的首页；修改后下次登录生效。',
+  path: '/identity/home-routes',
+  idKey: 'role',
+  columns: [
+    { key: 'role', label: '角色', width: 150 },
+    { key: 'route_label', label: '跳转首页' },
+    { key: 'is_default', label: '来源', width: 120, labels: { true: '系统默认', false: '已自定义' } },
+  ],
+  rowActions: [ACT_EDIT_HOME_ROUTE],
+  pageSize: 10,
+};
+
+/** 登录防护相关叶子已归入系统设置（M8）：角色化跳转首页、登录防护与会话。 */
+export const M8_ACCOUNT_SPECS: Record<string, PageSpec> = {
+  'M8/home-jump': {
+    note: '登录成功按角色跳转首页：老板/总经理→经营看板（M4）；系统管理员→admin工作台；销售角色→销售工作台；市场/运营角色→市场工作台。多角色（含兼任）按 老板/总经理 > 系统管理员 > 销售线 > 市场线 的优先级取首页；本列表可逐角色改。',
+    lists: [LIST_HOME_ROUTES],
   },
-  'M9/reset': {
-    note: '管理员/主管重置后由飞书私聊直发本人，管理员不见明文；自助找回为二期。',
-    actions: [ACT_RESET_PASSWORD],
-  },
-  'M9/session': {
+  'M8/session': {
+    note: '会话生命周期防护：当前仅开放会话心跳（刷新在线状态）与在线判定窗口设置；敏感操作二次因子验证码（下发 / 校验）待二期开发。',
+    forms: [ACT_PRESENCE_TTL],
     actions: [ACT_HEARTBEAT, ACT_VERIFY_ISSUE, ACT_VERIFY_VERIFY],
-    raw: [{ title: '当前会话', note: '读取当前会话状态与安全令牌', path: '/auth/me' }],
   },
 };
 
@@ -143,7 +256,7 @@ export const M10_SPECS: Record<string, PageSpec> = {
     lists: [LIST_FEISHU_EVENTS],
   },
   'M10/temp-password': {
-    note: '临时密码仅通过飞书私聊直发本人，管理员与系统日志均不见明文。',
+    note: '临时密码仅通过飞书私聊直发本人，管理员与系统日志均不见明文；本页即管理员/上级为他人重置的唯一入口。员工本人忘记密码请在登录页自助找回。',
     actions: [ACT_RESET_PASSWORD],
   },
 };

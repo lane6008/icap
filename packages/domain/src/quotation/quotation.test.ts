@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkElementsComplete,
+  buildQuotationPreview,
   isTaxInclusive,
   isValidIncoterm,
   isQuotationExpired,
@@ -60,6 +61,48 @@ describe('quotation/elements', () => {
     expect(isQuotationExpired(30, issued, new Date('2026-01-15T00:00:00Z'))).toBe(false);
     expect(isQuotationExpired(30, issued, new Date('2026-03-01T00:00:00Z'))).toBe(true);
     expect(isQuotationExpired(null, issued, new Date())).toBe(false);
+  });
+});
+
+describe('quotation/preview 询盘要素预填', () => {
+  it('品名/数量可带出，目标价不得当作报价单价预填', () => {
+    const r = buildQuotationPreview({
+      product: '玻璃化妆品瓶 30ml',
+      qty: 5000,
+      target_price_usd: 0.65,
+      destination: 'SE',
+    });
+    expect(r.elements.product_name).toBe('玻璃化妆品瓶 30ml');
+    expect(r.elements.quantity).toBe(5000);
+    expect(r.elements.currency).toBe('USD');
+    expect(r.elements.unit_price).toBeUndefined();
+    expect(r.missing).toEqual(expect.arrayContaining(['unit_price', 'hs_code', 'incoterm', 'incoterm_place']));
+    expect(r.notes.join('')).toContain('不作为报价单价预填');
+    expect(r.notes.join('')).toContain('SE');
+    expect(r.filledText).toBe('品名、数量、币种');
+    expect(r.missingText).toContain('单价');
+    expect(r.missingText).toContain('交货地点');
+  });
+  it('品名为 unclear → 不带出，列入缺项并提示', () => {
+    const r = buildQuotationPreview({ product: 'unclear', qty: 100 });
+    expect(r.elements.product_name).toBeUndefined();
+    expect(r.missing).toContain('product_name');
+    expect(r.notes.join('')).toContain('unclear');
+  });
+  it('数量非法（0 / 非数字）→ 不带出数量', () => {
+    expect(buildQuotationPreview({ qty: 0 }).missing).toContain('quantity');
+    expect(buildQuotationPreview({ qty: 'abc' }).missing).toContain('quantity');
+  });
+  it('要素缺失或为 null → 仅剩币种，仍给出补填提示（fail-closed）', () => {
+    const r = buildQuotationPreview(null);
+    expect(r.filled).toEqual(['currency']);
+    expect(r.missing).toHaveLength(14);
+    expect(r.missingText.split('、')).toHaveLength(14);
+    expect(r.notes.length).toBeGreaterThan(0);
+  });
+  it('带出的要素加上币种后仍不满足提审硬门', () => {
+    const r = buildQuotationPreview({ product: '玻璃精油瓶 10ml', qty: 2000 });
+    expect(checkElementsComplete(r.elements).ok).toBe(false);
   });
 });
 

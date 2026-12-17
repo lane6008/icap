@@ -29,6 +29,8 @@ export const FIELD_LABELS: Record<string, string> = {
   outcome: '处理结论',
   ref_type: '关联对象类型',
   ref_id: '关联对象编号',
+  // —— 自检 / 巡检类（M8-07）——
+  handling: '处理入口',
   // —— 管理工作台任务定义（M8-08）——
   task_code: '业务编码',
   task_name: '业务名称',
@@ -137,7 +139,31 @@ export const FIELD_LABELS: Record<string, string> = {
   adjudicated_at: '改判时间',
   adjudicated_by: '改判人',
   funnel_stage: '当前阶段',
+  funnel_sub_stage: '跟进环节',
+  // 当前状态（结果值）：与阶段名一一对应，后端已派生为中文，列表直接展示
+  current_status: '当前状态',
+  lost_from_stage: '丢单前阶段',
+  diligence_review_status: '背调审核状态',
+  diligence_redline: '背调红线命中',
+  // M3 背调工作台：后端已派生中文背调状态（待确认 / 已背调 / 背调不通过 / 上级审核中 / 已改判 / 红线待处理），页面不直出 review_status 码值
+  diligence_status: '背调状态',
+  report_created_at: '报告生成时间',
+  from_sub_stage: '原跟进环节',
+  to_sub_stage: '新跟进环节',
+  subStage: '跟进环节',
+  fromSubStage: '原跟进环节',
+  toSubStage: '新跟进环节',
   stage_entered_at: '进入阶段时间',
+  stage: '当前阶段',
+  enteredAt: '进入阶段时间',
+  elapsedWorkHours: '已用工作小时',
+  overdueWorkHours: '已超出工作小时',
+  // M6 超时规则：M2 / M3 列表与建议卡证据里的阶段超时字段
+  stage_timeout: '超时预警',
+  stage_timeout_level: '超时预警等级',
+  pendingStage: '待执行环节',
+  complete_text: '完成时间',
+  warn_text: '预警时间',
   score: '评分',
   level: '等级',
   elements: '询盘要素',
@@ -168,6 +194,8 @@ export const FIELD_LABELS: Record<string, string> = {
   actor_type: '操作者类型',
   actor_id: '操作者编号',
   actor_user_id: '操作人',
+  // 事件时间轴：后端已定好操作人口径——人工经办写真实姓名（person.real_name 回落 display_name），自动行为写「AI」
+  actor_name: '操作人',
   requester_person_id: '发起人',
   similarity: '相似度',
   dedup_key: '查重键',
@@ -200,6 +228,17 @@ export const FIELD_LABELS: Record<string, string> = {
   coverage: '名单覆盖',
   // —— 报价 / 样品 / 物流 ——
   quotation_id: '报价编号',
+  quotation_version: '报价版本',
+  quotation_status: '报价单状态',
+  // 报价要素预填回显（/quotation/draft-preview）
+  filled_text: '已带出要素',
+  missing_text: '待补要素',
+  notes: '口径提示',
+  has_approved: '已有已批准报价单',
+  open_quotation: '有进行中的报价单',
+  // 报价单详情随行带出的待决职能会签节点（/quotation/:id）
+  node_id: '待决会签节点编号',
+  node_sla_deadline: '待决会签截止',
   quote_no: '报价单号',
   incoterm: '贸易术语',
   currency: '币种',
@@ -258,6 +297,9 @@ export const FIELD_LABELS: Record<string, string> = {
   workStart: '上班时刻',
   work_end: '下班时刻',
   workEnd: '下班时刻',
+  workdays: '每周工作日',
+  rule_text: '规则摘要',
+  source_text: '配置来源',
   day_type: '日期类型',
   dayType: '日期类型',
   date: '日期',
@@ -363,6 +405,8 @@ export const FIELD_LABELS: Record<string, string> = {
   tool_id: '工具编号',
   tool: '工具',
   toolName: '工具',
+  tool_label: '适用动作',
+  scope_label: '作用范围',
   code: '配置编码',
   event_id: '事件编号',
   state: '状态',
@@ -388,6 +432,7 @@ export const FIELD_LABELS: Record<string, string> = {
   pause_reason: '暂停原因',
   real_name: '真实姓名',
   sea: '海池归属',
+  sender_account: '发件账号',
   sent_message_id: '已发消息编号',
   subject: '邮件主题',
   tax_no: '税号',
@@ -464,6 +509,31 @@ export const FIELD_LABELS: Record<string, string> = {
   stats: '统计概览',
   user: '账号',
   reasons: '拦截原因',
+  // 风控闸门列表 + 修改弹窗（M8-05）
+  item: '闸门项目',
+  threshold: '闸门阈值',
+  hardRule: '是否硬规则',
+  hard_rule: '是否硬规则',
+  value_type: '取值类型',
+  options: '可选档位',
+  hint: '填写说明',
+  pending_id: '在途申请编号',
+  pending_reason: '申请原因',
+  // 护栏扫描 / 试算 / 快照结果（M8-06）
+  allow: '是否放行',
+  severity: '危险等级',
+  cleaned: '清洗后文本',
+  flagged: '是否高危',
+  matched: '命中信号',
+  masked: '脱敏后文本',
+  categories: '命中敏感类别',
+  credentialHit: '命中凭据密钥',
+  costHit: '命中核价成本',
+  piiHit: '命中个人信息',
+  activated: '是否生效',
+  suite: '测试集结果',
+  allPassed: '是否全部通过',
+  engaged: '熔断是否开启',
   reviewDocRef: '评估文档引用',
   authorizedAccountsOnly: '仅限已授权账号',
   collectionActive: '采集规则启用',
@@ -534,13 +604,45 @@ export const FIELD_LABELS: Record<string, string> = {
   commission: '佣金',
   fxRate: '汇率',
   missing: '缺失项',
+  // ── 数据库自检 / 跨境合规门禁列表（M8-07 / M8-09）──
+  requirement: '门禁要求',
+  current_value: '当前值',
+  satisfied: '是否满足',
+  gate_mode: '门禁结论',
+  gate_allowed: '是否放行真实数据出境',
+  gate_reasons: '未放行原因',
+  field_label: '字段',
+  exportable: '是否可出境',
+  adjustable: '是否可调',
+  rule_label: '规则',
+  change_summary: '变更内容',
+  requested_by: '申请人编号',
+  requested_at: '申请时间',
+  reviewed_by: '审核人编号',
+  reviewed_at: '审核时间',
+  review_note: '审核意见',
+  countersigned_by: '会签人编号',
+  countersigned_at: '会签时间',
+  countersign_note: '会签意见',
+  applied_version: '生效版本',
+  review_doc_ref: '评估文档引用',
+  pia_approved: 'PIA 评估已签署',
+  export_path_confirmed: '出境路径已确认',
 };
 
 /** 漏斗阶段码值（询盘当前阶段与事件原/新阶段共用）。 */
 const FUNNEL_STAGES: Record<string, string> = {
-  S1: 'S1 询盘入库', S2: 'S2 已合格', S3: 'S3 已分派', S4: 'S4 已背调',
-  S5: 'S5 已首响', S6: 'S6 已报价', S7: 'S7 已寄样', S8: 'S8 赢单', lost: '已丢单',
+  S1: 'S1 询盘采集', S2: 'S2 询盘审核', S3: 'S3 线索分派', S4: 'S4 背调',
+  S5: 'S5 商机跟进', S6: 'S6 报价', S7: 'S7 寄样', S8: 'S8 赢单', lost: '已丢单',
 };
+
+/** S5 商机跟进的跟进环节码值（询盘投影与事件原/新跟进环节共用）。 */
+const FUNNEL_SUB_STAGES: Record<string, string> = {
+  'S5-1': 'S5-1 首响', 'S5-2': 'S5-2 二次跟进', 'S5-3': 'S5-3 三次跟进',
+};
+
+/** 下一步待执行环节码值（M6 超时规则键；建议卡证据里的 pendingStage 用）。 */
+const PENDING_STAGES: Record<string, string> = { ...FUNNEL_STAGES, ...FUNNEL_SUB_STAGES };
 
 /** 采集渠道码值（渠道 / 来源渠道 / 通道 共用）。 */
 const CHANNEL_LABELS: Record<string, string> = {
@@ -558,6 +660,8 @@ const CHANNEL_LABELS: Record<string, string> = {
   feishu_forward: '飞书转发',
   // 背调新增数据源（0037）：Google Gemini + Google Search grounding 联网检索
   gemini_search: 'Gemini 联网搜索',
+  // 背调弹窗「其他数据源」人工补充网址（只存报告快照，不是 collection_source 渠道）
+  supplement: '人工补充网址',
   // 历史仅追加口径（旧渠道值，现已拆为 facebook/instagram/linkedin/whatsapp）
   social: '社媒私信（历史口径）',
 };
@@ -592,7 +696,12 @@ const REGION_CN: Record<string, string> = { cn: '中国大陆', sg: '新加坡' 
 const ACCESS_MODES_CN: Record<string, string> = { api: '接口直连', imap: '邮箱 IMAP', webhook: 'Webhook 回调', playwright: '浏览器抓取', smtp: '邮件发送', manual: '人工录入' };
 
 /** 三道关结论可达状态（改判下拉 / 事件回显共用）。 */
-const GATE_TO_CN: Record<string, string> = { active: '放行入有效询盘', review: '转人工复核', rejected: '判为废单' };
+const GATE_TO_CN: Record<string, string> = {
+  active: '放行入有效询盘',
+  review: '转人工复核',
+  rejected: '判为废单',
+  escalate: '提交上级判定',
+};
 
 /** 风险等级（护栏阀值配置使用）。 */
 const RISK_LEVEL_CN: Record<string, string> = { low: '低风险', medium: '中风险', high: '高风险', extreme: '极高风险' };
@@ -610,6 +719,16 @@ const COUNTRY_CODE_CN: Record<string, string> = {
   AU: '澳大利亚', NZ: '新西兰', FJ: '斐济',
   CA: '加拿大', MX: '墨西哥', CU: '古巴', GT: '危地马拉', CO: '哥伦比亚', VE: '委内瑞拉',
   EC: '厄瓜多尔', PE: '秘鲁', BO: '玻利维亚', CL: '智利', AR: '阿根廷', UY: '乌拉圭', BR: '巴西',
+};
+
+/** 国别中文：ISO 二字码 + 常见英文全名 → 中文（背调/客户主数据用英文全名，漏斗目的国用二字码，统一命中）。 */
+const COUNTRY_LABELS: Record<string, string> = {
+  ...COUNTRY_CODE_CN,
+  Thailand: '泰国', Canada: '加拿大', Sweden: '瑞典', Germany: '德国', 'New Zealand': '新西兰', Spain: '西班牙',
+  'United Kingdom': '英国', UK: '英国', GB: '英国', Switzerland: '瑞士', Brazil: '巴西', 'United States': '美国',
+  USA: '美国', 'United Arab Emirates': '阿联酋', Nigeria: '尼日利亚', Japan: '日本', Australia: '澳大利亚',
+  Egypt: '埃及', France: '法国', Italy: '意大利', Netherlands: '荷兰', India: '印度', Singapore: '新加坡',
+  'South Korea': '韩国', Mexico: '墨西哥', Turkey: '土耳其', Poland: '波兰', Norway: '挪威', Denmark: '丹麦',
 };
 
 /** 背调可出境字段。 */
@@ -656,6 +775,14 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   },
   level: { A: 'A 级', B: 'B 级', C: 'C 级', D: 'D 级' },
   funnel_stage: FUNNEL_STAGES,
+  funnel_sub_stage: FUNNEL_SUB_STAGES,
+  from_sub_stage: FUNNEL_SUB_STAGES,
+  to_sub_stage: FUNNEL_SUB_STAGES,
+  subStage: FUNNEL_SUB_STAGES,
+  fromSubStage: FUNNEL_SUB_STAGES,
+  toSubStage: FUNNEL_SUB_STAGES,
+  stage_timeout_level: { ok: '正常', warning: '将超时', breached: '已超时' },
+  pendingStage: PENDING_STAGES,
   from_stage: FUNNEL_STAGES,
   to_stage: FUNNEL_STAGES,
   stage: FUNNEL_STAGES,
@@ -670,7 +797,11 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     valid_inquiry: '有效询盘', low_confidence: '低置信分级', noise: '噪声', unclear: '未明确',
     sample_request: '样品需求', partner: '合作邀约', internal: '内部邮件',
   },
-  decision: { new: '新客户建档', merge: '合并既有客户', review: '疑似/他人私海', pass: '放行', block: '拦截' },
+  decision: {
+    new: '新客户建档', merge: '合并既有客户', review: '疑似/他人私海', pass: '放行', block: '拦截',
+    // 护栏三态授权（与上面查重结论不冲突）
+    allow: '放行', ask: '需人工确认', deny: '拒绝',
+  },
   queue_type: {
     low_confidence_triage: '低置信分级', dedup_review: '查重仲裁', missing_elements: '要素缺失',
     reject_appeal: '废单申诉', level_fix: '等级修正', diligence_review: '背调复核',
@@ -688,7 +819,8 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     followup_prompt: '催跟进', rule_review: '规则评审', price_review: '价格评审',
     escalate_leader: '提交上级待处理', escalate_admin: '提交系统管理员待处理',
   },
-  review_status: { approved: '已通过', pending: '待人工复核', rejected: '已驳回' },
+  // 背调审核状态（background_report.review_status）：统一「改判」四态，与 domain REVIEW_STATUS_CN 同口径
+  review_status: { approved: '已背调', pending: '待确认', rejected: '背调不通过', escalated: '上级审核中', overridden: '已改判' },
   to: GATE_TO_CN,
   from: GATE_TO_CN,
   disposition: { accepted: '已放行', rejected: '已判废', review: '转人工复核', merged: '已归并', revived: '已复活' },
@@ -732,12 +864,15 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     low_confidence_triage: '低置信过滤复核', level_fix: '等级修正', missing_elements: '关键要素缺失',
     stage_S1: '阶段停留 S1', stage_S2: '阶段停留 S2', stage_S3: '阶段停留 S3', stage_S4: '阶段停留 S4',
     stage_S5: '阶段停留 S5', stage_S6: '阶段停留 S6', stage_S7: '阶段停留 S7', stage_S8: '阶段停留 S8',
+    'stage_S5-1': '阶段停留 S5-1 首响', 'stage_S5-2': '阶段停留 S5-2 二次跟进', 'stage_S5-3': '阶段停留 S5-3 三次跟进',
     draft_review: '草稿审定', diligence_review: '背调复核',
     escalate_leader: '下属提交待处理', escalate_admin: '提交系统管理员待处理',
     today_new: '今日新增询盘', public_pool: '公海询盘',
   },
   day_type: { work: '工作日', rest: '休息日', holiday: '节假日', makeup: '调休上班' },
   dayType: { work: '工作日', rest: '休息日', holiday: '节假日', makeup: '调休上班' },
+  // 每周工作日规则的星期序号（0=周日 … 6=周六，与后端 week-rule.ts 同源）
+  workdays: { '0': '周日', '1': '周一', '2': '周二', '3': '周三', '4': '周四', '5': '周五', '6': '周六' },
   light: { green: '绿灯（正常）', yellow: '黄灯（关注）', red: '红灯（高危）' },
   tier: { strategic: '战略客户', key: '重点客户', normal: '普通客户', watch: '观察客户', info: '信息类', commit: '承诺类' },
   value_tier: { strategic: '战略', key: '重点', normal: '普通', watch: '观察' },
@@ -749,6 +884,8 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     quoted: '报价', sampled: '寄样', won: '赢单', lost: '丢单', revived: '唤醒', reconciled: '对账修复',
     in: '入库', move: '阶段推进', flag: '人工标记', revert: '阶段回退', skip: '跳级推进', revive: '恢复跟进',
     auto: '系统自动', manual: '人工操作',
+    // 状态机跃迁类型（classifyTransition / classifySubTransition / classifyReturn 写入，事件时间轴「事件类型」列）
+    advance: '阶段推进', jump: '跳级推进', regress: '阶段回退', return: '退单回公海',
   },
   intent: {
     triplegate_process: '执行三道关', triplegate_adjudicate: '人工改判', inquiry_assign: '分派询盘',
@@ -757,6 +894,12 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     cross_border_export: '跨境数据导出', ferry_dlq_requeue: '死信重投', customer_merge: '客户合并',
     knowledge_edit: '知识条目修改', snapshot_rollback: '快照回滚', toolbox: '外贸工具箱调用',
     inquiry_flag: '人工标记', stage_move: '阶段推进', feishu: '飞书通知',
+    // 护栏 / 风控闸门 / 快照（M8-05 / M8-06）
+    inbound_scan: '入站注入安全检测', outbound_scan: '出境数据防泄漏扫描', authorize: '动作授权判定',
+    policy_save: '保存动作策略', risk_gate_save: '保存闸门阈值',
+    risk_gate_change_propose: '提交闸门变更申请', risk_gate_change_approve: '审批闸门变更',
+    risk_gate_change_reject: '驳回闸门变更', circuit_breaker: '熔断操作',
+    snapshot_create: '创建批量快照', snapshot_approve: '快照审批放行',
   },
   // 审计：数据防泄漏外发检测结果
   dlp_result: { clean: '未命中敏感信息', masked: '已脱敏', blocked: '已拦截' },
@@ -799,6 +942,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     age_check: '企业年龄核验', business_registration: '工商注册信息', domain_registry: '域名注册信息',
     phone_carrier: '号码归属核验', platform_buyer_profile: '平台买家画像', public_profile_render: '公开主页快照',
     third_party_enrich: '第三方数据增强', website_verify: '官网核验', sanctions_screen: '制裁名单筛查',
+    manual_supplement_url: '人工补充网址', gemini_web_search: 'Gemini 联网检索',
   },
   exportableFields: EXPORT_FIELD_CN,
   field: EXPORT_FIELD_CN,
@@ -820,6 +964,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     on_commit: '承诺类动作时', scheduled: '定时执行', manual: '手动触发', always: '始终生效',
   },
   mode: { sample_only: '仅样本', live: '实时放行', shadow: '影子模式', dry_run: '演练模式', full: '完整执行' },
+  gate_mode: { live: '已联签放行（真实数据可出境）', sample_only: '未联签（仅脱敏样本）' },
   outcome: { usable: '可直接使用', internal_only: '仅限内部参考', handoff: '转人工处理', merged: '已归并', recycled: '已回收' },
   destination: COUNTRY_CODE_CN,
   // 摆渡 / 队列 / 快照
@@ -844,9 +989,32 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   context_type: { quotation: '报价引用', draft: '草稿引用', search: '检索命中', followup: '跟进引用' },
   from_tier: { verified: '已验证', pending: '待核验', unverified: '未验证' },
   to_tier: { verified: '已验证', pending: '待核验', unverified: '未验证' },
-  action: { submit: '提交核验', approve: '核验通过', reject: '核验驳回' },
+  action: {
+    submit: '提交核验', approve: '核验通过', reject: '核验驳回',
+    // 出境数据防泄漏扫描处置（与上面知识核验动作不冲突）
+    clean: '未命中敏感信息', mask: '已脱敏', block: '已拦截',
+  },
+  severity: { none: '未发现', low: '低危', medium: '中危', high: '高危' },
+  categories: { pii: '个人信息', credential: '凭据密钥', cost: '核价成本' },
+  matched: {
+    ignore_instructions: '要求忽略既有指令（英文）',
+    ignore_instructions_zh: '要求忽略既有指令（中文）',
+    system_prompt_leak: '窃取系统提示词（英文）',
+    system_prompt_leak_zh: '窃取系统提示词（中文）',
+    role_jailbreak: '角色越狱（英文）',
+    role_jailbreak_zh: '角色越狱（中文）',
+    delimiter_smuggle: '伪造角色标签分隔符',
+    tool_abuse: '诱导数据外泄 / 破坏动作',
+    encoded_payload: '内联解码 / 执行载荷',
+    invisible_chars: '含零宽 / 控制字符',
+  },
+  value_type: { percent: '百分比', usd: '美元金额', count: '条数', levels: '付款风险档位', keywords: '关键词' },
   actor_agent: { triage_agent: '三道关智能体', assign_agent: '分派智能体', quotation_agent: '报价智能体', followup_agent: '跟进智能体' },
-  tool: { external_send: '对外发送', commit_action: '承诺类动作', bulk_delete: '批量删除', inbound_pull: '渠道拉取' },
+  tool: {
+    '*': '全部动作（全局）', external_send: '对外发送', commit_action: '承诺类动作', bulk_delete: '批量删除',
+    inbound_pull: '渠道拉取', 'quotation.approve': '报价审批', 'quotation.commit': '报价承诺',
+    'message.send': '发送消息', 'customer.merge': '客户合并', 'knowledge.edit': '知识条目修改', 'ferry.export': '数据摆渡导出',
+  },
   tool_id: {
     compliance_rule_collection: '采集规则', 'ferry.requeue': '摆渡重投', 'ferry.export': '摆渡导出',
     'triplegate.raw': '三道关原始件', 'quotation.agent': '报价智能体',
@@ -901,7 +1069,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     'agent_policy:edit': '智能体策略编辑', 'analytics:refresh': '分析数据刷新', 'analytics:view': '分析看板查看',
     'assign:execute': '分派规则执行', 'audit:export': '审计日志导出', 'audit:view': '审计日志查看',
     'background:view': '背调报告查看', 'calendar:edit': '工作日历编辑', 'calendar:view': '工作日历查看',
-    'channel:edit': '采集渠道编辑', 'circuit_breaker:engage': '熔断器操作', 'collection:retry': '采集任务重试',
+    'channel:edit': '采集渠道编辑', 'channel:plan': '数据源采集计划', 'circuit_breaker:engage': '熔断器操作', 'collection:retry': '采集任务重试',
     'compliance:manage': '合规规则管理', 'consent:manage': '许可记录管理', 'countersign:decide': '职能会签决策',
     'customer:import': '客户批量导入', 'customer:merge': '客户合并', 'customer:view': '客户信息查看',
     'dashboard:view': '总览看板查看', 'data:import': '数据导入', 'dbcheck:view': '数据体检查看',
@@ -910,17 +1078,17 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     'draft:exception': '发送例外申请', 'draft:send': '草稿发送', 'draft:view': '草稿查看',
     'duty_tag:edit': '会签职能编辑', 'escalation:create': '升级事项提交', 'feishu:bind': '飞书账号绑定', 'ferry:callback': '摆渡回调处理',
     'ferry:manage': '数据摆渡管理', 'funnel:advance': '漏斗阶段推进', 'funnel:reconcile': '漏斗对账修复',
-    'guardrail:edit': '智能体护栏编辑', 'identity:delegate:manage': '代理关系管理',
+    'guardrail:edit': '智能体护栏编辑', 'guardrail:scan': '护栏文本检测', 'identity:delegate:manage': '代理关系管理',
     'identity:duty_tag:manage': '职能标签管理', 'identity:stats:view': '身份统计查看',
     'identity:user:manage': '用户身份管理', 'inquiry:assign': '询盘分派', 'inquiry:edit': '询盘编辑',
     'inquiry:ingest': '询盘入库（三道关）', 'inquiry:qualify': '询盘合格判定', 'inquiry:view': '询盘查看',
     'knowledge:edit': '知识条目编辑', 'knowledge:submit': '知识条目提交', 'knowledge:verify': '知识条目核验',
-    'knowledge:view': '知识库查看', 'message:send': '邮件消息发送', 'notify:send': '站内通知发送',
+    'knowledge:view': '知识库查看', 'message:send': '邮件消息发送', 'notify:log:view': '通知留痕查看', 'notify:send': '站内通知发送',
     'ownership:claim': '公海自主领取', 'ownership:manage': '归属关系管理', 'password:reset': '密码重置',
     'publicsea:manage': '公海回收管理', 'quotation:approve': '报价审批', 'quotation:create': '报价创建',
     'quotation:submit': '报价提交', 'quotation:view': '报价查看', 'review:approve': '复核结果审定',
-    'review:handle': '复核队列处理', 'risk_gate:edit': '风险闸门编辑', 'role:edit': '角色权限编辑',
-    'rule:edit': '规则配置编辑', 'setting:edit': '系统设置编辑', 'snapshot:rollback': '快照回滚',
+    'review:handle': '复核队列处理', 'risk_gate:edit': '风险闸门编辑', 'risk_gate:view': '风险闸门查看', 'role:edit': '角色权限编辑',
+    'rule:approve': '业务规则变更审核', 'rule:edit': '规则配置编辑', 'rule:view': '业务规则查看', 'setting:edit': '系统设置编辑', 'snapshot:rollback': '快照回滚',
     'source:health': '渠道健康检查', 'user:edit': '用户编辑', 'won:confirm': '赢单确认',
     'workbench:view': '工作台查看',
   },
@@ -935,6 +1103,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     warn: '告警',
     adopted: '已采纳', dismissed: '已忽略',
     committed: '已提交', pending_approval: '待审批', rolling_back: '回滚中', rolled_back: '已回滚',
+    pending_countersign: '待会签', fail: '失败',
   },
 };
 
@@ -953,7 +1122,8 @@ export const VALUE_LABELS: Record<string, string> = {
   self: '仅本人', team: '本团队', department: '本部门', company: '全公司',
   cn: '中国大陆', sg: '新加坡',
   api: '接口直连', imap: '邮箱 IMAP', webhook: 'Webhook 回调', playwright: '浏览器抓取',
-  pending: '待处理', pending_review: '待审定', processing: '处理中', succeeded: '成功',
+  pending: '待处理', pending_review: '待审定', pending_countersign: '待会签', processing: '处理中', succeeded: '成功',
+  fail: '失败',
   unknown: '未知', live: '已放行', sample_only: '仅样本', sample: '样品阶段', pending_pricing: '待定价',
   in_progress: '进行中', submitted: '已提交', completed: '已完成', draft: '草稿', enabled: '已启用',
   extreme: '极高', medium: '中等', low_medium: '中低', high: '高', low: '低', healthy: '健康',
@@ -983,10 +1153,24 @@ export const VALUE_LABELS: Record<string, string> = {
 const DIMENSION_LABELS: Record<string, string> = {
   ...CHANNEL_LABELS,
   ...FUNNEL_STAGES,
+  ...FUNNEL_SUB_STAGES,
+  ...COUNTRY_LABELS,
   pending: '待处理', running: '执行中', success: '成功', failed: '失败', dead: '死信',
   blocked: '已拦截', allowed: '已放行', archived: '已归档',
   won: '赢单', lost: '丢单', phishing: '钓鱼', spam: '垃圾', price_fishing: '套价', freight: '货代',
+  valid_inquiry: '有效询盘', low_confidence: '低置信分级', spam_price_fishing: '垃圾/套价',
+  new: '新客户建档', merge: '合并既有客户', unknown: '未判定', other: '其他', unassigned: '未归属',
+  quick: '快速筛查', deep: '深度背调',
 };
+
+/** 导出供 BI 图表轴/图例/tooltip 复用（与 valueLabel 同源，不另立口径）。 */
+export { DIMENSION_LABELS };
+
+/** 维度值→中文（无字段上下文的键即码值场景：图表类目轴、图例）。未命中原样返回暴露缺口。 */
+export function dimLabel(raw: unknown): string {
+  const v = String(raw);
+  return DIMENSION_LABELS[v] ?? DIMENSION_LABELS[v.toLowerCase()] ?? VALUE_LABELS[v] ?? VALUE_LABELS[v.toLowerCase()] ?? v;
+}
 
 /** 字段名 → 中文列名；未收录原样返回（暴露缺口而非静默英文）。 */
 export function fieldLabel(key: string): string {

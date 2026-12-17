@@ -50,6 +50,8 @@ interface QueueItem {
   remainingWorkHours: number;
   alert: AlertLevel;
   reason?: string | null;
+  /** 阶段超时提示：写明哪个环节将超时 / 已超时（M6 超时规则口径）；正常态为空。 */
+  timeoutText?: string | null;
   opRef?: number | null;
   target?: { to: string; act?: string; label: string; focus?: number; fill?: Record<string, number> } | null;
   /** 升级队列专用：提交人姓名 / 承接角色。 */
@@ -467,6 +469,13 @@ function QueueTable({
         },
         { title: '等级', dataIndex: 'level', width: 76, render: (v?: string | null) => (v ? <Tag>{valueLabel('level', v)}</Tag> : '—') },
         { title: '阶段', dataIndex: 'stage', width: 110, render: (v?: string | null) => (v ? valueLabel('funnel_stage', v) : '—') },
+        {
+          title: '超时预警',
+          dataIndex: 'timeoutText',
+          width: 190,
+          render: (v?: string | null) =>
+            v ? <Typography.Text type={v.includes('已超时') ? 'danger' : 'warning'}>{v}</Typography.Text> : <Typography.Text type="secondary">—</Typography.Text>,
+        },
         {
           title: 'SLA 剩余',
           dataIndex: 'remainingWorkHours',

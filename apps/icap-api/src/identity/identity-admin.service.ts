@@ -2,10 +2,14 @@
 // duty_tag 与 delegated_confirmer 授予仅 system_admin 可写并审计（应用层守卫 + capability）。在线取 icap_session 心跳。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { appPool, tx } from '@icap/db';
-import { canManageDutyTag, isValidDutyTag, isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, type DutyTag } from '@icap/domain';
+import { canManageDutyTag, isValidDutyTag, isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, heartbeatTtlMs, isValidHeartbeatTtlSeconds, normalizeHeartbeatTtlSeconds, HEARTBEAT_TTL_DEFAULT_SECONDS, HEARTBEAT_TTL_MAX_SECONDS, HEARTBEAT_TTL_MIN_SECONDS, HOME_ROUTE_OPTIONS, HOME_ROUTE_PRIORITY, DEFAULT_HOME_ROUTES, isValidHomeRoute, isHomeRouteRole, normalizeHomeRoutes, homeRouteLabel, type DutyTag } from '@icap/domain';
 import { hashPassword, generateTempPassword } from '../auth/password.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
+/** 在线判定窗口（心跳 TTL）设置键：M8-11「登录防护与会话」页维护，缺省（无该行）= 90 秒。 */
+const PRESENCE_SETTING_KEY = 'presence.heartbeat_ttl_seconds';
+/** 角色 → 登录跳转首页设置键：M8-10「角色化跳转首页」页维护，缺省（无该行）= 代码默认映射。 */
+const HOME_ROUTE_SETTING_KEY = 'home.route_by_role';
 
 // 9 角色、部门线、角色层级与兼任规则一律取自 @icap/domain（rbac/roles.ts），此处不再镜像。
 
@@ -133,6 +137,7 @@ export class IdentityAdminService {
 
   /** 人员列表 + 在线状态（≤1 分钟，取每用户最近有效会话心跳）；支持账号/姓名/邮箱/角色/状态/职能标签多种模糊查询。 */
   async listUsers(filter: UserFilter = {}): Promise<UserRow[]> {
+    const ttlMs = heartbeatTtlMs(await this.presenceTtlSeconds());
     const conds = ['u.org_id=$1', 'u.deleted_at IS NULL'];
     const params: unknown[] = [ORG_ID];
     const push = (clause: string, val: unknown): void => {
@@ -179,7 +184,7 @@ export class IdentityAdminService {
         managerUserId: u.manager_user_id != null ? Number(u.manager_user_id) : null,
         delegatedConfirmerId: u.delegated_confirmer_id != null ? Number(u.delegated_confirmer_id) : null,
         lastLoginAt: u.last_login_at ? new Date(u.last_login_at).toISOString() : null,
-        online: isOnline({ lastActiveAt: la ?? null }),
+        online: isOnline({ lastActiveAt: la ?? null }, ttlMs),
       };
     });
   }
@@ -404,6 +409,100 @@ export class IdentityAdminService {
     return { ok: true };
   }
 
+  /** 在线判定窗口（秒）：读 icap_setting，缺省 / 非法一律回落缺省值（不抛错，保证人员列表恒可用）。 */
+  private async presenceTtlSeconds(): Promise<number> {
+    const { rows } = await appPool.query(`SELECT value FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`, [ORG_ID, PRESENCE_SETTING_KEY]);
+    const v = rows[0]?.value as { ttlSeconds?: unknown } | undefined;
+    return normalizeHeartbeatTtlSeconds(v?.ttlSeconds);
+  }
+
+  /** 在线判定窗口配置回显（M8-11）：当前值 + 允许范围 + 是否仍为缺省。 */
+  async presenceConfig(): Promise<Record<string, unknown>> {
+    const { rows } = await appPool.query(
+      `SELECT value, updated_at FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`,
+      [ORG_ID, PRESENCE_SETTING_KEY],
+    );
+    const v = rows[0]?.value as { ttlSeconds?: unknown } | undefined;
+    return {
+      ttlSeconds: normalizeHeartbeatTtlSeconds(v?.ttlSeconds),
+      isDefault: !isValidHeartbeatTtlSeconds(v?.ttlSeconds),
+      minSeconds: HEARTBEAT_TTL_MIN_SECONDS,
+      maxSeconds: HEARTBEAT_TTL_MAX_SECONDS,
+      defaultSeconds: HEARTBEAT_TTL_DEFAULT_SECONDS,
+      updatedAt: rows[0]?.updated_at ? new Date(rows[0].updated_at as string).toISOString() : null,
+    };
+  }
+
+  /** 保存在线判定窗口（秒）：非整数 / 越界直接 400；落库后人员列表在线判定即时生效（不缓存）。 */
+  async savePresenceConfig(ttlSeconds: unknown, actor: { userId: number }): Promise<Record<string, unknown>> {
+    if (!isValidHeartbeatTtlSeconds(ttlSeconds)) {
+      throw new BadRequestException({
+        code: 'PRESENCE_TTL_INVALID',
+        message: `在线判定窗口需为 ${HEARTBEAT_TTL_MIN_SECONDS}~${HEARTBEAT_TTL_MAX_SECONDS} 之间的整数秒`,
+      });
+    }
+    const n = Number(ttlSeconds);
+    await appPool.query(
+      `INSERT INTO icap_setting (org_id, key, value, updated_by)
+       VALUES ($1,$2,$3::jsonb,$4)
+       ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [ORG_ID, PRESENCE_SETTING_KEY, JSON.stringify({ ttlSeconds: n }), actor.userId],
+    );
+    this.logger.log(JSON.stringify({ event: 'presence_config_update', ttlSeconds: n, actorUserId: actor.userId }));
+    return this.presenceConfig();
+  }
+
+  /** 角色 → 登录跳转首页设置原文（icap_setting 单行，缺省空对象）。 */
+  private async readHomeRoutesRaw(): Promise<Record<string, unknown>> {
+    const { rows } = await appPool.query(`SELECT value FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`, [ORG_ID, HOME_ROUTE_SETTING_KEY]);
+    const v = rows[0]?.value;
+    return (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  }
+
+  /** 角色 → 登录跳转首页（合并在线覆盖，非法回落缺省）。供 /auth/me 与登录响应附带，前端据此跳转。 */
+  async homeRoutes(): Promise<Record<string, string>> {
+    return normalizeHomeRoutes(await this.readHomeRoutesRaw());
+  }
+
+  /** M8-10 列表：每个角色一行（当前首页 + 是否仍为系统默认），按登录优先级排序。 */
+  async listHomeRoutes(): Promise<Record<string, unknown>[]> {
+    const raw = await this.readHomeRoutesRaw();
+    const routes = normalizeHomeRoutes(raw);
+    return HOME_ROUTE_PRIORITY.map((role) => {
+      const route = routes[role] ?? DEFAULT_HOME_ROUTES[role];
+      return {
+        id: role,
+        role,
+        route,
+        route_label: homeRouteLabel(route),
+        is_default: !isValidHomeRoute(raw[role]) || raw[role] === DEFAULT_HOME_ROUTES[role],
+      };
+    });
+  }
+
+  /** 可选落地页白名单（供前端下拉；不含规划中页面）。 */
+  homeRouteOptions(): { route: string; label: string }[] {
+    return HOME_ROUTE_OPTIONS.map((o) => ({ route: o.route, label: o.label }));
+  }
+
+  /** 保存某角色的登录跳转首页：未知角色 / 非白名单路由一律 400；落库后下次登录生效。 */
+  async saveHomeRoute(role: string, route: unknown, actor: { userId: number }): Promise<Record<string, unknown>> {
+    if (!isHomeRouteRole(role)) throw new BadRequestException({ code: 'HOME_ROUTE_ROLE_INVALID', message: '未知角色' });
+    if (!isValidHomeRoute(route)) {
+      throw new BadRequestException({ code: 'HOME_ROUTE_INVALID', message: '跳转首页必须是系统内可选的落地页' });
+    }
+    const raw = await this.readHomeRoutesRaw();
+    const next = normalizeHomeRoutes({ ...raw, [role]: route });
+    await appPool.query(
+      `INSERT INTO icap_setting (org_id, key, value, updated_by)
+       VALUES ($1,$2,$3::jsonb,$4)
+       ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [ORG_ID, HOME_ROUTE_SETTING_KEY, JSON.stringify(next), actor.userId],
+    );
+    this.logger.log(JSON.stringify({ event: 'home_route_update', role, route, actorUserId: actor.userId }));
+    return { role, route, route_label: homeRouteLabel(route) };
+  }
+
   /** 工作统计（仅辅助考评/调度，不自动处罚）：处理量/首响达标/赢单等聚合。 */
   async workStats(userId: number): Promise<Record<string, number>> {
     // inquiry.owner_person_id 存 person 编号（归属同步维护），icap_user.id 与其不同源，须先换算，
@@ -413,7 +512,10 @@ export class IdentityAdminService {
     const { rows } = await appPool.query(
       `SELECT
          (SELECT count(*) FROM inquiry WHERE org_id=$1 AND owner_person_id=$2 AND deleted_at IS NULL)::int AS owned,
-         (SELECT count(*) FROM inquiry WHERE org_id=$1 AND owner_person_id=$2 AND deleted_at IS NULL AND funnel_stage IN ('S5','S6','S7','S8'))::int AS responded,
+         -- 已首响：S6 报价及之后；S5 商机跟进内已推进到 S5-2 二次跟进 / S5-3 三次跟进（仍在 S5-1 首响的不计）
+         (SELECT count(*) FROM inquiry WHERE org_id=$1 AND owner_person_id=$2 AND deleted_at IS NULL
+            AND (funnel_stage IN ('S6','S7','S8')
+                 OR (funnel_stage='S5' AND COALESCE(funnel_sub_stage,'') IN ('S5-2','S5-3'))))::int AS responded,
          (SELECT count(*) FROM inquiry WHERE org_id=$1 AND owner_person_id=$2 AND deleted_at IS NULL AND funnel_stage='S8')::int AS won,
          (SELECT count(*) FROM inquiry WHERE org_id=$1 AND owner_person_id=$2 AND deleted_at IS NULL AND funnel_stage='lost')::int AS lost,
          (SELECT count(*) FROM review_queue WHERE org_id=$1 AND assigned_user_id=$3 AND closed_at IS NOT NULL)::int AS reviews_closed`,

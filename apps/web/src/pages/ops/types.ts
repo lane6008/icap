@@ -4,7 +4,7 @@
 //  - 列表只展示主要字段与当前进行状态，细节交给「查看详情」弹窗，避免整屏原始字段。
 //  - BI 看板类页面仅展示（raw 面板），不挂操作。
 
-export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'switch' | 'json';
+export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'switch' | 'json' | 'password' | 'file';
 
 /**
  * 下拉候选动态取自一个只读 GET（用于「先选对象再发起动作」这类联动，避免把候选值写死在规格里）。
@@ -17,8 +17,13 @@ export interface OptionsFromDef {
   valueKey?: string;
   /** 选项文本字段（默认 label）。 */
   labelKey?: string;
-  /** 行级过滤：返回 false 的行不进候选。 */
-  filter?: (row: Record<string, unknown>) => boolean;
+  /** 行级过滤：返回 false 的行不进候选。第二参数为当前表单值，用于「先选 A 再选 B」的联动过滤（如通道 → 发件账号）。 */
+  filter?: (row: Record<string, unknown>, values: Record<string, unknown>) => boolean;
+  /**
+   * 本字段候选所依赖的其它字段名（仅与 filter 联动使用）：这些字段一变，
+   * ActionModal 会把已不在新候选内的旧值就地清掉（如切通道后残留的上一通道发件账号），避免脏值提交后被后端拦下。
+   */
+  dependsOn?: string[];
   /** 自定义选项文本（如拼上渠道名）；缺省用 labelKey。 */
   label?: (row: Record<string, unknown>) => string;
 }
@@ -46,6 +51,24 @@ export interface FieldDef {
   defaultValue?: unknown;
   /** 值为空时仍提交 null（用于「撤销/清空」语义，如清空 duty_tag）。 */
   emptyAsNull?: boolean;
+  /**
+   * 确认字段：必须与该字段的值完全一致（如「确认新密码」与「新密码」），且**不提交**到后端。
+   * 校验失败时的提示取 sameAsMessage（缺省「两次输入不一致」）。
+   */
+  sameAs?: string;
+  sameAsMessage?: string;
+  /**
+   * 禁止浏览器 / 密码管理器自动填充（仅 type='password' 生效）：用于「校验当前密码」这类身份验证字段，
+   * 必须由本人手动输入，避免已保存的密码被直接带进表单。
+   */
+  noAutofill?: boolean;
+  /**
+   * type='file' 的可选接受类型（antd Upload accept）；缺省接受图片与 PDF。
+   * 表单值为 `{ name, mime, data }`（data 为 base64，不含 data: 前缀），提交时整体放进请求体同名字段。
+   */
+  accept?: string;
+  /** type='file' 的单文件大小上限（MB，缺省 5）。 */
+  maxSizeMB?: number;
 }
 
 export type HttpMethod = 'POST' | 'PATCH' | 'DELETE';
@@ -62,6 +85,41 @@ export interface ActionDef {
   path: string;
   fields?: FieldDef[];
   submitText?: string;
+  /**
+   * 页面内表单的初值来源（只读 GET）：返回对象里与字段同名的键会预填进表单。
+   * 用于「在线判定窗口」这类需先回显当前配置再改的设置项；保存成功后自动重拉回显（不整表清空）。
+   * 行操作可用 `:xxx` 行占位符（如 /quotation/draft-preview?inquiryId=:inquiry_id）按行取初值；
+   * 行里缺任一占位符所需字段则不查（弹窗保持空表单，不拿空值打接口）。
+   */
+  defaultsFrom?: string;
+  /**
+   * 二期功能占位：给出后，页面级按钮点击只提示该文案（如「待二期开发」），
+   * **不打开弹窗、不调任何接口**；按钮保持可点，用于明确告知用户该功能尚未开放。
+   */
+  comingSoon?: string;
+  /**
+   * 页面级导出：给出后，按钮点击不弹窗、不写库，直接 GET 该只读接口，
+   * 接口需返回 `{ filename, text }`，前端把 text 下载为文本文件（如数据库自检报告）。
+   */
+  exportPath?: string;
+  /** 提交成功提示（缺省「{label}已执行」；后端响应体带 message 时优先取后端文案）。 */
+  successText?: string;
+  /**
+   * 弹窗内的第二个提交按钮（与主提交共用同一表单）：用于「同一表单、两种结论」的操作，
+   * 如改判弹框的「确认改判」与「提交上级审核」。给出后弹窗底部渲染 取消 + 主提交 + 本按钮。
+   */
+  altSubmit?: {
+    /** 按钮文字（动词开头）。 */
+    text: string;
+    /** 提交时覆盖的表单字段值（如 { to: 'escalate' }）。 */
+    overrides?: Record<string, unknown>;
+    /** 覆盖写接口路径（缺省同 action.path）。 */
+    path?: string;
+    /** 提交成功提示（缺省「{label}已执行」）。 */
+    successText?: string;
+    /** 结果区块标题（缺省同 action.resultTitle）。 */
+    resultTitle?: string;
+  };
   danger?: boolean;
   /** 提交前在弹窗内展示的确认文案（不可逆/对外动作必填）。 */
   confirm?: string;
@@ -96,8 +154,21 @@ export interface ActionDef {
    * 避免 gm/owner 看得到按钮却吃 403。
    */
   adminOnly?: boolean;
+  /**
+   * 只认 roles 白名单，**不受 full-access（system_admin/gm/owner）旁路影响**；须与 roles 同时给出。
+   * 用于后端能力点未授 gm/owner 的操作（如 identity:user:manage：账号改角色 / 启停 / 删除 / 开通），
+   * 避免治理层看得到按钮却吃 403。
+   */
+  noFullAccess?: boolean;
   /** 行级可见谓词：返回 false 则该行不渲染此按钮（用于花名册“仅待添加行显示添加到系统”）。 */
   rowVisible?: (row: Record<string, unknown>) => boolean;
+  /**
+   * 行级禁用谓词：返回 true 则该行仍渲染按钮但虚化不可点（悬停给 disabledHint）。
+   * 用于「已分派线索的改判 / 分派」这类需明示但不可操作的口径；后端仍有同口径硬拦截。
+   */
+  rowDisabled?: (row: Record<string, unknown>) => boolean;
+  /** 按钮虚化时悬停提示（说明为何不可操作）。 */
+  disabledHint?: string;
   /**
    * 行内直接执行：点击不弹窗，（可选 Popconfirm 确认后）直接调写接口，
    * 按 resultToast 反馈成功/失败并刷新列表。用于「手动拉取」这类无参数即触发动作。
@@ -109,6 +180,16 @@ export interface ActionDef {
   directQuery?: Record<string, string>;
   /** direct 动作成功后据响应体生成提示；缺省则通用「{label}已执行」。 */
   resultToast?: (data: unknown) => { type: 'success' | 'error' | 'warning'; text: string };
+  /**
+   * 行操作跳转：点击不弹窗、不调接口，直接跳到站内另一个页面（二级菜单页），
+   * 并带 `focus=<行字段值>` 深链供目标页定位该行。用于「转化漏斗列表 → 各阶段二级页面操作」。
+   */
+  goto?: { path: string; focusKey?: string };
+  /**
+   * 行操作只读弹窗：点击打开详情弹窗（GET path，占位符按行字段填充）。
+   * 与列表的 detail / details 同源，区别是排在行操作序列里（顺序可控，如「详情 → 认领 → 退单 → 事件时间轴 → …」）。
+   */
+  openDetail?: { title: string; path: string };
   /**
    * 自定义行操作弹窗组件键（不走通用 ActionModal/direct）。如展会名片的
    * 'card-pull'：拖拉上传本地图片 → mock 解析提取字段 → 可编辑 → 确认采集 → 成功/失败结果。
@@ -123,7 +204,8 @@ export interface ActionDef {
     | 'whatsapp-config'
     | 'ferry-config'
     | 'gemini-config'
-    | 'diligence-run';
+    | 'risk-gate-item'
+    | 'sample-voucher';
 }
 
 /** 列表搜索栏一个字段：name=query 参数名；text=模糊包含，select=精确（带下拉候选）。 */
@@ -142,8 +224,22 @@ export interface ColumnDef {
   status?: boolean;
   /** 状态值 → 本列专用中文标签（优先于全局字典，避开同名值跨模块歧义）。 */
   labels?: Record<string, string>;
+  /**
+   * 配色取自同行的另一个字段（如「超时预警」列按等级字段 stage_timeout_level 着色）：
+   * 给出后本列按文本渲染，不走码值映射；空值仍渲染为「–」。
+   */
+  toneKey?: string;
+  /** 列宽建议值：固定表格布局下按此分配，总宽恒等于容器宽度（一屏显示全列，不产生横向滚动）。 */
   width?: number;
+  /** 已废弃：列内容一律自动分行，不再截断省略号（保留字段仅为兼容既有列表定义）。 */
   ellipsis?: boolean;
+}
+
+/** 行详情入口：path 的占位符按行字段取值；rowVisible 缺该行所需字段时（如原始件编号为空）不渲染，避免打开错对象。 */
+export interface DetailEntryDef {
+  label: string;
+  path: string;
+  rowVisible?: (row: Record<string, unknown>) => boolean;
 }
 
 export interface ListDef {
@@ -157,8 +253,10 @@ export interface ListDef {
   columns: ColumnDef[];
   /** 行内操作（弹窗）。 */
   rowActions?: ActionDef[];
-  /** 行「查看详情」弹窗（GET，`:id` 由行主键替换）。 */
-  detail?: { label: string; path: string };
+  /** 行「查看详情」弹窗（GET，`:id` 由行主键替换；占位符也可直接写行字段名，如 `:raw_id`）。 */
+  detail?: DetailEntryDef;
+  /** 额外的行详情入口（同一行可开多个只读弹窗，如「详情」+「事件时间轴」）；与 detail 一起按序渲染。 */
+  details?: DetailEntryDef[];
   /** 无列表接口时：输入 ID 后查询单条/单组数据再操作。 */
   needsId?: string;
   /** 行主键字段（默认 id）。 */
@@ -196,10 +294,23 @@ export interface StatCardsDef {
 export interface PageSpec {
   /** 页面级操作（「需要做什么」区块）。 */
   actions?: ActionDef[];
+  /**
+   * 页面内直接渲染的表单（不出触发按钮、不弹窗）：用于「本人自助」类只有一个表单的页面
+   * （如 M9 修改登录名 / 密码修改）——页面即表单，填完直接提交。与 actions 二选一使用。
+   */
+  forms?: ActionDef[];
+  /**
+   * 页面级操作不渲染「需要做什么操作」卡片，只在列表上方留一排按钮（说明文字收进按钮悬停提示）。
+   * 用于页面级只剩一个低频兜底动作的页面（如 M2 有效询盘列表只留「漏斗对账修复」）。
+   */
+  actionsInline?: boolean;
   lists?: ListDef[];
   raw?: RawPanelDef[];
   /** 页面顶部统计方框数（如摆渡任务的 待处理/执行中/成功/失败/死信）。 */
   stats?: StatCardsDef;
-  /** 页面顶部的一句口径说明（如「该模块规则配置接口尚未开放」）。 */
+  /**
+   * 页面口径说明（仅留档，**页面不再渲染**）：功能说明一律走页头浅色文字（菜单 desc），
+   * 不要再用蓝框 Alert + 文字重复一遍。需要让用户看到的口径请写进菜单项 desc。
+   */
   note?: string;
 }

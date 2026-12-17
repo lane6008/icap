@@ -1,8 +1,11 @@
 // 单元格渲染与状态语义：把后端原始值渲染为「中文列名 + 中文状态」的可读形态。
 // 码值中文统一取自 ops/labels.ts（单一来源），本文件只负责颜色与渲染形态。
 import { Space, Tag, Typography } from 'antd';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { FIELD_VALUE_LABELS, FREE_TEXT_FIELDS, VALUE_LABELS, fieldLabel } from './labels.js';
+
+/** Tag 默认 white-space: nowrap：列窄时会被裁掉或撑破列，故统一允许分行（与列表「一屏全列 + 超长自动分行」口径一致）。 */
+const TAG_WRAP: CSSProperties = { whiteSpace: 'normal', wordBreak: 'break-word' };
 
 const GREEN = new Set([
   'ok', 'active', 'approved', 'verified', 'success', 'sent', 'granted', 'pass', 'passed', 'live', 'up',
@@ -15,7 +18,7 @@ const ORANGE = new Set([
   'unprocessed', 'incomplete', 'price_fishing', 'freight',
 ]);
 const RED = new Set([
-  'down', 'dead', 'failed', 'rejected', 'denied', 'redline', 'lost', 'voided', 'blocked',
+  'down', 'dead', 'failed', 'fail', 'rejected', 'denied', 'redline', 'lost', 'voided', 'blocked',
   'extreme', 'disabled', 'resigned', 'breached', 'high', 'error', 'expired', 'withdrawn', 'false',
   'spam', 'phishing',
 ]);
@@ -127,11 +130,11 @@ export function renderValue(
   if (v === null || v === undefined || v === '') return <Typography.Text type="secondary">–</Typography.Text>;
   if (typeof v === 'boolean') {
     const zh = labels?.[String(v)] ?? labels?.[v ? 'true' : 'false'];
-    return <Tag color={v ? 'green' : 'default'}>{zh ?? (v ? '是' : '否')}</Tag>;
+    return <Tag color={v ? 'green' : 'default'} style={TAG_WRAP}>{zh ?? (v ? '是' : '否')}</Tag>;
   }
   if (typeof v === 'number') {
     const num = enumLabel(key, String(v));
-    if (num) return <Tag>{num}</Tag>;
+    if (num) return <Tag style={TAG_WRAP}>{num}</Tag>;
     return String(v);
   }
   if (Array.isArray(v)) {
@@ -157,7 +160,7 @@ export function renderValue(
       return (
         <Space wrap size={4}>
           {items.map((it, i) => (
-            <Tag key={i} color={statusColor(it.raw)}>
+            <Tag key={i} color={statusColor(it.raw)} style={TAG_WRAP}>
               {it.text}
             </Tag>
           ))}
@@ -172,7 +175,7 @@ export function renderValue(
   if (check) {
     const n = Number(check[2]);
     return (
-      <Tag color={check[1] === 'true' ? (n ? 'orange' : 'green') : 'red'}>
+      <Tag color={check[1] === 'true' ? (n ? 'orange' : 'green') : 'red'} style={TAG_WRAP}>
         {check[1] === 'true' ? '检查通过' : '检查未通过'}
         {n ? ` · 告警 ${n} 条` : ' · 无告警'}
       </Tag>
@@ -182,13 +185,26 @@ export function renderValue(
     if (re.test(s)) return s.replace(re, tpl);
   }
   const zh = labels?.[s] ?? labels?.[s.toLowerCase()] ?? enumLabel(key, s);
-  if (zh) return <Tag color={statusColor(s)}>{zh}</Tag>;
-  if (status) return <Tag color={statusColor(s)}>{statusLabel(s)}</Tag>;
+  if (zh) return <Tag color={statusColor(s)} style={TAG_WRAP}>{zh}</Tag>;
+  if (status) return <Tag color={statusColor(s)} style={TAG_WRAP}>{statusLabel(s)}</Tag>;
   return formatDateLike(s);
 }
 
 /** 列头/字段名中文（供 OpsPage 兜底与详情渲染复用）。 */
 export { fieldLabel };
+
+/**
+ * 按「同行另一字段」决定配色的文本单元格（如「超时预警」列按等级字段着色）：
+ * 文案是后端拼好的中文长句，不走码值映射，故只借用其色标；空值渲染为「–」。
+ */
+export function renderToned(v: unknown, tone: unknown): ReactNode {
+  if (v === null || v === undefined || v === '') return <Typography.Text type="secondary">–</Typography.Text>;
+  return (
+    <Tag color={statusColor(tone)} style={TAG_WRAP}>
+      {String(v)}
+    </Tag>
+  );
+}
 
 export function errText(e: unknown): string {
   const err = e as { message?: string; status?: number };

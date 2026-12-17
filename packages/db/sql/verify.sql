@@ -81,7 +81,7 @@ BEGIN
   END IF;
 END $$;
 
--- 7) WP-03 工作日历：work_calendar 表/约束/RLS + calendar:edit 仅 system_admin
+-- 7) WP-03 工作日历：work_calendar 表/约束/RLS + calendar:edit 归业务口（0045：system_admin + 两部门经理）
 DO $$
 BEGIN
   IF to_regclass('public.work_calendar') IS NULL THEN
@@ -96,11 +96,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'verify: system_admin 应有 calendar:edit 能力';
   END IF;
+  -- 0045：calendar:view / calendar:edit 扩授市场部经理与销售部经理（工作日历＝唯一 SLA 计时基准，归业务口）
+  IF NOT EXISTS (
+    SELECT 1 FROM icap_role_permission
+     WHERE role_code='marketing_manager' AND capability='calendar:edit' AND effect='allow'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM icap_role_permission
+     WHERE role_code='sales_manager' AND capability='calendar:edit' AND effect='allow'
+  ) THEN
+    RAISE EXCEPTION 'verify: 市场部经理与销售部经理应持有 calendar:edit（0045 业务口扩授）';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM icap_role_permission
-     WHERE role_code IN ('sales_rep','marketing_manager','ops_specialist') AND capability='calendar:edit'
+     WHERE role_code IN ('sales_rep','sales_supervisor','ops_supervisor','ops_specialist') AND capability='calendar:edit'
   ) THEN
-    RAISE EXCEPTION 'verify: 非 admin 不应持有 calendar:edit';
+    RAISE EXCEPTION 'verify: 一线岗 / 运营岗不应持有 calendar:edit';
   END IF;
 END $$;
 
@@ -230,6 +240,21 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='sales_rep' AND capability='ownership:claim' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: sales_rep 应有 ownership:claim（认领）';
   END IF;
+  -- 0052：分派与公海收口到销售部主管及以上（销售主管可分派；市场/运营岗不再持有分派能力）
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='sales_supervisor' AND capability='assign:execute' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sales_supervisor 应有 assign:execute（分派与公海页可操作）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='assign:execute'
+               AND role_code IN ('ops_specialist','ops_supervisor','marketing_manager')) THEN
+    RAISE EXCEPTION 'verify: 市场/运营岗不应再持有 assign:execute（分派属销售转化漏斗）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission_default WHERE capability='assign:execute'
+               AND role_code IN ('ops_specialist','ops_supervisor','marketing_manager')) THEN
+    RAISE EXCEPTION 'verify: 默认基线快照仍留有市场/运营岗 assign:execute（恢复默认会复活越权）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default WHERE role_code='sales_supervisor' AND capability='assign:execute' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sales_supervisor assign:execute 未入默认基线快照（0052）';
+  END IF;
 END $$;
 
 -- 11) WP-07：漏斗事件溯源 + 投影写保护（列级 GRANT + 触发器双层）+ 对账能力
@@ -245,14 +270,16 @@ BEGIN
   END IF;
   -- 业务账号 icap_app 对投影列无 UPDATE 权（无直写入口）
   IF has_column_privilege('icap_app','inquiry','funnel_stage','UPDATE')
+     OR has_column_privilege('icap_app','inquiry','funnel_sub_stage','UPDATE')
      OR has_column_privilege('icap_app','inquiry','stage_entered_at','UPDATE')
      OR has_column_privilege('icap_app','inquiry','owner_person_id','UPDATE') THEN
-    RAISE EXCEPTION 'verify: icap_app 不应对投影列（funnel_stage/stage_entered_at/owner_person_id）有 UPDATE 权';
+    RAISE EXCEPTION 'verify: icap_app 不应对投影列（funnel_stage/funnel_sub_stage/stage_entered_at/owner_person_id）有 UPDATE 权';
   END IF;
   -- 专用投影角色仅拥有对应投影列权
   IF NOT (has_column_privilege('icap_projection','inquiry','funnel_stage','UPDATE')
+          AND has_column_privilege('icap_projection','inquiry','funnel_sub_stage','UPDATE')
           AND has_column_privilege('icap_projection','inquiry','stage_entered_at','UPDATE')) THEN
-    RAISE EXCEPTION 'verify: icap_projection 应有 funnel_stage/stage_entered_at UPDATE 权';
+    RAISE EXCEPTION 'verify: icap_projection 应有 funnel_stage/funnel_sub_stage/stage_entered_at UPDATE 权';
   END IF;
   IF NOT has_column_privilege('icap_ownership_sync','inquiry','owner_person_id','UPDATE') THEN
     RAISE EXCEPTION 'verify: icap_ownership_sync 应有 owner_person_id UPDATE 权';
@@ -371,12 +398,22 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_br_review') THEN
     RAISE EXCEPTION 'verify: background_report 缺 chk_br_review 审核状态机 CHECK';
   END IF;
+  -- 统一「改判」四态（0053）：枚举必须含 不通过 / 上级审核中，否则后端写 escalated/rejected 会被 CHECK 拒
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_br_review'
+                   AND pg_get_constraintdef(oid) LIKE '%rejected%'
+                   AND pg_get_constraintdef(oid) LIKE '%escalated%') THEN
+    RAISE EXCEPTION 'verify: chk_br_review 应含 rejected/escalated（背调改判四态，迁移 0053）';
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_br_light') THEN
     RAISE EXCEPTION 'verify: background_report 缺 chk_br_light 绿黄红 CHECK';
   END IF;
   -- 待审队列（pending）索引就绪
   IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='idx_br_pending' AND relkind='i') THEN
     RAISE EXCEPTION 'verify: 缺 idx_br_pending 待审队列索引';
+  END IF;
+  -- 待人工判定（pending / escalated）部分索引（背调页与上级队列按状态筛）
+  IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='idx_br_open_review' AND relkind='i') THEN
+    RAISE EXCEPTION 'verify: 缺 idx_br_open_review 待人工判定索引';
   END IF;
   IF (SELECT relrowsecurity FROM pg_class WHERE relname='background_report') IS NOT TRUE THEN
     RAISE EXCEPTION 'verify: background_report 未启用 RLS';
@@ -903,6 +940,137 @@ BEGIN
   END IF;
 END $$;
 
-SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 断言通过' AS result;
+-- 26) M6 业务口 / M8 运维口区隔（迁移 0045）：新能力授予、扩授、收回与默认基线快照
+DO $$
+DECLARE r record;
+BEGIN
+  -- 业务规则查看 / 维护：两部门经理 + 治理层
+  FOR r IN SELECT rc FROM unnest(ARRAY['marketing_manager','sales_manager','system_admin','gm','owner']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='rule:view' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 rule:view（0045）', r.rc;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='rule:edit' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 rule:edit（0045）', r.rc;
+    END IF;
+  END LOOP;
+  -- 业务规则变更审核 / 会签：仅治理层（保障禁自审与三方分离）
+  FOR r IN SELECT rc FROM unnest(ARRAY['system_admin','gm','owner']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='rule:approve' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 rule:approve（0045）', r.rc;
+    END IF;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code IN ('sales_rep','sales_supervisor','ops_supervisor','ops_specialist')
+                AND capability IN ('rule:view','rule:edit','rule:approve')) THEN
+    RAISE EXCEPTION 'verify: 一线岗 / 运营岗不应持有业务规则能力（0045）';
+  END IF;
+  -- 风控闸门阈值：两部门经理只读；写权限归销售部经理 + 治理层
+  FOR r IN SELECT rc FROM unnest(ARRAY['marketing_manager','sales_manager','system_admin','gm','owner']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='risk_gate:view' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 risk_gate:view（0045）', r.rc;
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                  WHERE role_code='sales_manager' AND capability='risk_gate:edit' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sales_manager 应有 risk_gate:edit（0045 扩授）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code='marketing_manager' AND capability='risk_gate:edit') THEN
+    RAISE EXCEPTION 'verify: marketing_manager 不应持有 risk_gate:edit（只读）';
+  END IF;
+  -- 数据源采集计划归业务口；渠道接入（凭据 / 区域 / 限流 / 健康度）收回系统管理员
+  FOR r IN SELECT rc FROM unnest(ARRAY['marketing_manager','ops_supervisor','system_admin','gm','owner']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='channel:plan' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 channel:plan（0045）', r.rc;
+    END IF;
+  END LOOP;
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code IN ('marketing_manager','ops_specialist') AND capability='channel:edit') THEN
+    RAISE EXCEPTION 'verify: channel:edit 应已从 marketing_manager / ops_specialist 收回（0045）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                  WHERE role_code='system_admin' AND capability='channel:edit' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: system_admin 应保留 channel:edit';
+  END IF;
+  -- 默认基线快照同步（否则 M8-04「恢复默认设置」会把本次授予 / 收回抹掉）
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default
+                  WHERE role_code='marketing_manager' AND capability='rule:edit' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: rule:edit 未入默认基线快照（0045）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission_default
+              WHERE role_code IN ('marketing_manager','ops_specialist') AND capability='channel:edit') THEN
+    RAISE EXCEPTION 'verify: 默认基线快照中 channel:edit 应已从 marketing_manager / ops_specialist 收回';
+  END IF;
+END $$;
+
+-- 27) 通知留痕查看独立能力（迁移 0046）：读与发解耦，授予范围不扩大
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT rc FROM unnest(ARRAY['system_admin','gm','owner']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='notify:log:view' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 notify:log:view（0046）', r.rc;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='notify:send' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应保留 notify:send（0046 不收回发送能力）', r.rc;
+    END IF;
+  END LOOP;
+  -- 授予范围不扩大：一线岗 / 运营岗 / 部门经理均不得持有留痕查看
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code IN ('sales_rep','sales_supervisor','ops_supervisor','ops_specialist','marketing_manager','sales_manager')
+                AND capability='notify:log:view') THEN
+    RAISE EXCEPTION 'verify: notify:log:view 不应授予一线岗 / 运营岗 / 部门经理（0046 维持原范围）';
+  END IF;
+  -- 默认基线快照同步（否则「恢复默认设置」会把本次授予抹掉）
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default
+                  WHERE role_code='system_admin' AND capability='notify:log:view' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: notify:log:view 未入默认基线快照（0046）';
+  END IF;
+END $$;
+
+-- 28) 寄样登记（迁移 0051）：表 / RLS / 能力种子双表同步
+DO $$
+DECLARE r record;
+BEGIN
+  IF to_regclass('public.sample_record') IS NULL THEN
+    RAISE EXCEPTION 'verify: sample_record 表缺失（0051）';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE relname='sample_record') THEN
+    RAISE EXCEPTION 'verify: sample_record 未启用 RLS';
+  END IF;
+  IF NOT has_table_privilege('icap_app','sample_record','INSERT') THEN
+    RAISE EXCEPTION 'verify: icap_app 应对 sample_record 有写权限';
+  END IF;
+  FOR r IN SELECT rc FROM unnest(ARRAY['sales_rep','sales_supervisor','sales_manager']) AS rc LOOP
+    IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                    WHERE role_code=r.rc AND capability='sample:manage' AND effect='allow') THEN
+      RAISE EXCEPTION 'verify: 角色 % 应有 sample:manage（0051）', r.rc;
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                  WHERE role_code='system_admin' AND capability='sample:manage' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: system_admin 应有 sample:manage（0051）';
+  END IF;
+  -- 市场 / 运营线不持有寄样能力（寄样属销售转化 M3）
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code IN ('ops_specialist','ops_supervisor','marketing_manager')
+                AND capability IN ('sample:view','sample:manage') AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sample:view / sample:manage 不应授予市场 / 运营岗（0051）';
+  END IF;
+  -- 默认基线快照同步（否则「恢复默认设置」会把本次授予抹掉）
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default
+                  WHERE role_code='sales_rep' AND capability='sample:manage' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sample:manage 未入默认基线快照（0051）';
+  END IF;
+END $$;
+
+SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 + M6/M8 区隔（0045） + 通知留痕独立能力（0046） + 寄样登记（0051） + 分派与公海收口（0052）断言通过' AS result;
 
 ROLLBACK;

@@ -3,7 +3,8 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // rawBody：保留请求原文，供机器入站（新加坡回传 /sg-intake）按 HMAC 原文验签；不改变既有解析行为。
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   // CSRF / 安全头由入口 Nginx + 后续 WP-02 中间件补全

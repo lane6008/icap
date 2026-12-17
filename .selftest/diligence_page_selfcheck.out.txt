@@ -1,0 +1,33 @@
+health=200
+PASS API 已加载新代码（健康检查 200）
+临时询盘 id=2527
+zhangsan login=200
+PASS zhangsan 登录成功 | status=200
+GET /diligence/by-inquiry/2527（未背调）=> 200 {"report":null}
+PASS 未背调返回 200 且 report=null（不报错）
+可用背调数据源 11 个，首个=411
+POST /diligence/run => 201
+PASS 发起背调成功并返回报告编号 | status=201 id=402
+sourceSkips=[{"id":999999,"reason":"数据源不存在"}]
+PASS 失败渠道随报告回传（不存在的源） | skips=[{"id":999999,"reason":"数据源不存在"}]
+PASS 成功渠道仍写入报告快照 | sources=411
+PASS 新报告初始状态为待确认（pending） | reviewStatus=pending
+GET /diligence/by-inquiry/2527（已背调）=> 200 light=yellow review_status=pending
+PASS 已背调回显最新报告
+PASS 报告含证据链与数据源快照 | evidence=8
+GET /diligence/reports => 200 行数=4
+PASS 已背调列表返回 200 且非空
+本条行={"inquiry_id":2527,"raw_id":null,"subject":null,"channel":"website","level":null,"customer_id":null,"owner_name":"未分配","current_status":"S4待背调","report_id":402,"light":"yellow","redline":false,"review_status":"pending","scheme":"quick","coverage":"manual","report_created_at":"2026-12-16T10:26:44.026Z","diligence_status":"待确认"}
+PASS 列表含本条临时询盘 | inquiry_id=2527
+PASS 未确认时背调状态为「待确认」或「红线待处理」 | diligence_status=待确认
+PASS 列表行带报告编号与灯色 | light=yellow
+PASS 全表背调状态均为中文（不直出码值） | 已背调/待确认
+PASS 列表只含有背调报告的询盘 | rows=4
+POST /diligence/402/review（approved）=> 201
+PASS 审核提交成功 | status=201
+PASS 审核后背调状态转「已背调」 | diligence_status=已背调
+PASS 上区回显同步到最新状态 | review_status=approved
+POST /diligence/gate => 201 {"canOutreach":true,"freeze":false,"reason":"已确认可开发，允许进入主动触达"}
+PASS 触达门端点仍可用 | canOutreach=true
+cleanup done (inq=2527 report=402)
+=== fail=0 ===

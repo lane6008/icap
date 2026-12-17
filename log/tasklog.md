@@ -379,3 +379,19 @@
 ### 32. 2026-12-12 新增背调数据源「Gemini 联网搜索」—— 完成
 
 ### 33. 2026-12-12 增加：每个人可以兼任下属角色（全部层级），最多2个，比如市场部经理可以同时兼任：运营主管、运营专员 —— 完成
+
+### 34. 2026-12-14 境外（新加坡）A/B Agent 审核链路 + M6 规则「审核 + 会签」生效 —— 完成
+
+**背景**：用户定稿境外数据口径并要求直接执行：① **PII 仅指纯个人身份，代表公司的身份必须有**（Agent 要解决的关键）；② SG 侧按需构建该功能的全部服务/应用；③ SG 摆渡回的数据写入背调报告且**报告必须保存**。A 境外询盘：SG 按数据源采集 → Agent 审核合格落库（必须询盘/必须公司/去 PII/判不了即舍弃，存 OSS+RDS）→ 全量摆渡回广州 → 过三道关入有效询盘库，判不了的提交人工并作为分派线索进漏斗。B 境外背调：SG 采集 → Agent 剔除 PII（含判不了的）落库 → 摆渡回广州**原始数据不保存**，仅供 Agent 出背调报告。A/B 规则在 M6 可维护默认，修改须提交审核 + 会签。
+
+**domain**（`packages/domain/src/compliance/agent-review.ts` + 20 用例）：A/B 规则模型（companyFields 白名单、minConfidence、强制项 requireCompany/requireInquiry）、`validateAgentReviewRule`（强制项不可被配置关闭，关闭/调低阈值即告警）、默认规则、摆渡载荷契约 `SgFerryInquiryPayload`/`SgFerryDiligencePayload`/`hasPersonalIdentity`。
+
+**迁移 0041_sg_agent_review.sql**：SG 侧落库表、判定留痕（agent 置信度/模型/prompt 版本/traceId）、`rule_change_request`（pending_review→pending_countersign→approved/rejected）。
+
+**SG 侧服务**（`apps/crawler-worker`，新加坡部署单元）：`agent.ts`（启发式 + LLM provider 抽象，Agent 不可用按舍弃）、`store.ts`（OSS 对象存储抽象 + `SgStore` + `loadAgentReviewRule`）、`pipeline.ts`（processItem 六步 + HMAC 摆渡 pusher）、`index.ts`（main 接线：读 inbox → 审核落库 → 推送 → 归档 .done/.discarded/.error/.bad）；package.json 增 `@icap/domain`、`pg`。
+
+**广州侧入站**（新建 `apps/icap-api/src/sg-intake/`）：`POST /sg-intake/inquiry` 硬拦（纯个人身份字段→400 `PERSONAL_IDENTITY_REJECTED`、未登记字段→400、缺公司名→400）→ `ingestRaw` 幂等落 inquiry_raw → `TripgateService.processRaw` 过三道关（accepted 自动分派 / review 人工 / rejected 废单）；`POST /sg-intake/diligence` 解析 reportRef → `DiligenceService.applySgEvidence` 写入**既有**报告（8 层证据补齐、来源带 `sg:` 前缀、境外结论 verified 恒为 false、缺失层明示未覆盖、重新定级、红线新出现则 approved 回落 pending、入 diligence_review 队列；**不重新入队去程摆渡**防回环）。鉴权：HMAC-SHA256（`x-sg-timestamp` + `x-sg-signature`，原文 `${ts}.${rawBody}`，常量时间比对 + 5 分钟时间窗），未配 `ICAP_SG_INTAKE_SECRET` 一律 503 拒收（fail-closed）；main.ts 启用 `rawBody: true`，auth 中间件放行 `/sg-intake`。
+
+**M6 治理**（`compliance.service.ts` + controller，5 端点均 `compliance:manage`）：`getAgentReviewRule` / `proposeAgentRuleChange` / `reviewRuleChange`（禁自审）/ `countersignRuleChange`（禁与审核人同人、禁申请人 = 三方分离，tx 内写回 compliance_rule version+1）/ `listRuleChanges`。
+
+**验证**：`pnpm turbo run build typecheck lint` 20/20 全绿；domain 25 文件 406 用例通过；`.selftest/sg_intake_selfcheck.mjs` E2E 全通过（询盘入站+三道关+幂等、硬拦 3 类、签名不符/超窗 403、背调写入报告 8 层 + sg: 溯源 + verified 全 false + 原始数据未落广州、M6 申请→审核→会签→生效 + 禁自审/禁同人/禁申请人 + 驳回不生效 + 复原）；自测数据已用 `sg_intake_cleanup.mjs` 清理，临时 API 进程已停。

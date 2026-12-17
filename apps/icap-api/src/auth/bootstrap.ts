@@ -9,7 +9,7 @@ async function main() {
     console.error('用法: bootstrap.ts <username> <displayName> <roleCode> [password]');
     process.exit(1);
   }
-  const plain = passwordArg && passwordArg.length ? passwordArg : generateTempPassword(12);
+  const plain = passwordArg && passwordArg.length ? passwordArg : generateTempPassword();
   const { hash, algo } = await hashPassword(plain);
   const exists = (
     await appPool.query('SELECT id FROM icap_user WHERE username=$1', [username])

@@ -1,5 +1,8 @@
-// M8 系统设置：数据源 / 数据摆渡设置 / 权限 / 风控闸门 / 安全护栏 / DB 自检 / 跨境合规门禁。
-import type { ActionDef, ListDef, PageSpec } from '../../pages/ops/types.js';
+// M8 系统设置（运维口）：只放「软件怎么连、谁能看、怎么跑」—— 数据源接入 / 数据摆渡 / 权限矩阵 /
+// 工作台任务定义 / 安全护栏 / 数据库自检 / 跨境合规门禁。
+// 业务判断与流转口径（风控阈值、境外 Agent 审核规则）已归 M6 业务口，定义见 ./rules.ts；
+// 护栏标签（动作 / 承诺级别 / 付款风险）仍在此单点维护并导出，避免两处漂移。
+import type { ActionDef, ColumnDef, ListDef, PageSpec } from '../../pages/ops/types.js';
 import {
   ACT_CREATE_USER,
   ACT_REGISTER_SOURCE,
@@ -7,9 +10,7 @@ import {
   FERRY_SCENARIOS,
   LIST_SOURCES,
   LIST_USERS,
-  PAYMENT_RISKS,
   SCENARIO_LABELS,
-  TIERS,
   TRIGGER_MODE_LABELS,
 } from './shared.js';
 
@@ -148,80 +149,84 @@ const LIST_FERRY_TASKS: ListDef = {
   pageSize: 30,
 };
 
-// ── 风控闸门（M8-05）─────────────────────────────
-const ACT_SAVE_RISK_GATE: ActionDef = {
-  key: 'save-risk-gate',
-  label: '保存闸门阈值',
-  when: '保存前先跑测试集，全部通过才生效；未通过仅落库不激活',
-  path: '/guardrail/risk-gate',
-  fields: [
-    { name: 'code', label: '配置编码', required: true, defaultValue: 'default' },
-    { name: 'config', label: '阈值明细', type: 'json', required: true, hint: '如 {"batchApprovalThreshold":50,"discountAsk":0.1}' },
-  ],
-  submitText: '跑测试集并保存',
-  resultTitle: '测试集结果与是否生效',
+// ── 护栏标签（风控阈值页已迁 M6 业务口，标签仍在此单点维护并导出）─────────────────────────────
+// 页面一律只给中文：工具标识 / 承诺级别 / 付款风险档位 / 授权决策均以中文展示，提交仍为原码。
+// 动作候选与 @icap/domain 的 GUARDRAIL_TOOL_LABELS 同源；策略里的动作标识为自由值，未登记的原样显示。
+export const GUARDRAIL_TOOL_LABELS: Record<string, string> = {
+  '*': '全部动作（全局）',
+  commit_action: '承诺类动作（报价审批、合同签署等）',
+  external_send: '对外发送（邮件、消息等）',
+  bulk_delete: '批量删除',
+  inbound_pull: '渠道拉取',
+  'quotation.approve': '报价审批',
+  'quotation.commit': '报价承诺',
+  'message.send': '发送消息',
+  'customer.merge': '客户合并',
+  'knowledge.edit': '知识条目修改',
+  'ferry.export': '数据摆渡导出',
 };
+export const GUARDRAIL_TOOLS = Object.keys(GUARDRAIL_TOOL_LABELS);
+export const TIER_LABELS: Record<string, string> = { info: '仅信息（不产生承诺）', commit: '承诺类（对外 / 不可逆）' };
+export const PAYMENT_RISK_OPTION_LABELS: Record<string, string> = { low: '低', low_medium: '中低', medium: '中', high: '高', extreme: '极高' };
+const AUTHZ_LABELS: Record<string, string> = { allow: '放行', ask: '需人工确认', deny: '拒绝' };
+const POLICY_HARD_RULE_LABELS: Record<string, string> = { true: '硬规则', false: '普通' };
+const POLICY_ACTIVE_LABELS: Record<string, string> = { true: '生效中', false: '已停用' };
+const SNAPSHOT_STATUS_LABELS: Record<string, string> = {
+  pending_approval: '待审批',
+  committed: '已生效',
+  rolling_back: '回滚中',
+  rolled_back: '已回滚',
+  expired: '已过期',
+  rejected: '已驳回',
+};
+const SNAPSHOT_DESTRUCTIVE_LABELS: Record<string, string> = { true: '破坏性', false: '普通' };
+const SNAPSHOT_APPROVAL_LABELS: Record<string, string> = { true: '需审批', false: '免审批' };
 
-const ACT_AUTHORIZE_TEST: ActionDef = {
-  key: 'authorize-test',
-  label: '动作授权试算',
-  when: '按当前策略与闸门返回放行 / 需确认 / 拒绝；硬规则不可降级',
-  path: '/guardrail/authorize',
-  fields: [
-    { name: 'tool', label: '工具标识', required: true, placeholder: '如 quotation.approve（报价审批）' },
-    { name: 'tier', label: '承诺级别', type: 'select', options: TIERS },
-    { name: 'discountRate', label: '折扣率（0–1）', type: 'number' },
-    { name: 'amountUsd', label: '金额（美元）', type: 'number' },
-    { name: 'paymentRisk', label: '付款风险', type: 'select', options: PAYMENT_RISKS },
-    { name: 'text', label: '待检文本', type: 'textarea' },
-    { name: 'highRiskClause', label: '含高风险条款', type: 'switch' },
-  ],
-  submitText: '试算',
-  resultTitle: '授权判定',
-};
+// 风控闸门阈值列表、变更审批与动作授权试算已迁 M6 业务口（M6/risk），定义见 ./rules.ts。
 
 // ── 安全护栏（M8-06）─────────────────────────────
-const ACT_SCAN_INBOUND: ActionDef = {
-  key: 'inbound',
-  label: '入站注入检测',
-  when: '高危拒绝入上下文，中危清洗后放行；全程留痕',
-  path: '/guardrail/inbound',
-  fields: [{ name: 'text', label: '入站文本', type: 'textarea', required: true }],
-  submitText: '检测',
-  resultTitle: '检测结果（放行 / 清洗后文本）',
-};
+// 列表 + 操作：策略与快照逐行可见、可就地操作；熔断属工具型操作，留在页面级。
+// 能力点 guardrail:edit / snapshot:rollback / circuit_breaker:engage 仅授 system_admin，故写操作一律 adminOnly。
+// 注：入站注入安全检测与出境防泄漏扫描已于 2026-12-15 迁至 M11 外贸工具箱（/toolbox/inbound-scan、/toolbox/outbound-scan，
+//     能力 guardrail:scan，业务人员可用），本页不再提供入口。
 
-const ACT_SCAN_OUTBOUND: ActionDef = {
-  key: 'outbound',
-  label: '出境数据防泄漏扫描',
-  when: '命中敏感信息即脱敏或拦截，个人信息不出域',
-  path: '/guardrail/outbound',
-  fields: [{ name: 'text', label: '出站文本', type: 'textarea', required: true }],
-  submitText: '扫描',
-  resultTitle: '扫描结果（脱敏文本 / 命中项）',
-};
+const POLICY_FORM_FIELDS = [
+  { name: 'code', label: '策略名称', required: true, placeholder: '如：报价审批需确认', hint: '系统内唯一；同名称再次保存即为修改该条策略' },
+  { name: 'tool', label: '适用动作', type: 'select' as const, options: GUARDRAIL_TOOLS, optionLabels: GUARDRAIL_TOOL_LABELS, required: true },
+  { name: 'decision', label: '决策', type: 'select' as const, options: AUTHZ, optionLabels: AUTHZ_LABELS, required: true },
+  { name: 'isHardRule', label: '硬规则（不可降级）', type: 'switch' as const },
+  { name: 'note', label: '说明', type: 'textarea' as const },
+];
 
 const ACT_SAVE_POLICY: ActionDef = {
   key: 'save-policy',
-  label: '保存动作策略',
-  when: '按工具配置放行 / 需确认 / 拒绝；硬规则不可降级',
+  label: '新增动作策略',
+  when: '按动作配置 放行 / 需人工确认 / 拒绝；硬规则不可降级',
   path: '/guardrail/policies',
-  fields: [
-    { name: 'code', label: '策略编码', required: true },
-    { name: 'tool', label: '工具标识', required: true },
-    { name: 'decision', label: '决策', type: 'select', options: AUTHZ, required: true },
-    { name: 'isHardRule', label: '硬规则（不可降级）', type: 'switch' },
-    { name: 'note', label: '说明', type: 'textarea' },
-  ],
+  adminOnly: true,
+  fields: POLICY_FORM_FIELDS,
   submitText: '保存策略',
+};
+
+/** 行内修改：按行预填，提交仍走同名覆盖保存。 */
+const ACT_EDIT_POLICY: ActionDef = {
+  key: 'edit-policy',
+  label: '修改',
+  path: '/guardrail/policies',
+  adminOnly: true,
+  fields: POLICY_FORM_FIELDS,
+  rowDefaults: { code: 'code', tool: 'tool', decision: 'decision', isHardRule: 'is_hard_rule', note: 'note' },
+  submitText: '保存修改',
+  resultTitle: '保存结果',
 };
 
 const ACT_CIRCUIT_BREAKER: ActionDef = {
   key: 'breaker',
   label: '一键熔断 / 解除',
-  when: '熔断后暂停所有对外与写动作；解除需再次确认',
+  when: '熔断后暂停所有对外与写动作；解除需再次确认。当前熔断状态见下方「动作策略」列表',
   path: '/guardrail/circuit-breaker',
   danger: true,
+  adminOnly: true,
   confirm: '熔断会立即暂停全部对外与写动作（全局拒绝硬规则）。请确认当前状态后再执行。',
   fields: [{ name: 'engaged', label: '熔断（关闭=解除）', type: 'switch', defaultValue: true }],
   submitText: '执行',
@@ -232,8 +237,9 @@ const ACT_CREATE_SNAPSHOT: ActionDef = {
   label: '批量动作留快照',
   when: '超过批量阈值自动转待审批；审批放行前不生效',
   path: '/guardrail/snapshot',
+  adminOnly: true,
   fields: [
-    { name: 'scope', label: '作用范围编码', required: true, placeholder: '如 quotation.batch_approve（报价批量审批）' },
+    { name: 'scope', label: '作用范围', required: true, placeholder: '如：报价批量审批', hint: '本次批量动作的业务范围名称，用于快照与回滚定位' },
     { name: 'affectedCount', label: '影响条数', type: 'number', required: true },
     { name: 'destructive', label: '破坏性动作', type: 'switch' },
     { name: 'refs', label: '关联对象明细（可选）', type: 'json', hint: '如 [1,2,3]' },
@@ -243,46 +249,196 @@ const ACT_CREATE_SNAPSHOT: ActionDef = {
   resultTitle: '快照结果（是否需审批）',
 };
 
+/** 行内审批：仅待审批的快照可放行（无需再手填快照编号）。 */
 const ACT_SNAPSHOT_APPROVE: ActionDef = {
   key: 'snapshot-approve',
-  label: '快照审批放行',
+  label: '审批放行',
   path: '/guardrail/snapshot/:id/approve',
-  fields: [{ name: 'id', label: '快照编号', type: 'number', required: true }],
-  submitText: '批准',
+  direct: true,
+  adminOnly: true,
+  confirmText: '放行后该批量动作正式落地，确认放行？',
+  rowVisible: (r) => r.status === 'pending_approval',
+  resultToast: () => ({ type: 'success', text: '已放行，批量动作落地' }),
 };
 
+/** 行内回滚：仅已生效的快照可整轮回滚。 */
 const ACT_SNAPSHOT_ROLLBACK: ActionDef = {
   key: 'snapshot-rollback',
   label: '整轮回滚',
   path: '/guardrail/snapshot/:id/rollback',
+  direct: true,
   danger: true,
-  confirm: '回滚将撤销该快照范围内的全部变更。确认回滚？',
-  fields: [{ name: 'id', label: '快照编号', type: 'number', required: true }],
-  submitText: '回滚',
+  adminOnly: true,
+  confirmText: '回滚将撤销该快照范围内的全部变更，确认回滚？',
+  rowVisible: (r) => r.status === 'committed',
+  resultToast: () => ({ type: 'success', text: '已整轮回滚' }),
 };
 
-// ── 跨境合规门禁 ──────────────────────────────
-const ACT_ATTEST: ActionDef = {
-  key: 'attest',
-  label: '联签回写三要素',
-  when: '个人信息保护评估 / 出境路径 / 法定路径三要素齐备才放行；未联签默认关闭真实数据出境',
-  path: '/compliance/gate/attest',
-  fields: [
-    { name: 'piaApproved', label: 'PIA 评估已签署', type: 'switch' },
-    { name: 'exportPathConfirmed', label: '出境路径已确认', type: 'switch' },
-    {
-      name: 'lawfulBasis',
-      label: '法定路径',
-      type: 'select',
-      options: LAWFUL_BASES,
-      hint: '确认出境路径时必填；留空表示未确认',
-    },
-    { name: 'reviewDocRef', label: '评估文档引用' },
-    { name: 'note', label: '备注', type: 'textarea' },
+const LIST_POLICIES: ListDef = {
+  title: '动作策略',
+  note: '按动作配置 放行 / 需人工确认 / 拒绝；硬规则不可被降级。列表含已停用策略，熔断开关即其中「全部动作（全局）」一条。',
+  path: '/guardrail/policies',
+  columns: [
+    { key: 'code', label: '策略名称', width: 180 },
+    { key: 'tool_label', label: '适用动作', width: 220 },
+    { key: 'decision', label: '决策', status: true, width: 110, labels: AUTHZ_LABELS },
+    { key: 'is_hard_rule', label: '规则类型', status: true, width: 90, labels: POLICY_HARD_RULE_LABELS },
+    { key: 'active', label: '状态', status: true, width: 90, labels: POLICY_ACTIVE_LABELS },
+    { key: 'note', label: '说明', ellipsis: true },
   ],
+  rowActions: [ACT_EDIT_POLICY],
+  emptyText: '暂无动作策略',
+};
+
+const LIST_SNAPSHOTS: ListDef = {
+  title: '批量动作快照',
+  note: '破坏性批量动作超过批量阈值自动转待审批；审批放行后才落地，已生效的可整轮回滚。',
+  path: '/guardrail/snapshots',
+  query: { limit: 50 },
+  columns: [
+    { key: 'id', label: '编号', width: 70 },
+    { key: 'scope_label', label: '作用范围', width: 180 },
+    { key: 'affected_count', label: '影响条数', width: 90 },
+    { key: 'destructive', label: '动作性质', status: true, width: 90, labels: SNAPSHOT_DESTRUCTIVE_LABELS },
+    { key: 'requires_approval', label: '审批要求', status: true, width: 90, labels: SNAPSHOT_APPROVAL_LABELS },
+    { key: 'status', label: '状态', status: true, width: 100, labels: SNAPSHOT_STATUS_LABELS },
+    { key: 'created_at', label: '创建时间', width: 150 },
+  ],
+  rowActions: [ACT_SNAPSHOT_APPROVE, ACT_SNAPSHOT_ROLLBACK],
+  emptyText: '暂无批量动作快照',
+  pageSize: 20,
+};
+
+const LIST_GUARDRAIL_AUDIT: ListDef = {
+  title: '护栏审计留痕',
+  note: '入站 / 出境扫描、动作授权、熔断与快照操作全程留痕；记录留存 ≥ 2 年，可按链路追踪号回放。',
+  path: '/guardrail/audit/export',
+  query: { limit: 200 },
+  columns: [
+    { key: 'created_at', label: '时间', width: 150 },
+    { key: 'intent', label: '操作意图', status: true, width: 160 },
+    { key: 'authz', label: '授权效果', status: true, width: 110, labels: AUTHZ_LABELS },
+    { key: 'dlp_result', label: '数据防泄漏结果', status: true, width: 130 },
+    { key: 'actor_id', label: '操作人编号', width: 100 },
+    { key: 'trace_id', label: '链路追踪号', ellipsis: true },
+  ],
+  emptyText: '暂无审计记录',
+  pageSize: 20,
+};
+
+// ── 数据库自检（M8-07）─────────────────────────────
+// 只读体检：逐项列表（检查项目 / 结论 / 明细 / 指标）+ 顶部统计 + 「仅问题项」列表；不堆原始 JSON。
+const DBCHECK_STATUS_LABELS: Record<string, string> = { ok: '通过', warn: '告警', fail: '失败' };
+const DBCHECK_COLUMNS: ColumnDef[] = [
+  { key: 'item', label: '检查项目', width: 180 },
+  { key: 'status', label: '结论', status: true, width: 90, labels: DBCHECK_STATUS_LABELS },
+  { key: 'detail', label: '明细', ellipsis: true },
+  // 处理入口只给失败 / 告警项（通过项为空），避免「查出问题却不知道去哪修」。
+  { key: 'handling', label: '处理入口', width: 260 },
+  { key: 'metric', label: '指标值', width: 90 },
+];
+
+/** 导出自检报告（只读 GET，返回文件名 + 正文，前端下载为 .txt）：便于存档或交给运维。 */
+const ACT_EXPORT_DBCHECK: ActionDef = {
+  key: 'export-dbcheck',
+  label: '导出自检报告',
+  when: '把全部检查项的结论、明细与处理入口导出为文本，便于存档或交给运维',
+  path: '/dbcheck/report',
+  exportPath: '/dbcheck/report',
+};
+
+const LIST_DBCHECK_ALL: ListDef = {
+  title: '自检项明细',
+  note: '逐项给出 检查项目 / 结论 / 明细 / 处理入口 / 指标；任一项失败即整体判定为降级。',
+  path: '/dbcheck/checks',
+  columns: DBCHECK_COLUMNS,
+  emptyText: '暂无自检结果',
+  pageSize: 20,
+};
+
+const LIST_DBCHECK_ISSUES: ListDef = {
+  title: '仅失败 / 告警项',
+  note: '只列需要处理的项；全部通过时本列表为空。「处理入口」列给出该问题的修复位置（库级问题标注需运维执行）。',
+  path: '/dbcheck/checks',
+  query: { onlyIssues: 'true' },
+  columns: DBCHECK_COLUMNS,
+  emptyText: '无失败或告警项（自检全部通过）',
+  pageSize: 20,
+};
+
+// ── 跨境合规门禁（M8-09，运维口）─────────────────────────────
+// 只留门禁三要素（逐行可见、行内联签）与出境字段最小化清单；
+// 境外 Agent 审核规则及其变更申请 / 审核 / 会签属业务口径，已迁 M6 业务口（./rules.ts）。
+// 能力点 compliance:manage 授 system_admin / gm / owner（销售链显式 deny）。
+const LAWFUL_BASIS_LABELS: Record<string, string> = {
+  security_assessment: '国家网信办安全评估',
+  standard_contract: '个人信息出境标准合同备案',
+  certification: '个人信息保护认证',
+};
+const GATE_MODE_LABELS: Record<string, string> = { live: '已联签放行（真实数据可出境）', sample_only: '未联签（仅脱敏样本）' };
+const GATE_SATISFIED_LABELS: Record<string, string> = { true: '已满足', false: '未满足' };
+const ATTEST_FORM_FIELDS = [
+  { name: 'piaApproved', label: 'PIA 评估已签署', type: 'switch' as const },
+  { name: 'exportPathConfirmed', label: '出境路径已确认', type: 'switch' as const },
+  {
+    name: 'lawfulBasis',
+    label: '法定路径',
+    type: 'select' as const,
+    options: LAWFUL_BASES,
+    optionLabels: LAWFUL_BASIS_LABELS,
+    hint: '确认出境路径时必填；留空表示未确认',
+  },
+  { name: 'reviewDocRef', label: '评估文档引用' },
+  { name: 'note', label: '备注', type: 'textarea' as const },
+];
+
+/** 行内联签：门禁只有一条记录，每行都带齐三要素当前值，故任一行打开都能直接预填。 */
+const ACT_ATTEST_ROW: ActionDef = {
+  key: 'attest',
+  label: '联签回写',
+  when: '三要素齐备才放行真实客户数据出境；未联签默认关闭（仅脱敏样本联调）',
+  path: '/compliance/gate/attest',
+  fields: ATTEST_FORM_FIELDS,
+  rowDefaults: {
+    piaApproved: 'pia_approved',
+    exportPathConfirmed: 'export_path_confirmed',
+    lawfulBasis: 'lawful_basis',
+    reviewDocRef: 'review_doc_ref',
+    note: 'note',
+  },
   submitText: '回写并重算门禁',
   resultTitle: '门禁状态（放行 / 回落原因）',
 };
+
+const LIST_GATE_ITEMS: ListDef = {
+  title: '跨境门禁三要素',
+  note: '三项齐备才允许真实客户数据出境；任一行点「联签回写」即整体回写三要素（已带出当前值，无需手填）。',
+  path: '/compliance/gate/items',
+  columns: [
+    { key: 'item', label: '门禁要素', width: 200 },
+    { key: 'requirement', label: '要求', ellipsis: true },
+    { key: 'current_value', label: '当前值', width: 220 },
+    { key: 'satisfied', label: '是否满足', status: true, width: 100, labels: GATE_SATISFIED_LABELS },
+    { key: 'gate_mode', label: '门禁结论', status: true, width: 200, labels: GATE_MODE_LABELS },
+    { key: 'updated_at', label: '最近联签时间', width: 150 },
+  ],
+  rowActions: [ACT_ATTEST_ROW],
+  emptyText: '门禁状态读取失败',
+};
+
+const LIST_EXPORT_MANIFEST: ListDef = {
+  title: '出境字段最小化清单',
+  note: '仅白名单字段可出境；纯个人身份信息一律拒出境、留在广州。',
+  path: '/compliance/export-manifest/rows',
+  columns: [
+    { key: 'field_label', label: '字段', width: 180 },
+    { key: 'exportable', label: '是否可出境', status: true, width: 110, labels: { true: '可出境', false: '拒出境' } },
+    { key: 'note', label: '说明', ellipsis: true },
+  ],
+  emptyText: '暂无出境字段清单',
+};
+
+// 境外 Agent 审核规则（列表 / 变更申请 / 审核 / 会签）已迁 M6 业务口（M6/agent-rule），定义见 ./rules.ts。
 
 // ── 工作台任务定义（M8-08）─────────────────────────
 const WTC_CATEGORY_LABELS = { approval: '审批', operation: '操作' };
@@ -351,7 +507,6 @@ const LIST_WTC: ListDef = {
   note: '需审批 / 需操作的业务清单；处理角色决定哪些岗位在市场 / 销售 / admin工作台看到并处理该业务',
   path: '/system/workbench-tasks',
   columns: [
-    { key: 'task_code', label: '业务编码', width: 140 },
     { key: 'task_name', label: '业务名称', width: 150 },
     { key: 'category', label: '类别', status: true, width: 80, labels: WTC_CATEGORY_LABELS },
     { key: 'source_kind', label: '数据来源', status: true, width: 110, labels: WTC_SOURCE_LABELS },
@@ -395,42 +550,27 @@ export const M8_SPECS: Record<string, PageSpec> = {
     actions: [ACT_WTC_CREATE],
     lists: [LIST_WTC],
   },
-  'M8/risk': {
-    actions: [ACT_SAVE_RISK_GATE, ACT_AUTHORIZE_TEST],
-    raw: [{ title: '生效中的闸门阈值', note: '未配置时回落默认阈值', path: '/guardrail/risk-gate' }],
-  },
   'M8/guardrail': {
-    actions: [
-      ACT_SCAN_INBOUND,
-      ACT_SCAN_OUTBOUND,
-      ACT_SAVE_POLICY,
-      ACT_CIRCUIT_BREAKER,
-      ACT_CREATE_SNAPSHOT,
-      ACT_SNAPSHOT_APPROVE,
-      ACT_SNAPSHOT_ROLLBACK,
-    ],
-    raw: [
-      { title: '生效中的动作策略', note: '当前生效的动作策略清单', path: '/guardrail/policies' },
-      {
-        title: '审计导出（按链路追踪号回放）',
-        note: '审计导出记录留存 ≥ 2 年',
-        path: '/guardrail/audit/export',
-        query: { limit: 200 },
-      },
-    ],
+    note: '事中拦截（动作三态授权 + 熔断）、事后恢复（批量快照审批 + 整轮回滚），全程留痕；事前识别（注入清洗 / 出境防泄漏）已作为检测工具移至「外贸工具箱」供业务人员使用。',
+    actions: [ACT_SAVE_POLICY, ACT_CREATE_SNAPSHOT, ACT_CIRCUIT_BREAKER],
+    lists: [LIST_POLICIES, LIST_SNAPSHOTS, LIST_GUARDRAIL_AUDIT],
   },
   'M8/dbcheck': {
-    note: '数据库自检为只读体检，无写操作；失败 / 告警项可直接看「仅问题项」。',
-    raw: [
-      { title: '全量自检报告', note: '总体结论 + 各项检查明细', path: '/dbcheck' },
-      { title: '仅失败 / 告警项', note: '仅列出失败与告警项', path: '/dbcheck/summary' },
-    ],
+    note: '数据库自检为只读体检，无写操作（唯一按钮是导出报告）；问题项在「处理入口」列给出修复位置；任一项失败即整体判定为降级。',
+    actions: [ACT_EXPORT_DBCHECK],
+    stats: {
+      path: '/dbcheck/stats',
+      items: [
+        { key: 'total', label: '检查项' },
+        { key: 'ok', label: '通过', tone: 'ok' },
+        { key: 'warn', label: '告警', tone: 'warn' },
+        { key: 'fail', label: '失败', tone: 'danger' },
+      ],
+    },
+    lists: [LIST_DBCHECK_ALL, LIST_DBCHECK_ISSUES],
   },
   'M8/compliance': {
-    actions: [ACT_ATTEST],
-    raw: [
-      { title: '跨境合规门禁状态', note: '放行 / 回落状态与原因', path: '/compliance/gate' },
-      { title: '出境字段最小化清单', note: '出境字段白名单 + 法定路径', path: '/compliance/export-manifest' },
-    ],
+    note: '事前门禁（个人信息保护评估 / 出境路径 / 法定路径三要素）+ 事中最小化（出境字段白名单）；境外 Agent 审核规则及其变更会签属业务口径，见「规则设置 → 境外审核规则」。',
+    lists: [LIST_GATE_ITEMS, LIST_EXPORT_MANIFEST],
   },
 };

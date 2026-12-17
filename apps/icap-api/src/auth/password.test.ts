@@ -21,18 +21,23 @@ describe('口令哈希', () => {
 });
 
 describe('临时密码', () => {
-  it('长度 12 且不含易混淆字符', () => {
+  it('长度 6 且不含易混淆字符', () => {
     const p = generateTempPassword();
-    expect(p).toHaveLength(12);
+    expect(p).toHaveLength(6);
     expect(p).not.toMatch(/[0O1lI]/);
   });
 });
 
 describe('密码策略', () => {
-  it('过短被拒', async () => {
-    const r = await validatePasswordPolicy('short1!');
+  it('过短被拒（少于 6 位）', async () => {
+    const r = await validatePasswordPolicy('sh0rt');
     expect(r.ok).toBe(false);
     expect(r.violations.join()).toContain('长度');
+  });
+
+  it('6 位且非字典词通过', async () => {
+    const r = await validatePasswordPolicy('A9z#qL');
+    expect(r.ok).toBe(true);
   });
 
   it('命中弱口令字典被拒', async () => {

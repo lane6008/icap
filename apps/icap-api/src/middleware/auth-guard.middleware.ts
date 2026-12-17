@@ -5,8 +5,9 @@ import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import { AuthService } from '../auth/auth.service.js';
 
-// 机器入站（官网 Webhook）走共享令牌校验（控制器内），完整 HMAC/IP 白名单护栏见 WP-14。
-const PUBLIC_PATHS = ['/health', '/auth/login', '/auth/logout', '/ingest/webhook'];
+// 机器入站（官网 Webhook / 新加坡前置区回传）走共享密钥校验（控制器内），完整 HMAC/IP 白名单护栏见 WP-14。
+// /auth/forgot-password 为登录页自助密码找回（免登录）：控制器内自带 IP 限流 + 账号冷却，且绝不回传明文。
+const PUBLIC_PATHS = ['/health', '/auth/login', '/auth/logout', '/auth/forgot-password', '/ingest/webhook', '/sg-intake'];
 
 function parseCookies(header?: string): Record<string, string> {
   const out: Record<string, string> = {};

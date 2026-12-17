@@ -1,0 +1,5 @@
+﻿列定义: [{"column_name":"sender_account","data_type":"character varying","character_maximum_length":320,"is_nullable":"YES"}]
+注释长度: 269 | 摘要: 本次实际使用的发件账号标识：邮箱渠道存邮箱地址，WhatsApp/Facebook/Instagram 存渠道侧稳定 I
+索引: ["idx_draft_sender"]
+已应用迁移: 0050_stage_timeout_drop_s1, 0051_sample_record, 0052_assign_sea_sales_only, 0053_diligence_review_status, 0054_draft_sender_account
+基线: 带发件账号的草稿行=0（seed 后应为 0）、启用数据源=11、邮箱源 mailboxes=3

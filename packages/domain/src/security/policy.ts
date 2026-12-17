@@ -7,6 +7,37 @@ import { evaluateRiskGate, type GateInput, type RiskGateConfig, DEFAULT_RISK_GAT
 
 export type AuthzDecision = 'allow' | 'ask' | 'deny';
 
+/** 授权三态的中文名（页面展示、判定说明共用；页面一律不露英文码）。 */
+export const AUTHZ_DECISION_LABELS: Record<AuthzDecision, string> = {
+  allow: '放行',
+  ask: '需人工确认',
+  deny: '拒绝',
+};
+
+/** 授权三态码 → 中文名；未登记的脏值原样返回（不静默吞掉）。 */
+export function authzDecisionLabel(decision: string): string {
+  return AUTHZ_DECISION_LABELS[decision as AuthzDecision] ?? decision;
+}
+
+/** 动作标识 → 中文名（页面展示用；未登记的自定义动作原样返回）。 */
+export const GUARDRAIL_TOOL_LABELS: Record<string, string> = {
+  '*': '全部动作（全局）',
+  commit_action: '承诺类动作（报价审批、合同签署等）',
+  external_send: '对外发送（邮件、消息等）',
+  bulk_delete: '批量删除',
+  inbound_pull: '渠道拉取',
+  'quotation.approve': '报价审批',
+  'quotation.commit': '报价承诺',
+  'message.send': '发送消息',
+  'customer.merge': '客户合并',
+  'knowledge.edit': '知识条目修改',
+  'ferry.export': '数据摆渡导出',
+};
+
+export function guardrailToolLabel(tool: string): string {
+  return GUARDRAIL_TOOL_LABELS[tool] ?? tool;
+}
+
 export interface PolicyRule {
   tool: string; // 工具/动作标识，'*' 表全局
   decision: AuthzDecision;
@@ -63,7 +94,7 @@ export function authorizeGuardrail(action: GuardAction, ctx: GuardContext = {}):
   if (RANK[pol.decision] > RANK[decision]) {
     decision = pol.decision;
     for (const m of pol.matched.filter((x) => x.decision === pol.decision)) {
-      reasons.push(m.note ?? `策略 ${m.tool}=${pol.decision}`);
+      reasons.push(m.note ?? `策略「${guardrailToolLabel(m.tool)}」→ ${authzDecisionLabel(pol.decision)}`);
     }
   }
   if (pol.hardRule) hardRule = true;

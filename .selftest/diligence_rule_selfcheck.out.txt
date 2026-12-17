@@ -1,0 +1,15 @@
+OK  login admin 200
+OK  GET /compliance/rules 200（200）
+OK  默认分渠道方案回显（平台快调/社媒深调/Gemini 深调）
+OK  默认数据源组合回显
+OK  默认红线清单回显
+OK  合法保存无告警（status=201, []）
+OK  方案修改生效（alibaba→deep）
+OK  数据源修改生效（whatsapp+第三方增强）
+OK  红线清单修改生效（email→受限实体名单）
+OK  空表返回告警不清空（status=201, ["空规则映射，回落默认分渠道方案"]）
+OK  空表后既有规则保留
+OK  compliance_rule 落库与页面回显一致
+OK  审计留痕 ≥2 条（本次新增 2）
+restored=prev_config
+fail=0

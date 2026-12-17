@@ -1,5 +1,5 @@
-// WP-18 外贸工具箱首批 5 项抽屉（M1-04-01…05）——只读计算展示。
-// 后端 /api/toolbox/*（沿用所属单据 capability，无业务表写入）。
+// WP-18 外贸工具箱（M11-01-01…05 只读计算 + M11-01-07/08 文本安全检测）——结果展示，不写业务库。
+// 后端 /api/toolbox/*（沿用所属单据 capability；两个扫描端点用 guardrail:scan，业务人员可用）。
 // 纪律：缺参数/待核价 → pending_param/pending_pricing 出提示而非数字；倒计时与 libs/sla 同源。
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Descriptions, Drawer, Empty, Form, Input, InputNumber, Space, Table, Tabs, Tag, Typography } from 'antd';
@@ -284,6 +284,121 @@ function ContainerTab() {
   );
 }
 
+interface InboundScanResult {
+  allow: boolean;
+  severity: string;
+  confidence: number;
+  cleaned: string;
+  flagged: boolean;
+  matchedNotes: string[];
+}
+interface OutboundScanResult {
+  allow: boolean;
+  action: string;
+  masked: string;
+  categories: string[];
+}
+
+const SEVERITY_LABEL: Record<string, string> = { none: '未发现', low: '低危', medium: '中危', high: '高危' };
+const SEVERITY_COLOR: Record<string, string> = { none: 'green', low: 'blue', medium: 'orange', high: 'red' };
+const DLP_ACTION_LABEL: Record<string, string> = { clean: '无敏感信息', mask: '已脱敏', block: '已拦截' };
+const DLP_CATEGORY_LABEL: Record<string, string> = { pii: '个人信息', credential: '凭据密钥', cost: '核价成本' };
+/** 单次检测文本上限（与后端 /toolbox/*-scan 入参校验同口径）。 */
+const SCAN_TEXT_MAX = 10000;
+
+/** 入站注入安全检测（M11-01-07）：高危拒绝进入 AI 上下文，中危清洗后放行。 */
+function InboundScanTab() {
+  const [text, setText] = useState('');
+  const m = useMutation({ mutationFn: () => post<InboundScanResult>('inbound-scan', { text }) });
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 4 }}>
+        粘贴准备交给 AI 处理的文本（如客户来信、网页摘录），检测其中是否含试图操纵 AI 的指令。
+      </Typography.Paragraph>
+      <Input.TextArea
+        rows={6}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="在此粘贴要检测的文本"
+        maxLength={SCAN_TEXT_MAX}
+        showCount
+      />
+      <Button type="primary" loading={m.isPending} onClick={() => m.mutate()} disabled={!text.trim()}>
+        检测
+      </Button>
+      {m.isError ? <Alert type="error" showIcon message={(m.error as Error).message} /> : null}
+      {m.data ? (
+        <Descriptions size="small" column={1} bordered>
+          <Descriptions.Item label="结论">
+            <Tag color={m.data.allow ? 'green' : 'red'}>{m.data.allow ? '可放行' : '拒绝进入 AI 上下文'}</Tag>
+          </Descriptions.Item>
+          <Descriptions.Item label="危险等级">
+            <Tag color={SEVERITY_COLOR[m.data.severity] ?? 'default'}>{SEVERITY_LABEL[m.data.severity] ?? m.data.severity}</Tag>
+          </Descriptions.Item>
+          <Descriptions.Item label="置信度">{Math.round(m.data.confidence * 100)}%</Descriptions.Item>
+          <Descriptions.Item label="命中信号">{m.data.matchedNotes.length > 0 ? m.data.matchedNotes.join('、') : '无'}</Descriptions.Item>
+          <Descriptions.Item label="可用文本">
+            {m.data.allow ? (
+              <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{m.data.cleaned}</Typography.Paragraph>
+            ) : (
+              '已拒绝，不提供可用文本'
+            )}
+          </Descriptions.Item>
+        </Descriptions>
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="粘贴文本后检测" />
+      )}
+    </Space>
+  );
+}
+
+/** 出境数据防泄漏扫描（M11-01-08）：凭据 / 成本拦截，个人信息脱敏后放行。 */
+function OutboundScanTab() {
+  const [text, setText] = useState('');
+  const m = useMutation({ mutationFn: () => post<OutboundScanResult>('outbound-scan', { text }) });
+  return (
+    <Space direction="vertical" style={{ width: '100%' }}>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 4 }}>
+        粘贴准备外发给客户或外部的文本，检测是否含凭据密钥、核价成本与个人信息。
+      </Typography.Paragraph>
+      <Input.TextArea
+        rows={6}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="在此粘贴准备外发的文本"
+        maxLength={SCAN_TEXT_MAX}
+        showCount
+      />
+      <Button type="primary" loading={m.isPending} onClick={() => m.mutate()} disabled={!text.trim()}>
+        扫描
+      </Button>
+      {m.isError ? <Alert type="error" showIcon message={(m.error as Error).message} /> : null}
+      {m.data ? (
+        <Descriptions size="small" column={1} bordered>
+          <Descriptions.Item label="结论">
+            <Tag color={m.data.allow ? 'green' : 'red'}>{m.data.allow ? '可外发' : '禁止外发'}</Tag>
+          </Descriptions.Item>
+          <Descriptions.Item label="处理方式">
+            <Tag>{DLP_ACTION_LABEL[m.data.action] ?? m.data.action}</Tag>
+          </Descriptions.Item>
+          <Descriptions.Item label="命中类别">
+            {m.data.categories.length > 0 ? m.data.categories.map((c) => DLP_CATEGORY_LABEL[c] ?? c).join('、') : '无'}
+          </Descriptions.Item>
+          <Descriptions.Item label="可外发文本">
+            {m.data.allow ? (
+              <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{m.data.masked}</Typography.Paragraph>
+            ) : (
+              '已拦截，不提供可外发文本'
+            )}
+          </Descriptions.Item>
+        </Descriptions>
+      ) : (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="粘贴文本后扫描" />
+      )}
+    </Space>
+  );
+}
+
 export function ToolboxTabs() {
   return (
     <Tabs
@@ -294,16 +409,43 @@ export function ToolboxTabs() {
         { key: 'diff', label: '报价版本对比', children: <QuotationDiffTab /> },
         { key: 'lead', label: '交期试算', children: <LeadTimeTab /> },
         { key: 'container', label: 'CBM 柜型', children: <ContainerTab /> },
+        { key: 'inbound-scan', label: '入站注入安全检测', children: <InboundScanTab /> },
+        { key: 'outbound-scan', label: '出境防泄漏扫描', children: <OutboundScanTab /> },
       ]}
     />
   );
+}
+
+/**
+ * 单工具面板（M11 二级菜单按工具逐项进入）：tool 与后端 /toolbox/* 端点段同名。
+ * 未识别的 tool 回落全部页签（不出现空白页）。
+ */
+export function ToolboxTool({ tool }: { tool: string }) {
+  switch (tool) {
+    case 'first-response':
+      return <FirstResponseTab />;
+    case 'won-checklist':
+      return <WonChecklistTab />;
+    case 'quotation-diff':
+      return <QuotationDiffTab />;
+    case 'lead-time':
+      return <LeadTimeTab />;
+    case 'container':
+      return <ContainerTab />;
+    case 'inbound-scan':
+      return <InboundScanTab />;
+    case 'outbound-scan':
+      return <OutboundScanTab />;
+    default:
+      return <ToolboxTabs />;
+  }
 }
 
 export function ToolboxDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Drawer title="外贸工具箱（只读）" placement="right" width={560} open={open} onClose={onClose} destroyOnClose>
       <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
-        工具仅计算与展示，不写入业务库；结果可回填草稿。缺参数/待核价时给出提示而非数字。
+        工具仅计算与展示，不写入业务库；结果可回填草稿。缺参数/待核价时给出提示而非数字。文本安全检测只做只读扫描并留痕。
       </Typography.Paragraph>
       <ToolboxTabs />
     </Drawer>

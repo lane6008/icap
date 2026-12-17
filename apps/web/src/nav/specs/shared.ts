@@ -14,6 +14,17 @@ export const ACCESS_MODES = ['api', 'imap', 'webhook', 'playwright'];
 export const REGIONS = ['cn', 'sg'];
 export const HEALTH = ['ok', 'degraded', 'down'];
 export const STAGES = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'lost'];
+/** S5 商机跟进的三档跟进环节（与后端 domain 口径一致）；仅目标阶段为 S5 时可选。 */
+export const SUB_STAGES = ['S5-1', 'S5-2', 'S5-3'];
+/** 跟进环节字段：目标阶段选「S5 商机跟进」时必填，其余阶段留空。 */
+const SUB_STAGE_FIELD = {
+  name: 'toSubStage',
+  label: '跟进环节',
+  type: 'select' as const,
+  options: SUB_STAGES,
+  optionsFor: (values: Record<string, unknown>): string[] => (values.toStage === 'S5' ? SUB_STAGES : []),
+  hint: '目标阶段选「S5 商机跟进」时必填：首响 / 二次跟进 / 三次跟进（环节间只能相邻推进）；其余阶段留空',
+};
 export const KNOWLEDGE_TYPES = [
   'product', 'cert', 'faq', 'talking_point', 'value_point', 'clause_template', 'tariff', 'rebate',
 ];
@@ -48,25 +59,43 @@ export const AUTHZ = ['allow', 'ask', 'deny'];
 export const TIERS = ['info', 'commit'];
 export const LEVELS = ['A', 'B', 'C', 'D'];
 
-/** 有效询盘审核口径：无人工改判痕迹即三道关智能体直接判定（权威信号 = inquiry.triage.adjudication）。 */
-export const REVIEW_MODE_LABELS: Record<string, string> = { ai: 'AI 判定', manual: '人工改判' };
+/**
+ * 有效询盘审核方式三态（M2-01），列值只写这三个词，不加任何多余后缀：
+ * ai=AI判定 / pending=转人工（待审核状态：存在未闭环人工判断队列项）/
+ * manual=改判（人工判定后的状态，权威信号 = inquiry.triage.adjudication）。
+ */
+export const REVIEW_MODE_LABELS: Record<string, string> = {
+  ai: 'AI判定',
+  pending: '转人工',
+  manual: '改判',
+};
 
-/** 有效询盘列表列：只留主要字段 + 当前进行状态 + 审核/分派责任人。 */
+/**
+ * 有效询盘列表列：只留主要字段 + 当前进行状态 + 审核/分派责任人。
+ * 「当前状态」列显示结果值（与阶段名一一对应：S1已采集 / S2待审核 / S3待分派 / S4背调未通过 /
+ * S5已二次跟进 / S6已报价 / S7已寄样 / S8已成交 / S5已丢单 …），由后端按阶段 + 三道关状态 + 归属 +
+ * 背调结论 + 丢单前阶段派生；「超时预警」列显示还没执行的下一步环节（阶段名），两列分工不重复。
+ * 宽度纪律：表格是固定布局（列宽按声明值分配，总宽恒等于容器宽度），**每一列都必须给 width**——
+ * 未给 width 的列会吃掉「容器宽 − 其余列宽之和」，一旦其余列预算超过容器宽度就被压成 0，
+ * 文字逐字竖排（曾导致 M2 列表「主题」列错乱）。新增列时须同步复核总预算。
+ */
 export const INQUIRY_COLUMNS: ColumnDef[] = [
-  { key: 'id', label: '询盘编号', width: 80 },
-  { key: 'channel', label: '渠道', width: 110 },
-  { key: 'level', label: '等级', status: true, width: 70 },
-  { key: 'funnel_stage', label: '当前阶段', status: true, width: 90 },
-  { key: 'score', label: '评分', width: 70 },
-  { key: 'review_mode', label: '审核方式', status: true, width: 96, labels: REVIEW_MODE_LABELS },
+  { key: 'id', label: '询盘编号', width: 70 },
+  { key: 'channel', label: '渠道', width: 90 },
+  // eslint-disable-next-line icap/no-raw-time-constants -- 60 为表格列宽（px），非时间常量
+  { key: 'level', label: '等级', status: true, width: 60 },
+  { key: 'current_status', label: '当前状态', status: true, width: 130 },
+  // 超时预警：文案写明还没执行的下一步环节（阶段名）将超时或已超时（M6 超时规则配置口径）；配色取自同行的等级字段
+  { key: 'stage_timeout', label: '超时预警', toneKey: 'stage_timeout_level', width: 180 },
+  { key: 'review_mode', label: '审核方式', status: true, width: 90, labels: REVIEW_MODE_LABELS },
   { key: 'reviewer', label: '审核人', width: 90 },
-  { key: 'assigner', label: '分派人', width: 90 },
-  { key: 'owner_name', label: '归属人', width: 90 },
-  { key: 'sla_due_at', label: '首响截止', width: 150 },
-  { key: 'created_at', label: '入库时间', width: 150 },
+  { key: 'assigner', label: '分派人', width: 80 },
+  { key: 'owner_name', label: '归属人', width: 80 },
+  { key: 'created_at', label: '入库时间', width: 120 },
 ];
 
 // ── 询盘 / 漏斗 / 分派 ─────────────────────────────
+/** 全量阶段推进/回退（销售转化 M3 用）；M2 市场部不提供阶段推进行操作，只做三道关与分派。 */
 export const ACT_ADVANCE_STAGE: ActionDef = {
   key: 'advance',
   label: '推进/回退阶段',
@@ -74,7 +103,32 @@ export const ACT_ADVANCE_STAGE: ActionDef = {
   path: '/funnel/event/:id',
   fields: [
     { name: 'toStage', label: '目标阶段', type: 'select', options: STAGES, required: true },
+    SUB_STAGE_FIELD,
     { name: 'reason', label: '原因', type: 'textarea', required: true, hint: '写入事件流留痕；跳级/回退须说明理由' },
+  ],
+  submitText: '提交事件',
+};
+
+/**
+ * 销售线阶段推进/退回（M3 转化漏斗线索列表用）：候选覆盖 S1-S8，丢单仍走「赢单」页的「标记丢单」。
+ * 后端口径：只允许相邻推进 + 跳级 S6→S8 / S5→S8，回退仅 S6→S5（落 S5-3 三次跟进）、S7→S6，其余回退会被拒并提示。
+ * S5 商机跟进内三档跟进环节（首响 / 二次跟进 / 三次跟进）只能相邻推进。
+ */
+export const ACT_ADVANCE_STAGE_SALES: ActionDef = {
+  key: 'advance',
+  label: '阶段推进/退回',
+  when: '唯一改阶段路径：提交带原因的事件后自动投影，阶段不可直写；丢单请到「赢单」页标记',
+  path: '/funnel/event/:id',
+  fields: [
+    { name: 'toStage', label: '目标阶段', type: 'select', options: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'], required: true },
+    SUB_STAGE_FIELD,
+    {
+      name: 'reason',
+      label: '原因',
+      type: 'textarea',
+      required: true,
+      hint: '写入事件流留痕；跳级须说明理由；回退仅允许 S6→S5、S7→S6，其余回退会被拒',
+    },
   ],
   submitText: '提交事件',
 };
@@ -111,15 +165,6 @@ export const ACT_CLAIM_ROW: ActionDef = {
   when: '受负载上限约束；撞单（他人私海）会被拦截',
   path: '/assign/claim/:id',
   submitText: '认领',
-};
-
-export const ACT_DILIGENCE_ROW: ActionDef = {
-  key: 'diligence',
-  label: '发起背调',
-  when: '选数据源 → 手动发起 → Agent 汇总 8 层证据报告 + 合规筛查；命中红线自动冻结并挂起首响钟',
-  path: '/diligence/run',
-  component: 'diligence-run',
-  rowDefaults: { inquiryId: 'id' },
 };
 
 export const ACT_MANUAL_INQUIRY: ActionDef = {
@@ -508,10 +553,12 @@ export const ACT_TRIPGATE_ROW: ActionDef = {
   resultTitle: '三道关结果',
 };
 
+// 台账行改判：每行都出按钮；已入有效询盘（gate_state=passed）的件虚化不可点，
+// 其余状态（未过三关 / 待人工复核 / 废单）可操作。
 export const ACT_ADJUDICATE_ROW: ActionDef = {
   key: 'adjudicate',
   label: '改判',
-  when: '改判该件三道关的最终结论，必须填写修改原因（原文与历史结论不行）',
+  when: '可分别更正三道关结论（①过滤 / ②识别 / ③查重）并给出最终结论；自己无法判定时选「提交上级判定」，由上级在 4 工作小时内判定',
   path: '/triplegate/raw/:rawId/adjudicate',
   // 改判前先把单子读完：同一弹窗内直接展示原始件正文与三道关结论（只读，不关弹窗）
   detailPath: '/ingest/raw/:rawId',
@@ -524,29 +571,152 @@ export const ACT_ADJUDICATE_ROW: ActionDef = {
   ],
   fields: [
     {
-      name: 'to',
-      label: '改判为',
+      name: 'gateFilter',
+      label: '① 过滤关结论（可不改）',
       type: 'select',
-      options: ['active', 'review', 'rejected'],
+      options: ['pass', 'block'],
+      optionLabels: { pass: '放行（未见噪声）', block: '拦截（判为废单）' },
+      placeholder: '留空 = 不改',
+      hint: '只更正当前结论并留痕；原文与历史判定不会被改写',
+    },
+    {
+      name: 'gateIdentify',
+      label: '② 识别关结论（可不改）',
+      type: 'select',
+      options: ['complete', 'incomplete'],
+      optionLabels: { complete: '要素齐备', incomplete: '关键要素缺失' },
+      placeholder: '留空 = 不改',
+    },
+    {
+      name: 'gateDedup',
+      label: '③ 查重关结论（可不改）',
+      type: 'select',
+      options: ['new', 'merge', 'review'],
+      optionLabels: { new: '新客户（不合并）', merge: '同一客户（合并）', review: '疑似重复（待仲裁）' },
+      placeholder: '留空 = 不改',
+      hint: '只更正结论并留痕，不触发客户合并动作；需实际合并请走查重复核',
+    },
+    {
+      name: 'to',
+      label: '最终结论',
+      type: 'select',
+      options: ['active', 'rejected', 'escalate'],
+      optionLabels: {
+        active: '放行入有效询盘',
+        rejected: '判为废单（可申诉）',
+        escalate: '自己无法判定，提交上级判定',
+      },
       required: true,
+      hint: '本弹框是「人工判断 → 改判」：提交后该单审核方式变「改判」并记录审核人；挂起等人工判断由 Agent 在判定不了时自动转人工（自动落人工判断队列），无需人工发起',
     },
     {
       name: 'reason',
-      label: '修改原因',
+      label: '修改原因 / 提交说明',
       type: 'textarea',
       required: true,
       placeholder: '例：正文含明确采购量与目的港，①过滤误判为套价，予以放行',
       hint: '必填；改判会追加一条人工审定记录并写入审计事件，原文与历史结论不会被覆写',
     },
   ],
-  confirm: '改判会覆盖该询盘当前的三道关结论并留痕（原始件仍不可修改、不可删除）。确认提交？',
+  confirm: '改判会覆盖该询盘当前的三道关结论并留痕（原始件仍不可修改、不可删除）；选「提交上级判定」则不改结论，只落待处理队列。确认提交？',
   submitText: '提交改判',
   resultTitle: '改判结果',
+  // 每行都显示；已入有效询盘的件不再允许在台账改判（更正结论走 M2-01 有效询盘列表）
+  rowDisabled: (row) => row.gate_state === 'passed',
+  disabledHint: '该件已入有效询盘，不能在台账改判；如需更正结论请到 M2-01 有效询盘列表',
+};
+
+/**
+ * 行内改判（有效询盘行口径）：写接口与弹窗内详情都按该行的原始件编号 raw_id 取值。
+ * 转人工（待审核）行必须可改判——待审核即结论未定，本就等人工判别；
+ * 其余已分派线索一律不能改判（后端 409 ALREADY_ASSIGNED），按钮仍显示但虚化不可点。
+ */
+export const ACT_ADJUDICATE_INQUIRY: ActionDef = {
+  key: 'adjudicate',
+  label: '改判',
+  when: '可分别更正三道关结论（①过滤 / ②识别 / ③查重）并给出最终结论（点「确认改判」）；自己无法判定时点「提交上级审核」，由上级在 4 工作小时内判定',
+  path: '/triplegate/raw/:raw_id/adjudicate',
+  rowIdKey: 'raw_id',
+  // 改判前先把单子读完：同一弹窗内直接展示原始件正文与三道关结论（只读，不关弹窗）
+  detailPath: '/ingest/raw/:raw_id',
+  detailTitle: '询盘单详情（原文与三关结论只读）',
+  rowLabel: [
+    { key: 'id', label: '询盘编号' },
+    { key: 'channel', label: '渠道' },
+    { key: 'level', label: '等级', status: true },
+    { key: 'funnel_stage', label: '当前阶段', status: true },
+    { key: 'owner_name', label: '归属人' },
+  ],
+  fields: [
+    {
+      name: 'gateFilter',
+      label: '① 过滤关结论（可不改）',
+      type: 'select',
+      options: ['pass', 'block'],
+      optionLabels: { pass: '放行（未见噪声）', block: '拦截（判为废单）' },
+      placeholder: '留空 = 不改',
+      hint: '只更正当前结论并留痕；原文与历史判定不会被改写',
+    },
+    {
+      name: 'gateIdentify',
+      label: '② 识别关结论（可不改）',
+      type: 'select',
+      options: ['complete', 'incomplete'],
+      optionLabels: { complete: '要素齐备', incomplete: '关键要素缺失' },
+      placeholder: '留空 = 不改',
+    },
+    {
+      name: 'gateDedup',
+      label: '③ 查重关结论（可不改）',
+      type: 'select',
+      options: ['new', 'merge', 'review'],
+      optionLabels: { new: '新客户（不合并）', merge: '同一客户（合并）', review: '疑似重复（待仲裁）' },
+      placeholder: '留空 = 不改',
+      hint: '只更正结论并留痕，不触发客户合并动作；需实际合并请走查重复核',
+    },
+    {
+      name: 'to',
+      label: '最终结论',
+      type: 'select',
+      options: ['active', 'rejected'],
+      optionLabels: {
+        active: '放行入有效询盘',
+        rejected: '判为废单（可申诉）',
+      },
+      required: true,
+      hint: '本弹框是「人工判断 → 改判」：点「确认改判」后该单审核方式变「改判」并记录审核人（此时本项必选）；自己无法判定请点「提交上级审核」——此时本项可不选，不改当前结论与等级，只落待处理队列；挂起等人工判断由 Agent 在判定不了时自动转人工，无需人工发起',
+    },
+    { name: 'level', label: '同时调整等级（可不填）', type: 'select', options: LEVELS, placeholder: '留空 = 不改等级' },
+    {
+      name: 'reason',
+      label: '修改原因 / 提交说明',
+      type: 'textarea',
+      required: true,
+      placeholder: '例：正文含明确采购量与目的港，①过滤误判为套价，予以放行',
+      hint: '必填；改判会追加一条人工审定记录并写入审计事件，原文与历史结论不会被覆写',
+    },
+  ],
+  confirm: '点「确认改判」会覆盖该询盘当前的三道关结论并留痕（原始件仍不可修改、不可删除）；点「提交上级审核」不改当前结论与等级，只把该单落「提交上级」待处理队列。',
+  submitText: '确认改判',
+  resultTitle: '改判结果',
+  /** 第二提交按钮：不改结论，只把该单提交上级审核（落待处理队列，由上级在 4 工作小时内判定）。 */
+  altSubmit: {
+    text: '提交上级审核',
+    overrides: { to: 'escalate' },
+    successText: '已提交上级审核',
+    resultTitle: '提交上级审核结果',
+  },
+  // 改判按原始件编号定位；个别历史行没有原始件（raw_id 为空）时不渲染该按钮，避免打错对象；
+  // 转人工（待审核，review_mode=pending）行一律可操作——待审核就要人工判别；
+  // 其余已分派线索按钮仍显示但虚化不可点（后端同口径 409 ALREADY_ASSIGNED）
+  rowVisible: (row) => row.raw_id != null,
+  rowDisabled: (row) => row.owner_person_id != null && row.review_mode !== 'pending',
+  disabledHint: '该线索已分派且已判定，不能改判；改判仅限未分派线索或转人工（待审核）线索',
 };
 
 export const LIST_LEDGER: ListDef = {
   title: '采集台账 · 原始件与三道关结果',
-  note: '只列原始信息主要字段与三道关的最终结果；原文与历史留痕不可改不可删，改结论走「改判」，全字段看「详情」；「采集地域」标明该件是经广州本地直连还是新加坡前置区回传（两者入库后走同一套采集与三道关流程，使用上无差别；人工录入与内部转发没有采集源，该列显示 –）',
+  note: '只列原始信息主要字段与三道关的最终结果；台账是原始数据（仅追加留痕，不可改不可删），行操作：详情（看全字段与三道关结论）/ 改判（已入有效询盘的件虚化不可点；未过三关的件改判 = 人工直接放行入有效询盘，不重跑三道关；待人工复核 / 废单可改判）；「采集地域」标明该件是经广州本地直连还是新加坡前置区回传（两者入库后走同一套采集与三道关流程，使用上无差别；人工录入与内部转发没有采集源，该列显示 –）',
   path: '/ingest/raw',
   query: { limit: 50 },
   columns: [
@@ -568,10 +738,14 @@ export const LIST_LEDGER: ListDef = {
     { key: 'inquiry_id', label: '关联询盘', width: 90 },
   ],
   detail: { label: '详情', path: '/ingest/raw/:id' },
+  // 台账是原始数据：行操作只有「详情」+「改判」；已入有效询盘的件改判虚化不可点
   rowActions: [ACT_ADJUDICATE_ROW],
 };
 
 // ── 人员主数据 ─────────────────────────────
+/** 账号写能力 identity:user:manage 的持有者（后端另按部门线守卫跨线操作）；职能标签与受托确认人仅 system_admin（adminOnly）。 */
+const IDENTITY_MANAGE_ROLES = ['system_admin', 'marketing_manager', 'sales_manager'];
+
 export const LIST_USERS: ListDef = {
   title: '人员列表',
   note: '角色、职能标签与在线状态',
@@ -603,6 +777,8 @@ export const LIST_USERS: ListDef = {
       when: '基本信息（姓名/邮箱/电话）以 person 表为唯一来源不可改；此处只改角色（主 + 兼任）/直属上级（留空=不改）',
       path: '/identity/users/:userId',
       method: 'PATCH',
+      roles: IDENTITY_MANAGE_ROLES,
+      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
       rowDefaults: { role: 'primaryRole', concurrentRoles: 'concurrentRoles', managerUserId: 'managerUserId' },
       rowLabel: [
         { key: 'userId', label: '用户编号' },
@@ -630,6 +806,8 @@ export const LIST_USERS: ListDef = {
       when: '置为停用状态会立即撤销该账号在途会话',
       path: '/identity/users/:userId/status',
       method: 'PATCH',
+      roles: IDENTITY_MANAGE_ROLES,
+      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
       fields: [{ name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], required: true }],
       submitText: '保存',
     },
@@ -639,6 +817,7 @@ export const LIST_USERS: ListDef = {
       when: '仅系统管理员可写并留痕；清空即撤销',
       path: '/identity/users/:userId/duty-tag',
       method: 'PATCH',
+      adminOnly: true, // identity:duty_tag:manage 仅授 system_admin
       fields: [{ name: 'dutyTag', label: '职能标签', type: 'select', options: DUTY_TAGS, placeholder: '留空 = 撤销', emptyAsNull: true }],
       submitText: '保存',
     },
@@ -647,6 +826,7 @@ export const LIST_USERS: ListDef = {
       label: '登记受托确认人',
       path: '/identity/users/:userId/delegated-confirmer',
       method: 'PATCH',
+      adminOnly: true, // identity:delegate:manage 仅授 system_admin
       fields: [{ name: 'delegatedConfirmerId', label: '受托确认人用户编号', type: 'number', emptyAsNull: true, hint: '须 ≠ 本人；清空即撤销' }],
       submitText: '保存',
     },
@@ -655,6 +835,8 @@ export const LIST_USERS: ListDef = {
       label: '删除',
       method: 'DELETE',
       path: '/identity/users/:userId',
+      roles: IDENTITY_MANAGE_ROLES,
+      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
       danger: true,
       confirm: '删除为软删（置离职并留痕可审），会立即撤销该账号在途会话。确认删除？',
       submitText: '删除',
@@ -667,6 +849,8 @@ export const ACT_CREATE_USER: ActionDef = {
   label: '开通账号',
   when: '生成一次性临时密码并强制首登改密；明文不落日志',
   path: '/identity/users',
+  roles: IDENTITY_MANAGE_ROLES,
+  noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
   fields: [
     { name: 'username', label: '账号', required: true },
     { name: 'displayName', label: '姓名', required: true },
@@ -695,6 +879,8 @@ const ACT_ENROLL_ROW: ActionDef = {
   path: '/identity/persons/:personId/enroll',
   method: 'POST',
   rowIdKey: 'personId',
+  roles: IDENTITY_MANAGE_ROLES,
+  noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
   // 仅未入系统的行显示此按钮（已入系统的在下方“人员列表”管理）
   rowVisible: (row) => row.enrolled !== true,
   rowLabel: [
@@ -787,6 +973,7 @@ export const LIST_FEISHU_EVENTS: ListDef = {
 
 export const LIST_CALENDAR: ListDef = {
   title: '工作日历（SLA 唯一计时基准）',
+  note: '逐日维护的具体日期（节假日 / 调休 / 单日时段）优先于「每周工作日」规则；未单独维护的日期一律按每周工作日规则判定工作日 / 休息日与工作时段。',
   path: '/calendar',
   columns: [
     { key: 'date', label: '日期', width: 120 },
@@ -804,7 +991,7 @@ export const LIST_CALENDAR: ListDef = {
       method: 'DELETE',
       rowIdKey: 'date',
       danger: true,
-      confirm: '删除后该日回落默认工作时段（周一至周五 09:00–18:00）。确认删除？',
+      confirm: '删除后该日不再单独维护，按「每周工作日」规则计时。确认删除？',
       submitText: '删除',
     },
   ],
@@ -825,6 +1012,46 @@ export const ACT_CALENDAR_UPSERT: ActionDef = {
     { name: 'note', label: '备注' },
   ],
   submitText: '保存',
+};
+
+/**
+ * 每周工作日规则（M6-08）：未单独维护的日期按本规则判定工作日 / 休息日与工作时段。
+ * 逐日维护的具体日期（节假日 / 调休 / 单日时段）优先；保存即生效（calendar:edit）。
+ * 星期序号与后端 week-rule.ts 同源：0=周日 … 6=周六。
+ */
+const WEEKDAY_OPTIONS = ['1', '2', '3', '4', '5', '6', '0'];
+const WEEKDAY_OPTION_LABELS: Record<string, string> = {
+  '1': '周一', '2': '周二', '3': '周三', '4': '周四', '5': '周五', '6': '周六', '0': '周日',
+};
+/** calendar:edit 能力持有者（两经理 + 系统管理员）；老板 / 总经理只有查看权，故不走全开旁路。 */
+const CALENDAR_EDIT_ROLES = ['marketing_manager', 'sales_manager', 'system_admin'];
+
+export const ACT_WEEK_RULE: ActionDef = {
+  key: 'week-rule',
+  label: '设置每周工作日',
+  when: '勾选每周哪几天为工作日、其余为休息日，并设上下班时间；未单独维护的日期一律按本规则计时',
+  method: 'PATCH',
+  path: '/calendar/week-rule',
+  defaultsFrom: '/calendar/week-rule',
+  roles: CALENDAR_EDIT_ROLES,
+  noFullAccess: true,
+  fields: [
+    {
+      name: 'workdays',
+      label: '每周工作日',
+      type: 'multiselect',
+      options: WEEKDAY_OPTIONS,
+      optionLabels: WEEKDAY_OPTION_LABELS,
+      required: true,
+      hint: '勾选＝工作日，未勾选＝休息日；至少保留一个工作日',
+    },
+    { name: 'workStart', label: '上班时刻', required: true, placeholder: '09:00', hint: '格式 HH:mm，如 09:00' },
+    { name: 'workEnd', label: '下班时刻', required: true, placeholder: '18:00', hint: '格式 HH:mm，须晚于上班时刻' },
+    { name: 'tz', label: '计时时区', required: true, placeholder: 'Asia/Shanghai', hint: '时区名，如 Asia/Shanghai' },
+  ],
+  submitText: '保存并生效',
+  successText: '每周工作日规则已保存并生效',
+  resultTitle: '保存结果（当前每周工作日规则）',
 };
 
 export const ACT_SLA_DEADLINE: ActionDef = {

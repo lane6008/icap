@@ -1,13 +1,18 @@
 // 操作弹窗：把一个 ActionDef 渲染为「说明 + （只读详情）+ 确认 + 表单 → 真实写接口 → 结果回显」。
 // 所有写操作都走弹窗，避免误触；不可逆/对外动作由 action.confirm 强制二次确认。
 // action.detailPath：像「改判」这类必须先读原文再下结论的操作，在同一弹窗内直接展示询盘单详情，免得来回切换。
-// field.optionsFrom：下拉候选改读只读列表接口（如「测试摆渡」先选境外数据源），弹窗打开时才拉。
+// field.optionsFrom：下拉候选改读只读列表接口（如「测试摆渡」先选境外数据源），弹窗打开时才拉；
+//   filter 可读当前表单值、dependsOn 声明依赖字段（如「通道 → 发件账号」，切通道后自动清掉不属于新通道的已选账号）。
 // field.optionsFor / maxSelected：候选随本单其它字段联动（如「兼任角色」只列主食用的下属角色）+ 多选上限，前端就地校。
-import { useEffect, useState } from 'react';
-import type { ReactElement } from 'react';
+// action.defaultsFrom：弹窗打开时读一个只读 GET，同名键预填进表单；路径支持 `:xxx` 行占位符（行操作按行取初值）。
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { Alert, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography, message } from 'antd';
+import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography, Upload, message } from 'antd';
+import { UploadOutlined } from '@ant-design/icons';
+import type { InputRef } from 'antd';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../api.js';
+import { queryClient } from '../../queryClient.js';
 import { DataView } from '../DataView.js';
 import { errText, renderValue } from './cells.js';
 import { InquiryBrief } from './InquiryBrief.js';
@@ -34,7 +39,7 @@ function pathTokens(path: string): string[] {
 }
 
 /** 路径占位符取值顺序：表单字段 → 行同名字段 → 行主键。 */
-function resolvePath(
+export function resolvePath(
   action: ActionDef,
   values: Record<string, unknown>,
   row: Record<string, unknown> | null | undefined,
@@ -51,6 +56,19 @@ function resolvePath(
 /** 只读详情路径：占位符只从当前行取（表单还没填）。 */
 function resolveDetailPath(path: string, row: Record<string, unknown>, rowIdKey: string): string {
   return path.replace(TOKEN_RE, (_m, token: string) => encodeURIComponent(String(row[token] ?? row[rowIdKey] ?? '')));
+}
+
+/**
+ * 初值来源路径（defaultsFrom）：同样支持 `:xxx` 行占位符，供行操作按行取初值（如报价要素预填按行取询盘编号）。
+ * 行缺任一占位符所需字段时返回空串 = 不查（避免拿 `?inquiryId=` 空值打到后端报错）。
+ */
+function resolveDefaultsPath(path: string, row: Record<string, unknown> | null | undefined, rowIdKey: string): string {
+  const tokens = pathTokens(path);
+  if (tokens.length === 0) return path;
+  if (!row) return '';
+  // 全部占位符都能从行里取到才查；任一缺失则不查
+  if (tokens.some((t) => !(row[t] ?? (t === 'id' ? row[rowIdKey] : undefined)))) return '';
+  return resolveDetailPath(path, row, rowIdKey);
 }
 
 /** 按点路径从行对象取值（如 'config.appKey'），用于 rowDefaults 预填嵌套的 config 字段。 */
@@ -73,16 +91,18 @@ function parseJson(raw: unknown, label: string): unknown {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-type SelectOption = { label: string; value: string };
+// 说明：renderField / buildPayload / resolvePath / withQuery / buildOptions 同时被页面内表单
+// （ActionFormCard，不弹窗）复用，两处口径同源，故对外导出。
+export type SelectOption = { label: string; value: string };
 
 /** 校验规则（局部声明：避开 antd/rc-field-form 深层类型，与本文件其余写法一致）。 */
 type FormRule = { required?: boolean; message?: string; validator?: (rule: unknown, value: unknown) => Promise<void> };
 
-/** 把列表接口返回的行按 optionsFrom 口径转为下拉候选。 */
-function buildOptions(def: OptionsFromDef, data: unknown): SelectOption[] {
+/** 把列表接口返回的行按 optionsFrom 口径转为下拉候选；filter 的第二参数为当前表单值（候选按其它字段联动时用）。 */
+export function buildOptions(def: OptionsFromDef, data: unknown, values?: Record<string, unknown>): SelectOption[] {
   const rows = Array.isArray(data) ? data.filter(isRecord) : [];
   return rows
-    .filter((r) => !def.filter || def.filter(r))
+    .filter((r) => !def.filter || def.filter(r, values ?? {}))
     .map((r) => {
       const value = String(r[def.valueKey ?? 'id'] ?? '');
       return { value, label: def.label ? def.label(r) : String(r[def.labelKey ?? 'label'] ?? value) };
@@ -91,7 +111,7 @@ function buildOptions(def: OptionsFromDef, data: unknown): SelectOption[] {
 }
 
 /** 把 queryFields 拼到路径上（apiPost/apiPatch 本身不带 query，故在此统一拼接）。 */
-function withQuery(path: string, query: Record<string, string | number>): string {
+export function withQuery(path: string, query: Record<string, string | number>): string {
   const usp = new URLSearchParams();
   for (const [k, v] of Object.entries(query)) {
     if (v === '' || v === undefined || v === null) continue;
@@ -101,7 +121,7 @@ function withQuery(path: string, query: Record<string, string | number>): string
   return qs ? `${path}?${qs}` : path;
 }
 
-function buildPayload(
+export function buildPayload(
   action: ActionDef,
   values: Record<string, unknown>,
 ): { body: unknown; query: Record<string, string | number> } {
@@ -117,6 +137,7 @@ function buildPayload(
 
   for (const f of fields) {
     if (tokens.includes(f.name)) continue; // 已用于路径
+    if (f.sameAs) continue; // 确认字段（如「确认新密码」）只做前端一致性校验，不提交
     let v = values[f.name];
     if (f.type === 'json') v = parseJson(v, f.label);
     const empty = v === undefined || v === null || v === '';
@@ -139,9 +160,163 @@ function buildPayload(
   return { body, query };
 }
 
-function renderField(f: FieldDef, dynamic?: { options: SelectOption[]; loading: boolean }, values?: Record<string, unknown>): ReactElement {
+/**
+ * 身份验证类口令输入（field.noAutofill）：不接受浏览器 / 密码管理器自动带入的密码，必须本人手动键入。
+ * 浏览器会把「文本框 + 密码框」组合识别为登录表单，在页面加载或首次聚焦时自动填充，并且可能派发 input 事件；
+ * 故这里只认「用户真实键入」为唯一来源：
+ *  - 未出现 keydown / 粘贴 / 输入法开始之前，任何进入输入框的值一律丢弃（清输入框、不同步进表单，提交时按「未填」拦下）；
+ *  - 初始只读（浏览器不向只读框填充），聚焦 / 按下即解除，解除后再分两次兜底清扫；
+ *  - autoComplete=new-password + 非常规 name + 密码管理器忽略标记，进一步降低被识别为登录表单的概率。
+ */
+function ManualPasswordInput({ value, onChange, ...rest }: ComponentProps<typeof Input.Password>): ReactElement {
+  const [locked, setLocked] = useState(true);
+  const typedRef = useRef(false);
+  const inputRef = useRef<InputRef>(null);
+  const manualId = useId().replace(/:/g, '');
+
+  const clearDom = useCallback((): void => {
+    const el = inputRef.current?.input;
+    if (el && el.value !== '') el.value = '';
+  }, []);
+
+  const sweep = useCallback((): void => {
+    if (!typedRef.current) clearDom();
+  }, [clearDom]);
+
+  // 挂载后浏览器可能延迟自动填充：分几次清掉未经键入的值
+  useEffect(() => {
+    const timers = [0, 80, 400].map((ms) => window.setTimeout(sweep, ms));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [sweep]);
+
+  // 表单被重置（提交成功后 resetFields）时，把输入框与「已键入」标记一并复位
+  useEffect(() => {
+    if (!value) {
+      typedRef.current = false;
+      clearDom();
+    }
+  }, [value, clearDom]);
+
+  const unlock = (): void => {
+    setLocked(false);
+    window.setTimeout(sweep, 0);
+    window.setTimeout(sweep, 120);
+  };
+
+  return (
+    <Input.Password
+      {...rest}
+      ref={inputRef}
+      value={(value ?? '') as string}
+      autoComplete="new-password"
+      name={`icap-manual-verify-${manualId}`}
+      readOnly={locked}
+      onFocus={unlock}
+      onMouseDown={unlock}
+      onKeyDown={() => {
+        typedRef.current = true;
+      }}
+      onPaste={() => {
+        typedRef.current = true;
+      }}
+      onCompositionStart={() => {
+        typedRef.current = true;
+      }}
+      onChange={(e) => {
+        // 未经键入的值（浏览器自动填充）一律丢弃：清掉输入框且不同步进表单，需本人重新手动输入
+        if (!typedRef.current) {
+          clearDom();
+          return;
+        }
+        onChange?.(e);
+      }}
+      data-1p-ignore="true"
+      data-lpignore="true"
+    />
+  );
+}
+
+/** 表单里的文件值：base64 内容（不含 data: 前缀）+ 文件名与类型。 */
+interface FileFieldValue {
+  name: string;
+  mime: string;
+  data: string;
+}
+
+const DEFAULT_FILE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf';
+
+/**
+ * 文件选择控件（field.type='file'）：本地读成 base64 填进表单，提交时整体放进请求体同名字段。
+ * 不自动上传（beforeUpload 返回 false），大小超限直接拦在本地。
+ */
+function FileField({
+  value,
+  onChange,
+  accept,
+  maxSizeMB,
+}: {
+  value?: FileFieldValue | null;
+  onChange?: (v: FileFieldValue | null) => void;
+  accept?: string;
+  maxSizeMB?: number;
+}): ReactElement {
+  const limitMB = maxSizeMB ?? 5;
+  const limitBytes = limitMB * 1024 * 1024;
+  return (
+    <Upload
+      maxCount={1}
+      accept={accept ?? DEFAULT_FILE_ACCEPT}
+      fileList={value ? [{ uid: value.name, name: value.name, status: 'done' as const }] : []}
+      beforeUpload={(file) => {
+        if (file.size > limitBytes) {
+          message.error(`文件超过 ${limitMB}MB 上限，请压缩后重试`);
+          return Upload.LIST_IGNORE;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result ?? '');
+          const comma = result.indexOf(',');
+          onChange?.({ name: file.name, mime: file.type || 'application/octet-stream', data: comma >= 0 ? result.slice(comma + 1) : result });
+        };
+        reader.readAsDataURL(file);
+        return false;
+      }}
+      onRemove={() => {
+        onChange?.(null);
+        return true;
+      }}
+    >
+      <Button icon={<UploadOutlined />}>选择文件</Button>
+    </Upload>
+  );
+}
+
+export function renderField(
+  f: FieldDef,
+  dynamic?: { options: SelectOption[]; loading: boolean },
+  values?: Record<string, unknown>,
+  getFieldValue?: (name: string) => unknown,
+): ReactElement {
   // JSON 合法性在提交时由 parseJson 统一校验并回显错误，避免引入 antd 深层类型依赖。
   const rules: FormRule[] = f.required ? [{ required: true, message: `请填写${f.label}` }] : [];
+  // 多选必填：空数组不算「已填」（required 不带 type 时不拦空数组），前端就地拦，后端同样会 400
+  if (f.type === 'multiselect' && f.required) {
+    rules.push({
+      validator: async (_rule: unknown, v: unknown) => {
+        if (!Array.isArray(v) || v.length === 0) throw new Error(`请选择${f.label}`);
+      },
+    });
+  }
+  // 确认字段（如「确认新密码」）：必须与 sameAs 指向的字段完全一致，取实时表单值比对
+  if (f.sameAs) {
+    const other = f.sameAs;
+    rules.push({
+      validator: async (_rule: unknown, v: unknown) => {
+        const target = getFieldValue ? getFieldValue(other) : values?.[other];
+        if (String(v ?? '') !== String(target ?? '')) throw new Error(f.sameAsMessage ?? '两次输入不一致');
+      },
+    });
+  }
   // 候选联动：按当前表单值算出可选项（主角色未选时为空集），并在前端就地拦住越界选择
   const linked = f.optionsFor ? f.optionsFor(values ?? {}) : undefined;
   if (f.type === 'multiselect' && (linked !== undefined || f.maxSelected !== undefined)) {
@@ -173,6 +348,13 @@ function renderField(f: FieldDef, dynamic?: { options: SelectOption[]; loading: 
       />
     );
   } else if (f.type === 'switch') control = <Switch />;
+  else if (f.type === 'file') control = <FileField accept={f.accept} maxSizeMB={f.maxSizeMB} />;
+  else if (f.type === 'password')
+    control = f.noAutofill ? (
+      <ManualPasswordInput placeholder={f.placeholder ?? '请手动输入'} />
+    ) : (
+      <Input.Password autoComplete="new-password" placeholder={f.placeholder} />
+    );
   else if (f.type === 'textarea') control = <Input.TextArea rows={3} placeholder={f.placeholder} />;
   else if (f.type === 'json') control = <Input.TextArea rows={5} placeholder={f.placeholder ?? '{ }'} style={{ fontFamily: 'monospace', fontSize: 12 }} />;
   else control = <Input placeholder={f.placeholder} />;
@@ -197,11 +379,15 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<unknown>(undefined);
+  const [resultTitle, setResultTitle] = useState<string | undefined>(undefined);
+  /** 已预填过的 defaultsFrom 数据（避免重复覆盖用户已改的值）。 */
+  const appliedRef = useRef<unknown>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setResult(undefined);
+    setResultTitle(undefined);
     const fields = action.fields ?? [];
     const initial: Record<string, unknown> = {};
     for (const f of fields) {
@@ -217,16 +403,37 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
       const v = getByPath(row, rowKey);
       if (v !== undefined && v !== null) initial[field] = v;
     }
+    appliedRef.current = null;
     form.resetFields();
     form.setFieldsValue(initial);
   }, [open, action, row, initialValues, form]);
 
-  const submit = async (values: Record<string, unknown>): Promise<void> => {
+  // 声明了 defaultsFrom 的操作：弹窗打开时读一次当前配置 / 预填值，把同名键预填进表单（与页面内表单 ActionFormCard 同源）
+  const defaultsPath = action.defaultsFrom ? resolveDefaultsPath(action.defaultsFrom, row, action.rowIdKey ?? rowIdKey) : '';
+  const defaultsQuery = useQuery({
+    queryKey: ['ops-defaults', defaultsPath],
+    queryFn: () => apiGet(defaultsPath),
+    enabled: open && defaultsPath !== '',
+    retry: false,
+  });
+  useEffect(() => {
+    const data = defaultsQuery.data;
+    if (!open || !defaultsPath || !isRecord(data) || appliedRef.current === data) return;
+    appliedRef.current = data;
+    const patch: Record<string, unknown> = {};
+    for (const f of action.fields ?? []) if (f.name in data && data[f.name] !== undefined) patch[f.name] = data[f.name];
+    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
+  }, [open, defaultsQuery.data, action, form]);
+
+  const submit = async (values: Record<string, unknown>, alt?: ActionDef['altSubmit']): Promise<void> => {
     setLoading(true);
     setError(null);
     try {
-      const { body, query } = buildPayload(action, values);
-      const path = withQuery(resolvePath(action, values, row, action.rowIdKey ?? rowIdKey), query);
+      // 第二提交按钮：同一表单、覆盖部分字段值（可同时换写接口路径）
+      const merged = alt?.overrides ? { ...values, ...alt.overrides } : values;
+      const { body, query } = buildPayload(action, merged);
+      const target = alt?.path ? { ...action, path: alt.path } : action;
+      const path = withQuery(resolvePath(target, merged, row, action.rowIdKey ?? rowIdKey), query);
       const method = action.method ?? 'POST';
       const data =
         method === 'DELETE'
@@ -235,13 +442,36 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
             ? await apiPatch(path, body)
             : await apiPost(path, body);
       setResult(data ?? null);
-      message.success(`${action.label}已执行`);
+      setResultTitle(alt?.resultTitle ?? action.resultTitle);
+      message.success(alt?.successText ?? action.successText ?? `${action.label}已执行`);
+      // 本人资料类操作（改登录名 / 改密）会改变会话信息：失效 ['me']，让顶栏账号与登录态即时刷新。
+      void queryClient.invalidateQueries({ queryKey: ['me'] });
+      // 有回显来源的设置类操作：重拉当前配置，下次打开弹窗即最新值
+      if (action.defaultsFrom) void queryClient.invalidateQueries({ queryKey: ['ops-defaults', defaultsPath] });
       onDone?.();
     } catch (e) {
       setError(errText(e));
     } finally {
       setLoading(false);
     }
+  };
+
+  /**
+   * 第二提交按钮：先校验表单，通过后带覆盖值提交。
+   * 被覆盖值的字段跳过校验——如「提交上级审核」覆盖 to=escalate 时，不要求先选「最终结论」。
+   */
+  const submitAlt = async (): Promise<void> => {
+    const alt = action.altSubmit;
+    if (!alt) return;
+    const overridden = new Set(Object.keys(alt.overrides ?? {}));
+    const names = (action.fields ?? []).map((f) => f.name).filter((n) => !overridden.has(n));
+    try {
+      if (names.length > 0) await form.validateFields(names);
+    } catch {
+      // 校验未通过：antd 已在对应字段下方给出提示
+      return;
+    }
+    await submit(form.getFieldsValue() as Record<string, unknown>, alt);
   };
 
   const fields = action.fields ?? [];
@@ -258,6 +488,9 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
     retry: false,
   });
 
+  // 联动候选需要当前表单值：任一字段变化即重算（只影响下拉候选与校验，不改变提交形状）
+  const formValues = Form.useWatch([], form) as Record<string, unknown> | undefined;
+
   // 声明了 optionsFrom 的下拉字段：弹窗打开时各读一次只读列表接口作为候选
   const dynFields = fields.filter((f) => f.optionsFrom);
   const dynResults = useQueries({
@@ -272,13 +505,28 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
   dynFields.forEach((f, i) => {
     const res = dynResults[i];
     dynOptions[f.name] = {
-      options: buildOptions(f.optionsFrom as OptionsFromDef, res?.data),
+      options: buildOptions(f.optionsFrom as OptionsFromDef, res?.data, formValues),
       loading: res?.isLoading ?? false,
     };
   });
 
-  // 联动候选需要当前表单值：任一字段变化即重算（只影响下拉候选与校验，不改变提交形状）
-  const formValues = Form.useWatch([], form) as Record<string, unknown> | undefined;
+  // 候选依赖其它字段的字段（如发件账号依赖通道）：依赖字段一变，把已不在新候选内的旧值就地清掉，
+  //   避免上一个通道的身份残留在框里（后端 resolveSenderAccount 同样会硬拦，但清在提交前更好懂）。
+  const depSig = dynFields
+    .map((f) => (f.optionsFrom?.dependsOn ?? []).map((d) => `${d}=${String(formValues?.[d] ?? '')}`).join('&'))
+    .join('|');
+  useEffect(() => {
+    if (!depSig) return;
+    const patch: Record<string, unknown> = {};
+    for (const f of dynFields) {
+      if (!f.optionsFrom?.dependsOn?.length) continue;
+      const cur = formValues?.[f.name];
+      if (cur === undefined || cur === null || cur === '') continue;
+      if (!dynOptions[f.name]?.options.some((o) => o.value === String(cur))) patch[f.name] = undefined;
+    }
+    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
+    // 依赖项有意只取 depSig：仅当被依赖字段变化时清洗一次，避免每次输入都回写表单
+  }, [depSig]);
 
   return (
     <Modal
@@ -294,6 +542,21 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
       styles={{ body: { maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden', paddingRight: 8 } }}
       title={action.label}
       okButtonProps={{ danger: action.danger }}
+      footer={
+        action.altSubmit
+          ? [
+              <Button key="cancel" onClick={onClose} disabled={loading}>
+                取消
+              </Button>,
+              <Button key="ok" type="primary" danger={action.danger} loading={loading} onClick={() => form.submit()}>
+                {action.submitText ?? '提交'}
+              </Button>,
+              <Button key="alt" loading={loading} onClick={() => void submitAlt()}>
+                {action.altSubmit.text}
+              </Button>,
+            ]
+          : undefined
+      }
     >
       {action.when ? (
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: -4 }}>
@@ -338,14 +601,14 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
       ) : null}
 
       <Form form={form} layout="vertical" size="small" onFinish={(v) => void submit(v)} preserve={false}>
-        {fields.map((f) => renderField(f, dynOptions[f.name], formValues))}
+        {fields.map((f) => renderField(f, dynOptions[f.name], formValues, (name) => form.getFieldValue(name) as unknown))}
       </Form>
 
       {error ? <Alert type="error" showIcon message={error} style={{ marginTop: 8 }} /> : null}
       {result !== undefined ? (
         <div style={{ marginTop: 12 }}>
           <Typography.Text strong style={{ fontSize: 13 }}>
-            {action.resultTitle ?? '执行结果'}
+            {resultTitle ?? '执行结果'}
           </Typography.Text>
           <DataView data={result} />
         </div>

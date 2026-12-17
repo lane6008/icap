@@ -2,12 +2,13 @@
 // 结构化报价（要素完整性缺项禁提审）→ 成本链（缺项仅待核价、禁 AI 补数字）→ 税则校验（含税术语降级强制人工确认）
 //   → 审批流（自决=生成已批记录 / 非自决=严格上级 / 职能会签 duty_tag 派单，缺人升级告警，审批 SLA 走工作日历）。
 // 已批准版本不可覆盖（新版本另起版本链）；税则/退税率仅引用 M7 已验证条目。判定口径下沉 @icap/domain。
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { appPool } from '@icap/db';
 import {
   approverValid,
   blocksAutoSend,
+  buildQuotationPreview,
   canQuotTransition,
   checkElementsComplete,
   checkTariff,
@@ -18,6 +19,7 @@ import {
   resolveApprovalTier,
   requiredCountersigns,
   assignCountersign,
+  QUOT_ELEMENT_LABELS,
   type ApprovalTier,
   type CostSnapshotInput,
   type DutyUser,
@@ -26,11 +28,52 @@ import {
 } from '@icap/domain';
 import { CalendarService } from '../sla/calendar.service.js';
 import { KnowledgeService } from '../knowledge/knowledge.service.js';
+import { TripgateService } from '../triplegate/triplegate.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 // 本阶段反倾销/税则数据源未接入（P2），一律降级强制人工确认，绝不静默放行。
 const TARIFF_AUTO = false;
 const APPROVAL_SLA_WORK_HOURS = 8; // ≤1 工作日
+// 进入报价环节的漏斗阶段：S5 商机跟进（首响已发）起可出单，S6/S7 仍可改价重出单；S1–S4 未到此环节，S8/lost 已闭环。
+const QUOTE_STAGES = ['S5', 'S6', 'S7'];
+
+// 逐询盘的报价进展（最新一版报价单 + 最小 seq 的待决职能会签节点 + 是否已有已批准单）。
+// 上级（supervisor）待决节点不在此取：它由「报价单」列表的批准 / 驳回入口处理，与本列表的会签决定分属两种能力。
+const QUOT_PROGRESS_SQL = `
+  SELECT i.id                                                                 AS inquiry_id,
+         c.company_name,
+         lv.id                                                                AS quotation_id,
+         lv.version                                                           AS quotation_version,
+         lv.status                                                            AS quotation_status,
+         lv.approval_tier                                                     AS quotation_tier,
+         lv.amount_usd                                                        AS quotation_amount,
+         lv.currency                                                          AS quotation_currency,
+         lv.pending_pricing                                                   AS quotation_pending_pricing,
+         (ap.x IS NOT NULL)                                                   AS has_approved,
+         nd.id                                                                AS node_id,
+         nd.duty_tag                                                          AS node_duty_tag,
+         nd.sla_deadline                                                      AS node_sla_deadline
+    FROM inquiry i
+    LEFT JOIN customer c ON c.id = i.customer_id AND c.org_id = i.org_id
+    LEFT JOIN LATERAL (
+      SELECT q.id, q.version, q.status, q.approval_tier, q.amount_usd, q.currency, q.pending_pricing
+        FROM quotation q
+       WHERE q.org_id = i.org_id AND q.inquiry_id = i.id AND q.deleted_at IS NULL
+       ORDER BY q.version DESC, q.id DESC LIMIT 1
+    ) lv ON true
+    LEFT JOIN LATERAL (
+      SELECT 1 AS x FROM quotation q2
+       WHERE q2.org_id = i.org_id AND q2.inquiry_id = i.id AND q2.status = 'approved' AND q2.deleted_at IS NULL LIMIT 1
+    ) ap ON true
+    LEFT JOIN LATERAL (
+      SELECT a.id, a.duty_tag, a.sla_deadline
+        FROM approval_node a
+        JOIN quotation q3 ON q3.id = a.quotation_id AND q3.org_id = a.org_id AND q3.deleted_at IS NULL
+       WHERE q3.org_id = i.org_id AND q3.inquiry_id = i.id
+         AND a.status = 'pending' AND a.node_kind = 'countersign'
+       ORDER BY a.seq ASC, a.id ASC LIMIT 1
+    ) nd ON true
+   WHERE i.org_id = $1 AND i.deleted_at IS NULL AND i.id = ANY($2::bigint[])`;
 
 export interface CreateQuotationInput {
   inquiryId: number;
@@ -70,10 +113,12 @@ export class QuotationService {
   constructor(
     private readonly cal: CalendarService,
     private readonly knowledge: KnowledgeService,
+    /** 只复用其「本人有权查看的询盘」口径（inquiry:view 授予范围 × 职级收紧），待报价列表不另建一套可见性规则。 */
+    @Optional() private readonly tripgate?: TripgateService,
   ) {}
 
-  /** 建报价草稿：判档 + 成本链（缺项禁数字）+ 税则校验（含税降级人工）+ 引用已验证税则/退税率。 */
-  async create(input: CreateQuotationInput): Promise<{ id: number; tier: ApprovalTier; pendingPricing: boolean; tariffVerdict: string }> {
+  /** 建报价草稿：判档 + 成本链（缺项禁数字）+ 税则校验（含税降级人工）+ 引用已验证税则/退税率；同一询盘重复出单接版本链。 */
+  async create(input: CreateQuotationInput): Promise<{ id: number; version: number; supersedesId: number | null; tier: ApprovalTier; pendingPricing: boolean; tariffVerdict: string }> {
     const inq = await this.#loadInquiry(input.inquiryId);
     const el = input.elements ?? {};
     const incoterm = typeof el.incoterm === 'string' ? el.incoterm : undefined;
@@ -101,15 +146,23 @@ export class QuotationService {
       if (res.outcome === 'usable') refs = res.results.map((r) => ({ id: r.id, version: r.version, tier: r.evidenceTier }));
     }
     const validityDays = typeof el.validity_days === 'number' ? el.validity_days : null;
+    // 版本链：同一询盘再次出单不另起并行 v1，而是接在最新一版之后（与 revise 同口径，已批准版本只增不改）。
+    const { rows: prevRows } = await appPool.query(
+      `SELECT id, version FROM quotation WHERE org_id=$1 AND inquiry_id=$2 AND deleted_at IS NULL ORDER BY version DESC, id DESC LIMIT 1`,
+      [ORG_ID, input.inquiryId],
+    );
+    const prev = prevRows[0] as { id: string | number; version: string | number } | undefined;
+    const version = prev ? Number(prev.version) + 1 : 1;
+    const supersedesId = prev ? Number(prev.id) : null;
     const { rows } = await appPool.query(
       `INSERT INTO quotation
-         (org_id, inquiry_id, customer_id, version, status, approval_tier, elements, currency, amount_usd, discount_rate,
+         (org_id, inquiry_id, customer_id, version, supersedes_id, status, approval_tier, elements, currency, amount_usd, discount_rate,
           payment_risk, incoterm, tax_inclusive, dest_country, hs_code, cost_snapshot, pending_pricing, tariff_check,
           knowledge_refs, validity_days, created_by, created_agent, trace_id)
-       VALUES ($1,$2,$3,1,'draft',$4,$5::jsonb,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15,$16::jsonb,$17::jsonb,$18,$19,'quotation.agent',$20)
+       VALUES ($1,$2,$3,$4,$5,'draft',$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18::jsonb,$19::jsonb,$20,$21,'quotation.agent',$22)
        RETURNING id`,
       [
-        ORG_ID, input.inquiryId, inq.customer_id ?? null, tier, JSON.stringify(el), input.currency ?? 'USD',
+        ORG_ID, input.inquiryId, inq.customer_id ?? null, version, supersedesId, tier, JSON.stringify(el), input.currency ?? 'USD',
         input.amountUsd ?? null, input.discountRate ?? null, input.paymentRisk ?? null, incoterm ?? null, taxInclusive,
         typeof el.dest_country === 'string' ? el.dest_country : null, typeof el.hs_code === 'string' ? el.hs_code : null,
         JSON.stringify(cost), cost.pendingPricing, JSON.stringify(tariff), JSON.stringify(refs), validityDays,
@@ -117,8 +170,8 @@ export class QuotationService {
       ],
     );
     const id = Number(rows[0].id);
-    this.logger.log(JSON.stringify({ event: 'quot_created', id, tier, pendingPricing: cost.pendingPricing, tariff: tariff.verdict }));
-    return { id, tier, pendingPricing: cost.pendingPricing, tariffVerdict: tariff.verdict };
+    this.logger.log(JSON.stringify({ event: 'quot_created', id, version, supersedesId, tier, pendingPricing: cost.pendingPricing, tariff: tariff.verdict }));
+    return { id, version, supersedesId, tier, pendingPricing: cost.pendingPricing, tariffVerdict: tariff.verdict };
   }
 
   /** 提交审批：要素完整性硬门（缺项禁提审）；自决→生成已批记录直接批准；非自决→建上级 + 职能会签节点。 */
@@ -126,7 +179,10 @@ export class QuotationService {
     const cur = await this.#load(id);
     if (!canQuotTransition(cur.status, 'pending_review')) throw new ConflictException({ code: 'ILLEGAL_SUBMIT', message: `${cur.status} 不能提审` });
     const el = checkElementsComplete(cur.elements);
-    if (!el.ok) throw new ConflictException({ code: 'ELEMENTS_INCOMPLETE', message: `要素缺失，禁提审：${el.missing.join(',')}${el.invalidIncoterm ? '（含非法 Incoterms）' : ''}` });
+    if (!el.ok) {
+      const names = el.missing.map((k) => QUOT_ELEMENT_LABELS[k]).join('、');
+      throw new ConflictException({ code: 'ELEMENTS_INCOMPLETE', message: `要素缺失，禁提审：${names}${el.invalidIncoterm ? '（含非法 Incoterms）' : ''}` });
+    }
 
     const tier = cur.approval_tier;
     const tariffBlocks = blocksAutoSend(cur.tariff_check);
@@ -250,8 +306,27 @@ export class QuotationService {
   }
 
   // —— 查询 / 脱敏 ——
+  /**
+   * 报价单详情：额外带出该单当前待决的职能会签节点（node_id / duty_tag / node_sla_deadline）。
+   * 页面据此在「报价单（按编号查询后操作）」行内直接执行会签决定：待报价询盘列表按本人可见范围与 S5–S7 收窄，
+   * 按单号查询是不受该口径影响的兜底入口（节点取 seq 最小的一条，与待办列表同口径）。
+   */
   async getQuotation(id: number): Promise<unknown> {
-    return this.#load(id);
+    const cur = await this.#load(id);
+    const { rows } = await appPool.query(
+      `SELECT id AS node_id, duty_tag, sla_deadline AS node_sla_deadline
+         FROM approval_node
+        WHERE org_id=$1 AND quotation_id=$2 AND node_kind='countersign' AND status='pending'
+        ORDER BY seq ASC, id ASC LIMIT 1`,
+      [ORG_ID, id],
+    );
+    const node = rows[0] as { node_id: number | string; duty_tag: string | null; node_sla_deadline: Date | null } | undefined;
+    return {
+      ...cur,
+      node_id: node ? Number(node.node_id) : null,
+      duty_tag: node?.duty_tag ?? null,
+      node_sla_deadline: node?.node_sla_deadline ?? null,
+    };
   }
 
   /** 核价视图：成本链按 scope 脱敏（仅销售主管及以上 / 财务会签相关角色见全成本，其余隐藏成本明细）。 */
@@ -260,6 +335,62 @@ export class QuotationService {
     const canSee = roles.some((r) => ['sales_supervisor', 'sales_manager', 'gm', 'owner'].includes(r));
     if (!canSee) return { pendingPricing: cur.pending_pricing, detail: 'redacted', note: '核价明细按 scope 脱敏（需销售主管及以上）' };
     return { pendingPricing: cur.pending_pricing, cost: cur.cost_snapshot };
+  }
+
+  /**
+   * 待报价询盘（报价环节全部待办，一行一询盘）：
+   *  - 待出单：已进入报价环节但尚无已批准报价单（无单 / 仅草稿 / 待审 / 已驳回）；
+   *  - 待会签：报价单挂着 pending 的职能会签节点（财务 / 法务 / 技术）。
+   * 可见行直接复用 TripgateService.listValid(mine)，不在此重定义权限口径；无该服务（单测未注入）时空集。
+   */
+  async listPendingInquiries(actorUserId: number, limit = 100): Promise<Record<string, unknown>[]> {
+    if (!this.tripgate) return [];
+    const visible = (await this.tripgate.listValid({ mine: true, actorUserId, limit })) as Record<string, unknown>[];
+    const ids = visible.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
+    if (ids.length === 0) return [];
+    const { rows } = await appPool.query(QUOT_PROGRESS_SQL, [ORG_ID, ids]);
+    const progress = new Map<number, Record<string, unknown>>(rows.map((r) => [Number(r.inquiry_id), r as Record<string, unknown>]));
+    const out: Record<string, unknown>[] = [];
+    for (const r of visible) {
+      if (!QUOTE_STAGES.includes(String(r.funnel_stage ?? ''))) continue;
+      const p = progress.get(Number(r.id)) ?? {};
+      const needsQuote = p.has_approved !== true;
+      const needsCountersign = p.node_id != null;
+      if (!needsQuote && !needsCountersign) continue;
+      out.push({
+        ...r,
+        ...p,
+        inquiry_id: Number(r.id),
+        needs_quote: needsQuote,
+        needs_countersign: needsCountersign,
+        // 待办类型（前端列级中文映射）：已有进行中的单（草稿 / 待审）时不能再开新单，只能先处理该单
+        pending_task: needsQuote && needsCountersign ? 'both' : needsQuote ? 'quote' : 'countersign',
+      });
+    }
+    return out;
+  }
+
+  /** 报价要素预填回显（只读）：询盘要素 → 报价要素初值（json 文本，可直接进表单）+ 缺项清单 + 中文提示 + 该询盘报价进展。 */
+  async draftPreview(inquiryId: number): Promise<Record<string, unknown>> {
+    const inq = (await this.#loadInquiry(inquiryId)) as { elements?: Record<string, unknown>; external_ref?: string | null; funnel_stage?: string; funnel_sub_stage?: string };
+    const preview = buildQuotationPreview(inq.elements ?? {});
+    const { rows } = await appPool.query(QUOT_PROGRESS_SQL, [ORG_ID, [inquiryId]]);
+    const p = (rows[0] ?? {}) as Record<string, unknown>;
+    return {
+      inquiry_id: inquiryId,
+      external_ref: inq.external_ref ?? null,
+      company_name: p.company_name ?? null,
+      // 与表单字段 elements 同名 → 弹窗打开即预填进 json 文本框
+      elements: JSON.stringify(preview.elements, null, 2),
+      filled_text: preview.filledText,
+      missing_text: preview.missingText || '无（要素已齐）',
+      notes: preview.notes,
+      quotation_id: p.quotation_id ?? null,
+      quotation_version: p.quotation_version ?? null,
+      quotation_status: p.quotation_status ?? null,
+      has_approved: p.has_approved === true,
+      open_quotation: ['draft', 'pending_review'].includes(String(p.quotation_status ?? '')),
+    };
   }
 
   // —— 内部 ——

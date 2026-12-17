@@ -1,11 +1,12 @@
-// M3 背调页「选源 → 手动发起 → Agent 汇总报告」弹窗（替代通用表单弹窗）。
+// M3 背调页「选源 → 手动发起 → Agent 汇总报告」弹窗（由背调工作台 DiligencePage 上下两区调用）。
 // 数据源候选来自 GET /ingest/sources/scenario/background_check（只含已关联「背调采集」场景的源，不含 config 明文）。
 // 提交 POST /diligence/run（带 sourceIds），随后 GET /diligence/:id 回读报告，按 8 层证据链展示 Agent 汇总结果，
-//   并列出本次选用的数据源快照（含地域）。境外源的回溯取证由服务端自动联动摆渡完成，页面不出现摆渡术语（使用者无感）。
+//   并列本次渠道取证结果（成功 / 失败）；失败渠道可点「重试」只对该源重新取证（生成新一份报告，结论以最新为准）。
+//   境外源的回溯取证由服务端自动联动摆渡完成，页面不出现摆渡术语（使用者无感）。
 // 纪律：本阶段不接真实检索/外呼，未取证的层如实标「未查到 / 待取证」，绝不伪造成已验证。
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { Alert, Button, Card, Checkbox, Descriptions, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Checkbox, Descriptions, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography, message } from 'antd';
 import { apiGet, apiPost } from '../../api.js';
 import { valueLabel } from './labels.js';
 
@@ -13,8 +14,11 @@ const PAYMENT_TYPES = ['tt_100_prepay', 'tt_30_70', 'lc_sight', 'lc_usance', 'dp
 const CHANNEL_OPTIONS = [
   'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'manual', 'feishu_forward',
 ];
-/** 证据层中文（与 domain EVIDENCE_LAYERS 顺序一致）。 */
-const LAYER_CN: Record<string, string> = {
+/** 风险灯中文/颜色（M3 背调工作台与本页共用，与 domain RiskLight 枚举同集）。 */
+export const LIGHT_CN: Record<string, string> = { green: '绿灯 可开发', yellow: '黄灯 有条件', orange: '橙灯 重点核查', red: '红灯 红线' };
+export const LIGHT_COLOR: Record<string, string> = { green: 'success', yellow: 'warning', orange: 'warning', red: 'error' };
+/** 证据层中文（与 domain EVIDENCE_LAYERS 顺序一致；背调工作台回显报告共用）。 */
+export const LAYER_CN: Record<string, string> = {
   entity: '企业主体',
   control: '控制关系',
   operation: '经营能力',
@@ -24,8 +28,6 @@ const LAYER_CN: Record<string, string> = {
   compliance: '合规制裁',
   identity: '联系人身份',
 };
-const LIGHT_CN: Record<string, string> = { green: '绿灯 可开发', yellow: '黄灯 有条件', orange: '橙灯 重点核查', red: '红灯 红线' };
-const LIGHT_COLOR: Record<string, string> = { green: 'success', yellow: 'warning', orange: 'warning', red: 'error' };
 
 interface SourceOption {
   id: number;
@@ -37,6 +39,26 @@ interface SourceOption {
   enabled: boolean;
   configured: boolean;
 }
+
+/**
+ * 人工补充取证网址（「其他数据源」表单）：只随本次报告留痕，不登记为 M8 数据源
+ * （数据源配置权归系统管理员，业务侧只做选择）。下列三个常量是 @icap/domain 的镜像，改口径两边同步。
+ */
+const SUPPLEMENT_MAX = 10; // domain SUPPLEMENT_URL_MAX
+const CN_TLD = ['.cn', '.com.cn', '.net.cn', '.org.cn', '.gov.cn', '.edu.cn'];
+/** 取证地启发式（domain inferSupplementRegion）：境内后缀 → 广州本地直连，其余默认境外。 */
+function inferSupplementRegion(url: string): 'cn' | 'sg' {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return CN_TLD.some((s) => host.endsWith(s)) ? 'cn' : 'sg';
+  } catch {
+    return 'sg';
+  }
+}
+const REGION_OPTIONS = [
+  { value: 'cn', label: '境内（本地直连）' },
+  { value: 'sg', label: '境外（经新加坡前置区）' },
+];
 
 interface EvidenceRow {
   layer: string;
@@ -58,6 +80,8 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
   const [sources, setSources] = useState<SourceOption[]>([]);
   const [loadingSources, setLoadingSources] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
+  /** 其他数据源：人工补充的取证网址行（可多行，空行不提交）。 */
+  const [supplements, setSupplements] = useState<{ url: string; layer: string | null; region: 'cn' | 'sg' }[]>([]);
   const [inquiryId, setInquiryId] = useState<number | undefined>(undefined);
   const [customerId, setCustomerId] = useState<number | undefined>(undefined);
   const [channel, setChannel] = useState<string | undefined>(undefined);
@@ -67,6 +91,8 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
   const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
+  /** 重试中（存失败源编号，用于只禁用该重试按钮）。 */
+  const [retrying, setRetrying] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -76,8 +102,10 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
     setPaymentType(undefined);
     setIsNewCustomer(true);
     setSelected([]);
+    setSupplements([]);
     setReport(null);
     setSummary(null);
+    setRetrying(null);
     setError(null);
     setBusy(false);
     setLoadingSources(true);
@@ -87,7 +115,7 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
       .finally(() => setLoadingSources(false));
   }, [open, row]);
 
-  const handleRun = async (): Promise<void> => {
+  const handleRun = async (overrideSourceIds?: number[]): Promise<void> => {
     if (!inquiryId && !customerId) {
       setError('询盘编号与客户编号至少填一个');
       return;
@@ -95,23 +123,28 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
     setBusy(true);
     setError(null);
     try {
-      const res = await apiPost<Record<string, unknown>>('/diligence/run', {
+      const payload = {
         inquiryId,
         customerId,
         channel,
         paymentType,
         isNewCustomer,
-        sourceIds: selected,
-      });
+        sourceIds: overrideSourceIds ?? selected,
+        supplements: supplements
+          .filter((s) => s.url.trim().length > 0)
+          .map((s) => ({ url: s.url.trim(), layer: s.layer, region: s.region })),
+      };
+      const res = await apiPost<Record<string, unknown>>('/diligence/run', payload);
       setSummary(res);
       const detail = await apiGet<Record<string, unknown>>(`/diligence/${Number(res.id)}`);
       setReport(detail);
-      message.success(`背调已完成（报告编号 ${res.id}）`);
+      message.success(overrideSourceIds ? `重试完成（新报告编号 ${res.id}）` : `背调已完成（报告编号 ${res.id}）`);
       onDone?.();
     } catch (e) {
       setError((e as Error).message ?? '背调执行失败');
     } finally {
       setBusy(false);
+      setRetrying(null);
     }
   };
 
@@ -119,7 +152,28 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
   const usedSources = Array.isArray(summary?.sources) ? (summary!.sources as Record<string, unknown>[]) : [];
   const ferryTasks = Array.isArray(summary?.ferryTasks) ? (summary!.ferryTasks as Record<string, unknown>[]) : [];
   const ferryErrors = Array.isArray(summary?.ferryErrors) ? (summary!.ferryErrors as Record<string, unknown>[]) : [];
+  const sourceSkips = Array.isArray(summary?.sourceSkips) ? (summary!.sourceSkips as Record<string, unknown>[]) : [];
+  const supplementRejections = Array.isArray(summary?.supplementRejections)
+    ? (summary!.supplementRejections as Record<string, unknown>[])
+    : [];
+  const supplementNotes = Array.isArray(summary?.supplementNotes) ? (summary!.supplementNotes as unknown[]).map(String) : [];
+  /** 本次已写入报告的补充网址（与已登记数据源分开列，避重）。 */
+  const supplementRows = usedSources.filter((s) => String(s.channel) === 'supplement');
   const light = String(report?.light ?? summary?.light ?? '');
+
+  /**
+   * 本次渠道取证结果（成功 / 失败）：
+   *  - 失败 = 未能被采用的源（停用 / 未关联背调场景 / 不存在）+ 境外取证指令下发失败的源；
+   *  - 成功 = 本次已写入报告的源（报告 sources 快照）扣除失败项；未选源时走内置快/深调方案，不列渠道。
+   */
+  const failedChannels = [
+    ...sourceSkips.map((s) => ({ id: Number(s.id), reason: String(s.reason) })),
+    ...ferryErrors.map((e) => ({ id: Number(e.sourceId), reason: `跨境取证指令下发失败：${String(e.reason)}` })),
+  ].filter((f) => Number.isInteger(f.id) && f.id > 0);
+  const failedIds = new Set(failedChannels.map((f) => f.id));
+  const okChannels = usedSources.filter((s) => String(s.channel) !== 'supplement' && !failedIds.has(Number(s.id)));
+  const channelName = (id: number): string =>
+    String(usedSources.find((s) => Number(s.id) === id)?.label ?? sources.find((s) => s.id === id)?.label ?? `源 #${id}`);
 
   return (
     <Modal
@@ -246,6 +300,64 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
         ) : null}
       </Card>
 
+      <Card
+        size="small"
+        title={`其他数据源 · 补充取证网址（已填 ${supplements.filter((s) => s.url.trim().length > 0).length} 条）`}
+        style={{ marginBottom: 12 }}
+        extra={
+          <Button
+            size="small"
+            type="link"
+            disabled={supplements.length >= SUPPLEMENT_MAX}
+            onClick={() => setSupplements([...supplements, { url: '', layer: null, region: 'sg' }])}
+          >
+            添加一条
+          </Button>
+        }
+      >
+        {supplements.length === 0 ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            无。可手动补充目标网址（如客户官网、平台店铺页、工商/司法公开页）作为取证线索，一次最多 {String(SUPPLEMENT_MAX)} 条。
+          </Typography.Text>
+        ) : (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {supplements.map((row, idx) => (
+              <div key={idx} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 150px 190px 60px', gap: 8, alignItems: 'center' }}>
+                <Input
+                  size="small"
+                  value={row.url}
+                  placeholder="https:// 目标网址"
+                  onChange={(e) => {
+                    const url = e.target.value;
+                    setSupplements(supplements.map((r, i) => (i === idx ? { ...r, url, region: r.url.trim() ? r.region : inferSupplementRegion(url) } : r)));
+                  }}
+                />
+                <Select
+                  size="small"
+                  allowClear
+                  placeholder="不限层"
+                  value={row.layer ?? undefined}
+                  onChange={(v) => setSupplements(supplements.map((r, i) => (i === idx ? { ...r, layer: (v as string) ?? null } : r)))}
+                  options={Object.entries(LAYER_CN).map(([value, label]) => ({ value, label }))}
+                />
+                <Select
+                  size="small"
+                  value={row.region}
+                  onChange={(v) => setSupplements(supplements.map((r, i) => (i === idx ? { ...r, region: v as 'cn' | 'sg' } : r)))}
+                  options={REGION_OPTIONS}
+                />
+                <Button size="small" type="link" danger onClick={() => setSupplements(supplements.filter((_, i) => i !== idx))}>
+                  删除
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+          补充网址只随本次背调报告留痕（不会新增数据源配置）；选境外取证地的网址会随已勾选的境外数据源一并下发取证指令，未勾选境外数据源时仅登记、本次不出境。
+        </Typography.Text>
+      </Card>
+
       {summary ? (
         <Card size="small" title="Agent 汇总报告" style={{ marginBottom: 12 }}>
           <Descriptions size="small" column={4} styles={{ label: { fontSize: 12 } }}>
@@ -283,47 +395,68 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
             />
           ) : null}
 
-          {usedSources.length > 0 ? (
-            <Typography.Paragraph style={{ fontSize: 12, marginTop: 12, marginBottom: 0 }}>
-              本次取证数据源：
-              {usedSources.map((s) => (
-                <Tag key={String(s.id)}>
-                  {String(s.label)}（{valueLabel('channel_type', s.channel)} · {s.region === 'sg' ? '新加坡采集' : '广州采集'}）
-                </Tag>
-              ))}
-            </Typography.Paragraph>
-          ) : null}
-
-          {ferryTasks.length > 0 ? (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginTop: 12 }}
-              message={
-                <span style={{ fontSize: 12 }}>
+          {usedSources.length > 0 || failedChannels.length > 0 || supplementRejections.length > 0 ? (
+            <div style={{ marginTop: 12 }}>
+              <Typography.Text strong style={{ fontSize: 13 }}>
+                渠道取证结果
+              </Typography.Text>
+              <div style={{ marginTop: 6, lineHeight: '26px' }}>
+                {okChannels.map((s) => (
+                  <Tag key={`ok-${String(s.id)}`} color="success">
+                    成功：{String(s.label)}（{valueLabel('channel_type', s.channel)} · {s.region === 'sg' ? '新加坡采集' : '广州采集'}）
+                  </Tag>
+                ))}
+                {supplementRows.map((s, i) => (
+                  <Tag key={`sup-${String(s.url)}-${String(i)}`} color="processing">
+                    {`已登记补充网址：${String(s.url)}`}（{String(s.layer ? (LAYER_CN[String(s.layer)] ?? '不限层') : '不限层')} ·{' '}
+                    {s.region === 'sg' ? '境外取证' : '境内直连'}）
+                  </Tag>
+                ))}
+                {supplementRejections.map((r, i) => (
+                  <Space key={`supreject-${String(i)}`} size={4} style={{ marginRight: 10 }}>
+                    <Tag color="error">补充网址未采纳：{String(r.url)}</Tag>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {String(r.reason)}
+                    </Typography.Text>
+                  </Space>
+                ))}
+                {failedChannels.map((f) => (
+                  <Space key={`fail-${f.id}`} size={4} style={{ marginRight: 10 }}>
+                    <Tag color="error">失败：{channelName(f.id)}</Tag>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {f.reason}
+                    </Typography.Text>
+                    <Button
+                      size="small"
+                      loading={retrying === f.id}
+                      disabled={busy && retrying !== f.id}
+                      onClick={() => {
+                        setRetrying(f.id);
+                        void handleRun([f.id]);
+                      }}
+                    >
+                      重试
+                    </Button>
+                  </Space>
+                ))}
+              </div>
+              {ferryTasks.length > 0 ? (
+                <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
                   已提交后台取证任务（结果异步回传，无需人工干预）：
-                  {ferryTasks.map((t) => (
-                    <Tag key={String(t.taskId)}>
-                      源 #{String(t.sourceId)} · 任务 {String(t.taskId)}
-                    </Tag>
-                  ))}
-                </span>
-              }
-            />
-          ) : null}
-
-          {ferryErrors.length > 0 ? (
-            <Alert
-              type="warning"
-              showIcon
-              style={{ marginTop: 12 }}
-              message={
-                <span style={{ fontSize: 12 }}>
-                  部分数据源取证未成功（不影响本报告出具，可稍后重新发起）：
-                  {ferryErrors.map((e) => `源 #${String(e.sourceId)}：${String(e.reason)}`).join('；')}
-                </span>
-              }
-            />
+                  {ferryTasks.map((t) => `源 #${String(t.sourceId)}（任务 ${String(t.taskId)}）`).join('、')}
+                </Typography.Paragraph>
+              ) : null}
+              {supplementNotes.length > 0 ? (
+                <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+                  {supplementNotes.join('；')}。
+                </Typography.Paragraph>
+              ) : null}
+              {failedChannels.length > 0 ? (
+                <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+                  失败渠道不影响本报告出具；点「重试」只对该渠道重新取证，并生成新一份报告（背调结论以最新一份为准）。
+                </Typography.Paragraph>
+              ) : null}
+            </div>
           ) : null}
         </Card>
       ) : null}

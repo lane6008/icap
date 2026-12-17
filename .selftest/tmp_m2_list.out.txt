@@ -1,0 +1,22 @@
+login ailing: 200 cookie-ok
+GET /triplegate/inquiries?includeReview=1 → 200 · 18 行
+id | ext | status? | subject | review_mode | reviewer | transfer_by | manual_assignable | owner
+1971 | DEMO-4008 | - | 手动录入：50ml 玻璃化妆品瓶 9000 支（英国 Zenith 重点客户） | ai | AI | - | false | 马十二
+1978 | DEMO-4016 | - | 100ml crystal glass perfume bottle 3500 pcs | ai | AI | - | false | 刘十
+1970 | DEMO-4007 | - | 50ml glass perfume bottle 2500pcs | ai | AI | - | false | 郑十一
+1977 | DEMO-4015 | - | 飞书转发：100ml 玻璃化妆品瓶 9000 支（日本 Sakura Display） | ai | AI | - | false | 张三
+1969 | DEMO-4006 | - | 150ml foam pet bottle for retail chain fit-out | ai | AI | - | false | 张三
+1967 | DEMO-4004 | - | 100ml plastic airless bottle - AU buyer | pending | 待人工判断 | - | false | 马十二
+1968 | DEMO-4005 | - | Web form: 15ml serum / lotion glass bottle | ai | AI | - | false | 刘十
+1976 | DEMO-4014 | - | Web form: 30ml glass serum bottle 1800 pcs | ai | AI | - | false | 郑十一
+1979 | DEMO-4017 | - | 50ml plastic airless bottle 5000 pcs restock | ai | AI | - | false | 刘十
+1965 | DEMO-4002 | - | Inquiry from Alibaba: 10ml amber glass essential oil bottle | ai | AI | - | false | 刘十
+1966 | DEMO-4003 | - | 500ml PET shampoo bottle with flip top | ai | AI | - | false | 郑十一
+1972 | DEMO-4009 | - | 4000pcs plastic cream jars restock | ai | AI | - | false | 刘十
+1964 | DEMO-4001 | - | RFQ: 30ml glass cosmetic bottles - 5000 pcs | ai | AI | - | false | 张三
+1982 | DEMO-4032 | - | RFQ: 120ml plastic lotion bottle 6000 pcs - 新买家（待分派） | ai | AI | - | true | 未分配
+1973 | DEMO-4010 | - | 20ml glass essential oil bottle with dropper | pending | 待人工判断 | - | false | 郑十一
+1974 | DEMO-4012 | - | bottles price? | pending | 待人工判断 | - | false | 马十二
+1980 | DEMO-4030 | - | Web form: 200ml PET bottle - 品类与用途不明（AI 无法判断） | pending | 待人工判断（转自 艾琳） | 艾琳 | false | 未分配
+1981 | DEMO-4031 | - | WhatsApp: 玻璃瓶询价（无数量与目的国，AI 无法判断） | pending | 待人工判断（转自 艾琳） | 艾琳 | false | 未分配
+keys: id, raw_id, channel, external_ref, customer_id, score, level, funnel_stage, owner_person_id, sla_due_at, created_at, subject, is_adjudicated, adjudication_reason, adjudicated_at, review_mode, reviewer, transfer_by, assigner, owner_source, sea, assign_note, manual_assignable, owner_name

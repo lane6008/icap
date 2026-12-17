@@ -1,0 +1,32 @@
+=== M2-01 rows ===
+#1964 DEMO-4001 status=active raw_id=1103 subject="RFQ: 30ml glass cosmetic bottles - 5000 pcs" adj=false transfer=false owner=5 openReview=false sea=private
+#1965 DEMO-4002 status=active raw_id=1104 subject="Inquiry from Alibaba: 10ml amber glass essential oil bottle adj=false transfer=false owner=13 openReview=false sea=private
+#1966 DEMO-4003 status=active raw_id=1105 subject="500ml PET shampoo bottle with flip top" adj=false transfer=false owner=14 openReview=false sea=private
+#1967 DEMO-4004 status=active raw_id=1106 subject="100ml plastic airless bottle - AU buyer" adj=false transfer=false owner=15 openReview=true sea=private
+#1968 DEMO-4005 status=active raw_id=1107 subject="Web form: 15ml serum / lotion glass bottle" adj=false transfer=false owner=13 openReview=false sea=private
+#1969 DEMO-4006 status=active raw_id=1108 subject="150ml foam pet bottle for retail chain fit-out" adj=false transfer=false owner=5 openReview=false sea=NULL
+#1970 DEMO-4007 status=active raw_id=1109 subject="50ml glass perfume bottle 2500pcs" adj=false transfer=false owner=14 openReview=false sea=private
+#1971 DEMO-4008 status=active raw_id=1110 subject="手动录入：50ml 玻璃化妆品瓶 9000 支（英国 Zenith 重点客户）" adj=false transfer=false owner=15 openReview=false sea=private
+#1972 DEMO-4009 status=active raw_id=1111 subject="4000pcs plastic cream jars restock" adj=false transfer=false owner=13 openReview=false sea=private
+#1973 DEMO-4010 status=active raw_id=1112 subject="20ml glass essential oil bottle with dropper" adj=true transfer=false owner=14 openReview=true sea=public
+#1974 DEMO-4012 status=review raw_id=1113 subject="bottles price?" adj=false transfer=false owner=15 openReview=true sea=public
+#1976 DEMO-4014 status=active raw_id=1115 subject="Web form: 30ml glass serum bottle 1800 pcs" adj=false transfer=false owner=14 openReview=false sea=private
+#1977 DEMO-4015 status=active raw_id=1116 subject="飞书转发：100ml 玻璃化妆品瓶 9000 支（日本 Sakura Display）" adj=false transfer=false owner=5 openReview=false sea=private
+#1978 DEMO-4016 status=active raw_id=1117 subject="100ml crystal glass perfume bottle 3500 pcs" adj=false transfer=false owner=13 openReview=false sea=NULL
+#1979 DEMO-4017 status=active raw_id=1118 subject="50ml plastic airless bottle 5000 pcs restock" adj=false transfer=false owner=13 openReview=false sea=private
+#1980 DEMO-4030 status=review raw_id=1122 subject="Web form: 200ml PET bottle - 品类与用途不明（AI 无法判断）" adj=false transfer=true owner=NULL openReview=true sea=NULL
+#1981 DEMO-4031 status=review raw_id=1123 subject="WhatsApp: 玻璃瓶询价（无数量与目的国，AI 无法判断）" adj=false transfer=true owner=NULL openReview=true sea=NULL
+#1982 DEMO-4032 status=active raw_id=1124 subject="RFQ: 120ml plastic lotion bottle 6000 pcs - 新买家（待分派）" adj=false transfer=false owner=NULL openReview=false sea=public
+=== inquiry_raw ===
+{"total":23,"empty_subject":0,"unprocessed":3}
+=== review_queue ===
+countersign/deal total=1 open=1
+dedup_review/raw total=1 open=1
+diligence_review/inquiry total=1 open=1
+draft_review/draft total=3 open=2
+level_fix/inquiry total=1 open=1
+low_confidence_triage/inquiry total=4 open=3
+missing_elements/inquiry total=1 open=1
+pia_task/customer total=1 open=1
+recycle_confirm/customer total=1 open=1
+reject_appeal/inquiry total=1 open=1

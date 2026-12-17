@@ -15,15 +15,102 @@ try {
   dbReady = false;
 }
 
-const P_A = 900001;
-const P_B = 900002;
-const P_C = 900003;
+const P_COUNT = 3;
+/**
+ * 候选池人员编号取自真实 person 主数据（按 id 升序取前 3 个「未被 demo_seed 用作归属/画像」的在职人员）。
+ * 不可硬编码：person 表来自 HR 主数据种子，重跑即变；不存在的人员一旦被本文件写入 ownership，
+ * 会违反 person 外键并连坐后续 demo_seed 重跑（demo_seed 删不到孤儿归属行）。
+ */
+let P_A = 0;
+let P_B = 0;
+let P_C = 0;
+
+async function pickPersons(): Promise<void> {
+  const { rows } = await appPool.query(
+    `SELECT p.id
+       FROM person p
+      WHERE p.status = 1
+        AND NOT EXISTS (SELECT 1 FROM assign_profile a WHERE a.org_id = 1 AND a.person_id = p.id)
+        AND NOT EXISTS (SELECT 1 FROM ownership o WHERE o.org_id = 1 AND o.owner_person_id = p.id)
+        AND NOT EXISTS (SELECT 1 FROM inquiry i WHERE i.org_id = 1 AND i.owner_person_id = p.id AND i.deleted_at IS NULL)
+      ORDER BY p.id LIMIT $1`,
+    [P_COUNT],
+  );
+  if (rows.length < P_COUNT) throw new Error(`person 主数据不足：候选池需要 ${P_COUNT} 个空闲人员，实得 ${rows.length}`);
+  const ids = rows.map((r) => Number(r.id));
+  P_A = ids[0] ?? 0;
+  P_B = ids[1] ?? 0;
+  P_C = ids[2] ?? 0;
+}
+
+/**
+ * 分派候选池全局隔离：assign_profile / assign_rule 是全库唯一的候选池与定向规则来源，
+ * demo_seed 会给 5 名销售建画像 + 6 条地域/产品线定向规则（且规则 target_person_id 用的是真实 person.id，
+ * 改不动）。本套件里「唯一候选 P_A」「无候选入公海」等用例只有在候选池只剩自己造的画像时才成立，
+ * 故先快照再清空，套件结束原样还原（走属主连接 + session_replication_role=replica：icap_app 无建/删表权，
+ * 且需绕开可能的投影与留痕触发器）。
+ * 注：全仓只有本套件读这两张表（advisory / funnel / tripgate 测试均不依赖候选池），故隔离窗口不会
+ * 干扰并发跑的其他文件；但请不要在演示服务在线时跑本套件（自动分派作业会撞上空窗）。
+ */
+async function isolateGlobal(): Promise<void> {
+  const c = await ownerPool.connect();
+  try {
+    await c.query(`SET session_replication_role = replica`);
+    // 上次异常中断可能遗留快照（表已被清空）：先用它还原基线，不能把空表当成基线再快照。
+    const { rows: left } = await c.query(`SELECT to_regclass('public.tmp_assign_profile_snapshot') IS NOT NULL AS has`);
+    if (left[0]?.has) {
+      await c.query(`DELETE FROM assign_profile`);
+      await c.query(`INSERT INTO assign_profile OVERRIDING SYSTEM VALUE SELECT * FROM tmp_assign_profile_snapshot`);
+      await c.query(`DROP TABLE tmp_assign_profile_snapshot`);
+    }
+    const { rows: leftRule } = await c.query(`SELECT to_regclass('public.tmp_assign_rule_snapshot') IS NOT NULL AS has`);
+    if (leftRule[0]?.has) {
+      await c.query(`DELETE FROM assign_rule`);
+      await c.query(`INSERT INTO assign_rule OVERRIDING SYSTEM VALUE SELECT * FROM tmp_assign_rule_snapshot`);
+      await c.query(`DROP TABLE tmp_assign_rule_snapshot`);
+    }
+    await c.query(`CREATE TABLE tmp_assign_profile_snapshot AS SELECT * FROM assign_profile`);
+    await c.query(`CREATE TABLE tmp_assign_rule_snapshot AS SELECT * FROM assign_rule`);
+    await c.query(`DELETE FROM assign_profile`);
+    await c.query(`DELETE FROM assign_rule`);
+    await c.query(`RESET session_replication_role`);
+  } finally {
+    c.release();
+  }
+}
+
+async function restoreGlobal(): Promise<void> {
+  const c = await ownerPool.connect();
+  try {
+    await c.query(`SET session_replication_role = replica`);
+    await c.query(`DELETE FROM assign_profile`);
+    await c.query(`DELETE FROM assign_rule`);
+    // id 是 GENERATED 标识列，还原必须 OVERRIDING SYSTEM VALUE 才能写回原编号
+    await c.query(`INSERT INTO assign_profile OVERRIDING SYSTEM VALUE SELECT * FROM tmp_assign_profile_snapshot`);
+    await c.query(`INSERT INTO assign_rule OVERRIDING SYSTEM VALUE SELECT * FROM tmp_assign_rule_snapshot`);
+    await c.query(`DROP TABLE tmp_assign_profile_snapshot`);
+    await c.query(`DROP TABLE tmp_assign_rule_snapshot`);
+    await c.query(`RESET session_replication_role`);
+  } finally {
+    c.release();
+  }
+}
 
 async function purge() {
   const c = await ownerPool.connect();
   try {
     await c.query(`SET session_replication_role = replica`);
-    await c.query(`DELETE FROM outbox_event WHERE org_id=1 AND dedup_key LIKE 'ownership:%'`);
+    // outbox 只删本次自建实体产生的事件（按 payload 对象编号回查）：
+    // 早期写法 dedup_key LIKE 'ownership:%' 会把 demo_seed 预置的归属事件一并清掉，
+    // 而全量 vitest 是并发跑在同一个库上，会拖垮其他文件与演示台账。
+    await c.query(
+      `DELETE FROM outbox_event WHERE org_id=1 AND topic='ownership.changed' AND (
+         payload->>'customerId' IN (SELECT id::text FROM customer WHERE org_id=1 AND dedup_key LIKE $1)
+         OR payload->>'entityId' IN (SELECT id::text FROM customer WHERE org_id=1 AND dedup_key LIKE $1)
+         OR payload->>'entityId' IN (SELECT id::text FROM inquiry WHERE org_id=1 AND external_ref LIKE $2)
+       )`,
+      [`%${RUN}%`, `${RUN}%`],
+    );
     await c.query(
       `DELETE FROM ownership WHERE org_id=1 AND (
          owner_person_id IN ($1,$2,$3)
@@ -68,11 +155,16 @@ async function newCustomer(dedup: string): Promise<number> {
 }
 
 beforeAll(async () => {
-  if (dbReady) await purge();
+  if (dbReady) {
+    await pickPersons();
+    await purge();
+    await isolateGlobal();
+  }
 });
 afterAll(async () => {
   if (dbReady) {
     await purge();
+    await restoreGlobal();
     await ownerPool.end();
   }
   await appPool.end();

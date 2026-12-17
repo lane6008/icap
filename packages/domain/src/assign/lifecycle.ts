@@ -1,9 +1,11 @@
 // 询盘公私海生命周期（WP-06 / M6-05）。
 // 口径分界（PDP D4 ③）：保护期 = 自然日；领取未首触释放 = 自然小时。二者均非工作时长 SLA（工作时长走 libs/sla + work_calendar）。
 // 因此此处用原生 Date 日历推进（setDate/setHours），刻意不调用 SLA 引擎。
+// 阈值可配（M6-04/05 合并页）：未传 rule/thresholds 时回落 DEFAULT_ASSIGN_RULE（= 历史硬编码行为）。
 import type { Sea } from './rules.js';
+import { DEFAULT_ASSIGN_RULE, type AssignRule } from './assign-rule.js';
 
-/** 保护期天数（自然日）：新分配 3–7 / 有沟通 30 / 有商机 60 / 成交长期（null 不过期）。 */
+/** 保护期天数默认值（自然日）：新分配 3–7 / 有沟通 30 / 有商机 60 / 成交长期（null 不过期）。可被 AssignRule 覆盖。 */
 // eslint-disable-next-line icap/no-raw-time-constants -- 60 为公海保护期"自然日"阈值（D4③），非 SLA 秒/毫秒计时
 export const PROTECTION_DAYS = { newAssign: 7, contacted: 30, opportunity: 60, deal: null as number | null };
 
@@ -30,20 +32,21 @@ export function addHours(from: Date, hours: number): Date {
   return d;
 }
 
-/** 保护期止（自然日）；成交档返回 null（长期不过期）。 */
-export function computeProtectionEnd(start: Date, scenario: ProtectionScenario): Date | null {
-  const days = PROTECTION_DAYS[scenario];
+/** 保护期止（自然日）；成交档返回 null（长期不过期）。rule 缺省回落领域默认阈值。 */
+export function computeProtectionEnd(start: Date, scenario: ProtectionScenario, rule?: Pick<AssignRule, 'protectionNewDays' | 'protectionContactedDays' | 'protectionOpportunityDays'>): Date | null {
+  const r = rule ?? DEFAULT_ASSIGN_RULE;
+  const days = scenario === 'newAssign' ? r.protectionNewDays : scenario === 'contacted' ? r.protectionContactedDays : scenario === 'opportunity' ? r.protectionOpportunityDays : null;
   return days == null ? null : addDays(start, days);
 }
 
-/** 认领释放时刻（领取 + 48 自然小时）。 */
-export function claimReleaseAt(claimedAt: Date): Date {
-  return addHours(claimedAt, CLAIM_FIRST_TOUCH_HOURS);
+/** 认领释放时刻（领取 + 未首触窗口，默认 48 自然小时）。 */
+export function claimReleaseAt(claimedAt: Date, hours = CLAIM_FIRST_TOUCH_HOURS): Date {
+  return addHours(claimedAt, hours);
 }
 
-/** 回收前提醒时刻（回收时刻 - 24 自然小时）。 */
-export function reminderAt(recycleAt: Date): Date {
-  return addHours(recycleAt, -RECYCLE_REMINDER_HOURS);
+/** 回收前提醒时刻（回收时刻 − 提前量，默认 24 自然小时）。 */
+export function reminderAt(recycleAt: Date, hours = RECYCLE_REMINDER_HOURS): Date {
+  return addHours(recycleAt, -hours);
 }
 
 export interface OwnershipLifecycleInput {
@@ -53,6 +56,9 @@ export interface OwnershipLifecycleInput {
   claimedAt: Date | null; // 认领入私海时刻（无归属为 null）
   firstTouchAt: Date | null; // 首次有效触达（跟进/回复）
   now: Date;
+  /** 可配阈值覆盖（缺省回落领域默认：认领未首触 48 / 提醒提前 24 自然小时）。 */
+  claimFirstTouchHours?: number;
+  recycleReminderHours?: number;
 }
 
 export type RecycleAction = 'none' | 'remind' | 'recycle';
@@ -70,16 +76,18 @@ export interface RecycleVerdict {
  */
 export function evaluateRecycle(o: OwnershipLifecycleInput): RecycleVerdict {
   if (o.sea === 'public' || o.ownerPersonId == null) return { action: 'none' };
+  const firstTouchHours = o.claimFirstTouchHours ?? CLAIM_FIRST_TOUCH_HOURS;
+  const reminderHours = o.recycleReminderHours ?? RECYCLE_REMINDER_HOURS;
 
   if (o.claimedAt && !o.firstTouchAt) {
-    const release = claimReleaseAt(o.claimedAt);
-    if (o.now >= release) return { action: 'recycle', reason: `认领 ${CLAIM_FIRST_TOUCH_HOURS} 自然小时未首触 → 释放` };
-    if (o.now >= reminderAt(release)) return { action: 'remind', at: release, reason: '认领未首触即将超时回收' };
+    const release = claimReleaseAt(o.claimedAt, firstTouchHours);
+    if (o.now >= release) return { action: 'recycle', reason: `认领 ${firstTouchHours} 自然小时未首触 → 释放` };
+    if (o.now >= reminderAt(release, reminderHours)) return { action: 'remind', at: release, reason: '认领未首触即将超时回收' };
   }
 
   if (o.protectionEnd) {
     if (o.now >= o.protectionEnd) return { action: 'recycle', reason: '保护期（自然日）到期 → 回收公海' };
-    if (o.now >= reminderAt(o.protectionEnd)) return { action: 'remind', at: o.protectionEnd, reason: '保护期即将到期' };
+    if (o.now >= reminderAt(o.protectionEnd, reminderHours)) return { action: 'remind', at: o.protectionEnd, reason: '保护期即将到期' };
   }
 
   return { action: 'none' };

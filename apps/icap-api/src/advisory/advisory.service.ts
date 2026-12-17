@@ -1,16 +1,16 @@
 // 预警与建议（WP-26 / M4-05）：规则扫描生成「建议卡」，人工确认采纳后才执行业务动作。
 // 人机协同边界（PRD 8.4）：未采纳的卡不产生任何写动作；采纳/忽略均留痕（advisory + agent_audit_event）。
 // 证据纪律：每张卡 detail 必附指标值/阈值/来源口径（门禁「洞察/建议 100% 附来源」）。
-// 阈值复用 domain 权威口径：首响 SLA（libs/sla 同源）、阶段停滞 STAGE_STALL_THRESHOLDS、私海负载 assign_profile.load_cap。
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+// 阈值复用 domain 权威口径：首响 SLA（libs/sla 同源）、阶段超时（M6 超时规则配置）、私海负载 assign_profile.load_cap。
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { appPool } from '@icap/db';
-import { classifyStall, diffWorkHours, STAGE_STALL_THRESHOLDS, type Calendar, type FunnelStage } from '@icap/domain';
+import { DEFAULT_STAGE_TIMEOUT_RULES, FUNNEL_STAGE_NAMES, FUNNEL_SUB_STAGE_NAMES, diffWorkHours, formatStageDuration, isFunnelSubStage, type Calendar, type StageTimeoutRules } from '@icap/domain';
 import { CalendarService } from '../sla/calendar.service.js';
 import { AssignService } from '../assign/assign.service.js';
+import { StageTimeoutService } from '../rules/stage-timeout.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
-const DEFAULT_TZ = process.env.ICAP_TZ ?? 'Asia/Shanghai';
 /** 采纳入队任务的处理时限（与三关人工复核同口径：≤4 工作小时）。 */
 const TASK_DUE_WORK_HOURS = 4;
 /** 负载失衡阈值：私海负载 ≥ load_cap×0.85 触发回收建议。 */
@@ -29,10 +29,10 @@ const CHANNEL_CN: Record<string, string> = {
   website: '官网表单', whatsapp: 'WhatsApp 商务号', facebook: 'Facebook 私信', instagram: 'Instagram 私信', linkedin: 'LinkedIn 私信', card: '展会名片',
   manual: '手动录入', feishu_forward: '飞书转发',
 };
-const STAGE_CN: Record<string, string> = {
-  S1: 'S1 询盘入库', S2: 'S2 已合格', S3: 'S3 已分派', S4: 'S4 已背调', S5: 'S5 已首响',
-  S6: 'S6 已报价', S7: 'S7 已寄样', S8: 'S8 赢单', lost: '已丢单',
-};
+// 漏斗阶段中文名（与 domain 权威口径同源）；S5 商机跟进另按跟进环节补子阶段名。
+const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已丢单' };
+const stageLabel = (stage: unknown, subStage?: unknown): string =>
+  isFunnelSubStage(subStage) ? `${STAGE_CN[String(stage)] ?? String(stage)}·${FUNNEL_SUB_STAGE_NAMES[subStage]}` : (STAGE_CN[String(stage)] ?? String(stage));
 
 interface DraftCard {
   kind: string;
@@ -51,10 +51,14 @@ interface DraftCard {
 export class AdvisoryService {
   private readonly logger = new Logger('advisory');
 
-  constructor(private readonly cal: CalendarService, private readonly assign: AssignService) {}
+  constructor(
+    private readonly cal: CalendarService,
+    private readonly assign: AssignService,
+    @Optional() private readonly stageTimeout?: StageTimeoutService,
+  ) {}
 
   private async calendar(): Promise<Calendar> {
-    return { days: await this.cal.load(), defaultTz: DEFAULT_TZ };
+    return this.cal.calendar();
   }
 
   /** 建议卡列表：附决策人姓名与对象归属人名（展示口径全中文，编号只做锚点）。 */
@@ -91,13 +95,17 @@ export class AdvisoryService {
   async generate(actorUserId: number | null): Promise<{ created: number; skipped: number; items: { id: string; kind: string; title: string }[] }> {
     const cal = await this.calendar();
     const now = new Date();
+    const stageRules: StageTimeoutRules = (await this.stageTimeout?.rules()) ?? DEFAULT_STAGE_TIMEOUT_RULES;
     const drafts: DraftCard[] = [];
 
-    // ① 首响超时（active 且已过 sla_due_at）→ 有人催跟进 / 无人建议改派
+    // ① 首响超时（active 且已过 sla_due_at，且首响尚未执行）→ 有人催跟进 / 无人建议改派
     const { rows: overdue } = await appPool.query(
       `SELECT i.id, i.level, i.channel, i.sla_due_at, i.owner_person_id, p.real_name AS owner_name
          FROM inquiry i LEFT JOIN person p ON p.id = i.owner_person_id
         WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.sla_due_at < now()
+          -- 首响未执行才提示：S1–S4 全量，加上 S5 商机跟进里仍停在 S5-1 首响环节的
+          AND (i.funnel_stage IN ('S1','S2','S3','S4')
+               OR (i.funnel_stage='S5' AND COALESCE(i.funnel_sub_stage,'S5-1')='S5-1'))
         ORDER BY i.sla_due_at LIMIT 20`,
       [ORG_ID],
     );
@@ -119,30 +127,54 @@ export class AdvisoryService {
       });
     }
 
-    // ② 阶段停滞（S5/S6 红色停滞）→ 建议改派给轻负载候选
+    // ② 阶段超时（下一步待执行环节已超过 M6 超时规则配置的完成时间）→ 建议改派给轻负载候选
+    //    口径与 M2 / M3 列表「超时预警」列同源：预警对象是还没执行的环节（如当前状态 S5已二次跟进 → 三次跟进）。
     const { rows: stalled } = await appPool.query(
-      `SELECT i.id, i.funnel_stage, i.stage_entered_at, i.level, i.channel, i.owner_person_id, p.real_name AS owner_name
+      `SELECT i.id, i.funnel_stage, i.funnel_sub_stage, i.stage_entered_at, i.level, i.channel, i.owner_person_id, p.real_name AS owner_name,
+              br.review_status AS diligence_review_status, br.redline AS diligence_redline
          FROM inquiry i LEFT JOIN person p ON p.id = i.owner_person_id
-        WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.funnel_stage IN ('S5','S6')
+         LEFT JOIN LATERAL (
+           SELECT b.review_status, b.redline FROM background_report b
+            WHERE b.org_id=i.org_id
+              AND (b.inquiry_id=i.id OR (i.customer_id IS NOT NULL AND b.customer_id=i.customer_id))
+            ORDER BY (b.inquiry_id=i.id)::int DESC, b.created_at DESC, b.id DESC LIMIT 1
+         ) br ON true
+        WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active' AND i.funnel_stage IN ('S1','S2','S3','S4','S5','S6','S7')
         ORDER BY i.stage_entered_at LIMIT 20`,
       [ORG_ID],
     );
     for (const r of stalled) {
       const entered = new Date(r.stage_entered_at);
       const elapsed = diffWorkHours(cal, entered, now, [], 'all');
-      const stage = r.funnel_stage as FunnelStage;
-      if (classifyStall(elapsed, stage) !== 'red') continue;
-      const th = STAGE_STALL_THRESHOLDS[stage];
+      const stage = r.funnel_stage as string;
+      const subStage = (r.funnel_sub_stage ?? null) as string | null;
+      // 下一步待执行环节的阈值（当前状态已完成的那个环节不再预警）
+      const st = StageTimeoutService.assess(
+        stageRules,
+        {
+          stage,
+          subStage,
+          inquiryStatus: 'active',
+          assigned: r.owner_person_id != null,
+          diligenceReviewStatus: r.diligence_review_status,
+          diligenceRedline: r.diligence_redline,
+        },
+        elapsed,
+      );
+      if (st.level !== 'breached' || st.stageKey === null) continue;
+      const rule = stageRules[st.stageKey];
+      const overdueH = Math.round(Math.abs(st.remainingWorkHours ?? 0) * 10) / 10;
       const target = await this.lightestCandidate(r.owner_person_id != null ? Number(r.owner_person_id) : null);
       if (!target) continue;
-      const label = `询盘 #${r.id}（${STAGE_CN[stage] ?? stage} · 归属 ${r.owner_name ?? '未分配'}）`;
+      const label = `询盘 #${r.id}（${stageLabel(stage, subStage)} · 归属 ${r.owner_name ?? '未分配'}）`;
       drafts.push({
         kind: 'stage_stall', refType: 'inquiry', refId: Number(r.id), refLabel: label,
-        title: `${label} 在 ${STAGE_CN[stage] ?? stage} 停滞 ${Math.round(elapsed)} 工作小时（红色阈值 ${th.criticalWorkHours}），建议改派`,
+        title: `询盘 #${r.id}（归属 ${r.owner_name ?? '未分配'}）${st.text ?? ''}（完成时间 ${formatStageDuration(rule.complete)}），建议改派`,
         detail: {
-          stage, enteredAt: entered.toISOString(), elapsedWorkHours: Math.round(elapsed),
-          warningWorkHours: th.warningWorkHours, criticalWorkHours: th.criticalWorkHours,
-          source: 'inquiry.stage_entered_at × 停滞阈值（PRD 4.2：S5/S6 >14 工作日红）',
+          stage, subStage, pendingStage: st.stageKey, enteredAt: entered.toISOString(), elapsedWorkHours: Math.round(elapsed), overdueWorkHours: overdueH,
+          // 键名带 _text：与 M6 超时规则列表同源，避免与护栏扫描结果的 warn（告警项）同名歧义
+          complete_text: formatStageDuration(rule.complete), warn_text: formatStageDuration(rule.warn),
+          source: 'inquiry.stage_entered_at × M6 超时规则（下一步待执行环节的完成时间 / 预警时间）× 工作日历（M6-08）',
         },
         confidence: 0.8,
         action: 'reassign',

@@ -189,4 +189,103 @@ describe.skipIf(!dbReady)('AnalyticsService（WP-15 / 9.1）', () => {
     expect(rc.mismatched).toBeLessThanOrEqual(rc.checked);
     if (rc.checked > 0) expect(rc.rate).not.toBeNull();
   });
+
+  it('funnel() 图表就绪追加：有序杯 + 转化率 + 累计到达 + 每日趋势 + 丢单原因', async () => {
+    const f = (await svc.funnel()) as {
+      stockBuckets: { key: string; value: number }[];
+      inflowBuckets: { key: string; value: number }[];
+      conversionSeries: { stage: string; rate: number | null }[];
+      reach: (number | null)[];
+      daily: { bucket: string; value: number }[];
+      dailyByStage: { stage: string; points: unknown[] }[];
+      lostReasons: { key: string; value: number }[];
+    };
+    expect(f.stockBuckets.map((b) => b.key)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'lost']);
+    expect(f.stockBuckets.every((b) => b.value >= 0)).toBe(true);
+    expect(f.inflowBuckets).toHaveLength(9);
+    expect(f.conversionSeries.every((c) => c.rate === null || c.rate >= 0)).toBe(true); // 流量法转化可 >1
+    expect(f.reach).toHaveLength(8); // 不含 lost
+    expect(f.daily.every((d) => d.value >= 0)).toBe(true);
+    expect(f.dailyByStage.every((s) => s.stage !== 'lost')).toBe(true);
+    expect(f.lostReasons.every((r) => r.value > 0)).toBe(true);
+  });
+
+  it('sales() 图表就绪追加：金额直方/状态/审批档/Incoterm/背调灯/审批时效不变式', async () => {
+    const s = (await svc.sales()) as {
+      amountHistogram: { lo: number; hi: number; count: number }[];
+      amountStats: { count: number; sum: number; min: number | null; max: number | null };
+      quotationStatus: { key: string; value: number }[];
+      approvalTier: { key: string; value: number }[];
+      incoterm: { key: string; value: number }[];
+      backgroundLight: { key: string; value: number }[];
+      approvalLatency: { total: number; decided: number; medianHours: number | null; p90Hours: number | null; pending: number; overdue: number };
+    };
+    const histTotal = s.amountHistogram.reduce((a, b) => a + b.count, 0);
+    expect(histTotal).toBe(s.amountStats.count);
+    if (s.amountStats.count > 0) {
+      expect(s.amountStats.min).not.toBeNull();
+      expect(s.amountStats.max).not.toBeNull();
+      expect(s.amountStats.sum).toBeGreaterThanOrEqual(0);
+    }
+    expect(s.quotationStatus.every((b) => b.value > 0)).toBe(true);
+    expect(s.approvalLatency.decided + s.approvalLatency.pending).toBe(s.approvalLatency.total);
+    expect(s.approvalLatency.overdue).toBeLessThanOrEqual(s.approvalLatency.pending);
+  });
+
+  it('overview()：KPI + 分布 + RFM + 指标一览表形状与不变式', async () => {
+    const o = (await svc.overview()) as {
+      kpi: Record<string, number | null>;
+      funnelTrend: { inflow: unknown[]; move: unknown[]; lost: unknown[] };
+      stockBuckets: { key: string; value: number }[];
+      levelBuckets: { key: string; value: number }[];
+      channelBuckets: { key: string; value: number }[];
+      destinationBuckets: { key: string; value: number }[];
+      rfm: { frequency: number | null; monetaryUsd: number | null; recencyDays: number | null; valueTier: string }[];
+      valueTierBuckets: { key: string; value: number }[];
+      metrics: { key: string; label: string; current: number | null; previous: number | null; delta: number | null; deltaRate: number | null }[];
+    };
+    // levelBuckets 以 levelOrder（A/B/C/D）为前缀补 0，其后追加窗口内出现的非标准级别（如脏值 null→unknown）；
+    //   全量套件下其它用例会留下临时询盘，故只断言权威前缀顺序，不锁死数组长度。
+    expect(o.levelBuckets.slice(0, 4).map((b) => b.key)).toEqual(['A', 'B', 'C', 'D']);
+    expect(o.stockBuckets).toHaveLength(9);
+    expect(Array.isArray(o.channelBuckets)).toBe(true);
+    expect(o.destinationBuckets.every((b) => b.value > 0)).toBe(true);
+    expect(o.metrics).toHaveLength(10);
+    for (const m of o.metrics) {
+      expect(typeof m.label).toBe('string');
+      if (m.previous === 0) expect(m.deltaRate).toBeNull(); // 除零保护
+    }
+    expect(o.rfm.every((p) => p.frequency !== null && p.monetaryUsd !== null)).toBe(true);
+  });
+
+  it('channels()：渠道/三道关/采集源/归属/待办形状与不变式', async () => {
+    const c = (await svc.channels()) as {
+      channels: { channel: string; leads: number; valid: number; validRate: number | null; blocked: number; blockRate: number | null }[];
+      gates: { filter: { decided: number; pending: number }; dedup: { decided: number; pending: number } };
+      dedup: { decided: number; merged: number; mergeRate: number | null; pending: number };
+      sourceHealth: { key: string; value: number }[];
+      ownership: { total: number; publicSea: number; privateSea: number; publicRate: number | null };
+      queueTypes: { key: string; value: number }[];
+      totals: { raw: number; sources: number; queue: number };
+    };
+    expect(c.channels.every((r) => r.valid <= r.leads)).toBe(true);
+    expect(c.channels.every((r) => r.validRate === null || (r.validRate >= 0 && r.validRate <= 1))).toBe(true);
+    expect(c.gates.filter.decided + c.gates.filter.pending).toBe(c.totals.raw);
+    expect(c.ownership.publicSea + c.ownership.privateSea).toBe(c.ownership.total);
+    expect(c.dedup.decided + c.dedup.pending).toBe(c.totals.raw);
+    expect(c.queueTypes.every((b) => b.value > 0)).toBe(true);
+  });
+
+  it('people()：人均持有/负载/赢单率不变式', async () => {
+    const p = (await svc.people()) as {
+      rows: { personId: number; name: string; owned: number; won: number; winRate: number | null; quotationWinRate: number | null; touchRate: number | null; loadCap: number | null; loadRate: number | null; overloaded: boolean }[];
+    };
+    for (const r of p.rows) {
+      expect(r.won).toBeLessThanOrEqual(r.owned);
+      expect(typeof r.name).toBe('string');
+      if (r.winRate != null) expect(r.winRate).toBeGreaterThanOrEqual(0);
+      if (r.loadRate != null) expect(r.loadRate).toBeGreaterThan(0);
+      expect(r.overloaded).toBe(r.loadCap != null && r.owned > r.loadCap);
+    }
+  });
 });

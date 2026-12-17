@@ -3,7 +3,7 @@
 // 每道关输出置信度 + 理由；综合决定：拦截（废单可申诉）/ 放行入有效询盘 / 转人工队列（低置信/疑似/要素缺失）。
 // LLM/规则引擎提供原始信号，本模块只做确定性的阈值判定与状态归并（可 100% 单测）。
 import { gradeInquiry, type GradedResult, type ScoreDimensions } from './scoring.js';
-import { decideDedup, type DedupInput, type DedupOutcome } from './dedup.js';
+import { decideDedup, DEFAULT_DEDUP_THRESHOLDS, type DedupInput, type DedupOutcome, type DedupThresholds } from './dedup.js';
 
 export type FilterCategory = 'clean' | 'spam' | 'price_fishing' | 'freight' | 'phishing';
 export type TriageDisposition = 'rejected' | 'review' | 'accepted';
@@ -91,6 +91,8 @@ export interface TriageInput {
   dedup: DedupInput;
   /** 各关置信低于此值 → 转人工（M2-01-03 低置信）。 */
   reviewThreshold?: number;
+  /** ③查重关阈值与自动合并开关（M6-02 可配规则；缺省领域默认）。 */
+  dedupThresholds?: DedupThresholds;
 }
 
 export interface TriageResult {
@@ -116,7 +118,7 @@ export interface TriageResult {
 export function runTripgate(input: TriageInput, traceId: string, reviewThreshold = 0.6): TriageResult {
   const filter = decideFilter(input.filter);
   const identify = decideIdentify(input.identify, reviewThreshold);
-  const dedup = decideDedup(input.dedup);
+  const dedup = decideDedup(input.dedup, input.dedupThresholds ?? DEFAULT_DEDUP_THRESHOLDS);
 
   const reviewReasons: string[] = [];
   if (!filter.pass) {

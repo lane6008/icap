@@ -2,12 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyCountdown,
-  classifyStall,
   firstResponseSlaWorkHours,
   sortByUrgency,
   sortByAlert,
   alertSeverity,
-  STAGE_STALL_THRESHOLDS,
 } from './warning.js';
 
 describe('classifyCountdown（按剩余工作小时）', () => {
@@ -32,23 +30,6 @@ describe('firstResponseSlaWorkHours（M6-06 A 级 4h/其余 24h）', () => {
     expect(firstResponseSlaWorkHours('B')).toBe(24);
     expect(firstResponseSlaWorkHours('C')).toBe(24);
     expect(firstResponseSlaWorkHours(null)).toBe(24);
-  });
-});
-
-describe('classifyStall（阶段停滞，已耗工作小时）', () => {
-  it('S6 >7 工作日（63h）黄、>14 工作日（126h）红', () => {
-    expect(classifyStall(10, 'S6')).toBe('ok');
-    expect(classifyStall(63, 'S6')).toBe('yellow');
-    expect(classifyStall(126, 'S6')).toBe('red');
-    expect(classifyStall(200, 'S6')).toBe('red');
-  });
-  it('S8 终态永不预警', () => {
-    expect(STAGE_STALL_THRESHOLDS.S8.criticalWorkHours).toBe(Infinity);
-    expect(classifyStall(9999, 'S8')).toBe('ok');
-  });
-  it('S1 复核队列 ≥4 工作小时即红', () => {
-    expect(classifyStall(4, 'S1')).toBe('red');
-    expect(classifyStall(2, 'S1')).toBe('ok');
   });
 });
 

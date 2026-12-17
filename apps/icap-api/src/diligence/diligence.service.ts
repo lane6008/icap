@@ -2,24 +2,33 @@
 // 背调 Agent 本阶段为 mock（分渠道快调方案），制裁名单源为 mock/人工清单：
 //   命中即红线；覆盖局限明示、绝不静默放行；红线 → 冻结 + 首响钟挂起（pause）；
 //   未"确认可开发"（review_status=approved）不进入主动触达（供 WP-12 首响调 checkOutreachGate）。
+// 人工审核统一为一个「改判」动作（通过 / 不通过 / 提交上级审核 / 红线人工放行），理由必填留痕。
 // 判定口径全部下沉 @icap/domain（可单测），本服务只做编排 + 落库 + 审计。
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
 import {
   PAYMENT_RISK_MATRIX,
+  applySupplementEvidence,
   assessReport,
   canReviewTransition,
   chooseScheme,
+  diligenceStatusLabel,
   EVIDENCE_LAYERS,
   evaluateOutreach,
   GEMINI_QUERY_ANGLES,
+  isReviewTarget,
+  normalizeSupplementSources,
   paymentTermAdvice,
   requiresCrossBorderFerry,
   resolveDiligencePlan,
+  REVIEW_STATUS_CN,
   screenSanctions,
+  SUPPLEMENT_CHANNEL,
+  validateDiligenceVerdictRule,
   type Coverage,
   type DiligenceScheme,
+  type DiligenceVerdictRule,
   type EvidenceItem,
   type EvidenceLayer,
   type ExportManifestItem,
@@ -29,8 +38,11 @@ import {
   type RiskLight,
   type SanctionRecord,
   type ScreeningResult,
+  type SupplementSource,
 } from '@icap/domain';
 import { FerryService } from '../ferry/ferry.service.js';
+import { TripgateService } from '../triplegate/triplegate.service.js';
+import { WorkbenchService } from '../workbench/workbench.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 // 本阶段制裁名单：mock / 人工清单（覆盖局限，未查到 ≠ 无风险）。P2 换权威源（UN/OFAC/EU…）。
@@ -53,6 +65,11 @@ export interface RunDiligenceInput {
   evidence?: EvidenceItem[]; // 背调 Agent 产出（缺省 → mock 生成，字段级标未查到）
   /** M3 背调页选定的数据源（collection_source.id）；不传则沿用分渠道默认方案（向后兼容）。 */
   sourceIds?: number[];
+  /**
+   * M3 背调页「其他数据源」临时补充的取证网址（仅本次报告留痕，不登记为 M8 数据源）。
+   * region 缺省由 domain 按 TLD 启发式判定；境外网址的取证指令随已勾选的境外数据源一并下发。
+   */
+  supplements?: { url: string; layer?: string | null; region?: string }[];
   actorUserId?: number;
 }
 
@@ -67,6 +84,9 @@ export interface DiligenceSourceSnapshot {
   dataSources: string[];
   /** 仅 Gemini 联网搜索：本次拆定的检索角度。 */
   angles?: string[];
+  /** 仅人工补充网址（channel='supplement'）：目标 URL 与其拟补证的证据层（null=不限层）。此类快照无 collection_source 行，id 固定为 0。 */
+  url?: string;
+  layer?: string | null;
 }
 
 /** 跨境联动入队结果（境外源需在新加坡前置区执行，经过去程摆渡下发）。 */
@@ -96,9 +116,24 @@ export interface DiligenceReport {
   ferryTasks: DiligenceFerryTask[];
   /** 跨境联动失败原因（副作用失败不阻断报告出具，但必须显式留痕）。 */
   ferryErrors: { sourceId: number; reason: string }[];
+  /** 本次选定但未能采用的数据源（停用 / 未关联背调场景 / 不存在）——前端据此列「失败渠道」并可只对这些源重试。 */
+  sourceSkips: { id: number; reason: string }[];
+  /** 本次被拒的补充取证网址（格式非法 / 超上限）；去重不算失败。 */
+  supplementRejections: { url: string; reason: string }[];
+  /** 补充网址的下发口径说明（如境外网址但本次未勾选任何境外源 → 本次仅登记不出境）。 */
+  supplementNotes: string[];
 }
 
 type PaymentRisk = 'low' | 'low_medium' | 'medium' | 'high' | 'extreme';
+
+/** 取网址主机名作为补充取证源的展示名（解析失败回落原串截断，不抛错）。 */
+function hostnameOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url.slice(0, 40);
+  }
+}
 
 /** mock 背调 Agent 证据生成：有公司名/域名 → 企业主体+交易身份记已验证；其余"未查到"（明示局限）。 */
 function mockEvidence(input: RunDiligenceInput): EvidenceItem[] {
@@ -144,15 +179,22 @@ export function attributeToSources(evidence: EvidenceItem[], sources: DiligenceS
 export class DiligenceService {
   private readonly logger = new Logger('diligence');
 
-  constructor(private readonly ferry: FerryService) {}
+  constructor(
+    private readonly ferry: FerryService,
+    /** 只复用其「本人有权查看的询盘」口径（含 inquiry:view 授予范围 × 职级收紧），避免背调列表另建一套可见性规则。 */
+    @Optional() private readonly tripgate?: TripgateService,
+    /** 「提交上级审核」复用工作台升级链（直接上级承接、≤4 工作小时），不另建一套升级路由。 */
+    @Optional() private readonly workbench?: WorkbenchService,
+  ) {}
 
   /**
    * 解析并快照 M3 背调页选定的数据源：仅接受已启用、且关联「背调采集」场景的源。
    * 传了 sourceIds 却一个都不命中→直接拒（不静默降级为不选源，否则用户以为已用该源取证）。
+   * 部分命中时不拒：跳过的源随报告回传（sourceSkips），供页面列「失败渠道」并单独重试。
    */
-  async #resolveSources(sourceIds?: number[]): Promise<DiligenceSourceSnapshot[]> {
+  async #resolveSources(sourceIds?: number[]): Promise<{ picked: DiligenceSourceSnapshot[]; skipped: { id: number; reason: string }[] }> {
     const ids = (Array.isArray(sourceIds) ? sourceIds : []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (ids.length === 0) return [];
+    if (ids.length === 0) return { picked: [], skipped: [] };
     const { rows } = await appPool.query(
       `SELECT id, channel_type, label, region, access_mode, enabled, scenarios
          FROM collection_source WHERE org_id=$1 AND deleted_at IS NULL AND id = ANY($2::bigint[])`,
@@ -197,26 +239,43 @@ export class DiligenceService {
     if (skipped.length > 0) {
       this.logger.warn(JSON.stringify({ event: 'diligence_sources_skipped', skipped }));
     }
-    return picked;
+    return { picked, skipped };
   }
 
   /**
    * 跨境联动：选中的境外（region='sg'）数据源需在新加坡前置区执行，按「背调采集 + 单次手动」入队去程摆渡任务。
    * 出境清单只放公开检索键（域名/公开企业名/公开主页）；单个源入队失败不阻断报告出具，但逐条留痕回传。
+   * 人工补充网址（不新建 M8 数据源）按同一口径分流：境内网址本地直连仅登记；
+   *   境外网址以 publicProfileUrl（已在出境最小化白名单）追加到本次已勾选境外源的取证指令里，
+   *   不凭空产生新出境通道（无境外源可挂时就只登记、如实回传说明）。
    */
   async #enqueueCrossBorder(
     sources: DiligenceSourceSnapshot[],
     company: RunDiligenceInput['company'],
     reportId: number,
-  ): Promise<{ tasks: DiligenceFerryTask[]; errors: { sourceId: number; reason: string }[] }> {
+    supplements: SupplementSource[] = [],
+  ): Promise<{ tasks: DiligenceFerryTask[]; errors: { sourceId: number; reason: string }[]; notes: string[] }> {
     const tasks: DiligenceFerryTask[] = [];
     const errors: { sourceId: number; reason: string }[] = [];
-    if (sources.length === 0) return { tasks, errors };
+    const notes: string[] = [];
+    const overseas = supplements.filter((s) => s.region === 'sg');
+    const local = supplements.filter((s) => s.region === 'cn');
+    if (local.length > 0) {
+      notes.push(`${String(local.length)} 条境内补充网址已随报告登记（境内页面本地直连，不涉及出境取证）`);
+    }
+    if (sources.length === 0) {
+      if (overseas.length > 0) {
+        notes.push(`${String(overseas.length)} 条境外补充网址本次仅登记未下发取证：需同时勾选至少一个位于新加坡前置区的背调数据源`);
+      }
+      return { tasks, errors, notes };
+    }
+    const supplementTargets: ExportManifestItem[] = overseas.map((s) => ({ field: 'publicProfileUrl', value: s.url }));
     const targets = (
       [
         company?.domain ? { field: 'domain', value: company.domain } : null,
         company?.name ? { field: 'publicCompanyName', value: company.name } : null,
         company?.publicProfileUrl ? { field: 'publicProfileUrl', value: company.publicProfileUrl } : null,
+        ...supplementTargets,
       ].filter(Boolean) as ExportManifestItem[]
     ).filter((t) => !!t.value);
     for (const s of sources) {
@@ -235,16 +294,46 @@ export class DiligenceService {
         this.logger.warn(JSON.stringify({ event: 'diligence_ferry_enqueue_error', reportId, sourceId: s.id, reason: (e as Error).message }));
       }
     }
-    return { tasks, errors };
+    if (overseas.length > 0 && tasks.length === 0) {
+      notes.push(`${String(overseas.length)} 条境外补充网址本次未随取证指令下发（境外数据源入队未成功），已在报告内如实登记为待取证`);
+    } else if (overseas.length > 0) {
+      notes.push(`${String(overseas.length)} 条境外补充网址已随境外数据源的取证指令一并下发（仅公开主页链接入出境清单）`);
+    }
+    return { tasks, errors, notes };
+  }
+
+  /**
+   * 读取生效的「通过与不通过」判定规则（M6-03 compliance_rule.code='diligence_verdict'）。
+   * 行缺失或项非法时逐项回落领域默认（= 历史硬编码口径），不拒执行背调。
+   */
+  async #verdictRule(): Promise<DiligenceVerdictRule> {
+    const { rows } = await appPool.query(
+      `SELECT config FROM compliance_rule WHERE org_id=$1 AND code='diligence_verdict' LIMIT 1`,
+      [ORG_ID],
+    );
+    return validateDiligenceVerdictRule(rows[0]?.config).rule;
   }
 
   /** 执行背调（快/深调）：Agent 证据 + 合规筛查 + 评级 + 红线冻结/挂起判定 → 落库 + 审计 + 人工队列。 */
   async run(input: RunDiligenceInput): Promise<DiligenceReport> {
     if (!input.inquiryId && !input.customerId) throw new BadRequestException('inquiryId 或 customerId 必填其一');
     const t0 = Date.now();
-    const sources = await this.#resolveSources(input.sourceIds);
+    const { picked: sources, skipped: sourceSkips } = await this.#resolveSources(input.sourceIds);
+    // 人工补充取证网址（「其他数据源」表单）：最多 SUPPLEMENT_URL_MAX 条，非法项不静默丢弃而是随报告回传。
+    const supplement = normalizeSupplementSources(input.supplements);
+    const supplementSnapshots: DiligenceSourceSnapshot[] = supplement.items.map((s) => ({
+      id: 0, // 不占 collection_source，快照内固定 0（前端按 channel==='supplement' + url 区分）
+      channel: SUPPLEMENT_CHANNEL,
+      label: hostnameOf(s.url),
+      region: s.region,
+      accessMode: 'manual_url',
+      dataSources: ['manual_supplement_url'],
+      url: s.url,
+      layer: s.layer,
+    }));
+    const snapshots = [...sources, ...supplementSnapshots];
     const baseEvidence = input.evidence && input.evidence.length > 0 ? input.evidence : mockEvidence(input);
-    const evidence = attributeToSources(baseEvidence, sources);
+    const evidence = applySupplementEvidence(attributeToSources(baseEvidence, sources), supplement.items);
     const screening = screenSanctions(
       {
         companyName: input.company?.name,
@@ -258,7 +347,7 @@ export class DiligenceService {
     const paymentRisk = input.paymentType ? PAYMENT_RISK_MATRIX[input.paymentType] : undefined;
     const deepRequired = requiresDeep(screening, paymentRisk);
     const scheme = chooseScheme({ isNewCustomer: input.isNewCustomer ?? true, deepRequired });
-    const assessment = assessReport({ evidence, screening, paymentRisk, redlineFlags: input.redlineFlags });
+    const assessment = assessReport({ evidence, screening, paymentRisk, redlineFlags: input.redlineFlags }, await this.#verdictRule());
     const outreach = evaluateOutreach({ light: assessment.light, reviewStatus: 'pending' });
     const termAdvice = paymentTermAdvice({ isNewCustomer: input.isNewCustomer ?? true, risk: paymentRisk });
     const durationMs = Date.now() - t0;
@@ -277,7 +366,7 @@ export class DiligenceService {
           assessment.redline, JSON.stringify(evidence), JSON.stringify(screening), JSON.stringify(assessment.pendingVerify),
           JSON.stringify(assessment.reasons), input.paymentType ?? null, paymentRisk ?? null, assessment.deepDiligence,
           screening.coverage, screening.coverageNote, outreach.slaPause, outreach.slaPause ? outreach.reason.slice(0, 120) : null,
-          durationMs, traceId, input.actorUserId ?? null, JSON.stringify(sources),
+          durationMs, traceId, input.actorUserId ?? null, JSON.stringify(snapshots),
         ],
       );
       const reportId = Number(r.rows[0].id);
@@ -301,7 +390,7 @@ export class DiligenceService {
     });
 
     // 跨境联动：境外数据源按「背调采集」场景入队去程摆渡任务（报告已落库，以 reportId 作幂等粒度）
-    const ferry = await this.#enqueueCrossBorder(sources, input.company, id);
+    const ferry = await this.#enqueueCrossBorder(sources, input.company, id, supplement.items);
 
     // Agent 全链路审计（仅追加）：意图→授权→产出
     await appPool.query(
@@ -315,13 +404,18 @@ export class DiligenceService {
           coverage: screening.coverage,
           scheme,
           durationMs,
+          verifiedLayers: assessment.verifiedLayers,
+          verdictRule: assessment.verdictRule,
           sourceIds: sources.map((s) => s.id),
+          sourceSkips,
+          supplements: supplement.items,
+          supplementRejections: supplement.rejected,
           ferryTasks: ferry.tasks.map((t) => t.taskId),
           ferryErrors: ferry.errors,
         }),
       ],
     );
-    this.logger.log(JSON.stringify({ event: 'diligence_run', id, light: assessment.light, redline: assessment.redline, scheme, durationMs, coverage: screening.coverage, sources: sources.length, ferryTasks: ferry.tasks.length, ferryErrors: ferry.errors.length }));
+    this.logger.log(JSON.stringify({ event: 'diligence_run', id, light: assessment.light, redline: assessment.redline, scheme, durationMs, coverage: screening.coverage, sources: sources.length, supplements: supplement.items.length, ferryTasks: ferry.tasks.length, ferryErrors: ferry.errors.length }));
 
     return {
       id,
@@ -335,53 +429,263 @@ export class DiligenceService {
       outreach,
       termAdvice,
       durationMs,
-      sources,
+      sources: snapshots,
       ferryTasks: ferry.tasks,
       ferryErrors: ferry.errors,
+      sourceSkips,
+      supplementRejections: supplement.rejected,
+      supplementNotes: ferry.notes,
     };
   }
 
-  /** 人工审核状态机：pending→approved（确认可开发）/overridden（改判留痕）；红线不得直接批准。 */
-  async review(id: number, to: ReviewStatus, reason: string | undefined, actorUserId: number): Promise<{ reviewStatus: ReviewStatus }> {
-    if (!canReviewTransition('pending', to) && !canReviewTransition('approved', to) && !canReviewTransition('overridden', to)) {
-      throw new BadRequestException(`非法审核状态：${to}`);
-    }
-    const { rows } = await appPool.query(`SELECT id, review_status, redline, sla_paused FROM background_report WHERE org_id=$1 AND id=$2`, [ORG_ID, id]);
+  /**
+   * 境外（新加坡）取证回流：把 SG 侧审核合格的公司级结论写入**既有**背调报告并重新定级（用户定稿 2026-12-14）。
+   * 纪律：
+   *  - 报告必须落库保存；只更新既有报告，不新建第二条事实；
+   *  - **不重新入队去程摆渡**（本方法就是回程结果，再入队会形成 SG↔广州回环）；
+   *  - 新出现红线 → 已「确认可开发」的报告强制回落 pending（须重新人工核定）并挂起首响钟；
+   *  - 逐条留痕：证据来源带 `sg:<渠道>:<源>` 前缀，变更入 agent_audit_event。
+   */
+  async applySgEvidence(
+    reportId: number,
+    input: {
+      evidence: EvidenceItem[];
+      company?: RunDiligenceInput['company'];
+      sourceNote: string;
+      traceId?: string;
+    },
+  ): Promise<{
+    id: number;
+    light: RiskLight;
+    redline: boolean;
+    reviewStatus: ReviewStatus;
+    pendingVerify: string[];
+    reasons: string[];
+    coverage: Coverage;
+  }> {
+    const { rows } = await appPool.query(
+      `SELECT id, customer_id, inquiry_id, review_status, payment_type FROM background_report WHERE org_id=$1 AND id=$2`,
+      [ORG_ID, reportId],
+    );
+    if (rows.length === 0) throw new NotFoundException(`背调报告 ${reportId} 不存在`);
+    const row = rows[0] as {
+      id: number;
+      customer_id: number | null;
+      inquiry_id: number | null;
+      review_status: ReviewStatus;
+      payment_type: PaymentType | null;
+    };
+
+    const screening = screenSanctions(
+      {
+        companyName: input.company?.name,
+        domain: input.company?.domain,
+        contactName: input.company?.contactName,
+        destinationCountry: input.company?.destinationCountry,
+      },
+      MANUAL_SANCTIONS,
+      SANCTIONS_COVERAGE,
+    );
+    const paymentRisk = row.payment_type ? PAYMENT_RISK_MATRIX[row.payment_type] : undefined;
+    const assessment = assessReport({ evidence: input.evidence, screening, paymentRisk }, await this.#verdictRule());
+    // 红线新出现 → 不得沿用「已确认可开发」，强制回落待人工重新核定（fail-closed）
+    const nextStatus: ReviewStatus = assessment.redline && row.review_status === 'approved' ? 'pending' : row.review_status;
+    const outreach = evaluateOutreach({ light: assessment.light, reviewStatus: nextStatus });
+    const traceId = input.traceId ?? randomUUID();
+
+    await tx(async (q) => {
+      await q(
+        `UPDATE background_report
+            SET evidence=$2::jsonb, screening=$3::jsonb, light=$4, redline=$5, pending_verify=$6::jsonb, reasons=$7::jsonb,
+                coverage=$8, coverage_note=$9, deep_diligence=$10, review_status=$11,
+                sla_paused=$12, pause_reason=$13, updated_at=now()
+          WHERE org_id=$1 AND id=$14`,
+        [
+          ORG_ID,
+          JSON.stringify(input.evidence),
+          JSON.stringify(screening),
+          assessment.light,
+          assessment.redline,
+          JSON.stringify(assessment.pendingVerify),
+          JSON.stringify(assessment.reasons),
+          screening.coverage,
+          screening.coverageNote,
+          assessment.deepDiligence,
+          nextStatus,
+          outreach.slaPause,
+          outreach.slaPause ? outreach.reason.slice(0, 120) : null,
+          reportId,
+        ],
+      );
+      // 需人工 / 红线 → 确保存在未关闭的 diligence_review 队列项（已存在则不重复入队）
+      const refType = row.inquiry_id ? 'inquiry' : 'customer';
+      const refId = row.inquiry_id ?? row.customer_id;
+      if ((assessment.requiresManualReview || assessment.redline) && refId != null) {
+        const open = await q(
+          `SELECT id FROM review_queue
+            WHERE org_id=$1 AND queue_type='diligence_review' AND ref_type=$2 AND ref_id=$3 AND closed_at IS NULL LIMIT 1`,
+          [ORG_ID, refType, refId],
+        );
+        if (open.rows.length === 0) {
+          await q(
+            `INSERT INTO review_queue (org_id, queue_type, ref_type, ref_id, priority, assigned_role, reason, sla_paused, pause_reason)
+             VALUES ($1,'diligence_review',$2,$3,$4,'sales_supervisor',$5,$6,$7)`,
+            [
+              ORG_ID,
+              refType,
+              refId,
+              assessment.redline ? 1 : 3,
+              assessment.reasons.join('；') || '境外取证回流，待人工确认可开发',
+              outreach.slaPause,
+              outreach.slaPause ? 'redline_freeze' : null,
+            ],
+          );
+        }
+      }
+    });
+
+    await appPool.query(
+      `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
+       VALUES ($1,$2,'agent',NULL,'diligence_sg_evidence','diligence.agent','allow',$3,$4::jsonb)`,
+      [
+        ORG_ID,
+        traceId,
+        String(reportId),
+        JSON.stringify({
+          sourceNote: input.sourceNote,
+          evidenceLayers: input.evidence.length,
+          light: assessment.light,
+          redline: assessment.redline,
+          reviewStatus: nextStatus,
+          coverage: screening.coverage,
+        }),
+      ],
+    );
+    this.logger.log(
+      JSON.stringify({ event: 'diligence_sg_evidence', id: reportId, light: assessment.light, redline: assessment.redline, reviewStatus: nextStatus, evidenceLayers: input.evidence.length, traceId }),
+    );
+
+    return {
+      id: reportId,
+      light: assessment.light,
+      redline: assessment.redline,
+      reviewStatus: nextStatus,
+      pendingVerify: assessment.pendingVerify,
+      reasons: assessment.reasons,
+      coverage: screening.coverage,
+    };
+  }
+
+  /**
+   * 人工改判（统一入口，四种结论与落库状态一对一）：
+   *   approved 通过（确认可开发）/ rejected 不通过（不可开发）/ escalated 提交上级审核 / overridden 人工放行（解除红线）。
+   * 纪律：
+   *   - 迁移合法性由 domain 状态机判定（同态重复提交不算改判）；pending 不是人工结论，不可被改判回去；
+   *   - 理由一律必填（留痕）；红线报告不得判为「通过」（fail-closed，只能人工放行或不通过）；
+   *   - 解除首响挂起只在「通过 / 人工放行」时发生；不通过与上级审核保持原挂起状态（结论未定不静默恢复计时）；
+   *   - 提交上级走工作台升级链（escalate_leader，直接上级承接，≤4 工作小时），本条结论暂不生效；
+   *   - 出终论时同时闭环本单的背调复核待办与上级审核待办，避免上级队列遗留僵尸项。
+   */
+  async review(
+    id: number,
+    to: ReviewStatus,
+    reason: string | undefined,
+    actorUserId: number,
+    actorRoles: string[] = [],
+  ): Promise<{ reviewStatus: ReviewStatus; statusLabel: string; escalation?: { queueId: number; assignedRole: string; dueAt: string | null } }> {
+    if (!isReviewTarget(to)) throw new BadRequestException(`非法审核结论：${String(to)}`);
+    const trimmed = String(reason ?? '').trim();
+    if (!trimmed) throw new BadRequestException('改判必须填写理由（留痕）');
+    const { rows } = await appPool.query(
+      `SELECT id, review_status, redline, sla_paused, inquiry_id, customer_id FROM background_report WHERE org_id=$1 AND id=$2`,
+      [ORG_ID, id],
+    );
     if (rows.length === 0) throw new NotFoundException(`背调报告 ${id} 不存在`);
-    const cur = rows[0] as { id: number; review_status: ReviewStatus; redline: boolean; sla_paused: boolean };
+    const cur = rows[0] as {
+      id: number;
+      review_status: ReviewStatus;
+      redline: boolean;
+      sla_paused: boolean;
+      inquiry_id: number | null;
+      customer_id: number | null;
+    };
     if (!canReviewTransition(cur.review_status, to)) {
-      throw new ConflictException({ code: 'ILLEGAL_REVIEW', message: `${cur.review_status}→${to} 非法` });
+      throw new ConflictException({
+        code: 'ILLEGAL_REVIEW',
+        message: `${diligenceStatusLabel(cur.review_status, cur.redline)}→${REVIEW_STATUS_CN[to]} 不是合法的改判路径`,
+      });
     }
     if (to === 'approved' && cur.redline) {
-      throw new ConflictException({ code: 'REDLINE_REQUIRES_OVERRIDE', message: '红线报告不得直接确认可开发，须改判(overridden)并附理由' });
+      throw new ConflictException({
+        code: 'REDLINE_REQUIRES_OVERRIDE',
+        message: '红线报告不得判为通过：请选「人工放行（解除红线）」或「不通过」',
+      });
     }
-    if (to === 'overridden' && !reason) throw new BadRequestException('改判必须附理由（留痕）');
-    const release = to === 'approved' || (to === 'overridden' && !cur.redline);
+    const release = to === 'approved' || to === 'overridden';
+    const refId = cur.inquiry_id != null ? Number(cur.inquiry_id) : cur.customer_id != null ? Number(cur.customer_id) : 0;
+    // 提交上级审核（不改结论，只换人判）：先走工作台升级链落待办，通道未启用 / 无关联对象一律拒写，
+    //   不得把状态停在无人接手的「上级审核中」。escalate 本身幂等（同人同对象同类未闭环不重落），
+    //   故即使后续状态写入失败，重试不会堆重复待办。
+    let escalation: { queueId: number; assignedRole: string; dueAt: string | null } | undefined;
+    if (to === 'escalated') {
+      const wb = this.workbench;
+      if (!wb) throw new BadRequestException('提交上级通道未启用，请联系系统管理员');
+      if (!refId) throw new BadRequestException('该报告未关联询盘或客户，无法提交上级');
+      const r = await wb.escalate(
+        { kind: 'leader', refType: cur.inquiry_id != null ? 'inquiry' : 'customer', refId, reason: `背调提交上级审核：${trimmed}` },
+        { userId: actorUserId, roles: actorRoles },
+      );
+      escalation = { queueId: r.queueId, assignedRole: r.assignedRole, dueAt: r.dueAt };
+    }
+
     await tx(async (q) => {
       await q(
         `UPDATE background_report SET review_status=$2, reviewed_by=$3, reviewed_at=now(), review_reason=$4,
              sla_paused=CASE WHEN $5::boolean THEN false ELSE sla_paused END,
              pause_reason=CASE WHEN $5::boolean THEN NULL ELSE pause_reason END, updated_at=now()
            WHERE org_id=$1 AND id=$6`,
-        [ORG_ID, to, actorUserId, reason ?? null, release, id],
+        [ORG_ID, to, actorUserId, trimmed, release, id],
       );
-      await q(
-        `UPDATE review_queue SET closed_at=now(), outcome=$3::jsonb
-          WHERE org_id=$1 AND queue_type='diligence_review' AND ref_id=(SELECT COALESCE(inquiry_id, customer_id) FROM background_report WHERE org_id=$1 AND id=$2) AND closed_at IS NULL`,
-        [ORG_ID, id, JSON.stringify({ reviewStatus: to, reason: reason ?? null })],
-      );
+      // 出终论（非送上级）才闭环待办；送上级时要保留背调复核项，否则上级看不到原队列上下文。
+      // 注：参数一律要出现在 SQL 里（多传一个未引用的 $n 会被 PG 报「无法确定参数 $n 的数据类型」）。
+      if (to !== 'escalated') {
+        const outcome = JSON.stringify({ reviewStatus: to, reason: trimmed, actorUserId });
+        await q(
+          `UPDATE review_queue SET closed_at=now(), outcome=$2::jsonb
+            WHERE org_id=$1 AND queue_type='diligence_review' AND ref_id=$3 AND closed_at IS NULL`,
+          [ORG_ID, outcome, refId],
+        );
+        await q(
+          `UPDATE review_queue SET closed_at=now(), outcome=$2::jsonb
+            WHERE org_id=$1 AND ref_type=$3 AND ref_id=$4 AND queue_type IN ('escalate_leader','escalate_admin') AND closed_at IS NULL`,
+          [ORG_ID, outcome, cur.inquiry_id != null ? 'inquiry' : 'customer', refId],
+        );
+      }
     });
+
     await appPool.query(
       `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
        VALUES ($1,$2,'user',$3,'diligence_review','diligence.review',$4,$5,$6::jsonb)`,
-      [ORG_ID, randomUUID(), actorUserId, to === 'approved' ? 'allow' : 'ask', String(id), JSON.stringify({ from: cur.review_status, to, reason: reason ?? null, released: release })],
+      [
+        ORG_ID,
+        randomUUID(),
+        actorUserId,
+        to === 'approved' ? 'allow' : to === 'rejected' ? 'deny' : 'ask',
+        String(id),
+        JSON.stringify({ from: cur.review_status, to, reason: trimmed, released: release, escalated: escalation?.queueId ?? null }),
+      ],
     );
-    this.logger.log(JSON.stringify({ event: 'diligence_review', id, to, actorUserId, released: release }));
-    return { reviewStatus: to };
+    this.logger.log(
+      JSON.stringify({ event: 'diligence_review', id, from: cur.review_status, to, actorUserId, released: release, escalated: escalation?.queueId ?? null }),
+    );
+    return { reviewStatus: to, statusLabel: REVIEW_STATUS_CN[to], ...(escalation ? { escalation } : {}) };
   }
 
   /** 主动触达门（供 WP-12 首响执行前调用）：取最新报告，未"确认可开发"或红线 → 不可触达。 */
-  async checkOutreachGate(ref: { inquiryId?: number; customerId?: number }): Promise<{ canOutreach: boolean; freeze: boolean; reason: string }> {
+  async checkOutreachGate(ref: {
+    inquiryId?: number;
+    customerId?: number;
+  }): Promise<{ canOutreach: boolean; freeze: boolean; slaPause: boolean; reason: string }> {
     if (!ref.inquiryId && !ref.customerId) throw new BadRequestException('inquiryId 或 customerId 必填其一');
     const { rows } = await appPool.query(
       `SELECT light, review_status FROM background_report
@@ -389,10 +693,10 @@ export class DiligenceService {
         ORDER BY created_at DESC LIMIT 1`,
       [ORG_ID, ref.inquiryId ?? null, ref.customerId ?? null],
     );
-    if (rows.length === 0) return { canOutreach: false, freeze: false, reason: '尚未背调：未确认可开发，不进入主动触达' };
+    if (rows.length === 0) return { canOutreach: false, freeze: false, slaPause: false, reason: '尚未背调：未确认可开发，不进入主动触达' };
     const r = rows[0] as { light: RiskLight; review_status: ReviewStatus };
     const d = evaluateOutreach({ light: r.light, reviewStatus: r.review_status });
-    return { canOutreach: d.canOutreach, freeze: d.freeze, reason: d.reason };
+    return { canOutreach: d.canOutreach, freeze: d.freeze, slaPause: d.slaPause, reason: d.reason };
   }
 
   async getReport(id: number): Promise<unknown> {
@@ -409,7 +713,87 @@ export class DiligenceService {
     );
     return rows;
   }
+
+  /**
+   * 已背调询盘列表（M3 背调页「已背调的询盘线索」区）：范围沿用「本人有权查看的询盘」，
+   * 只保留有背调报告的（未背调的线索留在「转化漏斗」看），附最新一份报告的灯色/红线/审核状态。
+   * 背调状态中文由 domain diligenceStatusLabel 统一派生（与列表 current_status 同口径，前端只读不拼）。
+   */
+  async listReported(filter: { actorUserId?: number; limit?: number } = {}): Promise<unknown[]> {
+    const scope = await this.#visibleInquiries(filter);
+    const ids = scope.map((r) => Number(r.id)).filter((n) => Number.isInteger(n) && n > 0);
+    if (ids.length === 0) return [];
+    const { rows } = await appPool.query(
+      `SELECT DISTINCT ON (b.inquiry_id) b.id, b.inquiry_id, b.customer_id, b.light, b.redline, b.review_status,
+              b.scheme, b.coverage, b.created_at, b.reviewed_at
+         FROM background_report b
+        WHERE b.org_id=$1 AND b.inquiry_id = ANY($2::bigint[])
+        ORDER BY b.inquiry_id, b.created_at DESC, b.id DESC`,
+      [ORG_ID, ids],
+    );
+    const byInquiry = new Map<number, Record<string, unknown>>(rows.map((r) => [Number(r.inquiry_id), r]));
+    return scope
+      .filter((r) => byInquiry.has(Number(r.id)))
+      .map((r) => {
+        const b = byInquiry.get(Number(r.id)) as Record<string, unknown>;
+        return {
+          inquiry_id: Number(r.id),
+          raw_id: r.raw_id ?? null,
+          subject: r.subject ?? null,
+          channel: r.channel ?? null,
+          level: r.level ?? null,
+          customer_id: r.customer_id ?? null,
+          owner_name: r.owner_name ?? '未分配',
+          current_status: r.current_status ?? null,
+          report_id: Number(b.id),
+          light: b.light,
+          redline: b.redline,
+          review_status: b.review_status,
+          scheme: b.scheme,
+          coverage: b.coverage,
+          report_created_at: b.created_at,
+          diligence_status: diligenceStatusCn(b.review_status, b.redline),
+        };
+      });
+  }
+
+  /**
+   * 按询盘取最新一份背调报告（含证据链原文）：M3 背调页顶部“本条线索”回显用。
+   * 未背调返回 null（不报错）——页面据此改出「发起背调」而不是报告内容。
+   */
+  async latestReport(inquiryId: number): Promise<Record<string, unknown> | null> {
+    const { rows } = await appPool.query(
+      `SELECT * FROM background_report WHERE org_id=$1 AND inquiry_id=$2 ORDER BY created_at DESC, id DESC LIMIT 1`,
+      [ORG_ID, inquiryId],
+    );
+    return rows.length === 0 ? null : (rows[0] as Record<string, unknown>);
+  }
+
+  /**
+   * 有权查看的询盘行：优先复用 TripgateService.listValid(mine)（inquiry:view 授予范围 × 职级收紧 + 已派生中文列），
+   * 未注入 / 无操作人时回落本 org 全量 active 询盘（与待人工审核队列同口径，不因装配缺失而空页）。
+   */
+  async #visibleInquiries(filter: { actorUserId?: number; limit?: number }): Promise<Record<string, unknown>[]> {
+    const limit = Math.min(filter.limit ?? 100, 200);
+    if (!this.tripgate || filter.actorUserId == null) {
+      const { rows } = await appPool.query(
+        `SELECT i.id, i.raw_id, r.raw_subject AS subject, i.channel, i.level, i.customer_id, i.owner_person_id,
+                COALESCE(per.real_name, '未分配') AS owner_name
+           FROM inquiry i
+           LEFT JOIN inquiry_raw r ON r.id = i.raw_id AND r.org_id = i.org_id
+           LEFT JOIN person per ON per.id = i.owner_person_id
+          WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active'
+          ORDER BY i.created_at DESC LIMIT $2`,
+        [ORG_ID, limit],
+      );
+      return rows as Record<string, unknown>[];
+    }
+    return (await this.tripgate.listValid({ mine: true, actorUserId: filter.actorUserId, limit })) as Record<string, unknown>[];
+  }
 }
+
+/** 背调状态中文：统一走 domain（页面与服务端共用一份，不再两处各写一遍）。 */
+const diligenceStatusCn = diligenceStatusLabel;
 
 function requiresDeep(screening: ScreeningResult, paymentRisk?: PaymentRisk): boolean {
   if (paymentRisk === 'high' || paymentRisk === 'extreme') return true;

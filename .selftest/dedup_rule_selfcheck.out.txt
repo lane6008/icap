@@ -1,0 +1,24 @@
+OK  login admin 200
+OK  GET /rules/dedup 200（200）
+OK  未配置时 is_default=true
+OK  回显为领域默认（90/0.9/开）
+OK  合法保存无告警（[]）
+OK  保存值逐项生效
+OK  保存后 is_default=false
+OK  边界告警 ≥6 条（实际 7）
+OK  越界项回落默认
+OK  仲裁线/权重/开关回落默认
+OK  icap_setting 已落 dedup.rule 行
+OK  审计留痕 ≥2 条（实际 2）
+OK  手动新增① 201
+OK  ①新客户入库 accepted（accepted）
+OK  ②同键同主题复用询盘 #5084（实际 5084）
+OK  询盘 triage 已留 dedupMerge 痕
+OK  ③同客户不同业务：新询盘 #5085，客户仍为 #2625
+OK  ④不同客户同内容独立建单（inq=5086 cust=2626）
+OK  ⑤开关关：达合并线转人工（review）
+OK  ⑤原因写明自动合并开关：["自动合并开关已关闭（保守模式），疑似同一客户转人工仲裁"]
+OK  ⑤已入 dedup_review 人工队列
+（时间窗为候选集过滤条件，本用例数据均为当日新建，恒在窗内）
+cleanup done (inq=4 raw=5 cust=2)
+=== fail=0 ===

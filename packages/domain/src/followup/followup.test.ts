@@ -7,8 +7,11 @@ import {
   canSend,
   checkSendAuthorization,
   commitRefsOk,
+  composeFollowupDraft,
   countsAsFirstResponse,
   evaluateChannelCompliance,
+  followupKindFromPendingStage,
+  looksCommitment,
   receiptTier,
 } from './draft.js';
 
@@ -120,5 +123,41 @@ describe('自动回执不计首响 + 首响达标工作小时口径', () => {
     expect(assessFirstResponseMet(4.5, 4)).toBe('breached');
     expect(assessFirstResponseMet(23, 24)).toBe('met');
     expect(assessFirstResponseMet(25, 24)).toBe('breached');
+  });
+});
+
+describe('待执行环节 → 草稿种类', () => {
+  it('S5 三档各自对应首响 / 二次 / 三次；S6 及终态不属跟进', () => {
+    expect(followupKindFromPendingStage('S5-1')).toBe('first_response');
+    expect(followupKindFromPendingStage('S5-2')).toBe('followup_2');
+    expect(followupKindFromPendingStage('S5-3')).toBe('followup_3');
+    expect(followupKindFromPendingStage('S6')).toBeNull();
+    expect(followupKindFromPendingStage(null)).toBeNull();
+  });
+});
+
+describe('AI 草稿模板', () => {
+  it('三档模板主题与正文各不同，且带出产品与数量', () => {
+    const base = { product: '玻璃血清-乳液瓶 30ml', category: '血清-乳液瓶', qty: 1800, contactName: 'Nina' };
+    const first = composeFollowupDraft({ ...base, kind: 'first_response', rawSubject: 'Web form: 30ml glass serum bottle' });
+    const second = composeFollowupDraft({ ...base, kind: 'followup_2' });
+    const third = composeFollowupDraft({ ...base, kind: 'followup_3' });
+    expect(first.subject).toBe('Re: Web form: 30ml glass serum bottle');
+    expect(first.body).toContain('Dear Nina,');
+    expect(first.body).toContain('1800 pcs');
+    expect(second.subject).toContain('Following up');
+    expect(third.subject).toContain('Last follow-up');
+    expect(second.body).not.toBe(third.body);
+  });
+  it('模板自身不得含承诺表述（否则专员无法自审定发送）', () => {
+    for (const kind of ['first_response', 'followup_2', 'followup_3', 'receipt'] as const) {
+      const d = composeFollowupDraft({ kind, product: 'glass bottle', category: 'bottle', qty: 5000 });
+      expect(looksCommitment(d.subject, d.body), `${kind} 被判承诺类`).toBe(false);
+    }
+  });
+  it('人工改写含价格/交期 → 判为承诺类（分级口径与落库端同源）', () => {
+    expect(looksCommitment('Re: bottle', 'Our price is 0.4 USD per pc.')).toBe(true);
+    expect(looksCommitment('交期确认', 'ok')).toBe(true);
+    expect(looksCommitment('Re: bottle', 'Could you confirm the capacity you want?')).toBe(false);
   });
 });

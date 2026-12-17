@@ -14,6 +14,25 @@ import {
   funnelStats,
   reconSummary,
   countWorkDays,
+  countBy,
+  topBuckets,
+  orderBuckets,
+  funnelOrder,
+  levelOrder,
+  bucketTimeSeries,
+  histogram,
+  histogramWithEdges,
+  stageDwellStats,
+  channelStats,
+  dedupMergeStats,
+  ownershipFlowStats,
+  loadStats,
+  approvalLatencyStats,
+  currentVsPrev,
+  normalizeRadar,
+  toPercent,
+  cumulativeReach,
+  lostReasonBuckets,
   type Calendar,
 } from '../index.js';
 
@@ -125,5 +144,174 @@ describe('analytics.metrics (WP-15)', () => {
     const days = countWorkDays(EMPTY_CAL, iso('2026-01-05T02:00:00Z'), iso('2026-01-11T02:00:00Z'));
     expect(days).toBe(5);
     expect(countWorkDays(EMPTY_CAL, iso('2026-01-10T02:00:00Z'), iso('2026-01-09T02:00:00Z'))).toBe(0); // 逆序
+  });
+});
+
+describe('analytics.metrics 图表就绪口径（M4 经营看板图表化）', () => {
+  it('countBy：null/空串归 fallback，按值降序同值键字典序', () => {
+    const rows = [{ c: 'a' }, { c: 'b' }, { c: 'a' }, { c: null }, { c: '' }];
+    expect(countBy(rows, (r) => r.c)).toEqual([
+      { key: 'a', value: 2 },
+      { key: 'unknown', value: 2 },
+      { key: 'b', value: 1 },
+    ]);
+    expect(countBy([], (r) => (r as never) as string)).toEqual([]);
+  });
+
+  it('topBuckets：截断并并入 other；topN<1 或不足时原样返回', () => {
+    const b = [{ key: 'x', value: 5 }, { key: 'y', value: 3 }, { key: 'z', value: 2 }];
+    expect(topBuckets(b, 2)).toEqual([
+      { key: 'x', value: 5 },
+      { key: 'y', value: 3 },
+      { key: 'other', value: 2 },
+    ]);
+    expect(topBuckets(b, 0)).toBe(b);
+    expect(topBuckets(b, 5)).toBe(b);
+  });
+
+  it('orderBuckets：按业务序补 0，未列出键追加末尾', () => {
+    const b = [{ key: 'lost', value: 1 }, { key: 'S2', value: 2 }];
+    expect(orderBuckets(b, ['S1', 'S2'])).toEqual([
+      { key: 'S1', value: 0 },
+      { key: 'S2', value: 2 },
+      { key: 'lost', value: 1 },
+    ]);
+  });
+
+  it('funnelOrder / levelOrder：稳定展示序', () => {
+    expect(funnelOrder()).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'lost']);
+    expect(levelOrder()).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('bucketTimeSeries：空桶补 0 保证折线连续；非法日期剔除', () => {
+    const rows = [{ t: '2026-01-05T10:00:00Z' }, { t: '2026-01-07T10:00:00Z' }, { t: 'bad' }];
+    expect(bucketTimeSeries(rows, (r) => r.t)).toEqual([
+      { bucket: '2026-01-05', value: 1 },
+      { bucket: '2026-01-06', value: 0 },
+      { bucket: '2026-01-07', value: 1 },
+    ]);
+    expect(bucketTimeSeries([], () => null)).toEqual([]);
+    // 周分桶：2026-01-05（周一）与 2026-01-08 同周
+    const w = bucketTimeSeries([{ t: '2026-01-05T00:00:00Z' }, { t: '2026-01-08T00:00:00Z' }], (r) => r.t, { bucket: 'week' });
+    expect(w).toEqual([{ bucket: '2026-01-05', value: 2 }]);
+  });
+
+  it('histogram：等宽末箱右闭；全等退化单箱；非有限值剔除', () => {
+    const h = histogram([10, 20, 30, 40, 50], 5);
+    expect(h).toHaveLength(5);
+    expect(h.reduce((s, b) => s + b.count, 0)).toBe(5);
+    expect(h[4]!.count).toBe(1); // 50 落末箱
+    expect(histogram([7, 7, 7], 5)).toEqual([{ label: '7~7', lo: 7, hi: 7, count: 3 }]);
+    expect(histogram([NaN, 1, 2], 2)).toHaveLength(2);
+    expect(histogram([], 5)).toEqual([]);
+  });
+
+  it('histogramWithEdges：左闭右开边界归位；非升序边返 []', () => {
+    const h = histogramWithEdges([1, 4, 10, 48, 60], [0, 4, 8, 24, 48]);
+    expect(h.map((b) => b.count)).toEqual([1, 1, 1, 2]); // 1→[0,4) 4→[4,8) 10→[8,24) 48&60→末箱
+    expect(histogramWithEdges([1], [4, 0])).toEqual([]);
+    expect(histogramWithEdges([1], [5])).toEqual([]);
+  });
+
+  it('stageDwellStats：中位 + P90，非有限/负值不入 count', () => {
+    const s = stageDwellStats({ S1: [1, 2, 3], S2: [5] });
+    const s1 = s.find((r) => r.stage === 'S1')!;
+    expect(s1.count).toBe(3);
+    expect(s1.median).toBe(2);
+    expect(s1.p90).toBeCloseTo(2.8, 4);
+    const s2 = s.find((r) => r.stage === 'S2')!;
+    expect(s2.median).toBe(5);
+    expect(s2.p90).toBe(5);
+  });
+
+  it('channelStats：有效率截断不超 100%，leads=0 → rate null', () => {
+    const c = channelStats([{ channel: 'a', leads: 10, valid: 99 }, { channel: 'b', leads: 0, valid: 0 }]);
+    expect(c[0]!.valid).toBe(10);
+    expect(c[0]!.validRate).toBe(1);
+    expect(c[0]!.blocked).toBe(0);
+    expect(c[1]!.validRate).toBeNull();
+    expect(c[1]!.blockRate).toBeNull();
+  });
+
+  it('dedupMergeStats：仅 new/merge 入分母，其余 pending', () => {
+    const d = dedupMergeStats(['new', 'merge', 'merge', null, 'x']);
+    expect(d).toEqual({ decided: 3, merged: 2, mergeRate: 0.6667, pending: 2 });
+    expect(dedupMergeStats([]).mergeRate).toBeNull();
+  });
+
+  it('ownershipFlowStats：公海/回收率 + 来源结构', () => {
+    const o = ownershipFlowStats([
+      { sea: 'private', ownerSource: 'assign', recycled: false, underProtection: true },
+      { sea: 'public', ownerSource: null, recycled: true, underProtection: false },
+      { sea: 'private', ownerSource: 'claim', recycled: false, underProtection: false },
+    ]);
+    expect(o.total).toBe(3);
+    expect(o.publicSea).toBe(1);
+    expect(o.privateSea).toBe(2);
+    expect(o.publicRate).toBeCloseTo(0.3333, 4);
+    expect(o.recycled).toBe(1);
+    expect(o.recycleRate).toBeCloseTo(0.3333, 4);
+    expect(o.underProtection).toBe(1);
+    expect(o.bySource).toEqual([
+      { key: 'assign', value: 1 },
+      { key: 'claim', value: 1 },
+      { key: 'unassigned', value: 1 },
+    ]);
+    expect(ownershipFlowStats([]).publicRate).toBeNull();
+  });
+
+  it('loadStats：无画像/上限≤0 → loadRate null 且不误判超载', () => {
+    const l = loadStats([{ personId: 1, owned: 10 }, { personId: 2, owned: 5 }], { 1: 8 });
+    expect(l[0]!.personId).toBe(1);
+    expect(l[0]!.loadRate).toBe(1.25);
+    expect(l[0]!.overloaded).toBe(true);
+    expect(l[1]!.loadCap).toBeNull();
+    expect(l[1]!.loadRate).toBeNull();
+    expect(l[1]!.overloaded).toBe(false);
+  });
+
+  it('approvalLatencyStats：时效只用已决策，pending/overdue 单列', () => {
+    const a = approvalLatencyStats([
+      { decidedHours: 5, slaRemainingHours: null },
+      { decidedHours: null, slaRemainingHours: -2 },
+      { decidedHours: null, slaRemainingHours: 3 },
+    ]);
+    expect(a).toEqual({ total: 3, decided: 1, medianHours: 5, p90Hours: 5, pending: 2, overdue: 1 });
+    expect(approvalLatencyStats([]).medianHours).toBeNull();
+  });
+
+  it('currentVsPrev：上期为 0 → deltaRate null 防除零', () => {
+    expect(currentVsPrev(10, 5)).toEqual({ current: 10, previous: 5, delta: 5, deltaRate: 1 });
+    expect(currentVsPrev(10, 0).deltaRate).toBeNull();
+    expect(currentVsPrev(null, 5).delta).toBeNull();
+  });
+
+  it('normalizeRadar：clip [0,100]，缺值/上限非正 → 0', () => {
+    expect(normalizeRadar(50, 100)).toBe(50);
+    expect(normalizeRadar(150, 100)).toBe(100);
+    expect(normalizeRadar(-5, 100)).toBe(0);
+    expect(normalizeRadar(null, 100)).toBe(0);
+    expect(normalizeRadar(50, 0)).toBe(0);
+  });
+
+  it('toPercent：比率→百分数，null 透传', () => {
+    expect(toPercent(0.5)).toBe(50);
+    expect(toPercent(null)).toBeNull();
+    expect(toPercent(undefined)).toBeNull();
+  });
+
+  it('cumulativeReach：首档归一，首档 0 → 全 null', () => {
+    expect(cumulativeReach({ S1: 10, S2: 5, S3: 2 }, ['S1', 'S2', 'S3'])).toEqual([1, 0.5, 0.2]);
+    expect(cumulativeReach({ S1: 0 }, ['S1', 'S2'])).toEqual([null, null]);
+  });
+
+  it('lostReasonBuckets：自由文本归类九码，未命中 OTHER', () => {
+    const r = lostReasonBuckets(['price too high', 'CERT issue', 'random', 'PRICE', null]);
+    expect(r).toEqual([
+      { key: 'OTHER', value: 2 },
+      { key: 'PRICE', value: 2 },
+      { key: 'CERT', value: 1 },
+    ]);
+    expect(lostReasonBuckets([])).toEqual([]);
   });
 });

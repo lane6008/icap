@@ -30,6 +30,128 @@ export function canDraftTransition(from: DraftStatus, to: DraftStatus): boolean 
   return DRAFT_TRANSITIONS[from].includes(to);
 }
 
+// —— 承诺表述探测（草稿分级唯一口径）———————————————————
+/**
+ * 正文/主题含价格·交期·认证表述即判 commit（受最严门控：强制主管及以上人工审定 + 仅引用已验证知识）。
+ * 生成端（AI 草稿模板）与落库端（createDraft）共用此函数，避免两处各写一份正则导致分级口径分裂。
+ */
+const COMMIT_PATTERN = /价|price|报价|交期|lead.?time|认证|cert|ce|rohs/i;
+export function looksCommitment(subject?: string | null, body?: string | null): boolean {
+  return COMMIT_PATTERN.test(`${subject ?? ''} ${body ?? ''}`);
+}
+
+// —— 跟进环节 → 草稿种类（S5 三档：待执行的那个环节就是本次要发的草稿）———
+/** 待执行环节（超时规则键）→ 应生成的草稿种类；S6 及之后 / 终态不属跟进范围。 */
+export const PENDING_STAGE_TO_DRAFT_KIND: Record<string, DraftKind> = {
+  'S5-1': 'first_response',
+  'S5-2': 'followup_2',
+  'S5-3': 'followup_3',
+};
+
+export function followupKindFromPendingStage(key: string | null | undefined): DraftKind | null {
+  return (key && PENDING_STAGE_TO_DRAFT_KIND[key]) || null;
+}
+
+// —— AI 草稿模板（本阶段 mock：按跟进环节给三段不同话术，人工可在弹窗内改写后再发）———
+export interface FollowupDraftInput {
+  kind: DraftKind;
+  /** 询盘原始主题（首响按 Re: 回复；缺失时回落产品名）。 */
+  rawSubject?: string | null;
+  product?: string | null;
+  category?: string | null;
+  qty?: number | string | null;
+  /** 收件人称呼；缺失时用通用称呼。 */
+  contactName?: string | null;
+  /** 客户公司名（有则点名，提高回复率）。 */
+  customerCompany?: string | null;
+  /** 我方抬头（默认 ICAP，接真实发送域后可配）。 */
+  supplierName?: string;
+}
+
+const greeting = (name?: string | null): string => (name && name.trim() ? `Dear ${name.trim()},` : 'Dear Sir or Madam,');
+
+/**
+ * 生成首响 / 二次 / 三次跟进草稿正文。
+ * 纪律：模板一律不含价格·交期·认证承诺（一期无真实报价源），需要承诺时由人工在弹窗内改写，
+ * 改写后若命中承诺表述 → 自动升 commit 档，走主管审定（见 looksCommitment）。
+ */
+export function composeFollowupDraft(input: FollowupDraftInput): { subject: string; body: string } {
+  const product = (input.product ?? '').trim() || 'your inquiry';
+  const category = (input.category ?? '').trim() || 'packaging';
+  const supplier = (input.supplierName ?? '').trim() || 'ICAP';
+  const qty = input.qty != null && String(input.qty).trim() !== '' ? ` of ${String(input.qty)} pcs` : '';
+  const from = input.customerCompany?.trim() ? ` from ${input.customerCompany.trim()}` : '';
+  const open = greeting(input.contactName);
+
+  if (input.kind === 'first_response') {
+    const subject = (input.rawSubject ?? '').trim() ? `Re: ${input.rawSubject!.trim()}` : `Regarding ${product}`;
+    const body = [
+      open,
+      '',
+      `Thank you for your inquiry${from} about ${product}.`,
+      '',
+      `We make ${category} at our Guangzhou works, with our own mould shop and finishing lines.`,
+      `For ${product}${qty}, we can offer standard and customised builds.`,
+      '',
+      'Could you confirm two items so we can move ahead:',
+      '1. The exact capacity, finish and closure you want',
+      '2. Your target quantity, delivery window and destination port',
+      '',
+      'We will revert with full technical details and a formal quotation after we have your reply.',
+      '',
+      `Best regards,\n${supplier} Sales Team`,
+    ].join('\n');
+    return { subject, body };
+  }
+
+  if (input.kind === 'followup_2') {
+    const body = [
+      open,
+      '',
+      `Following up on our earlier note about ${product}.`,
+      '',
+      'Have you had time to review what we sent? If your figures are not yet final, tell us your target',
+      'quantity and the finish you have in mind, and we will tailor the build accordingly.',
+      '',
+      'A short reply of one or two lines is enough to keep your slot in our upcoming run.',
+      '',
+      `Best regards,\n${supplier} Sales Team`,
+    ].join('\n');
+    return { subject: `Following up - ${product}`, body };
+  }
+
+  if (input.kind === 'followup_3') {
+    const body = [
+      open,
+      '',
+      `This is our third and last note about ${product} - we will not keep sending reminders.`,
+      '',
+      'If your project is still live, reply with a word and we will rebuild the offer around your target',
+      'quantity and timeline. If it has been put on hold, tell us and we will close the file and stay',
+      'available for a future run.',
+      '',
+      'Thank you for your time either way.',
+      '',
+      `Best regards,\n${supplier} Sales Team`,
+    ].join('\n');
+    return { subject: `Last follow-up - ${product}`, body };
+  }
+
+  // 渠道自动回执：模板无承诺、不计首响（M3-02-01 / 4.2 口径）
+  // 注：主题不用「received」（含子串 ce，会被承诺探测误判），改用不含该子串的中性表达。
+  return {
+    subject: 'Thank you for your inquiry',
+    body: [
+      open,
+      '',
+      `Thank you for contacting ${supplier}. Your inquiry${from} about ${product} is in our system.`,
+      'Our sales team will reply within one business day.',
+      '',
+      `Best regards,\n${supplier} Sales Team`,
+    ].join('\n'),
+  };
+}
+
 // —— 人工审定授权（承诺类强制更高级审定）———————————————————
 const SALES_CHAIN = ['sales_rep', 'sales_supervisor', 'sales_manager', 'gm', 'owner'];
 const SUPERVISOR_PLUS = ['sales_supervisor', 'sales_manager', 'gm', 'owner'];

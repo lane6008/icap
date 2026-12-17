@@ -1,10 +1,14 @@
 // 工作日历维护 / 计算端点（WP-03）。
-// 查看 calendar:view；维护 calendar:edit（仅 system_admin）。SLA 截止计算供联调与后续 WP 复用。
-import { Body, Controller, Delete, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+// 查看 calendar:view；维护 calendar:edit（经理可改）。SLA 截止计算供联调与后续 WP 复用。
+// 每周工作日规则：GET /calendar/week-rule（回显当前规则）、PATCH /calendar/week-rule（保存即生效）。
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { PermissionGuard } from '../auth/permission.guard.js';
 import { RequireCapability } from '../auth/capability.decorator.js';
 import { CalendarService } from './calendar.service.js';
-import type { CalendarDay } from '@icap/domain';
+import type { CalendarDay, WeekRuleInput } from '@icap/domain';
+
+type AuthedReq = Request & { user?: { userId: number; roles?: string[] } };
 
 @Controller('calendar')
 @UseGuards(PermissionGuard)
@@ -32,6 +36,19 @@ export class CalendarController {
   async remove(@Param('day') day: string, @Query('teamScope') teamScope?: string): Promise<{ ok: boolean }> {
     await this.cal.remove(day, teamScope ?? 'all');
     return { ok: true };
+  }
+
+  // 每周工作日规则（工作日 / 休息日 + 工作时段）：未单独维护的日期按此计时
+  @Get('week-rule')
+  @RequireCapability('calendar:view')
+  async weekRule(): Promise<Record<string, unknown>> {
+    return this.cal.weekRuleView();
+  }
+
+  @Patch('week-rule')
+  @RequireCapability('calendar:edit')
+  async saveWeekRule(@Body() body: WeekRuleInput, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    return this.cal.saveWeekRule(body, { userId: req.user!.userId });
   }
 
   // SLA 截止计算（跨未维护年份返回 fallbackYears 供告警）

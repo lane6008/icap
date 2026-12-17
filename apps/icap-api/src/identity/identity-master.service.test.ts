@@ -54,7 +54,10 @@ describe.skipIf(!dbReady)('IdentityAdminService（真实库）', () => {
       },
       { userId: 999, roles: ['system_admin'] },
     );
-    expect(tempPassword).toHaveLength(12);
+    // 临时口令契约（auth/password.ts generateTempPassword）：默认 6 位（与登录口令下限同口径），
+    // 且从剔除易混淆字符（0/O/1/l/I）的字母表 CSPRNG 采样。断言不写死长度，只锁“可用 + 可读”两条口径。
+    expect(tempPassword.length).toBeGreaterThanOrEqual(6);
+    expect(tempPassword).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]+$/);
     const { rows } = await appPool.query(`SELECT must_change_password, status FROM icap_user WHERE org_id=1 AND id=$1`, [userId]);
     expect(rows[0].must_change_password).toBe(true);
     expect(rows[0].status).toBe('active');

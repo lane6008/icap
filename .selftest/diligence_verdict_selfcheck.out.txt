@@ -1,0 +1,55 @@
+== 0) 基线 ==
+   种子行 = {"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true,"passMinVerifiedLayers":8} version= 8
+   背调目标询盘 = 5066 customer= 2612 BrightSign Retail LLC
+   admin 用户 id = 2572
+
+== 1) GET /compliance/rules/diligence-verdict ==
+   [OK] GET 200 :: 200
+   [OK] 回显四项判定参数 :: {"passMinVerifiedLayers":8,"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true}
+   [OK] 默认值口径 = 8 层 / 0 项 / 双拦 :: {"passMinVerifiedLayers":8,"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true}
+   [OK] 当前为系统默认（种子未改） :: is_default=true rule={"passMinVerifiedLayers":8,"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true}
+   [OK] 规则处于启用态
+   [OK] 未自定义时无告警 :: []
+   [OK] 版本号可读 :: 8
+
+== 2) POST 自定义 {6,2,false,true} ==
+   [OK] POST 成功（200/201） :: 201 {"rule":{"passMinVerifiedLayers":6,"passMaxPendingItems":2,"blockHighPaymentRisk":false,"blockHighRiskCountry":true},"wa
+   [OK] 返回生效值即自定义值 :: {"passMinVerifiedLayers":6,"passMaxPendingItems":2,"blockHighPaymentRisk":false,"blockHighRiskCountry":true}
+   [OK] 无告警 :: []
+   [OK] 重读回显自定义 :: {"passMinVerifiedLayers":6,"passMaxPendingItems":2,"blockHighPaymentRisk":false,"blockHighRiskCountry":true}
+   [OK] 标记为已自定义 + 有保存时间 :: updated_at=2026-12-17T14:50:35.379Z
+   [OK] 版本 +1 :: 8 -> 9
+   [OK] 落库一致（config 四项） :: {"passMaxPendingItems":2,"blockHighPaymentRisk":false,"blockHighRiskCountry":true,"passMinVerifiedLayers":6}
+   [OK] 落库记录操作人（当前登录用户） :: 2572 vs 2572
+   [OK] 保存留审计（≥1 条） :: 1
+
+== 3) POST 非法 {99,-1,"x",null} ==
+   [OK] 非法入参不报错而是回落 :: 201
+   [OK] 四项全部回落默认 :: {"passMinVerifiedLayers":8,"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true}
+   [OK] 四项各出一条中文告警 :: ["通过所需已验证证据层数 越界/非法（应为 1~8 的整数），回落默认 8","允许待核实项上限 越界/非法（应为 0~20 的整数），回落默认 0","付款风险高/极高不得判通过 非布尔值，回落默认 开启","命中高风险国家不得判通过 非布尔值，回落默认 开启"]
+
+== 4) 判定规则生效验证（POST /diligence/run） ==
+   [OK] 严格口径背调 200/201 :: 201 {"id":951,"light":"yellow","redline":false,"reviewStatus":"pending","scheme":"quick","assessment":{"light":"yellow","redline":false,"reasons":["存在 6 项待核实/未验证","
+   [OK] 严格口径下记录规则快照为默认 :: {"passMinVerifiedLayers":8,"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true}
+   [OK] 严格口径：黄灯（覆盖不全强制） :: yellow
+   [OK] 严格口径：理由写明未达门槛 :: ["存在 6 项待核实/未验证","已验证证据 2/8 层，未达判「通过」门槛（≥8 层）"]
+   [OK] 保存放宽口径 {2,6,false,false} :: 201
+   [OK] 放宽口径：报告快照带已验证层数 :: {"verifiedLayers":2,"pending":6}
+   [OK] 放宽口径：快照等于放宽值 :: {"passMinVerifiedLayers":2,"passMaxPendingItems":6,"blockHighPaymentRisk":false,"blockHighRiskCountry":false}
+   [OK] 放宽口径：不再报「未达门槛」 :: ["存在 6 项待核实/未验证"]
+   [OK] 放宽口径：仍为黄灯（名单覆盖不全是强制项，不可配） :: yellow
+
+== 5) 全放宽也不给绿灯（强制纪律） ==
+   [OK] 全放宽仍拦黄灯 :: yellow
+   [OK] 全放宽仍需人工复核
+   [OK] 快照记录全放宽口径 :: {"passMinVerifiedLayers":1,"passMaxPendingItems":20,"blockHighPaymentRisk":false,"blockHighRiskCountry":false}
+
+== 6) 其他规则端点未受影响 ==
+   [OK] GET /compliance/rules 200 且含渠道表 :: 200
+
+== 清理 ==
+   残留 = {"dirty_rule":0,"reports":0,"queues":0,"audits":0}
+   [OK] 规则已还原基线 :: {"passMaxPendingItems":0,"blockHighPaymentRisk":true,"blockHighRiskCountry":true,"passMinVerifiedLayers":8}
+   [OK] 无业务/审计残留 :: {"dirty_rule":0,"reports":0,"queues":0,"audits":0}
+
+fail=0

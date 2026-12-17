@@ -10,6 +10,74 @@ export type GateDecision = 'allow' | 'ask' | 'deny';
 
 export const HIGH_RISK_LEVELS: readonly PaymentRisk[] = ['high', 'extreme'];
 
+/** 付款风险档位的中文名（列表展示、判定说明、修改弹窗共用；页面一律不露英文档位码）。 */
+export const PAYMENT_RISK_LABELS: Record<PaymentRisk, string> = {
+  low: '低',
+  low_medium: '中低',
+  medium: '中',
+  high: '高',
+  extreme: '极高',
+};
+
+/** 档位码 → 中文名；未登记的脏值原样返回（不静默吞掉）。 */
+export function paymentRiskLabel(risk: string): string {
+  return PAYMENT_RISK_LABELS[risk as PaymentRisk] ?? risk;
+}
+
+/**
+ * 关键词语义组：同一业务含义的中英文关键词归为一组。
+ * 判定按文本子串命中，故存储必须同时保留中英文两套词；
+ * 展示时整组只显示一个中文名，编辑提交时一个中文名再展开回组内全部关键词。
+ */
+export interface RiskGateKeywordGroup {
+  /** 展示与编辑用的中文名。 */
+  label: string;
+  /** 该含义对应的全部匹配关键词（含英文，用于命中英文业务文本）。 */
+  codes: readonly string[];
+}
+
+export const RISK_GATE_KEYWORD_GROUPS: readonly RiskGateKeywordGroup[] = [
+  { label: '被制裁', codes: ['sanctioned', '制裁'] },
+  { label: '禁运', codes: ['embargo', '禁运'] },
+  { label: '拒绝往来方', codes: ['denied_party'] },
+  { label: '出口管制', codes: ['出口管制'] },
+  { label: '赊销（O/A）', codes: ['O/A', 'open_account'] },
+  { label: '承兑交单（D/A）', codes: ['D/A'] },
+  { label: '寄售', codes: ['consignment'] },
+  { label: '全额赊销', codes: ['100%_credit'] },
+];
+
+const GROUP_BY_CODE = new Map<string, RiskGateKeywordGroup>();
+const GROUP_BY_LABEL = new Map<string, RiskGateKeywordGroup>();
+for (const group of RISK_GATE_KEYWORD_GROUPS) {
+  GROUP_BY_LABEL.set(group.label, group);
+  for (const code of group.codes) {
+    GROUP_BY_CODE.set(code, group);
+    GROUP_BY_CODE.set(code.toLowerCase(), group);
+  }
+}
+
+/** 关键词 → 展示中文名；未登记的自定义关键词原样返回。 */
+export function riskGateKeywordLabel(code: string): string {
+  return GROUP_BY_CODE.get(code)?.label ?? GROUP_BY_CODE.get(code.toLowerCase())?.label ?? code;
+}
+
+/** 关键词列表 → 中文名列表（同一含义合并去重，保持原顺序）。 */
+export function riskGateKeywordLabels(codes: readonly string[]): string[] {
+  return [...new Set(codes.map((c) => riskGateKeywordLabel(c)))];
+}
+
+/** 中文名（或组内任一关键词）→ 该含义的全部匹配关键词；自定义词原样保留。 */
+export function expandRiskGateKeyword(label: string): string[] {
+  const group = GROUP_BY_LABEL.get(label) ?? GROUP_BY_CODE.get(label) ?? GROUP_BY_CODE.get(label.toLowerCase());
+  return group ? [...group.codes] : [label];
+}
+
+/** 中文名列表 → 存储用关键词列表（展开 + 去重，保持顺序）。 */
+export function expandRiskGateKeywords(labels: readonly string[]): string[] {
+  return [...new Set(labels.flatMap((l) => expandRiskGateKeyword(l)))];
+}
+
 export interface RiskGateConfig {
   discount: { autoMax: number; supervisorMax: number }; // ≤autoMax 自决；≤supervisorMax 需主管；以上升级
   largeAmountUsd: number; // ≥ 此额 → ask（升级审批）
@@ -72,10 +140,10 @@ export function evaluateRiskGate(input: GateInput, config: RiskGateConfig = DEFA
   if (pr && config.paymentRiskDeny.includes(pr)) {
     decision = worst(decision, 'deny');
     hardRule = true;
-    reasons.push(`付款风险 ${pr} 达拒绝档 → 硬规则拦截`);
+    reasons.push(`付款风险「${paymentRiskLabel(pr)}」达拒绝档 → 硬规则拦截`);
   } else if (pr && config.paymentRiskAsk.includes(pr)) {
     decision = worst(decision, 'ask');
-    reasons.push(`付款风险 ${pr} → 需人工确认`);
+    reasons.push(`付款风险「${paymentRiskLabel(pr)}」→ 需人工确认`);
   }
 
   const d = input.discountRate ?? 0;

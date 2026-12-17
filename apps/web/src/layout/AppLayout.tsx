@@ -1,5 +1,5 @@
 // 三层布局壳：顶部白条 + 左侧窄图标一级导航 + 二级左栏子导航 + 内容区（Outlet）。
-// 视觉沿用 UI 参考「共享视觉语言」；结构映射思维导图 V1.4 功能模块 M1–M10。
+// 视觉沿用 UI 参考「共享视觉语言」；结构映射思维导图 V1.4 功能模块 M1–M11。
 import {
   BarChartOutlined,
   BookOutlined,
@@ -13,6 +13,7 @@ import {
   SendOutlined,
   SettingOutlined,
   TeamOutlined,
+  ToolOutlined,
 } from '@ant-design/icons';
 import { Badge, Input } from 'antd';
 import { useQueryClient } from '@tanstack/react-query';
@@ -36,6 +37,7 @@ const ICONS: Record<string, ReactNode> = {
   setting: <SettingOutlined />,
   lock: <LockOutlined />,
   send: <SendOutlined />,
+  toolbox: <ToolOutlined />,
 };
 
 export function AppLayout() {

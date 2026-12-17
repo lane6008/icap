@@ -1,4 +1,4 @@
-// 认证与会话服务（M9-01/02/03/05）。
+// 认证与会话服务（M9-01 改登录名 / M9-02 改密 / M8-11 会话生命周期）。
 // 会话双超时：空闲 30min / 绝对 12h；单点登录踢旧；令牌仅存哈希；登录失败 5 次锁定 15 分钟。
 // 明文口令与临时密码绝不落日志/回显（重置时仅一次性返回给管理员/飞书直发）。
 import { createHash, randomBytes } from 'node:crypto';
@@ -160,9 +160,56 @@ export class AuthService {
     });
   }
 
+  /**
+   * 本人自助改登录名：校验当前口令 + 组织内唯一（uq_icap_user_username）。
+   * 不撤销会话：会话按 user_id 关联，登录名在下次会话核验时即时生效。
+   */
+  async changeUsername(userId: number, currentPw: string, newUsername: string): Promise<{ username: string }> {
+    const u = (
+      await appPool.query(
+        `SELECT id, org_id, username, password_hash, hash_algo FROM icap_user WHERE id = $1 AND deleted_at IS NULL`,
+        [userId],
+      )
+    ).rows[0];
+    if (!u || !(await verifyPassword(currentPw, u.password_hash, u.hash_algo as HashAlgo)))
+      throw new AuthError('VALIDATION', '当前口令错误');
+    const next = newUsername.trim();
+    if (next === u.username) throw new AuthError('VALIDATION', '新登录名与当前登录名相同');
+    const dup = (
+      await appPool.query(
+        `SELECT id FROM icap_user WHERE org_id = $1 AND username = $2 AND id <> $3 AND deleted_at IS NULL`,
+        [u.org_id, next, userId],
+      )
+    ).rows[0];
+    if (dup) throw new AuthError('VALIDATION', '该登录名已被占用，请换一个');
+    await appPool.query(`UPDATE icap_user SET username = $2, updated_at = now() WHERE id = $1`, [userId, next]);
+    return { username: next };
+  }
+
+  /**
+   * 登录页自助找回的账号定位（免登录端点内部使用）：只回用户编号与上次重置时间，
+   * 不回任何敏感信息；账号不存在 / 已停用 / 已删除一律返回 null，由调用方统一给同一文案。
+   */
+  async findRecoverableUser(username: string): Promise<{ userId: number; lastResetAt: Date | null } | null> {
+    const u = (
+      await appPool.query(
+        `SELECT id FROM icap_user WHERE username = $1 AND deleted_at IS NULL AND status = 'active'`,
+        [username],
+      )
+    ).rows[0];
+    if (!u) return null;
+    const r = (
+      await appPool.query(
+        `SELECT created_at FROM icap_password_reset WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1`,
+        [u.id],
+      )
+    ).rows[0];
+    return { userId: u.id as number, lastResetAt: r ? new Date(r.created_at as string) : null };
+  }
+
   /** 管理员/本人重置：生成临时密码（一次性返回，调用方经飞书直发或展示；不落日志）。旧会话即时失效。 */
   async requestReset(userId: number): Promise<{ tempPassword: string }> {
-    const temp = generateTempPassword(12);
+    const temp = generateTempPassword();
     const { hash, algo } = await hashPassword(temp);
     await tx(async (q) => {
       await q(`DELETE FROM icap_password_reset WHERE user_id = $1 AND used_at IS NULL`, [userId]);

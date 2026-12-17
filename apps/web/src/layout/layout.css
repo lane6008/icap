@@ -227,6 +227,106 @@
   color: #8a9099;
 }
 
+/* ── M6 规则页统一排版（编号小节 + 参数行 + 保存条）───────────────── */
+/* 口径：左列固定放参数名、右列放控件与一句浅色说明，行与行用发丝线分隔 → 多参数页面对齐、不参差。 */
+.rule-sec .ant-card-head-title,
+.rule-sec .ant-card-extra {
+  padding: 10px 0;
+}
+.rule-sec-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.rule-sec-num {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #1677ff;
+}
+.rule-sec-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1f2329;
+}
+.rule-sec-note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #8a9099;
+  margin: -2px 0 4px;
+}
+.rule-fields {
+  display: flex;
+  flex-direction: column;
+}
+.rule-field {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 4px 20px;
+  align-items: start;
+  padding: 13px 0;
+  border-top: 1px solid #f2f3f5;
+}
+.rule-field:first-child {
+  border-top: 0;
+}
+.rule-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2329;
+  /* 与 antd 控件（高 32px）视觉居中，整页节奏一致 */
+  line-height: 32px;
+}
+.rule-field-label .ant-tag {
+  margin-inline-start: 6px;
+  line-height: 18px;
+}
+.rule-field-hint {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #8a9099;
+  margin-top: 6px;
+}
+/* 只读行（纪律 / 强制项）：右列是文字不是控件，行高回到文本基线 */
+.rule-field-plain .rule-field-label {
+  line-height: 1.6;
+  padding-top: 2px;
+}
+.rule-field-plain .rule-field-hint {
+  margin-top: 2px;
+}
+@media (max-width: 1180px) {
+  .rule-field {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+  .rule-field-label {
+    line-height: 1.5;
+    padding-top: 5px;
+  }
+}
+.rule-savebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #ebedf0;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.rule-warn-list {
+  margin: 0;
+  padding-left: 18px;
+}
+.rule-footer-note {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #8a9099;
+  margin: -6px 0 18px;
+}
+
 /* ── M1 今日工作台：四板块等高 + 板块内部滚动（保持页面规整）─────── */
 /* 口径：卡头（small）约 40px，卡体上下内边距约 24px，表格列名行约 39px；
    高度一律用 max-height/height 直接给定，不依赖 flex 链（antd 同名规则与我们同优先级，会随注入顺序翻车）。 */

@@ -1,0 +1,5 @@
+=== icap_setting permission ===
+[]
+
+=== icap_user_role columns ===
+id, org_id, user_id, role_code, granted_by, created_at
