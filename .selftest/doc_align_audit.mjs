@@ -106,7 +106,6 @@ const norm = (s) =>
 // ---------- 文档读取 ----------
 const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V2.1.md`, 'utf8').split(/\r?\n/);
 const utm = readFileSync(`${ROOT}/docs/ICAP_UTM_V2.1.md`, 'utf8').split(/\r?\n/);
-const sddText = sdd.join('\n');
 
 // ---------- B. SDD §3.4 ----------
 sec('B. SDD §3.4 vs menu.ts');
@@ -118,10 +117,13 @@ sec('B. SDD §3.4 vs menu.ts');
   let cur = null;
   const docFeat = new Map();
   const docPage = new Map();
+  const docModOrder = [];
+  const docPageOrder = new Map();
   for (const l of body) {
     let m = l.match(/^#### (M\d+) (.+)$/);
     if (m) {
       cur = m[1];
+      docModOrder.push(cur);
       const mo = modules.find((x) => x.key === cur);
       if (!mo) { say(`HIT 模块不存在 ${cur}`); hits++; continue; }
       if (norm(mo.title) !== norm(m[2])) { say(`HIT ${cur} 模块标题 doc「${m[2]}」!= menu「${mo.title}」`); hits++; }
@@ -133,6 +135,8 @@ sec('B. SDD §3.4 vs menu.ts');
     const lf = menuPages.get(code);
     if (!lf) { say(`HIT §3.4 页面 ${code} 不在 menu.ts`); hits++; continue; }
     docPage.set(code, title);
+    if (!docPageOrder.has(cur)) docPageOrder.set(cur, []);
+    docPageOrder.get(cur).push(code);
     if (norm(lf.title) !== norm(title)) { say(`HIT ${code} 页面标题 doc「${title}」!= menu「${lf.title}」`); hits++; }
     if (Number(cnt) !== lf.features.length) { say(`HIT ${code} 项数 doc=${cnt} != menu=${lf.features.length}`); hits++; }
     const parts = rest.split(/\s*·\s*(?=M\d+-\d+-\d+\s)/).map((p) => p.trim()).filter(Boolean);
@@ -154,7 +158,17 @@ sec('B. SDD §3.4 vs menu.ts');
   }
   for (const lf of leaves) if (!docPage.has(lf.code)) { say(`HIT §3.4 缺页面 ${lf.code} ${lf.title}`); hits++; }
   for (const f of feats) if (!docFeat.has(f.code)) { say(`HIT §3.4 缺功能点 ${f.code}`); hits++; }
-  say(`-- §3.4 hits=${hits}`);
+  // 排列顺序必须等于 menu.ts 数组序（即左侧导航序），否则编号口径与导航不一致
+  if (docModOrder.join(',') !== modules.map((x) => x.key).join(',')) {
+    say(`HIT §3.4 模块序 != menu.ts 数组序（doc=${docModOrder.join(',')}）`);
+    hits++;
+  }
+  for (const mo of modules) {
+    const got = (docPageOrder.get(mo.key) ?? []).join(',');
+    const want = mo.items.map((x) => x.code).join(',');
+    if (got !== want) { say(`HIT §3.4 ${mo.key} 页面序/集合不一致 doc=[${got}] menu=[${want}]`); hits++; }
+  }
+  say(`-- §3.4 hits=${hits}（模块序一致=${docModOrder.join(',') === modules.map((x) => x.key).join(',')} 页面序比对 ${modules.length} 组）`);
 }
 
 // ---------- C. SDD §5.x ----------
@@ -163,11 +177,14 @@ sec('C. SDD §5.x 页面表/号区间 vs menu.ts');
   let hits = 0;
   let curMod = null;
   const seenPage = new Set();
+  const secOrder = [];
+  const pageRows = new Map();
   for (let i = 0; i < sdd.length; i++) {
     const l = sdd[i];
     let m = l.match(/^### 5\.\d+ (M\d+) (.+)$/);
     if (m) {
       curMod = m[1];
+      secOrder.push(curMod);
       const mo = modules.find((x) => x.key === curMod);
       if (!mo) { say(`HIT §5 模块 ${curMod} 不存在`); hits++; continue; }
       if (norm(mo.title) !== norm(m[2])) { say(`HIT §5.${curMod} 标题 doc「${m[2]}」!= menu「${mo.title}」`); hits++; }
@@ -179,6 +196,8 @@ sec('C. SDD §5.x 页面表/号区间 vs menu.ts');
     if (m) {
       const [, code, route, title] = m;
       seenPage.add(code);
+      if (!pageRows.has(curMod)) pageRows.set(curMod, []);
+      pageRows.get(curMod).push(code);
       const lf = menuPages.get(code);
       if (!lf) { say(`HIT §5 页面 ${code} 不在 menu.ts`); hits++; continue; }
       const wantRoute = pageRoute(lf, modules.find((x) => x.key === code.split('-')[0]));
@@ -204,7 +223,16 @@ sec('C. SDD §5.x 页面表/号区间 vs menu.ts');
     }
   }
   for (const lf of leaves) if (!seenPage.has(lf.code)) { say(`HIT §5 页面表未收录 ${lf.code} ${lf.title}`); hits++; }
-  say(`-- §5 hits=${hits}（页面表覆盖 ${seenPage.size}/64）`);
+  if (secOrder.join(',') !== modules.map((x) => x.key).join(',')) {
+    say(`HIT §5 模块小节序 != menu.ts 数组序（doc=${secOrder.join(',')}）`);
+    hits++;
+  }
+  for (const mo of modules) {
+    const got = (pageRows.get(mo.key) ?? []).join(',');
+    const want = mo.items.map((x) => x.code).join(',');
+    if (got !== want) { say(`HIT §5 ${mo.key} 页面表行序/集合不一致 doc=[${got}] menu=[${want}]`); hits++; }
+  }
+  say(`-- §5 hits=${hits}（页面表覆盖 ${seenPage.size}/64，模块小节序一致=${secOrder.join(',') === modules.map((x) => x.key).join(',')}）`);
 }
 
 // ---------- D. UTM §9.2 ----------

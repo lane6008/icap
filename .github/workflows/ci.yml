@@ -77,5 +77,18 @@ jobs:
         run: pnpm --filter @icap/db run db:deploy
       - name: structural/gate assertions
         run: psql -f packages/db/sql/verify.sql
+      # DD ↔ 实库逐格对账（13 sheet / 表列注释 / FK / CHECK / 索引 / 触发器 / 能力点矩阵 / 菜单编号）
+      # CI 库为全新迁移无演示数据，DD_SKIP_VOLATILE=1 跳过「在岗用户数」这类易变列
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: dd alignment audit (dd_truth + verify_dd_align)
+        env:
+          DATABASE_URL_OWNER: postgresql://postgres:1234@127.0.0.1:5432/ICAP_pg
+          DD_SKIP_VOLATILE: '1'
+        run: |
+          pip install --quiet openpyxl
+          node .selftest/dd_truth.mjs
+          python .selftest/verify_dd_align.py
 
   # AI Eval 与安全用例随 WP-05/11/12/14 加入并通过后设为 required。

@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T15:14:54.090Z",
+ "generatedAt": "2026-12-22T22:35:36.600Z",
  "roles": [
   {
    "code": "owner",
@@ -41,14 +41,14 @@
    "name": "市场经理",
    "is_system": true,
    "description": "询盘合格/分派/渠道与规则",
-   "users": "16"
+   "users": "18"
   },
   {
    "code": "sales_rep",
    "name": "销售专员",
    "is_system": true,
    "description": "自私海跟进、首响、报价、赢单发起",
-   "users": "18"
+   "users": "20"
   },
   {
    "code": "sales_supervisor",

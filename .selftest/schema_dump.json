@@ -6,7 +6,7 @@
       "pgver": "16.16"
     }
   ],
-  "generatedAt": "2026-12-22T15:13:30.368Z",
+  "generatedAt": "2026-12-22T22:35:35.982Z",
   "tables": [
     {
       "oid": 26583,
@@ -19,8 +19,8 @@
       "oid": 25639,
       "name": "agent_audit_event",
       "comment": "全链路审计底座（仅追加，保留不少于 2 年）：意图 → 规划 → 授权 → 工具 → 产出；UPDATE/DELETE 被触发器拒绝，业务账号仅 SELECT + INSERT",
-      "size": "1136 kB",
-      "est_rows": "1671"
+      "size": "1184 kB",
+      "est_rows": "1721"
     },
     {
       "oid": 30521,
@@ -55,14 +55,14 @@
       "name": "approval_node",
       "comment": "报价审批流节点：业务上级 supervisor 与职能会签 countersign 两类，duty_tag 派单，审批 SLA 按工作日历推算",
       "size": "112 kB",
-      "est_rows": "10"
+      "est_rows": "16"
     },
     {
       "oid": 25551,
       "name": "assign_profile",
       "comment": "销售分派画像（M6-05 匹配输入）：区域/产品线/语言/资深级/负载上限，一人一条（未删除集合内唯一）",
       "size": "80 kB",
-      "est_rows": "9"
+      "est_rows": "6"
     },
     {
       "oid": 25572,
@@ -76,7 +76,7 @@
       "name": "background_report",
       "comment": "客户背调报告（M3-01 触发 / M3-03 报告）：8 层证据链 + 绿黄红判定 + 合规筛查 + 人工审核状态；命中红线可挂起首响计时",
       "size": "264 kB",
-      "est_rows": "48"
+      "est_rows": "58"
     },
     {
       "oid": 25355,
@@ -153,14 +153,14 @@
       "name": "feishu_event",
       "comment": "飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key 保证幂等",
       "size": "136 kB",
-      "est_rows": "24"
+      "est_rows": "34"
     },
     {
       "oid": 25616,
       "name": "ferry_task",
       "comment": "跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用",
-      "size": "272 kB",
-      "est_rows": "132"
+      "size": "288 kB",
+      "est_rows": "162"
     },
     {
       "oid": 25508,
@@ -215,8 +215,8 @@
       "oid": 25220,
       "name": "icap_session",
       "comment": "登录会话表：双超时（空闲 30 分钟、绝对 12 小时）+ 同账号单点登录踢旧会话",
-      "size": "184 kB",
-      "est_rows": "324"
+      "size": "192 kB",
+      "est_rows": "328"
     },
     {
       "oid": 25270,
@@ -230,28 +230,28 @@
       "name": "icap_user",
       "comment": "ICAP 自建用户主表：认证、状态、职责标签与汇报层级的唯一落点；人事信息经 person_id 只读引用 person，本表不由 HR 维护",
       "size": "136 kB",
-      "est_rows": "81"
+      "est_rows": "85"
     },
     {
       "oid": 25289,
       "name": "icap_user_closure",
       "comment": "用户汇报闭包表：每人与其全部祖先（含自身 depth=0）的映射，team/department 范围展开依据，变更后重建",
-      "size": "472 kB",
-      "est_rows": "106"
+      "size": "464 kB",
+      "est_rows": "110"
     },
     {
       "oid": 25176,
       "name": "icap_user_role",
       "comment": "用户-角色绑定表：一人 = 1 主角色 + 至多 2 个兼任（须为主角色同部门线且层级更低的下属角色，见 domain/rbac/roles.ts）；运行时权限取并集且 deny 优先",
       "size": "72 kB",
-      "est_rows": "51"
+      "est_rows": "55"
     },
     {
       "oid": 26096,
       "name": "icap_verify_challenge",
       "comment": "敏感操作一次性验证码表（M9-09 二次因子）：经飞书私聊下发，仅存哈希、短 TTL、单次消费、限尝试次数",
-      "size": "120 kB",
-      "est_rows": "175"
+      "size": "128 kB",
+      "est_rows": "187"
     },
     {
       "oid": 25469,
@@ -272,13 +272,13 @@
       "name": "inquiry_raw",
       "comment": "采集台账（原始件留痕，M2-02）：仅追加——icap_app 只有 SELECT / INSERT 权限，且 trg_inquiry_raw_append_only 拒绝 UPDATE 与 DELETE；三道关后的可改结论落在 inquiry，不在本表",
       "size": "144 kB",
-      "est_rows": "25"
+      "est_rows": "29"
     },
     {
       "oid": 25700,
       "name": "knowledge_entry",
       "comment": "知识主数据（M7）：多语言 + 结构化字段 + 字段级来源时间戳 + 附件 + 版本链（修订不覆盖已批准）；DB CHECK 保证无验证人不得 verified",
-      "size": "784 kB",
+      "size": "712 kB",
       "est_rows": "8"
     },
     {
@@ -300,7 +300,7 @@
       "name": "outbox_event",
       "comment": "Outbox 事务性事件表（横切一致性）：与业务变更同事务写入，禁止先写后发；由 relay 投递 BullMQ，指数退避重试并支持 DLQ",
       "size": "112 kB",
-      "est_rows": "5"
+      "est_rows": "10"
     },
     {
       "oid": 25447,
@@ -349,7 +349,7 @@
       "name": "review_queue",
       "comment": "统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本",
       "size": "128 kB",
-      "est_rows": "64"
+      "est_rows": "76"
     },
     {
       "oid": 25976,
