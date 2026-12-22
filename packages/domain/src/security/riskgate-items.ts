@@ -1,4 +1,4 @@
-// 风控闸门「项目清单」（M8-05 列表 + 操作）：把 RiskGateConfig 拆成可逐项展示、逐项修改的条目。
+// 风控闸门「项目清单」（M6-08 列表 + 操作）：把 RiskGateConfig 拆成可逐项展示、逐项修改的条目。
 // 纯确定性：读值 / 展示格式化 / 写入校验 / 生成配置补丁；不触库、不依赖运行时环境。
 // 纪律：单项修改只产出完整配置补丁，落库前仍由 validateRiskGateConfig + runGateTestSuite 把关。
 import { type PaymentRisk } from '../diligence/report.js';

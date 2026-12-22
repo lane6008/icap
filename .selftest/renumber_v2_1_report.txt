@@ -1,0 +1,418 @@
+MODE=APPLY  files=51  refs=102
+SCOPE=code
+FILES_SCANNED=481
+
+### apps/icap-api/src/advisory/advisory.service.ts  (2 行)
+  L137
+    - threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-05 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-07）',
+    + threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-06 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-07）',
+  L218
+    - threshold: `≥${LOAD_RATIO}（M6-04 上限）`, source: 'ownership 私海计数 × assign_profile.load_cap',
+    + threshold: `≥${LOAD_RATIO}（M6-05 上限）`, source: 'ownership 私海计数 × assign_profile.load_cap',
+
+### apps/icap-api/src/approval/approval.service.ts  (1 行)
+  L328
+    - // 成交确认兜底最终按 person 层级判定，未关联人员的账号无法代行（与 M6-06 同口径）
+    + // 成交确认兜底最终按 person 层级判定，未关联人员的账号无法代行（与 M6-03 同口径）
+
+### apps/icap-api/src/assign/assign.service.ts  (3 行)
+  L1
+    - // 智能分派 + 公私海服务（WP-06 / M6-04 分派与公私海规则、M2-01 归属）。
+    + // 智能分派 + 公私海服务（WP-06 / M6-05 分派与公私海规则、M2-01 归属）。
+  L48
+    - /** 当前生效的分派与公私海规则（M6-04/05 合并页可配；未注入/未配置回落领域默认）。 */
+    + /** 当前生效的分派与公私海规则（M6-05/05 合并页可配；未注入/未配置回落领域默认）。 */
+  L92
+    - // 资深组别门槛（M6-04-03）：NULL=不限，命中后候选池再按 seniority >= 本值过滤
+    + // 资深组别门槛（M6-05-03）：NULL=不限，命中后候选池再按 seniority >= 本值过滤
+
+### apps/icap-api/src/compliance/compliance.controller.ts  (1 行)
+  L10
+    - // - GET  /compliance/rules/diligence-verdict  背调通过与不通过判定规则（M6-03）  rule:view
+    + // - GET  /compliance/rules/diligence-verdict  背调通过与不通过判定规则（M6-04）  rule:view
+
+### apps/icap-api/src/compliance/compliance.service.ts  (3 行)
+  L3
+    - // 规则上线：compliance_rule 存 M6-01 采集过滤 + M6-03 判定门槛（jsonb + active 生效），domain 校验回落、合规强制项不可关。
+    + // 规则上线：compliance_rule 存 M6-01 采集过滤 + M6-04 判定门槛（jsonb + active 生效），domain 校验回落、合规强制项不可关。
+  L4
+    - //（M6-03 分渠道背调方案已下线：背调方案/数据源/红线清单改由 M3 发起背调表单逐单选择，见 diligence.service.ts run()）
+    + //（M6-04 分渠道背调方案已下线：背调方案/数据源/红线清单改由 M3 发起背调表单逐单选择，见 diligence.service.ts run()）
+  L175
+    - /** 读取已上线规则（M6-01 采集过滤）。缺失回落 domain 默认。（M6-03 分渠道背调方案已下线，改由 M3 发起背调表单逐单选择）*/
+    + /** 读取已上线规则（M6-01 采集过滤）。缺失回落 domain 默认。（M6-04 分渠道背调方案已下线，改由 M3 发起背调表单逐单选择）*/
+
+### apps/icap-api/src/diligence/diligence.service.test.ts  (1 行)
+  L237
+    - it('逐单背调方案：plan 覆盖 scheme、dataSources/redlineList 回显，红线清单决定筛查范围（原 M6-03-01 迁入表单）', async () => {
+    + it('逐单背调方案：plan 覆盖 scheme、dataSources/redlineList 回显，红线清单决定筛查范围（原 M6-04-01 迁入表单）', async () => {
+
+### apps/icap-api/src/diligence/diligence.service.ts  (3 行)
+  L60
+    - * 红线清单 → 本次纳入筛查的名单类别范围（M3 发起背调表单逐单选择，原 M6-03-01 分渠道方案迁入）。
+    + * 红线清单 → 本次纳入筛查的名单类别范围（M3 发起背调表单逐单选择，原 M6-04-01 分渠道方案迁入）。
+  L88
+    - * M3 发起背调表单逐单选定的「背调方案」（原 M6-03-01 分渠道方案迁入）。
+    + * M3 发起背调表单逐单选定的「背调方案」（原 M6-04-01 分渠道方案迁入）。
+  L354
+    - * 读取生效的「通过与不通过」判定规则（M6-03 compliance_rule.code='diligence_verdict'）。
+    + * 读取生效的「通过与不通过」判定规则（M6-04 compliance_rule.code='diligence_verdict'）。
+
+### apps/icap-api/src/identity/identity-admin.service.ts  (2 行)
+  L298
+    - '业务分派画像（assign_profile，M6-04 分派候选池）':
+    + '业务分派画像（assign_profile，M6-05 分派候选池）':
+  L579
+    - // 销售线入系统必填业务（分派）画像→写 assign_profile（M6-04 分派候选池）；市场/运营线不强制。
+    + // 销售线入系统必填业务（分派）画像→写 assign_profile（M6-05 分派候选池）；市场/运营线不强制。
+
+### apps/icap-api/src/identity/identity-master.service.test.ts  (2 行)
+  L113
+    - expect(Object.keys(detail)).toEqual(['账号', '角色与层级', '花名册基本信息（只读 person，不可在本系统修改）', '业务分派画像（assign_profile，M6-04 分派候选池）', '登录与安全']);
+    + expect(Object.keys(detail)).toEqual(['账号', '角色与层级', '花名册基本信息（只读 person，不可在本系统修改）', '业务分派画像（assign_profile，M6-05 分派候选池）', '登录与安全']);
+  L121
+    - expect(typeof detail['业务分派画像（assign_profile，M6-04 分派候选池）']).toBe('string');
+    + expect(typeof detail['业务分派画像（assign_profile，M6-05 分派候选池）']).toBe('string');
+
+### apps/icap-api/src/rules/assign.controller.ts  (3 行)
+  L1
+    - // 分派与公私海规则端点（M6-04 合并页）。
+    + // 分派与公私海规则端点（M6-05 合并页）。
+  L4
+    - // - PATCH /rules/assign/directed  整份保存定向规则（M6-04-03）                          rule:edit + 销售部经理及上级
+    + // - PATCH /rules/assign/directed  整份保存定向规则（M6-05-03）                          rule:edit + 销售部经理及上级
+  L31
+    - * 整份保存定向规则（M6-04-03）：能力位同 rule:edit，但服务层另按角色收口——
+    + * 整份保存定向规则（M6-05-03）：能力位同 rule:edit，但服务层另按角色收口——
+
+### apps/icap-api/src/rules/assign.service.ts  (4 行)
+  L1
+    - // 分派与公私海规则（M6-04 合并维护）：认领上限 / 三档保护期 / 首触释放窗口 / 回收提醒提前量，
+    + // 分派与公私海规则（M6-05 合并维护）：认领上限 / 三档保护期 / 首触释放窗口 / 回收提醒提前量，
+  L5
+    - // 定向规则（M6-04-03，assign_rule 表）：本页第 03 节可在线维护，但写权限只开放给销售部经理及其上级
+    + // 定向规则（M6-05-03，assign_rule 表）：本页第 03 节可在线维护，但写权限只开放给销售部经理及其上级
+  L22
+    - * 定向规则可写角色（M6-04-03）：销售部经理 + 其上级（总经理/老板）与系统管理员。
+    + * 定向规则可写角色（M6-05-03）：销售部经理 + 其上级（总经理/老板）与系统管理员。
+  L104
+    - * 整份保存定向规则（PATCH /rules/assign/directed，M6-04-03）：
+    + * 整份保存定向规则（PATCH /rules/assign/directed，M6-05-03）：
+
+### apps/icap-api/src/rules/lead-level.controller.ts  (1 行)
+  L1
+    - // 线索等级规则端点（M6-06）。
+    + // 线索等级规则端点（M6-03）。
+
+### apps/icap-api/src/rules/lead-level.service.ts  (1 行)
+  L1
+    - // 线索等级规则（M6-06）：五维打分权重 + 分值 → ABCD 等级阈值标准，整份存
+    + // 线索等级规则（M6-03）：五维打分权重 + 分值 → ABCD 等级阈值标准，整份存
+
+### apps/icap-api/src/triplegate/triplegate.service.ts  (3 行)
+  L49
+    - const REVIEW_WORK_HOURS = 4; // 人工复核 ≤4 工作小时（M6-05/D3.15）
+    + const REVIEW_WORK_HOURS = 4; // 人工复核 ≤4 工作小时（M6-06/D3.15）
+  L137
+    - // M6-06 线索等级规则（icap_setting，未配置回落领域默认）：五维权重 + ABCD 分级阈值，②识别分级实时读取
+    + // M6-03 线索等级规则（icap_setting，未配置回落领域默认）：五维权重 + ABCD 分级阈值，②识别分级实时读取
+  L192
+    - // accepted → 主链路自动分派（M6-04）；失败降级不阻断入库（后续可手动/重试分派）。
+    + // accepted → 主链路自动分派（M6-05）；失败降级不阻断入库（后续可手动/重试分派）。
+
+### apps/icap-api/src/workbench/workbench.service.ts  (4 行)
+  L3
+    - //   全部按 SLA 剩余工作小时排序（libs/sla 口径，红黄与 M6-05 同源）。
+    + //   全部按 SLA 剩余工作小时排序（libs/sla 口径，红黄与 M6-06 同源）。
+  L45
+    - const ESCALATE_DUE_WORK_HOURS = 4; // 升级事项与人工复核同时限（M6-05/D3.15）
+    + const ESCALATE_DUE_WORK_HOURS = 4; // 升级事项与人工复核同时限（M6-06/D3.15）
+  L488
+    - // 预警区：待处理与升级事项中已到红黄/超时阈值者（与 M6-05 同源）。
+    + // 预警区：待处理与升级事项中已到红黄/超时阈值者（与 M6-06 同源）。
+  L894
+    - // M6-04/05 分派与公私海生效规则（合并页，未注入/未配置回落领域默认）
+    + // M6-05/05 分派与公私海生效规则（合并页，未注入/未配置回落领域默认）
+
+### apps/web/src/nav/specs/conversion.ts  (1 行)
+  L62
+    - // ── M3-02 分派与公海（承接 M6-04 分派与公私海规则的执行入口）──────────────
+    + // ── M3-02 分派与公海（承接 M6-05 分派与公私海规则的执行入口）──────────────
+
+### apps/web/src/nav/specs/rules.ts  (1 行)
+  L192
+    - // ── 超时规则（M6-05）：漏斗各阶段与 S5 商机跟进三档子阶段的「完成时间 / 预警时间」──
+    + // ── 超时规则（M6-06）：漏斗各阶段与 S5 商机跟进三档子阶段的「完成时间 / 预警时间」──
+
+### apps/web/src/nav/specs/shared.ts  (1 行)
+  L918
+    - /** 添加到系统动作工厂：line=sales 时追加「业务画像」必填项（区域/产品线/语言/资深级/负载上限），与 M6-04 分派候选池联动；market 不含画像项。 */
+    + /** 添加到系统动作工厂：line=sales 时追加「业务画像」必填项（区域/产品线/语言/资深级/负载上限），与 M6-05 分派候选池联动；market 不含画像项。 */
+
+### apps/web/src/pages/AssignRulesPanel.tsx  (3 行)
+  L1
+    - // 分派与公私海规则维护面板（M6-04 合并页：智能分派规则 + 询盘公私海规则 + 定向规则）。
+    + // 分派与公私海规则维护面板（M6-05 合并页：智能分派规则 + 询盘公私海规则 + 定向规则）。
+  L2
+    - // 读取 GET /rules/assign；阈值保存 PATCH /rules/assign；定向规则保存 PATCH /rules/assign/directed（M6-04-03）。
+    + // 读取 GET /rules/assign；阈值保存 PATCH /rules/assign；定向规则保存 PATCH /rules/assign/directed（M6-05-03）。
+  L211
+    - // ── 定向规则（M6-04-03）整表维护 ────────────────────────────
+    + // ── 定向规则（M6-05-03）整表维护 ────────────────────────────
+
+### apps/web/src/pages/DiligenceRulesPanel.tsx  (1 行)
+  L1
+    - // 背调规则维护面板（M6-03）：通过与不通过判定规则 + 判定纪律。
+    + // 背调规则维护面板（M6-04）：通过与不通过判定规则 + 判定纪律。
+
+### apps/web/src/pages/LeadLevelRulesPanel.tsx  (1 行)
+  L1
+    - // 线索等级规则维护面板（M6-06）。
+    + // 线索等级规则维护面板（M6-03）。
+
+### apps/web/src/pages/ops/DiligenceRunModal.tsx  (2 行)
+  L14
+    - // 背调方案逐单选择候选（原 M6-03-01 分渠道方案迁入）：中文标签取自 labels，禁直出字段码。
+    + // 背调方案逐单选择候选（原 M6-04-01 分渠道方案迁入）：中文标签取自 labels，禁直出字段码。
+  L91
+    - /** 本次逐单选定的背调方案（快/深调）、取证维度数据源、红线清单（原 M6-03-01 分渠道方案迁入表单）。 */
+    + /** 本次逐单选定的背调方案（快/深调）、取证维度数据源、红线清单（原 M6-04-01 分渠道方案迁入表单）。 */
+
+### apps/web/src/workbench/Workbench.tsx  (1 行)
+  L4
+    - // 预警红/黄/超时色标与后端 M6-05 同源（alert 字段直接映射）。
+    + // 预警红/黄/超时色标与后端 M6-06 同源（alert 字段直接映射）。
+
+### packages/db/sql/demo_seed.sql  (5 行)
+  L335
+    - -- 3. 分配画像（M6-04 分派规则 / M5 员工产能）
+    + -- 3. 分配画像（M6-05 分派规则 / M5 员工产能）
+  L1222
+    - -- 16. 分派规则（M6-04 规则引擎：地域/产品线/语种/渠道）
+    + -- 16. 分派规则（M6-05 规则引擎：地域/产品线/语种/渠道）
+  L1224
+    - --     min_seniority 为资深组别门槛（0069 / M6-04-03）：命中后候选池仅留 seniority >= 本值者，NULL=不限
+    + --     min_seniority 为资深组别门槛（0069 / M6-05-03）：命中后候选池仅留 seniority >= 本值者，NULL=不限
+  L1520
+    - '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-05 分档）","source":"inquiry.sla_due_at × 工作日历（M6-07）"}',
+    + '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-06 分档）","source":"inquiry.sla_due_at × 工作日历（M6-07）"}',
+  L1530
+    - '{"currentLoad":5,"loadCap":6,"ratio":0.83,"threshold":"≥0.85（M6-04 上限）","source":"ownership 私海计数 × assign_profile.load_cap","note":"演示预置：展示回收建议形态"}',
+    + '{"currentLoad":5,"loadCap":6,"ratio":0.83,"threshold":"≥0.85（M6-05 上限）","source":"ownership 私海计数 × assign_profile.load_cap","note":"演示预置：展示回收建议形态"}',
+
+### packages/db/sql/verify.sql  (1 行)
+  L830
+    - -- 规则表：M6-01 采集过滤 + M6-03 分渠道背调（jsonb + active + 版本）
+    + -- 规则表：M6-01 采集过滤 + M6-04 分渠道背调（jsonb + active + 版本）
+
+### packages/domain/src/approval/approval.ts  (1 行)
+  L60
+    - * 有效期解析：只比日期部分，填当天仍算有效（与 M6-06 同口径）。
+    + * 有效期解析：只比日期部分，填当天仍算有效（与 M6-03 同口径）。
+
+### packages/domain/src/assign/assign-rule.test.ts  (1 行)
+  L1
+    - // M6-04/05 分派与公私海规则：校验回落 + 生命周期阈值注入。
+    + // M6-05/05 分派与公私海规则：校验回落 + 生命周期阈值注入。
+
+### packages/domain/src/assign/assign-rule.ts  (1 行)
+  L1
+    - // M6-04 分派与公私海规则（可配置，合并为一个页面维护）。
+    + // M6-05 分派与公私海规则（可配置，合并为一个页面维护）。
+
+### packages/domain/src/assign/assign.test.ts  (2 行)
+  L85
+    - describe('matchDirected 资深组别门槛（M6-04-03）', () => {
+    + describe('matchDirected 资深组别门槛（M6-05-03）', () => {
+  L135
+    - describe('validateDirectedRules（M6-04-03 保存校验）', () => {
+    + describe('validateDirectedRules（M6-05-03 保存校验）', () => {
+
+### packages/domain/src/assign/collision.ts  (1 行)
+  L1
+    - // 撞单全局查重前置拦截（WP-06 / M6-04、M6-02）。
+    + // 撞单全局查重前置拦截（WP-06 / M6-05、M6-02）。
+
+### packages/domain/src/assign/lifecycle.ts  (4 行)
+  L1
+    - // 询盘公私海生命周期（WP-06 / M6-04）。
+    + // 询盘公私海生命周期（WP-06 / M6-05）。
+  L4
+    - // 阈值可配（M6-04/05 合并页）：未传 rule/thresholds 时回落 DEFAULT_ASSIGN_RULE（= 历史硬编码行为）。
+    + // 阈值可配（M6-05/05 合并页）：未传 rule/thresholds 时回落 DEFAULT_ASSIGN_RULE（= 历史硬编码行为）。
+  L16
+    - /** 默认私海认领上限（M6-04）。 */
+    + /** 默认私海认领上限（M6-05）。 */
+  L96
+    - /** 离职交接清单（M6-04 离职即交接 / M5-03）：纯结构，供 service 组装需确认项。 */
+    + /** 离职交接清单（M6-05 离职即交接 / M5-03）：纯结构，供 service 组装需确认项。 */
+
+### packages/domain/src/assign/rules.ts  (3 行)
+  L1
+    - // 智能分派纯逻辑（WP-06 / M6-04）。
+    + // 智能分派纯逻辑（WP-06 / M6-05）。
+  L11
+    - loadCap: number; // 私海活跃上限（默认认领上限 50，M6-04）
+    + loadCap: number; // 私海活跃上限（默认认领上限 50，M6-05）
+  L141
+    - * 校验并归一化定向规则整表（M6-04-03 保存入口）：非法行剔除、非法值回落，逐项告警随回体传回页面。
+    + * 校验并归一化定向规则整表（M6-05-03 保存入口）：非法行剔除、非法值回落，逐项告警随回体传回页面。
+
+### packages/domain/src/compliance/crossborder.test.ts  (1 行)
+  L74
+    - describe('分渠道背调规则（M6-03）', () => {
+    + describe('分渠道背调规则（M6-04）', () => {
+
+### packages/domain/src/compliance/crossborder.ts  (2 行)
+  L157
+    - // —— M6-03 渠道背调方案映射（渠道 → 快调/深调 + 数据源组合 + 红线清单）——
+    + // —— M6-04 渠道背调方案映射（渠道 → 快调/深调 + 数据源组合 + 红线清单）——
+  L172
+    - // 默认分渠道方案（PRD M3-01-01 / M6-03）：平台=快调（档案+官网），邮件/官网=快调，社媒（facebook/instagram/linkedin）/名片=深调（数据商补结构化）。
+    + // 默认分渠道方案（PRD M3-01-01 / M6-04）：平台=快调（档案+官网），邮件/官网=快调，社媒（facebook/instagram/linkedin）/名片=深调（数据商补结构化）。
+
+### packages/domain/src/diligence/diligence.test.ts  (1 行)
+  L161
+    - describe('通过与不通过判定规则（M6-03）', () => {
+    + describe('通过与不通过判定规则（M6-04）', () => {
+
+### packages/domain/src/diligence/report.ts  (2 行)
+  L5
+    - // 仅「通过与不通过」的阈值项由 M6-03 判定规则（DiligenceVerdictRule）在线可配。
+    + // 仅「通过与不通过」的阈值项由 M6-04 判定规则（DiligenceVerdictRule）在线可配。
+  L295
+    - // —— 通过与不通过判定规则（M6-03 可配置；存 compliance_rule(code='diligence_verdict')）——
+    + // —— 通过与不通过判定规则（M6-04 可配置；存 compliance_rule(code='diligence_verdict')）——
+
+### packages/domain/src/followup/draft.ts  (1 行)
+  L1
+    - // 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-04-01、M3-04-05、M6-06）。
+    + // 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-04-01、M3-04-05、M6-03）。
+
+### packages/domain/src/inquiry/lead-level-rule.test.ts  (3 行)
+  L1
+    - // M6-06 线索等级规则纯逻辑单测：校验回落 / 权重全 0 兜底 / 分级线 A>B>C 约束 / runTripgate②识别分级按自定义规则落级。
+    + // M6-03 线索等级规则纯逻辑单测：校验回落 / 权重全 0 兜底 / 分级线 A>B>C 约束 / runTripgate②识别分级按自定义规则落级。
+  L6
+    - describe('validateLeadLevelRule（M6-06）', () => {
+    + describe('validateLeadLevelRule（M6-03）', () => {
+  L46
+    - describe('runTripgate 按 M6-06 分级规则落级', () => {
+    + describe('runTripgate 按 M6-03 分级规则落级', () => {
+
+### packages/domain/src/inquiry/lead-level-rule.ts  (2 行)
+  L1
+    - // M6-06 线索等级规则（可配置）：五维打分权重 + 分值 → ABCD 等级阈值标准。
+    + // M6-03 线索等级规则（可配置）：五维打分权重 + 分值 → ABCD 等级阈值标准。
+  L47
+    - /** 校验并逐项回落 M6-06 线索等级规则；返回生效值 + 告警（页面保存与读兜底共用）。 */
+    + /** 校验并逐项回落 M6-03 线索等级规则；返回生效值 + 告警（页面保存与读兜底共用）。 */
+
+### packages/domain/src/inquiry/triplegate.ts  (1 行)
+  L159
+    - /** ②识别关分级权重 + ABCD 阈值（M6-06 可配规则；缺省领域默认）。 */
+    + /** ②识别关分级权重 + ABCD 阈值（M6-03 可配规则；缺省领域默认）。 */
+
+### packages/domain/src/sla/index.ts  (1 行)
+  L1
+    - // 工作日历 SLA 内核（M6-07 / M6-05）—— 全系统 SLA 唯一计时基准。
+    + // 工作日历 SLA 内核（M6-07 / M6-06）—— 全系统 SLA 唯一计时基准。
+
+### packages/domain/src/toolbox/toolbox.ts  (2 行)
+  L3
+    - //   倒计时复用 libs/sla（与 M6-05/workbench 同一计时基准，跨节假日/调休/DST 一致）；
+    + //   倒计时复用 libs/sla（与 M6-06/workbench 同一计时基准，跨节假日/调休/DST 一致）；
+  L33
+    - /** 首响倒计时：A 级 ≤4 / 其余 ≤24 工作小时（M6-05），与工作台同源。缺锚点 → pending_param。 */
+    + /** 首响倒计时：A 级 ≤4 / 其余 ≤24 工作小时（M6-06），与工作台同源。缺锚点 → pending_param。 */
+
+### packages/domain/src/workbench/warning.test.ts  (2 行)
+  L1
+    - // WP-08 工作台预警/排序纯逻辑单测（门禁：红黄口径与 M6-05 一致、紧急度排序）。
+    + // WP-08 工作台预警/排序纯逻辑单测（门禁：红黄口径与 M6-06 一致、紧急度排序）。
+  L27
+    - describe('firstResponseSlaWorkHours（M6-05 A 级 4h/其余 24h）', () => {
+    + describe('firstResponseSlaWorkHours（M6-06 A 级 4h/其余 24h）', () => {
+
+### packages/domain/src/workbench/warning.ts  (3 行)
+  L1
+    - // 工作台预警/排序纯逻辑（WP-08 / M1-01…03 四区、M6-05 阈值、M6-07 口径）。
+    + // 工作台预警/排序纯逻辑（WP-08 / M1-01…03 四区、M6-06 阈值、M6-07 口径）。
+  L3
+    - //   红/黄/绿/超时，并按紧急度排序。阈值默认值取 PRD 4.2 / M6-05；红黄判定与 SLA 同源，不另立口径。
+    + //   红/黄/绿/超时，并按紧急度排序。阈值默认值取 PRD 4.2 / M6-06；红黄判定与 SLA 同源，不另立口径。
+  L30
+    - /** 首响总时限（M6-05：A 级 ≤4 工作小时，其余 ≤24 工作小时；锚点=有效询盘入库时刻）。 */
+    + /** 首响总时限（M6-06：A 级 ≤4 工作小时，其余 ≤24 工作小时；锚点=有效询盘入库时刻）。 */
+
+### .selftest/dd_data.mjs  (4 行)
+  L74
+    - assign_profile: 'M6-04',
+    + assign_profile: 'M6-05',
+  L75
+    - assign_rule: 'M6-04',
+    + assign_rule: 'M6-05',
+  L79
+    - compliance_rule: 'M6-01 / M6-03',
+    + compliance_rule: 'M6-01 / M6-04',
+  L114
+    - send_exception: 'M6-06',
+    + send_exception: 'M6-03',
+
+### .selftest/diligence_plan_selfcheck.mjs  (4 行)
+  L1
+    - // M6-03-01 取消 → 背调方案/数据源/红线清单迁入 M3 发起背调表单，并真正接入执行链 —— 端到端自检。
+    + // M6-04-01 取消 → 背调方案/数据源/红线清单迁入 M3 发起背调表单，并真正接入执行链 —— 端到端自检。
+  L7
+    - //   4) M6-03-01 后端下线：GET /compliance/rules 不再返回 diligence 段；POST /compliance/rules/diligence → 404。
+    + //   4) M6-04-01 后端下线：GET /compliance/rules 不再返回 diligence 段；POST /compliance/rules/diligence → 404。
+  L141
+    - // ---------- 4) M6-03-01 后端下线 ----------
+    + // ---------- 4) M6-04-01 后端下线 ----------
+  L142
+    - log('\n== 4) M6-03-01 分渠道方案后端下线 ==');
+    + log('\n== 4) M6-04-01 分渠道方案后端下线 ==');
+
+### .selftest/diligence_rule_selfcheck.mjs  (1 行)
+  L1
+    - // M6-03 背调规则页改造实测：前端改走 DiligenceRulesPanel（GET /compliance/rules 回显 + POST /compliance/rules/diligence 整体保存）。
+    + // M6-04 背调规则页改造实测：前端改走 DiligenceRulesPanel（GET /compliance/rules 回显 + POST /compliance/rules/diligence 整体保存）。
+
+### .selftest/diligence_verdict_selfcheck.mjs  (1 行)
+  L1
+    - // 背调「通过与不通过判定规则」（M6-03）自测（API + DB 端到端）：
+    + // 背调「通过与不通过判定规则」（M6-04）自测（API + DB 端到端）：
+
+### .selftest/directed_rule_selfcheck.mjs  (2 行)
+  L1
+    - // M6-04-03 定向规则在线维护自检（PATCH /rules/assign/directed + assign_rule.min_seniority）。
+    + // M6-05-03 定向规则在线维护自检（PATCH /rules/assign/directed + assign_rule.min_seniority）。
+  L151
+    - ok(typeof colCmt.rows[0]?.cm === 'string' && colCmt.rows[0].cm.includes('M6-04-03'), `列注释就位并标注 M6-04-03（${String(colCmt.rows[0]?.cm).slice(0, 40)}…）`);
+    + ok(typeof colCmt.rows[0]?.cm === 'string' && colCmt.rows[0].cm.includes('M6-05-03'), `列注释就位并标注 M6-05-03（${String(colCmt.rows[0]?.cm).slice(0, 40)}…）`);
+
+### .selftest/lead_level_selfcheck.mjs  (1 行)
+  L1
+    - // M6-06 线索等级规则端到端自检：GET 回显默认 → PATCH 保存生效（is_default 转 false）→ 再读持久化 →
+    + // M6-03 线索等级规则端到端自检：GET 回显默认 → PATCH 保存生效（is_default 转 false）→ 再读持久化 →
+
+### .selftest/m5_user_detail_selfcheck.mjs  (2 行)
+  L103
+    - const profSec = detail['业务分派画像（assign_profile，M6-04 分派候选池）'];
+    + const profSec = detail['业务分派画像（assign_profile，M6-05 分派候选池）'];
+  L112
+    - check('回写后画像字段未漂移', d2.json?.['业务分派画像（assign_profile，M6-04 分派候选池）']?.assign_region === target.region && Number(d2.json?.['业务分派画像（assign_profile，M6-04 分派候选池）']?.seniority)
+    + check('回写后画像字段未漂移', d2.json?.['业务分派画像（assign_profile，M6-05 分派候选池）']?.assign_region === target.region && Number(d2.json?.['业务分派画像（assign_profile，M6-05 分派候选池）']?.seniority)
+
+── 存疑未换算（需人工判读） 11 行 ──
+apps/icap-api/src/approval/approval-registry.service.ts:25  /** 受托人关联的 person.id（发送门按 person 口径比对，沿用 M6-06 COALESCE(du.person_id, delegatee_id)）。 */
+apps/icap-api/src/approval/approval.service.ts:275  /** 账号合法性：存在、未删、启用（口径与 M6-06 一致）；personId 供成交确认受托代行校验。 */
+apps/icap-api/src/approval/approval.service.ts:307  // 委托生效范围（0071 承接 M6-06 send_auth 口径）：越归属发件必须锚定具体客户，其余事项全局生效
+apps/icap-api/src/approval/approval.service.ts:382  // 成交确认受托联动写回派生快照列（写源由 M6-06 迁入，won 执行链零改动，唯一定义入口＝数据源头唯一）
+apps/icap-api/src/approval/approval.service.ts:528  /** 写回派生快照列（自 M6-06 迁入）：同一委托人只有一条生效中的成交确认受托（服务层已拦），故直接覆盖。 */
+apps/icap-api/src/followup/followup.service.ts:647  * enabled、未过期、按客户范围 ref_type='customer'/ref_id）；旧表 event_delegation（M6-06）退役归档只读，
+apps/web/src/nav/specs/shared.ts:857  // 原「登记受托确认人」行内入口已迁委托登记（0063 入 M6-06，0071 起再并入 M6-10 台账）：旧路由 /identity/users/:id/delegated-confirmer 下线。
+packages/db/sql/demo_seed.sql:45  DELETE FROM event_delegation; -- 0071 起退役（M6-06 并入 M6-10 台账），归档只读，不再灌数据
+packages/domain/src/followup/draft.ts:195  // —— 发件权限校验（M6-06：收件客户归属=发件人，越权执行前拦截）———
+packages/domain/src/followup/followup.test.ts:62  describe('发件权限校验（M6-06 越权 100% 拦截）', () => {
+.selftest/assign_rule_selfcheck.mjs:1  // M6-04 + M6-04 合并「分派规则」页实测：前端改走 AssignRulesPanel（GET /rules/assign 回显 + PATCH /rules/assign 整体保存）。

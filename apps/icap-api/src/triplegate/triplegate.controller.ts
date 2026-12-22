@@ -10,7 +10,7 @@ import { PermissionGuard } from '../auth/permission.guard.js';
 import { RequireCapability } from '../auth/capability.decorator.js';
 import { TripgateService, type AdjudicateGates, type TriageOutcome } from './triplegate.service.js';
 import { IngestService } from '../ingest/ingest.service.js';
-import type { IdentitySignals } from '@icap/domain';
+import type { AgentHints } from './agent.js';
 
 type AuthedReq = Request & { user?: { userId: number; roles?: string[] } };
 
@@ -28,7 +28,16 @@ export class TripgateController {
   @Post('manual')
   @RequireCapability('inquiry:ingest')
   async manual(
-    @Body() body: { subject?: string; body: string; lang?: string; identity?: Partial<IdentitySignals> },
+    @Body()
+    body: {
+      subject?: string;
+      body: string;
+      lang?: string;
+      identity?: AgentHints;
+      /** 结构化国别（录入表单一字段）：与 identity.country 等价，取其一即可。 */
+      country?: string | null;
+      destination?: string | null;
+    },
     @Req() req: AuthedReq,
   ): Promise<TriageOutcome> {
     // 手动新增先入 inquiry_raw（留痕），再走同一三道关流水线 → 禁止绕过
@@ -39,7 +48,13 @@ export class TripgateController {
       lang: body.lang ?? null,
     });
     if (ing.rawId == null) throw new Error('手动入库失败');
-    return this.tripgate.processRaw(ing.rawId, { identityHints: body.identity, actorUserId: req.user?.userId ?? null });
+    // 国别按结构化线索传入①过滤关（采集过滤的剔除/目标国家据此判定）
+    const hints: AgentHints = {
+      ...body.identity,
+      country: body.country ?? body.identity?.country ?? null,
+      destination: body.destination ?? body.identity?.destination ?? null,
+    };
+    return this.tripgate.processRaw(ing.rawId, { identityHints: hints, actorUserId: req.user?.userId ?? null });
   }
 
   @Post('raw/:rawId/adjudicate')
@@ -109,6 +124,7 @@ export class TripgateController {
     @Query('limit') limit?: string,
     @Query('scope') scope?: string,
     @Query('includeReview') includeReview?: string,
+    @Query('wonReady') wonReady?: string,
     @Req() req?: AuthedReq,
   ): Promise<unknown[]> {
     return this.tripgate.listValid({
@@ -119,6 +135,8 @@ export class TripgateController {
       mine: scope === 'mine',
       // includeReview=1：一并列出「转人工·待审核判断」（status=review），M2 列表用；缺省只列有效询盘。
       includeReview: includeReview === '1' || includeReview === 'true',
+      // wonReady=1：只列「可赢单集」（S6已报价 / S7已寄样 / S8已丢单），M3-07 赢单页用；缺省不启用。
+      wonReady: wonReady === '1' || wonReady === 'true',
       actorUserId: req?.user?.userId,
     });
   }

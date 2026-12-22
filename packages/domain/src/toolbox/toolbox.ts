@@ -1,4 +1,4 @@
-// 外贸工具箱首批 5 项（WP-18 / M1-04-01…05）—— 纯只读计算，不落库、不新增表/角色/能力。
+// 外贸工具箱首批 5 项（WP-18 / M8-01-01…05）—— 纯只读计算，不落库、不新增表/角色/能力。
 // 纪律：缺参数/快照 stale·missing 一律返回 pending_param/pending_pricing（绝不臆造数字）；
 //   倒计时复用 libs/sla（与 M6-06/workbench 同一计时基准，跨节假日/调休/DST 一致）；
 //   赢单 Checklist 即权威 chk_won_gate 判定（evaluateWonGate 为唯一事实源，两者恒一致）。
@@ -11,7 +11,7 @@ export type ToolOutcome<T> =
   | { status: 'pending_param'; missing: string[] }
   | { status: 'pending_pricing'; reason: string };
 
-// ── M1-04-01 首响 SLA 倒计时（复用 libs/sla，锚点=有效询盘入库时刻）──────────────
+// ── M8-01-01 首响 SLA 倒计时（复用 libs/sla，锚点=有效询盘入库时刻）──────────────
 export interface FirstResponseCountdownInput {
   level: 'A' | 'B' | 'C' | 'D' | null;
   anchor: Date | null; // 有效询盘入库时刻（SLA 锚点）
@@ -52,7 +52,7 @@ export function firstResponseCountdown(inp: FirstResponseCountdownInput): ToolOu
   };
 }
 
-// ── M1-04-02 赢单凭证 Checklist（= 权威 chk_won_gate 判定，两者恒一致）─────────────
+// ── M8-02-01 赢单凭证 Checklist（= 权威 chk_won_gate 判定，两者恒一致）─────────────
 export interface WonEvidence {
   contractArchived?: boolean; // 销售合同/PI 已归档签署
   paymentTermsConfirmed?: boolean; // 收款条款/付款方式经严格上级确认
@@ -91,7 +91,7 @@ export function evaluateWonGate(ev: WonEvidence): WonGateResult {
   return { passed: missing.length === 0, items, missing };
 }
 
-// ── M1-04-03 报价版本 Diff（已批准版本不可覆盖，仅比对展示字段，缺价不出数字）─────
+// ── M8-03-01 报价版本 Diff（已批准版本不可覆盖，仅比对展示字段，缺价不出数字）─────
 export interface QuotationVersionView {
   version: number;
   currency: string | null;
@@ -154,7 +154,7 @@ export function diffQuotations(base: QuotationVersionView, next: QuotationVersio
   return { status: 'ok', data: { fromVersion: base.version, toVersion: next.version, changes, priceDirection: direction, note } };
 }
 
-// ── M1-04-04 交期试算表（自然日/工作日口径，缺参数返回 pending_param）─────────────
+// ── M8-04-01 交期试算表（自然日/工作日口径，缺参数返回 pending_param）─────────────
 export interface LeadTimeInput {
   orderDate: Date | null; // 下单确认日
   productionDays: number | null; // 生产周期（工作日，来自商品主数据/M6 口径）
@@ -191,7 +191,7 @@ export function estimateLeadTime(inp: LeadTimeInput): ToolOutcome<LeadTimeResult
   };
 }
 
-// ── M1-04-05 CBM 与柜型估算（缺体积/毛重返回 pending_param，不臆造）───────────────
+// ── M8-05-01 CBM 与柜型估算（缺体积/毛重返回 pending_param，不臆造）───────────────
 export interface CartonSpec {
   lengthCm: number | null;
   widthCm: number | null;

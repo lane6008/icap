@@ -1,4 +1,4 @@
-// 首登强制改密页（M9-01：改密前会话仅放行改密页）。弱口令校验由后端裁决。
+// 首登强制改密页（对应 M10-02 密码修改：改密前会话仅放行改密页）。弱口令校验由后端裁决。
 import { Alert, Button, Form, Input } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';

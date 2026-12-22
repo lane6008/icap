@@ -1,21 +1,28 @@
 // 三道关编排服务（WP-05 / M2-01-02、M2-01-03、M2-01-04、M2-02、M6-01/02）。
 // 流程：读 inquiry_raw → 启发式 Agent 信号 → 实体查重 → 域纯函数 runTripgate 判定 → 落库：
 //   rejected：inquiry status=rejected（废单，可申诉）；
-//   review：inquiry status=review + review_queue（低置信/疑似/要素缺失，due 按工作日历）；
+//   review：inquiry status=review + review_queue（低置信/疑似/要素缺失/非目标国，due 按工作日历）；
 //   accepted：upsert customer（部分唯一 dedup_key，命中他人私海禁静默并入）+ contact + inquiry(active) + funnel_event(S1)。
 // 同 external_ref 命中软删行 → 复活（清 deleted_at + 新 raw + funnel_event=revive），禁止新建重复（uq_inquiry_ext）。
+// 建档口径（2026-12-21）：凡是「过三道关后被认定为有效」的三条路径都要保证客户进 M5-03 ——
+//   ① AI 判定 accepted/review（本方法）、② 废单改判为有效（adjudicate）、③ 原始件人工放行（releaseUnprocessedRaw）；
+//   后两条原先 customer_id 恒为 NULL（客户永远不进 M5-03），现统一走 resolveCustomer 补建/复用。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
 import {
   customerDedupKey,
   runTripgate,
+  isFreeEmailHost,
   scopeFromClass,
   diffWorkHours,
   resolveFunnelStatus,
   DEFAULT_STAGE_TIMEOUT_RULES,
   DEFAULT_DEDUP_RULE,
+  DEFAULT_FILTER_THRESHOLDS,
   strongKeys,
+  normalizeCompanyName,
+  normalizeEmail,
   scoreIdentitySimilarity,
   subjectSimilarity,
   type Scope,
@@ -24,13 +31,17 @@ import {
   type DedupRule,
   type Calendar,
 } from '@icap/domain';
-import { analyzeRaw } from './agent.js';
+import { analyzeRaw, type AgentHints } from './agent.js';
 import { CalendarService } from '../sla/calendar.service.js';
 import { AssignService } from '../assign/assign.service.js';
 import { PermissionService } from '../auth/permissions.js';
 import { WorkbenchService } from '../workbench/workbench.service.js';
 import { StageTimeoutService } from '../rules/stage-timeout.service.js';
 import { DedupRuleService } from '../rules/dedup.service.js';
+import { LeadLevelRuleService } from '../rules/lead-level.service.js';
+import { ComplianceService } from '../compliance/compliance.service.js';
+import { ApprovalRegistryService } from '../approval/approval-registry.service.js';
+import { FeishuService } from '../feishu/feishu.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 /** 销售线角色：改判只允许落在本人有权查看的已分派线索上（未分派线索属市场部职责）。 */
@@ -69,6 +80,14 @@ function domainFromDedupKey(k: string | null | undefined): string | null {
   return null;
 }
 
+/** 企业官网线索：仅当域名不是免费邮箱域时按 www.域名 推断（gmail/hotmail 一类不能当官网，会造脏档）。 */
+function inferWebsite(domain: string | null | undefined): string | null {
+  const d = (domain ?? '').trim().toLowerCase().replace(/^(www|mail|web)\./, '').replace(/\.+$/, '');
+  if (!d.includes('.') || d.split('.').length < 2) return null;
+  if (isFreeEmailHost(d)) return null;
+  return `https://www.${d}`;
+}
+
 export interface TriageOutcome {
   rawId: number;
   traceId: string;
@@ -91,12 +110,20 @@ export class TripgateService {
     @Optional() private readonly workbench?: WorkbenchService,
     @Optional() private readonly stageTimeout?: StageTimeoutService,
     @Optional() private readonly dedupRules?: DedupRuleService,
+    @Optional() private readonly leadLevelRules?: LeadLevelRuleService,
+    @Optional() private readonly compliance?: ComplianceService,
+    @Optional() private readonly registry?: ApprovalRegistryService,
+    @Optional() private readonly feishu?: FeishuService,
   ) {}
 
   /** 处理一条待入库原始询盘（自动或手动新增共用；手动同样过三道关，不绕过查重）。
    * requesterPersonId=操作人 person.id（HR 主数据体系，仅供查重撞单判定）；
-   * actorUserId=操作人 icap_user 编号（funnel_event.actor_user_id 口径，两者不可混用）。 */
-  async processRaw(rawId: number, opts: { requesterPersonId?: number | null; actorUserId?: number | null; identityHints?: Partial<IdentitySignals> } = {}): Promise<TriageOutcome> {
+   * actorUserId=操作人 icap_user 编号（funnel_event.actor_user_id 口径，两者不可混用）；
+   * identityHints 除身份强键外可带结构化国别（country/destination），供①过滤关比对采集过滤清单。 */
+  async processRaw(
+    rawId: number,
+    opts: { requesterPersonId?: number | null; actorUserId?: number | null; identityHints?: AgentHints } = {},
+  ): Promise<TriageOutcome> {
     const { rows } = await appPool.query(
       `SELECT id, channel, external_ref, raw_subject, raw_body, lang FROM inquiry_raw WHERE org_id=$1 AND id=$2`,
       [ORG_ID, rawId],
@@ -107,23 +134,37 @@ export class TripgateService {
     const traceId = randomUUID();
     // M6-02 查重归一规则（icap_setting，未配置回落领域默认）：时间窗/阈值/权重/自动合并开关均从此取
     const rule = (await this.dedupRules?.rules()) ?? DEFAULT_DEDUP_RULE;
+    // M6-03 线索等级规则（icap_setting，未配置回落领域默认）：五维权重 + ABCD 分级阈值，②识别分级实时读取
+    const leadLevel = await this.leadLevelRules?.rules();
+    // M6-01 采集过滤的销售地区（compliance_rule，实读不缓存：保存后下一条询盘即生效）
+    const regions = await this.collectionRegions();
     const analysis = analyzeRaw({ body: raw.raw_body, subject: raw.raw_subject, hints: opts.identityHints });
+    // M5-03 客户黑名单：已拉黑客户的新询盘在①过滤关硬拦（只按强键精确命中，不拿模糊相似结果误杀）
+    const blacklist = await this.lookupBlacklist(analysis.identity);
     const dedup = await this.lookupDedup(analysis.identity, opts.requesterPersonId ?? null, rule);
     const tri = runTripgate(
       {
-        filter: analysis.filter,
+        filter: { ...analysis.filter, blacklist },
         identify: { elements: analysis.elements, extractConfidence: analysis.extractConfidence, scoreDims: analysis.scoreDims },
         dedup,
         dedupThresholds: { merge: rule.mergeThreshold, review: rule.reviewThreshold, autoMerge: rule.autoMerge },
+        filterThresholds: { ...DEFAULT_FILTER_THRESHOLDS, ...regions },
+        grade: leadLevel ? { weights: leadLevel.weights, thresholds: leadLevel.thresholds } : undefined,
       },
       traceId,
     );
 
-    // 关联既有/新建客户与联系人（rejected 不建档）
+    // 关联既有/新建客户与联系人（rejected 不建档）。注意：此处建档只是**查重锚点**，不等于进 M5-03 客户台账
+    //   （admitted_at 保持为空，入册由背调通过触发，见 diligence.review），口径见用户 2026-12-21 修正。
     let customerId: number | null = null;
     let revived = false;
     if (tri.disposition !== 'rejected') {
-      customerId = await this.ensureCustomer(tri.gates.dedup.decision, dedup, analysis.identity, raw);
+      customerId = await this.ensureCustomer(tri.gates.dedup.decision, dedup, analysis.identity, raw, {
+        // 只回填已识别出的线索：国别取①过滤关结构化国别信号首个，官网由企业域名推导（免费邮箱域不产官网）；
+        //   行业/规模/年营业额等识别不出的一律留 NULL，由人工在 M5-03 补（不编造画像）。
+        country: analysis.countries[0] ?? null,
+        website: inferWebsite(analysis.identity.domain),
+      });
       if (customerId) await this.ensureContact(customerId, analysis.identity, raw.channel);
     }
 
@@ -148,7 +189,7 @@ export class TripgateService {
       await this.enqueueReview(inquiryId ?? rawId, tri);
     }
 
-    // accepted → 主链路自动分派（M6-04）；失败降级不阻断入库（后续可手动/重试分派）。
+    // accepted → 主链路自动分派（M6-05）；失败降级不阻断入库（后续可手动/重试分派）。
     if (this.assign && tri.disposition === 'accepted' && inquiryId != null) {
       try {
         await this.assign.assignInquiryFor(inquiryId);
@@ -159,6 +200,44 @@ export class TripgateService {
 
     this.logger.log(JSON.stringify({ event: 'triplegate_done', rawId, inquiryId, disposition: tri.disposition, level: tri.level, score: tri.score, revived, traceId }));
     return { rawId, traceId, disposition: tri.disposition, inquiryId, customerId, revived, score: tri.score, level: tri.level, reasons: tri.reviewReasons };
+  }
+
+  /**
+   * M5-03 客户黑名单命中（仅供①过滤关硬拦）：只认强键精确相等——
+   *  1) 客户 dedup_key_hash 完全相等；
+   *  2) 发件邮箱等于该客户某未删联系人的邮箱（归一后相等）；
+   *  3) 公司名归一后等于客户公司名（normalizeCompanyName 同口径，避开 SQL 里重写归一规则）。
+   * 不用 scoreIdentitySimilarity 的相似结果（评分可能把不同公司当作同一客户，拦截代价高于误放）。
+   * 拉黑客户是极少数（有 idx_customer_blacklisted 部分索引），按集合载入后 TS 比对；
+   * 无任何强键 / 库不可读时返回 null（无证据不拦）。
+   */
+  private async lookupBlacklist(identity: IdentitySignals): Promise<{ customerId: number; customerName: string; reason: string | null } | null> {
+    const incoming = strongKeys(identity);
+    if (!incoming.email && !incoming.company) return null;
+    const key = customerDedupKey(identity);
+    const hash = key ? hashKey(key) : null;
+    const { rows } = await appPool.query(
+      `SELECT c.id, c.company_name, c.blacklist_reason, c.dedup_key_hash,
+              COALESCE((SELECT jsonb_agg(ct.email) FROM contact ct
+                         WHERE ct.org_id=c.org_id AND ct.customer_id=c.id AND ct.deleted_at IS NULL AND ct.email IS NOT NULL), '[]'::jsonb) AS emails
+         FROM customer c
+        WHERE c.org_id=$1 AND c.blacklist_state='blacklisted' AND c.deleted_at IS NULL
+        ORDER BY c.blacklisted_at DESC NULLS LAST
+        LIMIT 200`,
+      [ORG_ID],
+    );
+    const hit = (r: { id: unknown; company_name: unknown; blacklist_reason: unknown }) => ({
+      customerId: Number(r.id),
+      customerName: String(r.company_name ?? ''),
+      reason: r.blacklist_reason ? String(r.blacklist_reason) : null,
+    });
+    for (const r of rows) {
+      if (hash && r.dedup_key_hash === hash) return hit(r);
+      const emails: unknown[] = Array.isArray(r.emails) ? (r.emails as unknown[]) : [];
+      if (incoming.email && emails.some((e) => normalizeEmail(String(e)) === incoming.email)) return hit(r);
+      if (incoming.company && normalizeCompanyName(r.company_name) === incoming.company) return hit(r);
+    }
+    return null;
   }
 
   /**
@@ -249,10 +328,21 @@ export class TripgateService {
     return null;
   }
 
-  /** 建档或合并客户（dedup_key 部分唯一；复活同键）。merge 命中既有 → 复用 id，不新建。 */
-  private async ensureCustomer(mode: string, dedup: { matchedCustomerId?: number | null }, identity: IdentitySignals, raw: { raw_subject: string | null; channel: string }): Promise<number | null> {
+  /** 建档或合并客户（dedup_key 部分唯一；复活同键）。merge 命中既有 → 复用 id，不新建。
+   *  profile：三道关已识别出的画像线索（国别/官网）——新建时直写，命中既有行时只补空列（人工已填的不覆盖）。
+   *  本方法**不写 admitted_at**：三道关建的是查重锚点，入册（进 M5-03 台账）只在背调通过时发生。 */
+  private async ensureCustomer(
+    mode: string,
+    dedup: { matchedCustomerId?: number | null },
+    identity: IdentitySignals,
+    raw: { raw_subject: string | null; channel: string },
+    profile: { country?: string | null; website?: string | null } = {},
+  ): Promise<number | null> {
     const key = customerDedupKey(identity);
-    if (mode === 'merge' && dedup.matchedCustomerId) return Number(dedup.matchedCustomerId);
+    if (mode === 'merge' && dedup.matchedCustomerId) {
+      await this.backfillProfile(Number(dedup.matchedCustomerId), profile);
+      return Number(dedup.matchedCustomerId);
+    }
     if (dedup.matchedCustomerId && key) {
       // 命中既有（含软删）→ 复活/复用
       const ex = await appPool.query(`SELECT id, deleted_at FROM customer WHERE org_id=$1 AND dedup_key_hash=$2`, [ORG_ID, hashKey(key)]);
@@ -260,20 +350,84 @@ export class TripgateService {
         if (ex.rows[0].deleted_at) {
           await appPool.query(`UPDATE customer SET deleted_at=NULL, updated_at=now() WHERE id=$1`, [ex.rows[0].id]);
         }
+        await this.backfillProfile(Number(ex.rows[0].id), profile);
         return Number(ex.rows[0].id);
       }
     }
     if (!key) return null; // 无强键不建客户（避免脏档）；inquiry 仍可不挂客户
     const ins = await appPool.query(
-      `INSERT INTO customer (org_id, company_name, source_channel, dedup_key, dedup_key_hash, level)
-       VALUES ($1,$2,$3,$4,$5,NULL)
+      `INSERT INTO customer (org_id, company_name, country, website, source_channel, dedup_key, dedup_key_hash, level, lifecycle_stage, profile_filled_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,NULL,'lead',now())
        ON CONFLICT (org_id, dedup_key_hash) WHERE deleted_at IS NULL AND dedup_key_hash IS NOT NULL DO NOTHING
        RETURNING id`,
-      [ORG_ID, identity.companyName ?? identity.email ?? key, raw.channel, key, hashKey(key)],
+      [ORG_ID, identity.companyName ?? identity.email ?? key, profile.country ?? null, profile.website ?? null, raw.channel, key, hashKey(key)],
     );
     if (ins.rows[0]) return Number(ins.rows[0].id);
     const back = await appPool.query(`SELECT id FROM customer WHERE org_id=$1 AND dedup_key_hash=$2 AND deleted_at IS NULL`, [ORG_ID, hashKey(key)]);
-    return back.rows[0] ? Number(back.rows[0].id) : null;
+    if (!back.rows[0]) return null;
+    await this.backfillProfile(Number(back.rows[0].id), profile);
+    return Number(back.rows[0].id);
+  }
+
+  /** 画像回填：只补空列（country / website / lifecycle_stage），已有值一律不覆盖；无新信息可补时不动行（避免每来一条询盘就刷 updated_at）。 */
+  private async backfillProfile(customerId: number, p: { country?: string | null; website?: string | null }): Promise<void> {
+    await appPool.query(
+      `UPDATE customer
+          SET country = COALESCE(country, $2::varchar),
+              website = COALESCE(website, $3::varchar),
+              lifecycle_stage = COALESCE(lifecycle_stage, 'lead'),
+              profile_filled_at = now(),
+              updated_at = now()
+        WHERE org_id=$1 AND id=$4 AND deleted_at IS NULL
+          AND (($2::varchar IS NOT NULL AND country IS NULL) OR ($3::varchar IS NOT NULL AND website IS NULL) OR lifecycle_stage IS NULL)`,
+      [ORG_ID, p.country ?? null, p.website ?? null, customerId],
+    );
+  }
+
+  /** 为「已过三关但尚未挂客户」的原始件补建/复用客户档案（改判放行与人工放行共用）：
+   *  读原始件正文 → 与自动路径同一启发式重抽身份强键与国别 → ensureCustomer + ensureContact。
+   *  modeOverride：人工在改判弹窗里明确选了查重结论时以其为准，未选则强键命中即复用（不新建重复档）。
+   *  返回 reused 以区分「复用既有」与「新建」，供调用方把 triage.dedup.decision 写准。 */
+  private async resolveCustomer(
+    rawId: number,
+    channel: string,
+    modeOverride?: string | null,
+  ): Promise<{ customerId: number | null; reused: boolean }> {
+    const { rows } = await appPool.query(`SELECT raw_subject, raw_body FROM inquiry_raw WHERE org_id=$1 AND id=$2`, [ORG_ID, rawId]);
+    const r = rows[0] as { raw_subject: string | null; raw_body: string | null } | undefined;
+    if (!r) return { customerId: null, reused: false };
+    const analysis = analyzeRaw({ body: r.raw_body ?? '', subject: r.raw_subject });
+    const rule = (await this.dedupRules?.rules()) ?? DEFAULT_DEDUP_RULE;
+    const dedup = await this.lookupDedup(analysis.identity, null, rule);
+    const mode = modeOverride ?? (dedup.matchedCustomerId ? 'merge' : 'new');
+    const customerId = await this.ensureCustomer(mode, dedup, analysis.identity, { raw_subject: r.raw_subject, channel }, {
+      country: analysis.countries[0] ?? null,
+      website: inferWebsite(analysis.identity.domain),
+    });
+    if (!customerId) return { customerId: null, reused: false };
+    await this.ensureContact(customerId, analysis.identity, channel);
+    return { customerId, reused: dedup.matchedCustomerId != null && Number(dedup.matchedCustomerId) === customerId };
+  }
+
+  /** 背调入册兜底（供 DiligenceService 调用）：询盘未挂客户（无强键未建档、或历史遗留）时，
+   *  按与三道关同一套启发式从原始件补建/复用客户档并回写 inquiry.customer_id。
+   *  只建锚点不做入册（admitted_at 由调用方写）；询盘/原始件缺失或建不出时返回 null。 */
+  async ensureCustomerForInquiry(inquiryId: number): Promise<number | null> {
+    const { rows } = await appPool.query(
+      `SELECT id, customer_id, channel, raw_id FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`,
+      [ORG_ID, inquiryId],
+    );
+    const inq = rows[0] as { id: number; customer_id: number | null; channel: string; raw_id: number | null } | undefined;
+    if (!inq) return null;
+    if (inq.customer_id != null) return Number(inq.customer_id);
+    if (inq.raw_id == null) return null;
+    const resolved = await this.resolveCustomer(Number(inq.raw_id), inq.channel, null);
+    if (resolved.customerId == null) return null;
+    await appPool.query(
+      `UPDATE inquiry SET customer_id=$2, updated_at=now() WHERE org_id=$1 AND id=$3 AND customer_id IS NULL`,
+      [ORG_ID, resolved.customerId, inq.id],
+    );
+    return resolved.customerId;
   }
 
   private async ensureContact(customerId: number, identity: IdentitySignals, channel: string): Promise<void> {
@@ -394,21 +548,55 @@ export class TripgateService {
     );
   }
 
-  /** 人工队列入队（due 按工作日历）。 */
+  /**
+   * M6-01 采集过滤的销售地区口径（①过滤关用）：
+   *  - 规则未启用/读不到 → 两份清单均置空，即不做国别拦截（不拿领域默认去兜一个“拦全国”的口径）；
+   *  - 剔除国家：命中即拦截为废单（可申诉）；目标国家：非空时未落入清单的转人工复核，为空不参与。
+   */
+  private async collectionRegions(): Promise<{ excludedCountries: string[]; targetCountries: string[] }> {
+    const rules = await this.compliance?.getRules();
+    if (!rules || !rules.collectionActive) return { excludedCountries: [], targetCountries: [] };
+    return {
+      excludedCountries: rules.collectionFilter.excludedCountries ?? [],
+      targetCountries: rules.collectionFilter.targetCountries ?? [],
+    };
+  }
+
+  /** 人工队列入队（due 按工作日历）。M6-10 台账：inquiry.adjudicate 停用 → 自动路径不再产生复核待办（只告警留痕）。 */
   private async enqueueReview(refId: number, tri: TriageResult): Promise<void> {
+    if (this.registry && (await this.registry.actionFor('inquiry.adjudicate')) === 'skip') {
+      this.logger.warn(
+        JSON.stringify({ event: 'registry_gate_skipped', enforcerKey: 'inquiry.adjudicate', refId, note: '台账已停用「有效询盘审核改判」，本次不入人工复核待办（告警留痕）' }),
+      );
+      return;
+    }
     const queueType =
-      tri.gates.dedup.decision === 'review' ? 'dedup_review' : tri.gates.identify.missingCritical ? 'missing_elements' : 'low_confidence_triage';
+      tri.gates.filter.category === 'outside_target'
+        ? 'region_review'
+        : tri.gates.dedup.decision === 'review'
+          ? 'dedup_review'
+          : tri.gates.identify.missingCritical
+            ? 'missing_elements'
+            : 'low_confidence_triage';
     const due = new Date();
     const { deadline } = await this.cal.computeDeadline(due, REVIEW_WORK_HOURS);
-    await appPool.query(
+    const { rows: insRows } = await appPool.query(
       `INSERT INTO review_queue (org_id, queue_type, ref_type, ref_id, priority, reason, due_at)
-       VALUES ($1,$2,'inquiry',$3,$4,$5,$6)`,
-      [ORG_ID, queueType, refId, queueType === 'dedup_review' ? 3 : 5, tri.reviewReasons.join('; '), deadline],
+       VALUES ($1,$2,'inquiry',$3,$4,$5,$6) RETURNING id`,
+      [ORG_ID, queueType, refId, queueType === 'dedup_review' ? 3 : queueType === 'region_review' ? 4 : 5, tri.reviewReasons.join('; '), deadline],
     );
+    if (this.feishu && insRows[0]?.id != null) {
+      await this.feishu.notifyReviewQueueTask(Number(insRows[0].id), {
+        title: '询盘复核审批提醒：有询盘待人工复核 / 改判',
+        enforcerKey: 'inquiry.adjudicate',
+        fallbackRoles: ['marketing_manager'],
+        link: '/app/M2/ledger',
+      });
+    }
   }
 
   /**
-   * 人工裁定（M2-03 台账可操作不可删除）：修正三道关的当前结论。
+   * 人工裁定（M2-02 台账可操作不可删除）：修正三道关的当前结论。
    * - 原始件 inquiry_raw 仅追加（GRANT + 触发器双层），因此不改原文与历史 gate，
    *   只在 inquiry.triage 追加 adjudication 覆盖「当前状态」，并关闭/重建人工队列项 + 审计留痕。
    * - to：active=放行入有效询盘（人工判断 → 改判）/ review=转人工·待审核判断（不算改判，只挂起等人工判断）/
@@ -435,6 +623,7 @@ export class TripgateService {
     level: string | null;
     reviewQueued: boolean;
     assigned: boolean;
+    customerId: number | null;
     gates?: Record<string, { from: string; to: string }>;
     escalation?: { queueId: number; assignedRole: string; dueAt: string | null };
   }> {
@@ -447,7 +636,7 @@ export class TripgateService {
     if (gates.dedup && !GATE_DEDUP_VALUES.includes(gates.dedup)) throw new BadRequestException('③ 查重关结论只能为「新客户」「同一客户合并」或「疑似重复待仲裁」');
 
     const { rows } = await appPool.query(
-      `SELECT id, status, level, funnel_stage, owner_person_id, triage FROM inquiry
+      `SELECT id, status, level, funnel_stage, owner_person_id, customer_id, channel, triage FROM inquiry
         WHERE org_id=$1 AND raw_id=$2 AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 1`,
       [ORG_ID, input.rawId],
     );
@@ -461,6 +650,8 @@ export class TripgateService {
       level: string | null;
       funnel_stage: string;
       owner_person_id: number | null;
+      customer_id: number | null;
+      channel: string;
       triage: unknown;
     };
     // 已分派线索不能改判（含提交上级判定）：改判只针对未分派线索，避免改动已进入销售转化的结论。
@@ -469,7 +660,7 @@ export class TripgateService {
     const { rows: openRows } = await appPool.query(
       `SELECT 1 FROM review_queue
         WHERE org_id=$1 AND ref_type='inquiry' AND ref_id=$2 AND closed_at IS NULL
-          AND queue_type IN ('low_confidence_triage','dedup_review','missing_elements','reject_appeal','level_fix','escalate_leader','escalate_admin')
+          AND queue_type IN ('low_confidence_triage','dedup_review','missing_elements','reject_appeal','level_fix','region_review','escalate_leader','escalate_admin')
         LIMIT 1`,
       [ORG_ID, inq.id],
     );
@@ -517,6 +708,13 @@ export class TripgateService {
     const traceId = randomUUID();
     const reason = input.reason.trim();
     const isEscalate = input.to === 'escalate';
+    // M6-10 台账：escalation.chain 停用 → 提前拒收「提交上级」，避免先写 manualTransfer 留痕再被工作台 400 拒掉
+    if (isEscalate && this.registry && (await this.registry.actionFor('escalation.chain')) === 'skip') {
+      this.logger.warn(
+        JSON.stringify({ event: 'workbench_escalate_gate_skipped', by: input.actorUserId, refType: 'inquiry', refId: inq.id, enforcerKey: 'escalation.chain' }),
+      );
+      throw new BadRequestException('「提交上级」环节已在审批台账（M6-10）停用，本次不受理提交上级，请按本人权限直接下结论');
+    }
     // 转人工（to=review）属「待审核判断」，不算人工判断结论：只写 manualTransfer 留痕，不写 adjudication，
     //   否则列表会把「转人工」误显示成「改判」。人工判断（active / rejected）才写 adjudication。
     const isTransfer = input.to === 'review';
@@ -565,6 +763,7 @@ export class TripgateService {
     const patch = isTransfer || isEscalate ? { manualTransfer, ...gatePatch } : { adjudication, ...gatePatch };
     const queueType = input.level ? 'level_fix' : inq.status === 'rejected' ? 'reject_appeal' : 'low_confidence_triage';
     let reviewQueued = false;
+    let queuedReviewId: number | null = null;
 
     await tx(async (q) => {
       if (isEscalate) {
@@ -600,8 +799,31 @@ export class TripgateService {
           [ORG_ID, queueType, inq.id, 5, `人工裁定: ${reason}`, deadline, input.actorUserId],
         );
         reviewQueued = ins.rows.length > 0;
+        if (reviewQueued && ins.rows[0]?.id != null) queuedReviewId = Number(ins.rows[0].id);
       }
     });
+    if (this.feishu && queuedReviewId != null) {
+      await this.feishu.notifyReviewQueueTask(queuedReviewId, {
+        title: '改判复核提醒：有转人工复核的询盘改判申请待处理',
+        enforcerKey: 'inquiry.adjudicate',
+        fallbackRoles: ['marketing_manager'],
+        link: '/app/M2/ledger',
+      });
+    }
+
+    // 改判为有效但该询盘尚未挂客户（判定为废单时不建档，故此处多为 NULL）→ 补建/复用查重锚点并回写，
+    //   否则③查重关与 M6-02 同单判定此后都认不到它。注意：本处不写 admitted_at，入 M5-03 台账仍等背调通过。
+    let attachedCustomerId: number | null = null;
+    if (input.to === 'active' && inq.customer_id == null) {
+      const resolved = await this.resolveCustomer(input.rawId, inq.channel, gates.dedup ?? null);
+      attachedCustomerId = resolved.customerId;
+      if (attachedCustomerId != null) {
+        await appPool.query(
+          `UPDATE inquiry SET customer_id=$2, updated_at=now() WHERE org_id=$1 AND id=$3 AND customer_id IS NULL`,
+          [ORG_ID, attachedCustomerId, inq.id],
+        );
+      }
+    }
 
     // 自己无法判定 → 落「提交上级」待处理队列（≤4 工作小时），由上级判定后再改判；本条不改当前结论
     let escalation: { queueId: number; assignedRole: string; dueAt: string | null } | undefined;
@@ -664,6 +886,8 @@ export class TripgateService {
     );
     return {
       inquiryId: inq.id,
+      // 本次改判新建/复用的客户编号（无强键不建档时为 NULL）
+      customerId: inq.customer_id != null ? Number(inq.customer_id) : attachedCustomerId,
       // 提交上级判定不改当前状态与等级：原样回传，避免前端误以为已改判
       status: isEscalate ? inq.status : input.to,
       level: isEscalate ? inq.level : (input.level ?? inq.level),
@@ -688,6 +912,7 @@ export class TripgateService {
     gates: AdjudicateGates;
   }): Promise<{
     inquiryId: number;
+    customerId: number | null;
     status: string;
     level: string | null;
     reviewQueued: boolean;
@@ -746,7 +971,12 @@ export class TripgateService {
     if (input.gates.identify) gateChanges.identify = { from: 'unprocessed', to: input.gates.identify };
     if (input.gates.dedup) gateChanges.dedup = { from: 'unprocessed', to: input.gates.dedup };
 
-    // 三道关结论按「人工放行」落：过滤放行 / 识别按人工选择 / 查重默认新客户，均标 manual 以便与 AI 判定区分。
+    // 未挂客户的原始件同样要建出查重锚点（改判路径同口径）：身份线索与自动路径同一启发式重抽
+    //   （无强键不建档，避免脏档）。同样不写 admitted_at——人工放行只放行询盘，放不放行入册由背调决定。
+    const resolved = await this.resolveCustomer(raw.id, raw.channel, input.gates.dedup ?? null);
+    const dedupDecision = input.gates.dedup ?? (resolved.reused ? 'merge' : 'new');
+
+    // 三道关结论按「人工放行」落：过滤放行 / 识别按人工选择 / 查重未选则沿用查重判定，均标 manual 以便与 AI 判定区分。
     const triage = {
       filter: { pass: true, category: 'clean', confidence: 1, reason: '人工放行（原始件未过三道关）', manual: true },
       identify: {
@@ -758,7 +988,7 @@ export class TripgateService {
         manual: true,
       },
       dedup: {
-        decision: input.gates.dedup ?? 'new',
+        decision: dedupDecision,
         confidence: 1,
         reason: '人工放行（原始件未过三道关）',
         manual: true,
@@ -778,7 +1008,7 @@ export class TripgateService {
     const created = new Date();
     const ins = await appPool.query(
       `INSERT INTO inquiry (org_id, customer_id, raw_id, channel, external_ref, elements, purchase_stage, score, level, triage, confidence, funnel_stage, stage_entered_at, source, status, created_at)
-       VALUES ($1,NULL,$2,$3,$4,$5::jsonb,$6,NULL,$7,$8::jsonb,$9,'S1',$10,'manual','active',now())
+       VALUES ($1,$11,$2,$3,$4,$5::jsonb,$6,NULL,$7,$8::jsonb,$9,'S1',$10,'manual','active',now())
        RETURNING id`,
       [
         ORG_ID,
@@ -791,6 +1021,7 @@ export class TripgateService {
         JSON.stringify(triage),
         raw.confidence ?? null,
         created,
+        resolved.customerId,
       ],
     );
     const inquiryId = Number(ins.rows[0].id);
@@ -833,6 +1064,7 @@ export class TripgateService {
     this.logger.log(JSON.stringify({ event: 'triplegate_manual_release', rawId: input.rawId, inquiryId, to: 'active', level: input.level ?? null, assigned, traceId }));
     return {
       inquiryId,
+      customerId: resolved.customerId,
       status: 'active',
       level: input.level ?? null,
       reviewQueued: false,
@@ -875,7 +1107,7 @@ export class TripgateService {
     const { rows: open } = await appPool.query(
       `SELECT id FROM review_queue
         WHERE org_id=$1 AND ref_type='inquiry' AND ref_id=$2 AND closed_at IS NULL
-          AND queue_type IN ('low_confidence_triage','dedup_review','missing_elements','reject_appeal','level_fix','escalate_leader','escalate_admin')
+          AND queue_type IN ('low_confidence_triage','dedup_review','missing_elements','reject_appeal','level_fix','region_review','escalate_leader','escalate_admin')
         ORDER BY priority, due_at NULLS LAST LIMIT 1`,
       [ORG_ID, inq.id],
     );
@@ -900,6 +1132,14 @@ export class TripgateService {
         queueId = ins.rows.length > 0 ? Number(ins.rows[0].id) : null;
       }
     });
+    if (this.feishu && !alreadyPending && queueId != null) {
+      await this.feishu.notifyReviewQueueTask(queueId, {
+        title: '转人工审批提醒：有询盘转人工复核待处理',
+        enforcerKey: 'inquiry.adjudicate',
+        fallbackRoles: ['marketing_manager'],
+        link: '/app/M2/ledger',
+      });
+    }
 
     await appPool.query(
       `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
@@ -933,7 +1173,7 @@ export class TripgateService {
    *    派生口径在 domain resolveFunnelStatus，本层只负责把三道关状态、归属人、最新背调报告与丢单前阶段取齐。
    * mine=true：只返回「本人有权查看」的询盘（M3 转化漏斗线索列表用）——按 inquiry:view 的授予范围并按职级收紧：
    *   company 全量 / department 归属人同部门 / team 本人及全部下级 / self 仅本人；
-   *   公海线索（无归属人）全员可见，一并列出（认领仍在 M3-06 分派与公海页操作）。缺省（不传 mine）保持全量，M2 市场部视图不受影响。
+   *   公海线索（无归属人）全员可见，一并列出（认领仍在 M3-02 分派与公海页操作）。缺省（不传 mine）保持全量，M2 市场部视图不受影响。
    */
   /**
    * 本人对 inquiry:view 的最宽可及范围（与 PermissionGuard 同一判定口径：deny 优先 → null；
@@ -955,7 +1195,7 @@ export class TripgateService {
   }
 
   async listValid(
-    filter: { level?: string; channel?: string; limit?: number; actorUserId?: number; mine?: boolean; includeReview?: boolean } = {},
+    filter: { level?: string; channel?: string; limit?: number; actorUserId?: number; mine?: boolean; includeReview?: boolean; wonReady?: boolean } = {},
   ): Promise<unknown[]> {
     if (filter.level && !['A', 'B', 'C', 'D'].includes(filter.level)) throw new BadRequestException('非法等级');
     // 本人可见范围：先按授予 + 职级算出最宽可及档，再落到「可见 person 编号 / 可见部门」两个过滤条件之一。
@@ -987,7 +1227,15 @@ export class TripgateService {
     // includeReview：M2 列表要把「转人工·待审核判断」（status=review）一并列出，供人工判断后改判；
     //   缺省仍只列有效询盘（M3 线索列表 / M6 分派规则页口径不变）。
     const statusCond = filter.includeReview ? `i.status IN ('active','review')` : `i.status='active'`;
-    let where = `i.org_id=$1 AND i.deleted_at IS NULL AND ${statusCond}`;
+    let where = `i.org_id=$1 AND i.deleted_at IS NULL`;
+    // wonReady：只列「可赢单集」——S6已报价 / S7已寄样（活跃）+ S8已丢单（funnel_stage=lost 且末条事件 from_stage=S8，可唤醒）。
+    //   与页面 M3-07 赢单/丢单操作用途对齐；S8已成交（终态）与 S5及更早、废单（from_stage≠S8 的 lost）不在此列。
+    //   lost 行的 inquiry.status 不因标记丢单而改变（跃迁只重投影 funnel_stage），故统一按 funnel_stage + le.from_stage 命中。
+    if (filter.wonReady) {
+      where += ` AND ((i.funnel_stage IN ('S6','S7') AND i.status='active') OR (i.funnel_stage='lost' AND le.from_stage='S8'))`;
+    } else {
+      where += ` AND ${statusCond}`;
+    }
     if (filter.level) {
       params.push(filter.level);
       where += ` AND i.level=$${params.length}`;
@@ -1040,7 +1288,9 @@ export class TripgateService {
               -- 手动分派可见性：有效且未分派且 AI 未落到人（公海兜底 / 无任何归属记录：分派异常、撞单待仲裁）；
               -- 「转人工·待审核判断」（status=review）不在此列，结论未出不得分派
               (i.status='active' AND i.owner_person_id IS NULL AND (o.sea IS NULL OR o.sea = 'public')) AS manual_assignable,
-              COALESCE(ow.real_name, '未分配')                            AS owner_name
+              COALESCE(ow.real_name, '未分配')                            AS owner_name,
+              -- 最新一版报价单产品类型（standard / non_standard）：M2-01 / M3-01「标品/非标」列；无报价单则 NULL
+              qp.quotation_product_type
          FROM inquiry i
          LEFT JOIN LATERAL (
            -- owner_person_id 存 person 编号；同一客户的询盘共享一条归属记录（客户级为权威）
@@ -1068,7 +1318,7 @@ export class TripgateService {
            SELECT EXISTS (
              SELECT 1 FROM review_queue rq
               WHERE rq.org_id=i.org_id AND rq.ref_type='inquiry' AND rq.ref_id=i.id AND rq.closed_at IS NULL
-                AND rq.queue_type IN ('low_confidence_triage','dedup_review','missing_elements','level_fix','reject_appeal','escalate_leader','escalate_admin')
+                AND rq.queue_type IN ('low_confidence_triage','dedup_review','missing_elements','level_fix','reject_appeal','region_review','escalate_leader','escalate_admin')
            ) AS open_review
          ) rv ON true
          -- 末条漏斗事件：丢单时用它的 from_stage 拼「S?已丢单」（如 S5已丢单 / S8已丢单）
@@ -1084,6 +1334,12 @@ export class TripgateService {
               AND (b.inquiry_id=i.id OR (i.customer_id IS NOT NULL AND b.customer_id=i.customer_id))
             ORDER BY (b.inquiry_id=i.id)::int DESC, b.created_at DESC, b.id DESC LIMIT 1
          ) br ON true
+         -- 最新一版报价单（同询盘多版时取最大版本）的产品类型；无报价单则 NULL
+         LEFT JOIN LATERAL (
+           SELECT q.product_type AS quotation_product_type FROM quotation q
+            WHERE q.org_id=i.org_id AND q.inquiry_id=i.id AND q.deleted_at IS NULL
+            ORDER BY q.version DESC, q.id DESC LIMIT 1
+         ) qp ON true
         WHERE ${where} ORDER BY i.sla_due_at NULLS LAST, i.created_at DESC LIMIT $${params.length}`,
       params,
     );

@@ -1,4 +1,4 @@
-// 自测：M8-07 数据库自检 + M8-09 跨境合规门禁「列表 + 操作」。
+// 自测：M9-06 数据库自检 + M9-07 跨境合规门禁「列表 + 操作」。
 // 覆盖（用户口径 2026-12-14）：
 //  1) 自检逐项列表：项目（中文，不直出检查码）/ 结论 / 明细 / 指标 + 顶部统计 + 「仅问题项」过滤
 //  2) 门禁三要素列表：三行逐项可见、每行带齐联签预填字段、行内联签后结论转「已联签放行」
@@ -187,13 +187,13 @@ console.log('\n[6] 页面规格 / 菜单 / 字段字典');
   const labels = src('apps/web/src/pages/ops/labels.ts');
   const cells = src('apps/web/src/pages/ops/cells.tsx');
 
-  const dbBlock = spec.slice(spec.indexOf("'M8/dbcheck': {"), spec.indexOf("'M8/compliance': {"));
+  const dbBlock = spec.slice(spec.indexOf("'M9/dbcheck': {"), spec.indexOf("'M9/compliance': {"));
   ok(/path: '\/dbcheck\/stats'/.test(dbBlock) && /lists: \[LIST_DBCHECK_ALL, LIST_DBCHECK_ISSUES\]/.test(dbBlock), '自检页：顶部统计 + 两个列表');
   ok(!/\braw:/.test(dbBlock), '自检页不再挂原始 JSON 面板');
   ok(/key: 'item', label: '检查项目'/.test(spec) && /key: 'status', label: '结论'/.test(spec) && /key: 'metric', label: '指标值'/.test(spec), '自检列名为中文');
   ok(/query: \{ onlyIssues: 'true' \}/.test(spec), '「仅失败 / 告警项」列表按参数过滤');
 
-  const cgBlock = spec.slice(spec.indexOf("'M8/compliance': {"));
+  const cgBlock = spec.slice(spec.indexOf("'M9/compliance': {"));
   ok(/actions: \[ACT_PROPOSE_AGENT_RULE\]/.test(cgBlock) && /lists: \[LIST_GATE_ITEMS, LIST_EXPORT_MANIFEST, LIST_AGENT_RULE, LIST_RULE_CHANGES\]/.test(cgBlock), '合规页：一个页面级操作 + 四个列表');
   ok(!/\braw:/.test(cgBlock), '合规页不再挂原始 JSON 面板');
   ok(/path: '\/compliance\/gate\/items'/.test(spec) && /path: '\/compliance\/export-manifest\/rows'/.test(spec) && /path: '\/compliance\/rules\/sg-agent-review\/items'/.test(spec) && /path: '\/compliance\/rule-changes'/.test(spec), '四个列表各自走逐行接口');
@@ -207,7 +207,7 @@ console.log('\n[6] 页面规格 / 菜单 / 字段字典');
   ok(/sysOnly: true/.test(dbMenu), '数据库自检菜单仅系统管理员可见（dbcheck:view 只授 system_admin）');
   const cgMenu = menu.slice(menu.indexOf("key: 'compliance'"), menu.indexOf("key: 'compliance'") + 600);
   ok(/roles: \['system_admin', 'gm', 'owner'\]/.test(cgMenu), '合规门禁菜单按 compliance:manage 持有者可见');
-  ok(/code: 'M8-09'/.test(cgMenu) && !/code: 'M6-01'/.test(cgMenu), '合规门禁功能号改为 M8-09（M8-08 留给工作台任务定义）');
+  ok(/code: 'M9-07'/.test(cgMenu) && !/code: 'M6-01'/.test(cgMenu), '合规门禁功能号改为 M9-07（M9-04 留给工作台任务定义）');
 
   const need = ['requirement', 'current_value', 'satisfied', 'gate_mode', 'gate_allowed', 'gate_reasons', 'field_label', 'exportable', 'adjustable', 'rule_label', 'change_summary', 'requested_by', 'requested_at', 'reviewed_by', 'reviewed_at', 'review_note', 'countersigned_by', 'countersigned_at', 'countersign_note', 'applied_version', 'review_doc_ref', 'pia_approved', 'export_path_confirmed'];
   const missing = need.filter((k) => !new RegExp(`\\n  ${k}: '`).test(labels));

@@ -2,10 +2,10 @@
 // 8 层证据链 + 绿/黄/红评级 + 来源·时间戳字段级溯源 + 审核状态机（待审核/确认可开发/改判）+
 // 付款风险矩阵 + 红线冻结与首响计时挂起（pause）判定 + "未确认可开发不进入主动触达"门。
 // 纯确定性判定；数据来源由背调 Agent / 人工提供，判定纪律在此固化（可 100% 单测），
-// 仅「通过与不通过」的阈值项由 M6-03 判定规则（DiligenceVerdictRule）在线可配。
+// 仅「通过与不通过」的阈值项由 M6-04 判定规则（DiligenceVerdictRule）在线可配。
 import { type Coverage, type ScreeningResult } from './sanction.js';
 
-// —— 8 层证据链（M3-01-03：企业主体→控制关系→经营能力→贸易行为→财务信用→司法风险→合规风险→交易身份）——
+// —— 8 层证据链（M3-03-01：企业主体→控制关系→经营能力→贸易行为→财务信用→司法风险→合规风险→交易身份）——
 export const EVIDENCE_LAYERS = [
   'entity',
   'control',
@@ -33,7 +33,7 @@ export type RiskLight = 'green' | 'yellow' | 'red';
 
 // —— 人工补充取证网址（M3 背调选源弹窗的「其他数据源」）——
 // 口径（用户 2026-12-16）：业务侧发起背调时可临时补充目标网址，**只随本次报告留痕**（写入
-//   background_report.sources），不登记为 M8 数据源 —— 数据源配置权归系统管理员（channel:edit），
+//   background_report.sources），不登记为 M9 数据源 —— 数据源配置权归系统管理员（channel:edit），
 //   业务侧只做选择。取证地决定是否需要经新加坡前置区（境内网址本地直连，无出境语义）。
 /** 补充网址在报告快照里的渠道标识（与已登记数据源的 channel_type 区分）。 */
 export const SUPPLEMENT_CHANNEL = 'supplement';
@@ -180,7 +180,7 @@ export function applySupplementEvidence(evidence: EvidenceItem[], supplements: S
   });
 }
 
-// —— 付款风险矩阵（PRD 4.3 / M3-01-04；高·极高 → 强制深调 + 高风险上级审批）——
+// —— 付款风险矩阵（PRD 4.3 / M3-01-03；高·极高 → 强制深调 + 高风险上级审批）——
 export type PaymentType = 'tt_100_prepay' | 'tt_30_70' | 'lc_sight' | 'lc_usance' | 'dp' | 'da' | 'oa';
 export type PaymentRisk = 'low' | 'low_medium' | 'medium' | 'high' | 'extreme';
 
@@ -196,12 +196,12 @@ export const PAYMENT_RISK_MATRIX: Record<PaymentType, PaymentRisk> = {
 
 export const HIGH_PAYMENT_RISKS: readonly PaymentRisk[] = ['high', 'extreme'];
 
-/** 高/极高付款风险 → 强制深背调（+ 高风险上级审批，联动 M3-03）。 */
+/** 高/极高付款风险 → 强制深背调（+ 高风险上级审批，联动 M3-05）。 */
 export function requiresDeepDiligence(risk: PaymentRisk | undefined): boolean {
   return risk !== undefined && HIGH_PAYMENT_RISKS.includes(risk);
 }
 
-/** 新客户付款条款建议（M3-01-04：新客户建议 30% T/T 定金起步）。 */
+/** 新客户付款条款建议（M3-01-03：新客户建议 30% T/T 定金起步）。 */
 export function paymentTermAdvice(input: { isNewCustomer: boolean; risk?: PaymentRisk }): string {
   if (input.risk && HIGH_PAYMENT_RISKS.includes(input.risk)) {
     return '高风险付款条款：建议改用 T/T 定金或即期 L/C，并要求深背调 + 高风险上级审批';
@@ -292,7 +292,7 @@ export function diligenceStatusLabel(reviewStatus: unknown, redline?: unknown): 
   return REVIEW_STATUS_CN[s];
 }
 
-// —— 通过与不通过判定规则（M6-03 可配置；存 compliance_rule(code='diligence_verdict')）——
+// —— 通过与不通过判定规则（M6-04 可配置；存 compliance_rule(code='diligence_verdict')）——
 /**
  * 判定规则只回答「查完怎么判」：绿灯（可判「通过」）的门槛与哪些红旗必须压成黄灯（需人工复核）。
  * 不通过（红灯）的触发条件是合规纪律，不在本规则内（制裁筛查命中即红线，红线报告不得判「通过」）。

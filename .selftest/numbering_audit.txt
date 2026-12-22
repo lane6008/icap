@@ -1,0 +1,140 @@
+M1 今日工作台
+  M1-01 today-marketing 市场工作台 [pos=1] mode=render:workbench features=9
+  M1-02 today-sales 销售工作台 [pos=2] mode=render:workbench features=10
+  M1-03 today-admin 系统管理工作台 [pos=3] mode=render:workbench features=7
+M2 市场询盘
+  M2-01 list 有效询盘列表 [pos=1] mode=spec features=7
+  M2-02 ledger 采集台账 [pos=2] mode=spec features=3
+  M2-03 sources 采集数据源 [pos=3] mode=spec features=3
+M3 销售转化
+  M3-01 diligence 转化漏斗 [pos=1] mode=spec features=6
+  M3-02 assign-sea 分派 [pos=2] mode=spec features=5
+  M3-03 diligence-detail 背调 [pos=3] mode=render:diligence features=5
+  M3-04 followup 跟单 [pos=4] mode=render:followup features=10
+  M3-05 quotation 报价 [pos=5] mode=spec features=7
+  M3-06 sample 寄样 [pos=6] mode=spec features=4
+  M3-07 won 赢单 [pos=7] mode=spec features=5
+M4 经营看板
+  M4-01 overview 经营总览 [pos=1] mode=render:bi-overview features=7
+  M4-02 funnel 漏斗统计 [pos=2] mode=render:bi-funnel features=8
+  M4-03 operations 运营统计 [pos=3] mode=render:bi-operations features=12
+  M4-04 sales 销售统计 [pos=4] mode=render:bi-sales features=13
+  M4-05 insight 市场洞察 [pos=5] mode=cards features=2
+  M4-06 advisory 经营预警与建议 [pos=6] mode=spec features=2
+  M4-07 external-import 资料导入 [pos=7] mode=render:external-import features=3
+M5 信息管理
+  M5-01 marketing-staff 市场部人员 [pos=1] mode=spec features=2
+  M5-02 sales-staff 销售部人员 [pos=2] mode=spec features=2
+  M5-03 customers 客户信息 [pos=3] mode=spec features=4
+M6 规则设置
+  M6-01 collection 采集过滤规则 [pos=1] mode=render:filter-rules features=4
+  M6-02 dedup 查重归一规则 [pos=2] mode=render:dedup-rules features=5
+  M6-03 lead-level 线索等级规则 [pos=3] mode=render:lead-level-rules features=3
+  M6-04 diligence-rule 背调规则 [pos=4] mode=render:diligence-rules features=2
+  M6-05 assign-rule 分派规则 [pos=5] mode=render:assign-rules features=4
+  M6-06 sla-rule 超时规则 [pos=6] mode=spec features=3
+  M6-07 calendar 工作日历 [pos=7] mode=spec features=3
+  M6-08 risk 风控设置 [pos=8] mode=spec features=3
+  M6-09 agent-rule 境外审核规则 [pos=9] mode=spec features=3
+  M6-10 approval-delegation 审批与委托规则 [pos=10] mode=spec features=4
+M7 知识库
+  M7-01 entries 知识条目 [pos=1] mode=spec features=2
+  M7-02 evidence 证据分级验证 [pos=2] mode=spec features=2
+  M7-03 rag 知识检索 [pos=3] mode=spec features=1
+  M7-04 maintenance 维护与时效 [pos=4] mode=spec features=2
+M8 外贸工具箱
+  M8-01 first-response 首响 SLA 倒计时 [pos=1] mode=render:toolbox features=1
+  M8-02 won-checklist 赢单凭证清单 [pos=2] mode=render:toolbox features=1
+  M8-03 quotation-diff 报价版本对比 [pos=3] mode=render:toolbox features=1
+  M8-04 lead-time 交期试算表 [pos=4] mode=render:toolbox features=1
+  M8-05 container CBM 与柜型估算 [pos=5] mode=render:toolbox features=1
+  M8-06 inbound-scan 入站注入安全检测 [pos=6] mode=render:toolbox features=1
+  M8-07 outbound-scan 出境数据防泄漏扫描 [pos=7] mode=render:toolbox features=1
+  M8-08 local-time 客户当地时间与作息 [pos=8] mode=cards features=1
+  M8-09 incoterms 贸易术语换算 [pos=9] mode=cards features=1
+  M8-10 margin 毛利反推 [pos=10] mode=cards features=1
+M9 系统设置
+  M9-01 sources 数据源配置 [pos=1] mode=spec features=2
+  M9-02 ferry 数据摆渡设置 [pos=2] mode=spec features=5
+  M9-03 permission 权限设置 [pos=3] mode=render:permission features=4
+  M9-04 workbench-task 工作台任务定义 [pos=4] mode=spec features=2
+  M9-05 guardrail 安全护栏 [pos=5] mode=spec features=6
+  M9-06 dbcheck 数据库自检 [pos=6] mode=spec features=4
+  M9-07 compliance 跨境合规门禁 [pos=7] mode=spec features=2
+  M9-08 home-jump 角色化跳转首页 [pos=8] mode=spec features=1
+  M9-09 session 登录防护与会话 [pos=9] mode=spec features=4
+  M9-10 model-selection 模型选择配置 [pos=10] mode=spec features=3
+  M9-11 signers 会签人登记 [pos=11] mode=spec features=2
+M10 账户与安全
+  M10-01 username 修改登录名 [pos=1] mode=spec features=1
+  M10-02 change-password 密码修改 [pos=2] mode=spec features=2
+M11 飞书集成
+  M11-01 identity 应用与身份映射 [pos=1] mode=spec features=2
+  M11-02 notify 出站通知 [pos=2] mode=spec features=4
+  M11-03 temp-password 临时密码直发 [pos=3] mode=spec features=1
+  M11-04 oauth 扫码登录 [pos=4] mode=cards features=1
+
+TOTAL 错位项 = 0
+TOTAL 二级页面 = 64
+TOTAL 三级功能点 = 233
+
+── 功能卡不渲染（三级编号当前不可见）的页面 ──
+M1-01 (render:workbench) features=9
+M1-02 (render:workbench) features=10
+M1-03 (render:workbench) features=7
+M2-01 (spec) features=7
+M2-02 (spec) features=3
+M2-03 (spec) features=3
+M3-01 (spec) features=6
+M3-02 (spec) features=5
+M3-03 (render:diligence) features=5
+M3-04 (render:followup) features=10
+M3-05 (spec) features=7
+M3-06 (spec) features=4
+M3-07 (spec) features=5
+M4-01 (render:bi-overview) features=7
+M4-02 (render:bi-funnel) features=8
+M4-03 (render:bi-operations) features=12
+M4-04 (render:bi-sales) features=13
+M4-06 (spec) features=2
+M4-07 (render:external-import) features=3
+M5-01 (spec) features=2
+M5-02 (spec) features=2
+M5-03 (spec) features=4
+M6-01 (render:filter-rules) features=4
+M6-02 (render:dedup-rules) features=5
+M6-03 (render:lead-level-rules) features=3
+M6-04 (render:diligence-rules) features=2
+M6-05 (render:assign-rules) features=4
+M6-06 (spec) features=3
+M6-07 (spec) features=3
+M6-08 (spec) features=3
+M6-09 (spec) features=3
+M6-10 (spec) features=4
+M7-01 (spec) features=2
+M7-02 (spec) features=2
+M7-03 (spec) features=1
+M7-04 (spec) features=2
+M8-01 (render:toolbox) features=1
+M8-02 (render:toolbox) features=1
+M8-03 (render:toolbox) features=1
+M8-04 (render:toolbox) features=1
+M8-05 (render:toolbox) features=1
+M8-06 (render:toolbox) features=1
+M8-07 (render:toolbox) features=1
+M9-01 (spec) features=2
+M9-02 (spec) features=5
+M9-03 (render:permission) features=4
+M9-04 (spec) features=2
+M9-05 (spec) features=6
+M9-06 (spec) features=4
+M9-07 (spec) features=2
+M9-08 (spec) features=1
+M9-09 (spec) features=4
+M9-10 (spec) features=3
+M9-11 (spec) features=2
+M10-01 (spec) features=1
+M10-02 (spec) features=2
+M11-01 (spec) features=2
+M11-02 (spec) features=4
+M11-03 (spec) features=1

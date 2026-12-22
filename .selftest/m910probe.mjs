@@ -1,4 +1,4 @@
-// M9/M10 接口可达性探测（可指定端口）：逐条调用并在每次调用后复检健康状态，定位哪条请求会让 API 进程退出。
+// M10/M11 接口可达性探测（可指定端口）：逐条调用并在每次调用后复检健康状态，定位哪条请求会让 API 进程退出。
 import { writeFileSync } from 'node:fs';
 const BASE = `http://localhost:${process.env.PROBE_PORT ?? 3001}/api`;
 

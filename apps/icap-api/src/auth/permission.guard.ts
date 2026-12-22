@@ -1,4 +1,4 @@
-// 权限守卫（WP-02A / M8-04）：能力 + 行范围判定链的业务侧执行点。
+// 权限守卫（WP-02A / M9-03）：能力 + 行范围判定链的业务侧执行点。
 // 顺序：会话（中间件已注入 req.user）→ 能力授予 → 行范围 → 放行；越范围/无授权 → 403 并入审计。
 // 审计落 agent_audit_event 由 WP-14 固化；本阶段以结构化日志记录被拒判定（不记敏感明文）。
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, Logger } from '@nestjs/common';

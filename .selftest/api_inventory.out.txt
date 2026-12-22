@@ -1,0 +1,325 @@
+
+### AdvisoryController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\advisory\advisory.controller.ts，前缀 /advisory)
+- GET /advisory  → list  [cap: advisory:view]
+- POST /advisory/generate  → generate  [cap: advisory:decide]
+- POST /advisory/:id/adopt  → adopt  [cap: advisory:decide]
+- POST /advisory/:id/dismiss  → dismiss  [cap: advisory:decide]
+
+### AnalyticsController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\analytics\analytics.controller.ts，前缀 /analytics)
+- GET /analytics/overview  → overview  [cap: analytics:view]
+- GET /analytics/funnel  → funnel  [cap: analytics:view]
+- GET /analytics/channels  → channels  [cap: analytics:view]
+- GET /analytics/marketing-roi  → marketingRoi  [cap: analytics:view]
+- GET /analytics/people  → people  [cap: analytics:view]
+- GET /analytics/sales  → sales  [cap: analytics:view]
+- GET /analytics/recon  → recon  [cap: analytics:view]
+- POST /analytics/refresh  → refresh  [cap: analytics:refresh]
+
+### ApprovalController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\approval\approval.controller.ts，前缀 /approval)
+- GET /approval  → list
+- GET /approval/options  → options
+- GET /approval/enforcer-candidates  → enforcerCandidates
+- GET /approval/:id  → detail
+- POST /approval  → create  [cap: rule:edit]
+- PATCH /approval/:id  → update  [cap: rule:edit]
+
+### AssignController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\assign\assign.controller.ts，前缀 /assign)
+- POST /assign/inquiry/:id  → assignOne  [cap: assign:execute]
+- POST /assign/manual/:id  → manualAssign  [cap: assign:execute]
+- GET /assign/candidates  → candidates  [cap: inquiry:view]
+- POST /assign/claim/:id  → claim  [cap: ownership:claim]
+- POST /assign/reassign/:id  → reassign  [cap: ownership:manage]
+- POST /assign/release/:id  → release  [cap: ownership:manage]
+- POST /assign/return/:id  → returnToPublic  [cap: ownership:manage]
+- GET /assign/public  → listPublic  [cap: inquiry:view]
+- POST /assign/recycle-sweep  → sweep  [cap: ownership:manage]
+- POST /assign/recycle-confirm/:id  → recycleConfirm  [cap: ownership:manage]
+
+### AuthController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\auth\auth.controller.ts，前缀 /auth)
+- POST /auth/login  → login
+- POST /auth/logout  → logout
+- GET /auth/me  → me
+- POST /auth/change-password  → changePassword
+- POST /auth/change-username  → changeUsername
+- POST /auth/forgot-password  → forgotPassword
+
+### PermissionAdminController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\auth\permission-admin.controller.ts，前缀 /system/permission)
+- GET /system/permission  → matrix  [cap: setting:edit]
+- PUT /system/permission/capabilities  → saveCapabilities  [cap: setting:edit]
+- PUT /system/permission/menu  → saveMenu  [cap: setting:edit]
+- POST /system/permission/reset  → reset  [cap: setting:edit]
+
+### SystemController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\auth\system.controller.ts，前缀 /system)
+- GET /system/settings  → settings  [cap: setting:edit]
+- POST /system/won-confirm  → confirm  [cap: won:confirm]
+
+### ComplianceController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\compliance\compliance.controller.ts，前缀 /compliance)
+- GET /compliance/gate  → gate  [cap: compliance:manage]
+- GET /compliance/gate/items  → gateItems  [cap: compliance:manage]
+- POST /compliance/gate/attest  → attest  [cap: compliance:manage]
+- GET /compliance/rules  → rules  [cap: rule:view]
+- POST /compliance/rules/collection  → saveCollection  [cap: rule:edit]
+- GET /compliance/rules/diligence-verdict  → diligenceVerdict  [cap: rule:view]
+- POST /compliance/rules/diligence-verdict  → saveDiligenceVerdict  [cap: rule:edit]
+- GET /compliance/export-manifest  → manifest  [cap: compliance:manage]
+- GET /compliance/export-manifest/rows  → manifestRows  [cap: compliance:manage]
+- GET /compliance/rules/sg-agent-review  → agentRule  [cap: rule:view]
+- GET /compliance/rules/sg-agent-review/items  → agentRuleItems  [cap: rule:view]
+- POST /compliance/rules/sg-agent-review/propose  → proposeAgentRule  [cap: rule:edit]
+- GET /compliance/rule-changes  → ruleChanges  [cap: rule:view]
+- POST /compliance/rule-changes/:id/review  → reviewRuleChange  [cap: rule:approve]
+- POST /compliance/rule-changes/:id/countersign  → countersignRuleChange  [cap: rule:approve]
+
+### CustomerController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\customer\customer.controller.ts，前缀 /customer)
+- POST /customer/import  → importCustomers  [cap: customer:import]
+- POST /customer/create  → create  [cap: customer:import]
+- GET /customer/list  → list  [cap: customer:view]
+- PATCH /customer/:id  → update  [cap: customer:merge]
+- PATCH /customer/:id/blacklist  → blacklist  [cap: customer:blacklist]
+- PATCH /customer/:id/unblacklist  → unblacklist  [cap: customer:blacklist]
+- DELETE /customer/:id  → remove  [cap: customer:merge]
+- POST /customer/merge  → merge  [cap: customer:merge]
+- GET /customer/:id/timeline  → timeline  [cap: customer:view]
+- GET /customer/:id/detail  → detail360  [cap: customer:view]
+
+### DbcheckController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\dbcheck\dbcheck.controller.ts，前缀 /dbcheck)
+- GET /dbcheck  → run  [cap: dbcheck:view]
+- GET /dbcheck/summary  → summary  [cap: dbcheck:view]
+- GET /dbcheck/checks  → checks  [cap: dbcheck:view]
+- GET /dbcheck/stats  → stats  [cap: dbcheck:view]
+- GET /dbcheck/report  → report  [cap: dbcheck:view]
+
+### DelegationController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\delegation\delegation.controller.ts，前缀 /delegations)
+- GET /delegations  → list  [cap: delegation:view]
+
+### DiligenceController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\diligence\diligence.controller.ts，前缀 /diligence)
+- POST /diligence/run  → run  [cap: diligence:run]
+- GET /diligence/pending  → pending  [cap: diligence:view]
+- GET /diligence/reports  → reports  [cap: diligence:view]
+- GET /diligence/by-inquiry/:id  → byInquiry  [cap: diligence:view]
+- POST /diligence/gate  → gate  [cap: diligence:view]
+- GET /diligence/:id  → get  [cap: diligence:view]
+- POST /diligence/:id/review  → review  [cap: diligence:review]
+
+### ExternalDataController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\external-data\external-data.controller.ts，前缀 /analytics/external-datasets)
+- GET /analytics/external-datasets  → list  [cap: external_data:view]
+- GET /analytics/external-datasets/summary  → summary  [cap: external_data:view]
+- GET /analytics/external-datasets/:id  → detail  [cap: external_data:view]
+- GET /analytics/external-datasets/:id/file  → file  [cap: external_data:view]
+- POST /analytics/external-datasets  → create  [cap: external_data:import]
+- DELETE /analytics/external-datasets/:id  → remove  [cap: external_data:import]
+
+### FeishuController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\feishu\feishu.controller.ts，前缀 /feishu)
+- POST /feishu/notify/user  → notifyUser  [cap: notify:send]
+- POST /feishu/notify/group  → notifyGroup  [cap: notify:send]
+- POST /feishu/bind  → bind  [cap: feishu:bind]
+- POST /feishu/events  → inbound  [cap: notify:send]
+- GET /feishu/events  → events  [cap: notify:log:view]
+- POST /feishu/password/reset  → reset  [cap: password:reset]
+- POST /feishu/verify/issue  → issue
+- POST /feishu/verify/verify  → verify
+
+### FerryController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\ferry\ferry.controller.ts，前缀 /ferry)
+- POST /ferry/enqueue  → enqueue  [cap: ferry:manage]
+- POST /ferry/collect/:sourceId  → collect  [cap: ferry:manage]
+- POST /ferry/probe/:sourceId  → probe  [cap: ferry:manage]
+- POST /ferry/claim  → claim  [cap: ferry:callback]
+- POST /ferry/heartbeat  → heartbeat  [cap: ferry:callback]
+- POST /ferry/callback  → callback  [cap: ferry:callback]
+- GET /ferry/dlq  → listDlq  [cap: ferry:manage]
+- GET /ferry/tasks  → listTasks  [cap: ferry:manage]
+- GET /ferry/channel  → getChannel  [cap: ferry:manage]
+- PATCH /ferry/channel  → saveChannel  [cap: ferry:manage]
+- POST /ferry/dlq/:id/requeue  → requeue  [cap: ferry:manage]
+- GET /ferry/stats  → stats  [cap: ferry:manage]
+
+### FollowupController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\followup\followup.controller.ts，前缀 /followup)
+- POST /followup/drafts  → create  [cap: draft:create]
+- POST /followup/receipts  → receipt  [cap: draft:create]
+- GET /followup/channel-accounts  → channelAccounts  [cap: draft:view]
+- POST /followup/compose  → compose  [cap: draft:send]
+- GET /followup/draft-preview  → draftPreview  [cap: draft:view]
+- GET /followup/pending-inquiries  → pendingInquiries  [cap: draft:view]
+- GET /followup/drafts/pending  → pending  [cap: draft:view]
+- GET /followup/drafts/:id  → get  [cap: draft:view]
+- POST /followup/drafts/:id/review  → review  [cap: draft:approve]
+- POST /followup/drafts/:id/send  → send  [cap: draft:send]
+- POST /followup/consent  → consent  [cap: consent:manage]
+
+### FunnelController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\funnel\funnel.controller.ts，前缀 /funnel)
+- POST /funnel/event/:inquiryId  → submitEvent  [cap: funnel:advance]
+- GET /funnel/events/:inquiryId  → listEvents  [cap: inquiry:view]
+- POST /funnel/reconcile  → reconcile  [cap: funnel:reconcile]
+- POST /funnel/reproject/:inquiryId  → reproject  [cap: funnel:reconcile]
+
+### GuardrailController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\guardrail\guardrail.controller.ts，前缀 /guardrail)
+- POST /guardrail/authorize  → authorize  [cap: guardrail:edit]
+- POST /guardrail/policies  → savePolicy  [cap: guardrail:edit]
+- GET /guardrail/policies  → listPolicies  [cap: guardrail:edit]
+- GET /guardrail/snapshots  → listSnapshots  [cap: guardrail:edit]
+- GET /guardrail/risk-gate/items  → listRiskGateItems  [cap: risk_gate:view]
+- POST /guardrail/risk-gate/change  → proposeRiskGateChange  [cap: risk_gate:edit]
+- POST /guardrail/risk-gate/change/:id/approve  → approveRiskGateChange  [cap: risk_gate:edit]
+- POST /guardrail/risk-gate/change/:id/reject  → rejectRiskGateChange  [cap: risk_gate:edit]
+- GET /guardrail/risk-gate  → getRiskGate  [cap: risk_gate:view]
+- POST /guardrail/circuit-breaker  → breaker  [cap: circuit_breaker:engage]
+- POST /guardrail/snapshot  → createSnapshot  [cap: guardrail:edit]
+- POST /guardrail/snapshot/:id/approve  → approve  [cap: snapshot:rollback]
+- POST /guardrail/snapshot/:id/rollback  → rollback  [cap: snapshot:rollback]
+- GET /guardrail/audit/export  → exportAudit  [cap: audit:export]
+
+### HealthController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\health.controller.ts，前缀 /)
+- GET /health  → health
+
+### IdentityController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\identity\identity.controller.ts，前缀 /identity)
+- GET /identity/users  → listUsers  [cap: identity:user:view]
+- GET /identity/persons  → listPersons  [cap: identity:user:view]
+- POST /identity/persons/:personId/enroll  → enrollPerson  [cap: identity:user:manage]
+- POST /identity/users  → createUser  [cap: identity:user:manage]
+- PATCH /identity/users/:id  → updateUser  [cap: identity:user:manage]
+- GET /identity/users/:id/detail  → userDetail  [cap: identity:user:view]
+- DELETE /identity/users/:id  → deleteUser  [cap: identity:user:manage]
+- PATCH /identity/users/:id/status  → setStatus  [cap: identity:user:manage]
+- POST /identity/heartbeat  → heartbeat
+- GET /identity/presence-config  → presenceConfig  [cap: setting:edit]
+- PATCH /identity/presence-config  → savePresenceConfig  [cap: setting:edit]
+- GET /identity/home-routes  → listHomeRoutes
+- GET /identity/home-routes/options  → homeRouteOptions
+- PATCH /identity/home-routes/:role  → saveHomeRoute  [cap: setting:edit]
+- GET /identity/users/:id/stats  → workStats  [cap: identity:stats:view]
+
+### IngestController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\ingest\ingest.controller.ts，前缀 /ingest)
+- POST /ingest/webhook/:channel  → webhook
+- POST /ingest/manual  → manual  [cap: inquiry:ingest]
+- POST /ingest/pull/:channel  → pull  [cap: inquiry:ingest]
+- GET /ingest/sources  → listSources  [cap: source:health]
+- POST /ingest/sources  → registerSource  [cap: channel:edit]
+- POST /ingest/sources/:id/health  → sourceHealth  [cap: channel:edit]
+- PATCH /ingest/sources/plan  → updateSourcesPlan  [cap: channel:plan]
+- PATCH /ingest/sources/:id  → updateSource  [cap: channel:edit]
+- PATCH /ingest/sources/:id/plan  → updateSourcePlan  [cap: channel:plan]
+- GET /ingest/sources/scenario/:scenario  → listScenarioSources  [cap: diligence:view]
+- POST /ingest/card/parse  → parseCards  [cap: inquiry:ingest]
+- POST /ingest/card/ingest  → ingestCards  [cap: inquiry:ingest]
+- GET /ingest/raw  → listRaw  [cap: inquiry:view]
+- GET /ingest/raw/:id  → getRaw  [cap: inquiry:view]
+
+### KnowledgeController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\knowledge\knowledge.controller.ts，前缀 /knowledge)
+- POST /knowledge/entries  → create  [cap: knowledge:edit]
+- PATCH /knowledge/entries/:id  → revise  [cap: knowledge:edit]
+- GET /knowledge/entries/pending  → pending  [cap: knowledge:verify]
+- GET /knowledge/entries  → list  [cap: knowledge:view]
+- GET /knowledge/entries/:id  → get  [cap: knowledge:view]
+- GET /knowledge/entries/:id/attachments/:idx  → attachment  [cap: knowledge:view]
+- POST /knowledge/entries/:id/verify  → verify  [cap: knowledge:verify]
+- POST /knowledge/search  → search  [cap: knowledge:view]
+
+### QuotationController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\quotation\quotation.controller.ts，前缀 /quotation)
+- POST /quotation  → create  [cap: quotation:create]
+- POST /quotation/:id/submit  → submit  [cap: quotation:submit]
+- POST /quotation/:id/approve  → approve  [cap: quotation:approve]
+- POST /quotation/:id/reject  → reject  [cap: quotation:approve]
+- POST /quotation/nodes/:id/decide  → decide  [cap: countersign:decide]
+- POST /quotation/:id/revise  → revise  [cap: quotation:create]
+- POST /quotation/:id/modify  → modify  [cap: quotation:submit]
+- POST /quotation/:id/cancel  → cancel  [cap: quotation:create]
+- GET /quotation/pending-inquiries  → pendingInquiries  [cap: quotation:view]
+- GET /quotation/quoted-inquiries  → quotedInquiries  [cap: quotation:view]
+- GET /quotation/draft-preview  → draftPreview  [cap: quotation:view]
+- GET /quotation/:id  → get  [cap: quotation:view]
+- GET /quotation/:id/edit-preview  → editPreview  [cap: quotation:view]
+- GET /quotation/:id/cost  → cost  [cap: quotation:view]
+
+### AssignRuleController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\rules\assign.controller.ts，前缀 /rules)
+- GET /rules/assign  → view  [cap: rule:view]
+- PATCH /rules/assign  → save  [cap: rule:edit]
+- PATCH /rules/assign/directed  → saveDirected  [cap: rule:edit]
+
+### DedupRuleController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\rules\dedup.controller.ts，前缀 /rules)
+- GET /rules/dedup  → view  [cap: rule:view]
+- PATCH /rules/dedup  → save  [cap: rule:edit]
+
+### LeadLevelRuleController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\rules\lead-level.controller.ts，前缀 /rules)
+- GET /rules/lead-level  → view  [cap: rule:view]
+- PATCH /rules/lead-level  → save  [cap: rule:edit]
+
+### StageTimeoutController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\rules\stage-timeout.controller.ts，前缀 /rules)
+- GET /rules/stage-timeout  → list  [cap: rule:view]
+- PATCH /rules/stage-timeout/:stage  → save  [cap: rule:edit]
+
+### SampleController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\sample\sample.controller.ts，前缀 /sample)
+- POST /sample  → create  [cap: sample:manage]
+- GET /sample  → list  [cap: sample:view]
+- GET /sample/:id/voucher  → voucher  [cap: sample:view]
+
+### SgIntakeController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\sg-intake\sg-intake.controller.ts，前缀 /sg-intake)
+- POST /sg-intake/inquiry  → inquiry
+- POST /sg-intake/diligence  → diligence
+
+### CalendarController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\sla\calendar.controller.ts，前缀 /calendar)
+- GET /calendar  → list  [cap: calendar:view]
+- POST /calendar  → upsert  [cap: calendar:edit]
+- DELETE /calendar/:day  → remove  [cap: calendar:edit]
+- GET /calendar/week-rule  → weekRule  [cap: calendar:view]
+- PATCH /calendar/week-rule  → saveWeekRule  [cap: calendar:edit]
+- POST /calendar/deadline  → deadline
+
+### ModelConfigController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\system\model-config.controller.ts，前缀 /system/models)
+- GET /system/models  → list
+- GET /system/models/options  → options
+- PATCH /system/models/:agentCode  → update  [cap: setting:edit]
+
+### QuotationSignerController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\system\quotation-signer.controller.ts，前缀 /system/signers)
+- GET /system/signers  → list
+- GET /system/signers/options  → options
+- GET /system/signers/person-options  → personOptions
+- GET /system/signers/item-options  → itemOptions
+- GET /system/signers/candidates  → candidates
+- GET /system/signers/user-options  → userOptions
+- POST /system/signers  → create  [cap: setting:edit]
+- PATCH /system/signers/:id  → update  [cap: setting:edit]
+- DELETE /system/signers/:id  → remove  [cap: setting:edit]
+
+### ToolboxController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\toolbox\toolbox.controller.ts，前缀 /toolbox)
+- POST /toolbox/first-response  → firstResponse  [cap: workbench:view]
+- POST /toolbox/won-checklist  → wonChecklist  [cap: won:confirm]
+- POST /toolbox/quotation-diff  → quotationDiff  [cap: quotation:view]
+- POST /toolbox/lead-time  → leadTime  [cap: workbench:view]
+- POST /toolbox/container  → container  [cap: workbench:view]
+- POST /toolbox/inbound-scan  → inboundScan  [cap: guardrail:scan]
+- POST /toolbox/outbound-scan  → outboundScan  [cap: guardrail:scan]
+
+### TripgateController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\triplegate\triplegate.controller.ts，前缀 /triplegate)
+- POST /triplegate/process/:rawId  → process  [cap: inquiry:qualify]
+- POST /triplegate/manual  → manual  [cap: inquiry:ingest]
+- POST /triplegate/raw/:rawId/adjudicate  → adjudicate  [cap: inquiry:qualify]
+- POST /triplegate/raw/:rawId/to-manual  → transferToManual  [cap: inquiry:qualify]
+- GET /triplegate/inquiries  → list  [cap: inquiry:view]
+
+### PiFormController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\won\pi-form.controller.ts，前缀 /won/pi-form)
+- GET /won/pi-form/preview  → preview
+- GET /won/pi-form/list  → list
+- POST /won/pi-form/render  → renderPreview
+- POST /won/pi-form/export  → exportDoc
+- POST /won/pi-form/draft  → saveDraft
+- POST /won/pi-form/submit  → submit
+- POST /won/pi-form/nodes/:nodeId/decide  → decideNode
+
+### WonController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\won\won.controller.ts，前缀 /won)
+- POST /won/checklist  → checklist  [cap: won:confirm]
+- POST /won/confirm  → confirm  [cap: won:confirm]
+- GET /won/pi/:inquiryId  → pi  [cap: won:confirm]
+
+### WorkbenchTaskController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\workbench\workbench-task.controller.ts，前缀 /system/workbench-tasks)
+- GET /system/workbench-tasks  → list  [cap: setting:edit]
+- POST /system/workbench-tasks  → create  [cap: setting:edit]
+- PATCH /system/workbench-tasks/:id  → update  [cap: setting:edit]
+- DELETE /system/workbench-tasks/:id  → remove  [cap: setting:edit]
+
+### WorkbenchController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\workbench\workbench.controller.ts，前缀 /workbench)
+- GET /workbench/today  → today  [cap: workbench:view]
+- POST /workbench/escalate  → escalate  [cap: escalation:create]
+- POST /workbench/collect  → collect  [cap: inquiry:ingest]
+- POST /workbench/retry/:refId  → retry  [cap: collection:retry]
+- POST /workbench/source/:id/health  → health  [cap: collection:retry]
+- GET /workbench/stream  → stream  [cap: workbench:view]

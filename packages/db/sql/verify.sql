@@ -319,19 +319,22 @@ BEGIN
   END IF;
 END $$;
 
--- 13) WP-09：人员/客户主数据（duty_tag/delegated_confirmer 列 + CHECK + 能力种子；duty_tag 授予仅 system_admin）
+-- 13) WP-09：人员/客户主数据（delegated_confirmer 列 + 能力种子；duty_tag 已随报价审批重构移除，迁移 0059）
 DO $$
 DECLARE c text;
 BEGIN
   -- icap_user 增列存在
-  FOREACH c IN ARRAY ARRAY['duty_tag','delegated_confirmer_id'] LOOP
+  FOREACH c IN ARRAY ARRAY['delegated_confirmer_id'] LOOP
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='icap_user' AND column_name=c) THEN
       RAISE EXCEPTION 'verify: icap_user 缺少列 %', c;
     END IF;
   END LOOP;
-  -- chk_user_duty_tag 存在且限定 finance/legal/tech
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_user_duty_tag') THEN
-    RAISE EXCEPTION 'verify: 缺少 chk_user_duty_tag 约束';
+  -- duty_tag 列/约束应已彻底移除（迁移 0059）
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='icap_user' AND column_name='duty_tag') THEN
+    RAISE EXCEPTION 'verify: icap_user.duty_tag 应已移除（报价审批重构）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_user_duty_tag') THEN
+    RAISE EXCEPTION 'verify: chk_user_duty_tag 应已移除';
   END IF;
   -- identity/customer 能力种子
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='system_admin' AND capability='identity:user:manage' AND effect='allow') THEN
@@ -340,12 +343,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='system_admin' AND capability='customer:merge' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: system_admin 应有 customer:merge';
   END IF;
-  -- duty_tag 维护能力仅 system_admin（其他角色不得有 allow）
-  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='identity:duty_tag:manage' AND effect='allow' AND role_code <> 'system_admin') THEN
-    RAISE EXCEPTION 'verify: identity:duty_tag:manage 仅应授予 system_admin';
-  END IF;
-  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='system_admin' AND capability='identity:duty_tag:manage' AND effect='allow') THEN
-    RAISE EXCEPTION 'verify: system_admin 应有 identity:duty_tag:manage';
+  -- identity:duty_tag:manage 能力应已彻底删除（不再有任何授予）
+  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='identity:duty_tag:manage') THEN
+    RAISE EXCEPTION 'verify: identity:duty_tag:manage 应已删除（改由 quotation_signer + setting:edit）';
   END IF;
 END $$;
 
@@ -473,7 +473,7 @@ BEGIN
   END IF;
 END $$;
 
--- 17) WP-12 首响/发件门控（inquiry_draft/consent_record/send_exception）----
+-- 17) WP-12 首响/发件门控（inquiry_draft/consent_record/send_exception/事件委托）----
 DO $$
 BEGIN
   IF to_regclass('public.inquiry_draft') IS NULL THEN
@@ -492,7 +492,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_draft_reviewer') THEN
     RAISE EXCEPTION 'verify: inquiry_draft 缺 chk_draft_reviewer（审定须有审者）';
   END IF;
-  -- 白名单例外同键唯一（仅未删）
+  -- 白名单例外同键唯一（仅未删）；0063 起本表退役为归档只读，新登记写 event_delegation
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_send_exception') THEN
     RAISE EXCEPTION 'verify: 缺 uq_send_exception 部分唯一索引';
   END IF;
@@ -506,9 +506,59 @@ BEGIN
   IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='draft:approve_commit' AND effect='allow' AND role_code='sales_rep') THEN
     RAISE EXCEPTION 'verify: draft:approve_commit 不应对销售专员开放';
   END IF;
-  -- 白名单例外审批能力存在
-  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='draft:exception' AND effect='allow') THEN
-    RAISE EXCEPTION 'verify: 缺 draft:exception 例外审批能力种子';
+  -- 发件授权的唯一来源已收至事件委托（旧能力点随入口退役）
+  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='draft:exception') THEN
+    RAISE EXCEPTION 'verify: draft:exception 应随 0063 旧入口退役（改由 delegation:manage 承载）';
+  END IF;
+END $$;
+
+-- 17b) 0063 事件委托（原事件委托页：send_auth 越归属发件授权 / deal_confirm 成交确认受托）----
+DO $$
+BEGIN
+  IF to_regclass('public.event_delegation') IS NULL THEN
+    RAISE EXCEPTION 'verify: event_delegation 表缺失';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_ed_matter') THEN
+    RAISE EXCEPTION 'verify: event_delegation 缺 chk_ed_matter 事项值域';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_ed_not_self') THEN
+    RAISE EXCEPTION 'verify: event_delegation 缺 chk_ed_not_self（自委托一律拒绝）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_ed_ref') THEN
+    RAISE EXCEPTION 'verify: event_delegation 缺 chk_ed_ref（发件授权必须锚定客户）';
+  END IF;
+  -- 生效中的同事项/同人/同范围只能一条；已撤销行不设唯一以便重登留历史
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_ed') THEN
+    RAISE EXCEPTION 'verify: 缺 uq_ed 部分唯一索引';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_ed_deal') THEN
+    RAISE EXCEPTION 'verify: 缺 uq_ed_deal 部分唯一索引（成交确认受托 1:1 对应派生快照列）';
+  END IF;
+  IF (SELECT relrowsecurity FROM pg_class WHERE relname='event_delegation') IS NOT TRUE THEN
+    RAISE EXCEPTION 'verify: event_delegation 未启用 RLS';
+  END IF;
+  -- 能力双表同步：两部门经理 + 治理层 + 系统管理员可读可登记
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='sales_manager' AND capability='delegation:manage' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: sales_manager 应有 delegation:manage';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='marketing_manager' AND capability='delegation:view' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: marketing_manager 应有 delegation:view';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='system_admin' AND capability='delegation:view' AND effect='allow')
+    OR NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='system_admin' AND capability='delegation:manage' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: system_admin 应同时有 delegation:view 与 delegation:manage';
+  END IF;
+  IF to_regclass('public.icap_role_permission_default') IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM icap_role_permission_default WHERE capability IN ('delegation:view','delegation:manage') AND effect='allow'
+  ) THEN
+    RAISE EXCEPTION 'verify: delegation 能力未同步进 icap_role_permission_default（恢复默认会抹掉授权）';
+  END IF;
+  -- 一线岗不得登记委托；旧受托确认人入口能力点已退役
+  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability LIKE 'delegation:%' AND effect='allow' AND role_code IN ('sales_rep','sales_supervisor','ops_specialist')) THEN
+    RAISE EXCEPTION 'verify: delegation 能力不应对销售专员/主管/运营开放';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='identity:delegate:manage') THEN
+    RAISE EXCEPTION 'verify: identity:delegate:manage 应随 0063 旧入口退役';
   END IF;
 END $$;
 
@@ -528,12 +578,28 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_quot_tier') THEN
     RAISE EXCEPTION 'verify: quotation 缺 chk_quot_tier（审批档位枚举）';
   END IF;
-  -- 会签节点类型/状态/职能标签约束（supervisor 无 duty_tag、countersign 须合法 duty_tag）
+  -- 会签节点类型/状态/职能约束（supervisor 无 signer_function、countersign 须合法 finance/product）
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_node_kind') THEN
     RAISE EXCEPTION 'verify: approval_node 缺 chk_node_kind';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_node_duty') THEN
-    RAISE EXCEPTION 'verify: approval_node 缺 chk_node_duty（会签职能派单约束）';
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_node_signer') THEN
+    RAISE EXCEPTION 'verify: approval_node 缺 chk_node_signer（会签职能约束）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_node_duty') THEN
+    RAISE EXCEPTION 'verify: approval_node.chk_node_duty 应已移除（改 chk_node_signer）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='approval_node' AND column_name='signer_function') THEN
+    RAISE EXCEPTION 'verify: approval_node 缺 signer_function 列';
+  END IF;
+  IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='approval_node' AND column_name='duty_tag') THEN
+    RAISE EXCEPTION 'verify: approval_node.duty_tag 应已移除';
+  END IF;
+  -- quotation.product_type 列 + CHECK（standard/non_standard）
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='quotation' AND column_name='product_type') THEN
+    RAISE EXCEPTION 'verify: quotation 缺 product_type 列';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_quot_product_type') THEN
+    RAISE EXCEPTION 'verify: quotation 缺 chk_quot_product_type';
   END IF;
   -- 版本链链内唯一 + 节点序同单唯一
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_quot_version') THEN
@@ -558,9 +624,22 @@ BEGIN
   IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='quotation:approve' AND effect='allow' AND role_code='sales_rep') THEN
     RAISE EXCEPTION 'verify: quotation:approve 不应对销售专员开放';
   END IF;
-  -- 职能会签决定能力存在（duty_tag 派单入口）
+  -- 职能会签决定能力存在（quotation_signer 指派入口）
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='countersign:decide' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: 缺 countersign:decide 会签决定能力种子';
+  END IF;
+  -- quotation_signer 表就绪（M9-11）：函数 CHECK + 唯一索引 + RLS
+  IF to_regclass('public.quotation_signer') IS NULL THEN
+    RAISE EXCEPTION 'verify: quotation_signer 表缺失';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_qsig_function') THEN
+    RAISE EXCEPTION 'verify: quotation_signer 缺 chk_qsig_function';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_qsig') THEN
+    RAISE EXCEPTION 'verify: quotation_signer 缺 uq_qsig 唯一索引';
+  END IF;
+  IF (SELECT relrowsecurity FROM pg_class WHERE relname='quotation_signer') IS NOT TRUE THEN
+    RAISE EXCEPTION 'verify: quotation_signer 未启用 RLS';
   END IF;
 END $$;
 
@@ -631,7 +710,7 @@ BEGIN
   END IF;
 END $$;
 
--- 20) WP-15 基础 BI 看板（M4-01/02/03、PRD 9.1）：派生聚合物化视图 + 看板能力
+-- 20) WP-15 基础 BI 看板（M4-02/02/03、PRD 9.1）：派生聚合物化视图 + 看板能力
 DO $$
 BEGIN
   -- 物化视图存在（派生聚合，非第二套事实表）
@@ -671,7 +750,7 @@ BEGIN
   END IF;
 END $$;
 
--- 21) WP-16 飞书集成 + 出站 + 临时密码直发 + 二次因子（M10-01/02/03、M9-05）
+-- 21) WP-16 飞书集成 + 出站 + 临时密码直发 + 二次因子（M11-01/02/03、M9-09）
 DO $$
 BEGIN
   -- 飞书事件表存在（出站/入站留痕 + 幂等），仅摘要+回链、不落明文
@@ -748,7 +827,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM compliance_gate WHERE org_id=1 AND pia_approved=false AND export_path_confirmed=false AND lawful_basis IS NULL) THEN
     RAISE EXCEPTION 'verify: compliance_gate 默认应存在关闭行（未联签）';
   END IF;
-  -- 规则表：M6-01 采集过滤 + M6-03 分渠道背调（jsonb + active + 版本）
+  -- 规则表：M6-01 采集过滤 + M6-04 分渠道背调（jsonb + active + 版本）
   IF to_regclass('public.compliance_rule') IS NULL THEN
     RAISE EXCEPTION 'verify: 缺表 compliance_rule';
   END IF;
@@ -796,7 +875,7 @@ BEGIN
   END IF;
  END $$;
 
--- 23) WP-18 外贸工具箱首批 5 项（M1-04-01…05）—— 只读复用，零新增表/角色/能力
+-- 23) WP-18 外贸工具箱首批 5 项（M8-01-01…05）—— 只读复用，零新增表/角色/能力
 --   纪律：工具箱不落地任何业务表/角色/能力点，仅沿用所属单据既有 capability 做只读计算；
 --   唯一写入为 agent_audit_event（仅追加，intent='toolbox'）。本段断言"无新增"这一治理事实。
 DO $$
@@ -851,7 +930,7 @@ BEGIN
     'icap_schema_migrations',
     'inquiry','funnel_event','review_queue','inquiry_raw','collection_source',
     'customer','contact','ownership','assign_profile','assign_rule',
-    'inquiry_draft','consent_record','send_exception',
+    'inquiry_draft','consent_record','send_exception','event_delegation',
     'quotation','approval_node','background_report',
     'knowledge_entry','knowledge_verification','knowledge_reference',
     'work_calendar','outbox_event','ferry_task','agent_audit_event','feishu_event',
@@ -940,7 +1019,7 @@ BEGIN
   END IF;
 END $$;
 
--- 26) M6 业务口 / M8 运维口区隔（迁移 0045）：新能力授予、扩授、收回与默认基线快照
+-- 26) M6 业务口 / M9 运维口区隔（迁移 0045）：新能力授予、扩授、收回与默认基线快照
 DO $$
 DECLARE r record;
 BEGIN
@@ -997,7 +1076,7 @@ BEGIN
                   WHERE role_code='system_admin' AND capability='channel:edit' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: system_admin 应保留 channel:edit';
   END IF;
-  -- 默认基线快照同步（否则 M8-04「恢复默认设置」会把本次授予 / 收回抹掉）
+  -- 默认基线快照同步（否则 M9-03「恢复默认设置」会把本次授予 / 收回抹掉）
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default
                   WHERE role_code='marketing_manager' AND capability='rule:edit' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: rule:edit 未入默认基线快照（0045）';
@@ -1071,6 +1150,141 @@ BEGIN
   END IF;
 END $$;
 
-SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 + M6/M8 区隔（0045） + 通知留痕独立能力（0046） + 寄样登记（0051） + 分派与公海收口（0052）断言通过' AS result;
+-- 29) 采集过滤国别判定落队列（迁移 0064）：region_review 枚举 + 规则具备销售地区两键
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_rq_type'
+                   AND pg_get_constraintdef(oid) LIKE '%region_review%') THEN
+    RAISE EXCEPTION 'verify: review_queue.chk_rq_type 应含 region_review（0064）';
+  END IF;
+  -- ①过滤关的国别判定直接读这两个 jsonb 键，缺键即不参与（不默认拦全国），故种子必须带键
+  IF NOT EXISTS (SELECT 1 FROM compliance_rule WHERE org_id=1 AND code='collection_filter'
+                   AND config ? 'excludedCountries' AND config ? 'targetCountries') THEN
+    RAISE EXCEPTION 'verify: collection_filter 应带 targetCountries / excludedCountries 两键（0020 起，①过滤关据此判定）';
+  END IF;
+END $$;
+
+-- 30) 客户黑名单（迁移 0065）：列族 + 枚举/配对 CHECK + 部分索引 + customer:blacklist 能力（经理+主管）
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                  WHERE table_name='customer' AND column_name='blacklist_state') THEN
+    RAISE EXCEPTION 'verify: customer.blacklist_state 列不存在（0065）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_blacklist'
+                   AND pg_get_constraintdef(oid) LIKE '%blacklisted%') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_blacklist 应限 blacklisted/released 枚举（0065）';
+  END IF;
+  -- 拉黑与解除都必须留原因（①过滤关拦截理由与台账同源，缺因无法申诉）
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_blacklist_pair') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_blacklist_pair（拉黑/解除必带原因）不存在（0065）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_customer_blacklisted') THEN
+    RAISE EXCEPTION 'verify: idx_customer_blacklisted 部分索引不存在（0065）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                  WHERE role_code IN ('sales_manager','sales_supervisor')
+                    AND capability='customer:blacklist' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: customer:blacklist 未授销售部经理/主管（0065）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role_permission
+              WHERE role_code IN ('sales_rep','marketing_manager','ops_specialist','ops_supervisor')
+                AND capability='customer:blacklist' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: customer:blacklist 不应授予一线岗与市场/运营岗（0065）';
+  END IF;
+  -- 新增能力点必须同时补授 system_admin，否则 admin 403
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission
+                  WHERE role_code='system_admin' AND capability='customer:blacklist' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: customer:blacklist 未授 system_admin（0065）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default
+                  WHERE role_code='sales_supervisor' AND capability='customer:blacklist' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: customer:blacklist 未入默认基线快照（0065）';
+  END IF;
+END $$;
+
+-- ── 31) 采集频率上限退役（0066）──────────────────────────────────────────────
+-- M6-01 的 collection_filter 不再声明全局 maxRateRps；采集节奏唯一口径在数据源侧
+-- collection_source.config.pullIntervalMin（每渠道独立，由调度器消费）。
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM compliance_rule WHERE org_id=1 AND code='collection_filter' AND config ? 'maxRateRps') THEN
+    RAISE EXCEPTION 'verify: collection_filter 仍含 maxRateRps（0066 应已移除，采集节奏见 collection_source.config.pullIntervalMin）';
+  END IF;
+END $$;
+
+-- ── 32) 客户画像（0067）──────────────────────────────────────────────────
+-- 三道关放行自动建档要写国别/官网/生命周期，M5-03 需完整画像列；枚举 CHECK 与后端
+-- apps/icap-api/src/customer/customer.service.ts 的值域同源。
+DO $$
+DECLARE c text;
+BEGIN
+  FOREACH c IN ARRAY ARRAY[
+    'industry','employee_scale','founded_year','annual_revenue','address','city','main_products',
+    'target_markets','social_links','purchase_cycle','payment_terms','incoterm_pref',
+    'lifecycle_stage','source_detail','tags','remark','profile_filled_at','profile_updated_by'
+  ] LOOP
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name='customer' AND column_name=c) THEN
+      RAISE EXCEPTION 'verify: customer.% 列不存在（0067）', c;
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_trade_role') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_trade_role（贸易角色枚举，复用 type 列）不存在（0067）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_lifecycle') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_lifecycle（生命周期枚举）不存在（0067）';
+  END IF;
+  -- 历史行不得违反新枚举（库内旧值 brand/retail/trader 均应在值域内）
+  IF EXISTS (SELECT 1 FROM customer WHERE type IS NOT NULL AND type NOT IN
+               ('manufacturer','brand','trader','retail','wholesale','distributor','ecommerce','contractor','agent','end_user','other')) THEN
+    RAISE EXCEPTION 'verify: customer.type 存在不在贸易角色值域内的历史值（0067）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_customer_lifecycle') THEN
+    RAISE EXCEPTION 'verify: idx_customer_lifecycle 部分索引不存在（0067）';
+  END IF;
+  -- JSONB 列必须有默认值：自动建档不写这些列，无默认会 NOT NULL 违约
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+              WHERE table_name='customer' AND data_type='jsonb' AND column_name IN ('target_markets','social_links','tags')
+                AND column_default IS NULL) THEN
+    RAISE EXCEPTION 'verify: customer 画像 JSONB 列应带默认值（0067）';
+  END IF;
+END $$;
+
+-- ── 33) 客户入册闸门（0068）──────────────────────────────────────────────
+-- M5-03 只列「背调通过」的客户：三道关建的是查重锚点（admitted_at 为空），
+-- 入册由 apps/icap-api/src/diligence/diligence.service.ts 的 #admitCustomer 写入（approved/overridden）。
+DO $$
+DECLARE c text;
+BEGIN
+  FOREACH c IN ARRAY ARRAY['admitted_at','admitted_by','admitted_source'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                    WHERE table_name='customer' AND column_name=c) THEN
+      RAISE EXCEPTION 'verify: customer.% 列不存在（0068）', c;
+    END IF;
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_admitted_source') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_admitted_source（入册方式枚举）不存在（0068）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_cust_admitted_pair') THEN
+    RAISE EXCEPTION 'verify: customer.chk_cust_admitted_pair（入册三列成组）不存在（0068）';
+  END IF;
+  -- 入册方式值域与后端写入、apps/web/src/pages/ops/labels.ts 的中文映射同源
+  IF EXISTS (SELECT 1 FROM customer WHERE admitted_source IS NOT NULL
+               AND admitted_source NOT IN ('diligence','manual','import')) THEN
+    RAISE EXCEPTION 'verify: customer.admitted_source 存在枚举外历史值（0068）';
+  END IF;
+  -- 不得出现「有入册人/来源却无入册时刻」或反过来的脏留痕（与 CHECK 同口径再校存量行）
+  IF EXISTS (SELECT 1 FROM customer
+              WHERE (admitted_at IS NULL AND (admitted_source IS NOT NULL OR admitted_by IS NOT NULL))
+                 OR (admitted_at IS NOT NULL AND admitted_source IS NULL)) THEN
+    RAISE EXCEPTION 'verify: customer 入册列不成组（0068）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='idx_customer_pending_admit') THEN
+    RAISE EXCEPTION 'verify: idx_customer_pending_admit 部分索引不存在（0068）';
+  END IF;
+END $$;
+
+SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 + M6/M9 区隔（0045） + 通知留痕独立能力（0046） + 寄样登记（0051） + 分派与公海收口（0052） + 采集过滤国别判定（0064） + 客户黑名单（0065） + 采集频率上限退役（0066） + 客户画像（0067） + 客户入册闸门（0068）断言通过' AS result;
 
 ROLLBACK;

@@ -1,0 +1,32 @@
+== menu.ts 解析结果 ==
+M1 今日工作台: 3 页 / 26 个三级功能点
+   M1-01=today-marketing(市场工作台) M1-02=today-sales(销售工作台) M1-03=today-admin(系统管理工作台)
+M2 市场询盘: 3 页 / 13 个三级功能点
+   M2-01=list(有效询盘列表) M2-02=ledger(采集台账) M2-03=sources(采集数据源)
+M3 销售转化: 7 页 / 42 个三级功能点
+   M3-01=diligence(转化漏斗) M3-02=assign-sea(分派) M3-03=diligence-detail(背调) M3-04=followup(跟单) M3-05=quotation(报价) M3-06=sample(寄样) M3-07=won(赢单)
+M4 经营看板: 7 页 / 47 个三级功能点
+   M4-01=overview(经营总览) M4-02=funnel(漏斗统计) M4-03=operations(运营统计) M4-04=sales(销售统计) M4-05=insight(市场洞察) M4-06=advisory(经营预警与建议) M4-07=external-import(资料导入)
+M5 信息管理: 3 页 / 8 个三级功能点
+   M5-01=marketing-staff(市场部人员) M5-02=sales-staff(销售部人员) M5-03=customers(客户信息)
+M6 规则设置: 10 页 / 34 个三级功能点
+   M6-01=collection(采集过滤规则) M6-02=dedup(查重归一规则) M6-03=lead-level(线索等级规则) M6-04=diligence-rule(背调规则) M6-05=assign-rule(分派规则) M6-06=sla-rule(超时规则) M6-07=calendar(工作日历) M6-08=risk(风控设置) M6-09=agent-rule(境外审核规则) M6-10=approval-delegation(审批与委托规则)
+M7 知识库: 4 页 / 7 个三级功能点
+   M7-01=entries(知识条目) M7-02=evidence(证据分级验证) M7-03=rag(知识检索) M7-04=maintenance(维护与时效)
+M8 外贸工具箱: 10 页 / 10 个三级功能点
+   M8-01=first-response(首响 SLA 倒计时) M8-02=won-checklist(赢单凭证清单) M8-03=quotation-diff(报价版本对比) M8-04=lead-time(交期试算表) M8-05=container(CBM 与柜型估算) M8-06=inbound-scan(入站注入安全检测) M8-07=outbound-scan(出境数据防泄漏扫描) M8-08=local-time(客户当地时间与作息) M8-09=incoterms(贸易术语换算) M8-10=margin(毛利反推)
+M9 系统设置: 11 页 / 35 个三级功能点
+   M9-01=sources(数据源配置) M9-02=ferry(数据摆渡设置) M9-03=permission(权限设置) M9-04=workbench-task(工作台任务定义) M9-05=guardrail(安全护栏) M9-06=dbcheck(数据库自检) M9-07=compliance(跨境合规门禁) M9-08=home-jump(角色化跳转首页) M9-09=session(登录防护与会话) M9-10=model-selection(模型选择配置) M9-11=signers(会签人登记)
+M10 账户与安全: 2 页 / 3 个三级功能点
+   M10-01=username(修改登录名) M10-02=change-password(密码修改)
+M11 飞书集成: 4 页 / 8 个三级功能点
+   M11-01=identity(应用与身份映射) M11-02=notify(出站通知) M11-03=temp-password(临时密码直发) M11-04=oauth(扫码登录)
+合计页面 64
+
+== 编号自检 ==
+
+== PAGE_SPECS 声明的页面键 37 个 ==
+spec 有、menu 无（多余规格页）：无
+menu 有、spec 无（应为 render 真实页）：M1/today-marketing, M1/today-sales, M1/today-admin, M3/diligence-detail, M3/followup, M4/overview, M4/funnel, M4/operations, M4/sales, M4/insight, M4/external-import, M6/collection, M6/dedup, M6/lead-level, M6/diligence-rule, M6/assign-rule, M8/first-response, M8/won-checklist, M8/quotation-diff, M8/lead-time, M8/container, M8/inbound-scan, M8/outbound-scan, M8/local-time, M8/incoterms, M8/margin, M11/oauth
+
+== 源码出现 29 种 /app/M*/leaf 组合，其中不在菜单内的 0 个 ==

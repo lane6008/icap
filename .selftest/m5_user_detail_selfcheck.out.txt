@@ -1,0 +1,90 @@
+labels.ts 收录字段码 606 个（解析失败时为 0，会让标签断言失真）
+admin 登录 ok，roles=["system_admin"]
+PASS  GET /identity/users?line=sales => 200 :: status=200
+销售线账号数=4
+目标账号：userId=2703 username=zhangsan role=sales_manager region=EMEA seniority=5 loadCap=40 delegate=null
+PASS  GET /identity/users/:id/detail => 200 :: status=200 
+区块：["账号","角色与层级","花名册基本信息（只读 person，不可在本系统修改）","业务分派画像（assign_profile，M6-04 分派候选池）","登录与安全"]
+PASS  五区块齐全（账号/角色与层级/花名册/画像/登录与安全） :: sections=5
+PASS  详情不含 password_hash
+内层字段码共 42 个：user_id, org_id, username, display_name, email, phone, status, created_at, updated_at, deleted_at, role, concurrent_roles, manager_user_id, manager_name, delegated_confirmer_id, delegated_confirmer_name, person_id, person_name, job_title, dept_name, person_class, rank_scope, person_status, super_person_name, super_user_id, assign_region, product_lines, languages, seniority, load_cap, group_tags, assign_enabled, current_load, online, last_login_at, last_active_at, pwd_updated_at, must_change_password, failed_attempts, locked_until, hash_algo, feishu_open_id
+PASS  内层字段码全部收录中文标签（无英文裸键） :: labelKeys=606 fields=42 untranslated=
+PASS  花名册区块为对象且含人事职级/职级数据范围 :: {"person_id":5,"person_name":"张三","job_title":"销售部经理","dept_name":"销售部","person_class":2,"rank_scope":"department","person_status":"在职","super_person_name":"石总","super_user_id":"2700"}
+PASS  画像区块含负责区域/产品线/语种/资历/私海上限/候选组标签/参与分派/当前负载 :: {"assign_region":"EMEA","product_lines":["cosmetic_bottle","perfume_bottle"],"languages":["zh","en"],"seniority":5,"load_cap":40,"group_tags":["sales1","senior"],"assign_enabled":true,"current_load":2}
+PASS  画像区块的负责区域与列表行一致 :: EMEA vs EMEA
+详情全文：
+{
+ "账号": {
+  "user_id": 2703,
+  "org_id": 1,
+  "username": "zhangsan",
+  "display_name": "张三",
+  "email": "zhangsan@icap.demo",
+  "phone": null,
+  "status": "active",
+  "created_at": "2026-12-18T12:21:43.864Z",
+  "updated_at": "2026-12-20T08:34:51.818Z",
+  "deleted_at": null
+ },
+ "角色与层级": {
+  "role": "sales_manager",
+  "concurrent_roles": [],
+  "manager_user_id": "2700",
+  "manager_name": "石总",
+  "delegated_confirmer_id": null,
+  "delegated_confirmer_name": null
+ },
+ "花名册基本信息（只读 person，不可在本系统修改）": {
+  "person_id": 5,
+  "person_name": "张三",
+  "job_title": "销售部经理",
+  "dept_name": "销售部",
+  "person_class": 2,
+  "rank_scope": "department",
+  "person_status": "在职",
+  "super_person_name": "石总",
+  "super_user_id": "2700"
+ },
+ "业务分派画像（assign_profile，M6-04 分派候选池）": {
+  "assign_region": "EMEA",
+  "product_lines": [
+   "cosmetic_bottle",
+   "perfume_bottle"
+  ],
+  "languages": [
+   "zh",
+   "en"
+  ],
+  "seniority": 5,
+  "load_cap": 40,
+  "group_tags": [
+   "sales1",
+   "senior"
+  ],
+  "assign_enabled": true,
+  "current_load": 2
+ },
+ "登录与安全": {
+  "online": true,
+  "last_login_at": "2026-12-20T08:34:51.818Z",
+  "last_active_at": "2026-12-20T08:34:51.847Z",
+  "pwd_updated_at": "2026-12-18T12:21:43.864Z",
+  "must_change_password": false,
+  "failed_attempts": 0,
+  "locked_until": null,
+  "hash_algo": "argon2id",
+  "feishu_open_id": null
+ }
+}
+PASS  admin PATCH 画像同值回写 => 200 ok :: 200 {"ok":true}
+PASS  回写后画像字段未漂移
+PASS  seniority 越界 => 400 :: 400 {"code":"PROFILE_SENIORITY_INVALID","message":"资深级需为 1~5 的整数"}
+PASS  loadCap 非正 => 400 :: 400 {"code":"PROFILE_LOADCAP_INVALID","message":"私海负载上限需为正整数"}
+PASS  region 清空 => 400 :: 400 {"code":"PROFILE_REGION_INVALID","message":"负责区域不可清空；如需保持原值请留空该字段"}
+zhangsan 登录 ok，roles=["sales_manager"]
+PASS  销售经理看本线人员详情 => 200 :: 200 {"账号":{"user_id":2711,"org_id":1,"username":"liushi","display_name":"刘十","email":"liushi@icap.demo","phone":null,"status":"active","created_at":"2026-12-18T12:2
+PASS  同线经理只改状态+回传原受托确认人 => 200 :: 200 {"ok":true}
+PASS  非管理员改受托确认人 => 403 :: 403 {"code":"FORBIDDEN","message":"受托确认人仅 system_admin 可登记"}
+PASS  销售经理跨线看市场部人员详情 => 403 :: 403 {"code":"FORBIDDEN","message":"只能管理本部门线（市场/销售）内的人员"}
+
+== ALL PASS ==

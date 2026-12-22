@@ -1,4 +1,4 @@
-// DB 自检（WP-10 / M8-07）。启动 + 定时执行；不可用明确报错、绝不静默回退无身份模式。
+// DB 自检（WP-10 / M9-06）。启动 + 定时执行；不可用明确报错、绝不静默回退无身份模式。
 // 自检项：连接 / ICAP 身份表完整性 / 人事只读 / super_id 层级环 / 权限矩阵 / 规则版本 / 迁移版本 / 投影对账 / 日历健康度。
 import { Injectable, Logger } from '@nestjs/common';
 import { appPool } from '@icap/db';

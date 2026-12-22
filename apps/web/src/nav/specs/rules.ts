@@ -1,8 +1,8 @@
 // M6 规则设置（业务口）：只放「业务怎么判、怎么流转」的规则 —— 阈值、口径、名单、节奏、日历。
 // 实施人＝市场部经理 / 销售部经理（rule:edit）；变更审核与会签归治理层（rule:approve：gm / owner / 系统管理员）。
 // 规则执行入口（分派 / 改派 / 释放 / 公海认领 / 回收扫描）不是规则，已迁 M1「分派与公海」（./m1.ts）；
-// 动作策略（放行 / 需确认 / 拒绝）属平台安全护栏，唯一入口在 M8「安全护栏」，本页只留发件白名单例外。
-import type { ActionDef, ListDef, PageSpec } from '../../pages/ops/types.js';
+// 动作策略（放行 / 需确认 / 拒绝）属平台安全护栏，唯一入口在 M9「安全护栏」；M6 规则页现收拢为超时 / 日历 / 风控 / 境外审核 / 审批与委托台账（原事件委托页已并入 M6-10）。
+import type { ActionDef, ListDef, OptionsFromDef, PageSpec } from '../../pages/ops/types.js';
 import {
   ACT_CALENDAR_UPSERT,
   ACT_SLA_DEADLINE,
@@ -18,7 +18,7 @@ import {
   TIER_LABELS,
 } from './system.js';
 
-// ── 风控设置（自 M8-05 迁入，业务口）─────────────────────────────
+// ── 风控设置（自 M6-08 迁入，业务口）─────────────────────────────
 // 列表 + 操作：每行一个闸门项目（项目 / 闸门阈值 / 状态 / 操作），不堆原始 JSON。
 // 读接口挂 risk_gate:view（两经理可读）；写接口仍挂 risk_gate:edit（销售经理 + gm / owner / 系统管理员）。
 // 修改 = 审批操作：提交后待审批（不得自审）；审批通过自动跑测试集，全部通过才生效。
@@ -98,7 +98,7 @@ const LIST_RISK_GATE_ITEMS: ListDef = {
   emptyText: '闸门配置读取失败',
 };
 
-// ── 境外审核规则（自 M8-09 迁入，业务口）─────────────────────────────
+// ── 境外审核规则（自 M9-07 迁入，业务口）─────────────────────────────
 // 规则读 / 提交变更挂 rule:view / rule:edit（两经理）；审核与会签挂 rule:approve（gm / owner / 系统管理员），
 // 保障「申请人 ≠ 审核人 ≠ 会签人」三方分离；合规强制项不可关闭。
 const RULE_APPROVE_ROLES = ['gm', 'owner', 'system_admin']; // rule:approve 能力持有者
@@ -234,7 +234,7 @@ const ACT_STAGE_TIMEOUT_EDIT: ActionDef = {
     },
   ],
   submitText: '保存并生效',
-  resultTitle: '保存结果（漏斗各阶段与 S5 三档跟进环节当前阈值）',
+  closeOnSuccess: true, // 后端回体是整张 9 行阈值表——与页面本表同源，关窗后 ['ops'] 刷新即见新值，不必在弹窗里再看一遍
 };
 
 const LIST_STAGE_TIMEOUT: ListDef = {
@@ -254,75 +254,130 @@ const LIST_STAGE_TIMEOUT: ListDef = {
   pageSize: 12,
 };
 
-// ── 发件权限（M6-07）─────────────────────────────
-// draft:exception 仅授销售主管 / 销售经理 / gm（0013），本页模块角色为两经理，
-// 故按钮按 sales_manager 收口（gm / owner / 系统管理员走全开旁路），避免市场经理看得到却吃 403。
-const SEND_EXCEPTION_ROLES = ['sales_manager'];
-const SEND_EXCEPTION_STATUS_LABELS: Record<string, string> = {
-  active: '有效',
-  expired: '已过期',
+// ── 审批与委托规则（M6-10）─────────────────────────────
+// 原「事件委托」页已退役并入本页（0071 存量并表）：委托事项唯一登记入口＝本页「添加委托事项」；
+// 动作策略（放行 / 需人工确认 / 拒绝）属平台安全护栏，唯一入口仍在「系统设置 → 安全护栏」。
+/** 委托人/受托人候选：复用 M9-11 的启用账号下拉（编号 · 部门 · 人名，登录态即可读）。 */
+const USER_OPTIONS = { path: '/system/signers/user-options', valueKey: 'value', labelKey: 'label' };
+
+// 全系统审批 / 会签 / 委托事项定义台账（approval_item，迁移 0070+0071）：后端 GET 不挂能力点（登录态全员可读），
+// 写挂既有 rule:edit（部门经理及以上）；按钮按两经理收口（gm/owner/系统管理员走全开旁路），避免无权角色看得到却吃 403。
+// 口径（用户 2026-12-21 定）：所有审批、会签项人员均可委托，事项不写死；未设委托的行「委托状态」列显示「—」（服务端 deleg_text 已拼好）。
+// 委托行不传 kind：后端按 targetItemId 缺省推断为委托行；行类型不可改，换人 / 换事项需重新登记。
+const APPROVAL_ROLES = ['marketing_manager', 'sales_manager'];
+const APPROVAL_KIND_ADD_LABELS: Record<string, string> = { approval: '审批', countersign: '会签' };
+const ITEM_STATE_LABELS: Record<string, string> = { active: '启用', inactive: '停用', expired: '已过期', revoked: '已撤销' };
+const APPROVAL_KIND_FILTER_LABELS: Record<string, string> = { approval: '审批', countersign: '会签', delegation: '委托' };
+/** 被委托事项候选：启用中的审批/会签行（登录态即可读，供登记委托时选择）。 */
+const ITEM_OPTIONS = { path: '/approval/options', valueKey: 'value', labelKey: 'label' };
+/** 可绑定执行点候选：全部已接线执行点（登录态即可读）；按上方「事项类型」kind 联动过滤，审批与会签不同时展示（kind 未选时为空）。 */
+const ENFORCER_CANDIDATE_OPTIONS: OptionsFromDef = {
+  path: '/approval/enforcer-candidates',
+  valueKey: 'value',
+  labelKey: 'label',
+  dependsOn: ['kind'],
+  filter: (row, values) => Boolean(values.kind) && row.kind === values.kind,
 };
 
-const ACT_SEND_EXCEPTION: ActionDef = {
-  key: 'send-exception',
-  label: '登记发件白名单例外',
-  when: '越归属发件须主管审批并留痕；无例外时阻断私自联系他人客户',
-  path: '/followup/exceptions',
-  roles: SEND_EXCEPTION_ROLES,
+const ACT_APPROVAL_ADD: ActionDef = {
+  key: 'approval-add',
+  label: '添加审批事项',
+  when: '系统已内置 16 个执行点（见列表），其触发条件与执行动作在行内「修改」里结构化编辑；新建时先选「事项类型」，再从下拉选一个该类型下的执行点绑定（审批与会签候选分开列，已内置项标「已内置」，选中会提示改行内修改；纯说明行已退役）。',
+  path: '/approval',
+  roles: APPROVAL_ROLES,
+  closeOnSuccess: true,
   fields: [
-    { name: 'customerId', label: '客户编号', type: 'number', required: true },
-    { name: 'personId', label: '被授权人编号', type: 'number', required: true },
-    { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '留空＝长期有效（慎用）' },
-    { name: 'reason', label: '理由', type: 'textarea', hint: '登记缘由，全程留痕' },
-  ],
-  submitText: '登记例外',
-};
-
-/** 行内修改：回显当前有效期与理由，保存即生效（改期 / 改回长期 / 补理由）。 */
-const ACT_EXCEPTION_EDIT: ActionDef = {
-  key: 'exception-edit',
-  label: '修改',
-  method: 'PATCH',
-  path: '/followup/exceptions/:id',
-  roles: SEND_EXCEPTION_ROLES,
-  rowDefaults: { until: 'until_date', reason: 'reason' },
-  fields: [
-    { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '留空＝改回长期有效（慎用）' },
-    { name: 'reason', label: '理由', type: 'textarea', hint: '变更缘由，留审计' },
+    { name: 'kind', label: '事项类型', type: 'select', options: ['approval', 'countersign'], optionLabels: APPROVAL_KIND_ADD_LABELS, required: true, placeholder: '请选择审批还是会签' },
+    { name: 'enforcerKey', label: '绑定执行点', type: 'select', optionsFrom: ENFORCER_CANDIDATE_OPTIONS, required: true, placeholder: '先选事项类型，再选该类型下的执行点（已内置项标「已内置」，需改其规则请用行内「修改」）' },
+    { name: 'name', label: '事项名称', required: true, hint: '同一类型内不可重名（≤128 字）' },
+    { name: 'note', label: '备注（人类说明，不参与执行）', type: 'textarea' },
   ],
   submitText: '保存并生效',
-  resultTitle: '修改结果（例外编号）',
 };
 
-/** 行内取消：软删保留历史行供对账，取消后越归属发件立即恢复拦截；同一 客户+被授权人 可重新登记。 */
-const ACT_EXCEPTION_CANCEL: ActionDef = {
-  key: 'exception-cancel',
-  label: '取消',
-  method: 'DELETE',
-  path: '/followup/exceptions/:id',
-  direct: true,
-  danger: true,
-  roles: SEND_EXCEPTION_ROLES,
-  confirmText: '取消后该例外立即失效，越归属发件恢复拦截（历史保留可查）',
-  resultToast: () => ({ type: 'success', text: '已取消该白名单例外' }),
+/** 添加会签：为已有会签事项指定会签人，候选人员来自 M9-11 会签人登记池（不分系统内外）。 */
+const ACT_COUNTERSIGN_ADD: ActionDef = {
+  key: 'countersign-auth-add',
+  label: '添加会签',
+  when: '为某个会签事项添加会签人：候选全部来自「会签人登记」中已启用的人员，保存后实时生效并同步回显到「会签人登记」',
+  path: '/approval',
+  component: 'countersign-auth',
+  roles: APPROVAL_ROLES,
 };
 
-const LIST_SEND_EXCEPTIONS: ListDef = {
-  title: '已登记发件白名单例外',
-  note: '一条例外＝授权某人越归属向指定客户发送；「长期」表示不设到期日（慎用），到期转「已过期」，取消即恢复拦截。',
-  path: '/followup/exceptions',
-  query: { limit: 100 },
+const ACT_DELEG_ADD: ActionDef = {
+  key: 'approval-deleg-add',
+  label: '添加委托事项',
+  when: '把某个审批 / 会签事项从委托人交给受托人代行：四要素 = 事项 / 委托人 / 受托人 / 原因，登记即生效并留痕。',
+  path: '/approval',
+  roles: APPROVAL_ROLES,
+  closeOnSuccess: true,
+  fields: [
+    { name: 'targetItemId', label: '被委托事项', type: 'select', optionsFrom: ITEM_OPTIONS, required: true, placeholder: '请选择要委托的审批 / 会签事项' },
+    { name: 'delegatorId', label: '委托人', type: 'select', optionsFrom: USER_OPTIONS, required: true, placeholder: '交出审批权的人' },
+    { name: 'delegateeId', label: '受托人', type: 'select', optionsFrom: USER_OPTIONS, required: true, placeholder: '代为审批的人', hint: '不得为委托人本人，且需为启用账号' },
+    { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '留空＝长期有效（慎用）；不早于今天' },
+    { name: 'reason', label: '委托原因', type: 'textarea', required: true, hint: '休假交接 / 协作代跟等，全程留痕' },
+    { name: 'note', label: '备注', type: 'textarea' },
+  ],
+  submitText: '登记并生效',
+};
+
+/** 行内修改（审批 / 会签行）：按执行点动态渲染结构化「触发条件 + 执行动作」（0072 自定义弹窗 approval-enforcer）；行类型不可改。 */
+const ACT_APPROVAL_EDIT: ActionDef = {
+  key: 'approval-edit',
+  label: '修改',
+  component: 'approval-enforcer',
+  path: '/approval/:id',
+  roles: APPROVAL_ROLES,
+  rowVisible: (r) => r.kind !== 'delegation',
+};
+
+/** 行内修改（委托行）：只改原因 / 有效期 / 启用开关（取消勾选＝撤销委托，行保留可对账）；换人换事项需重新登记。 */
+const ACT_DELEG_EDIT: ActionDef = {
+  key: 'approval-deleg-edit',
+  label: '修改',
+  method: 'PATCH',
+  path: '/approval/:id',
+  roles: APPROVAL_ROLES,
+  rowVisible: (r) => r.kind === 'delegation',
+  rowDefaults: { reason: 'reason', note: 'note', enabled: 'enabled' },
+  fields: [
+    { name: 'reason', label: '委托原因', type: 'textarea', required: true, hint: '不可清空' },
+    { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '填写即改期（已过期的可改回去）；留空＝改为长期（慎用）' },
+    { name: 'note', label: '备注', type: 'textarea' },
+    { name: 'enabled', label: '未撤销（取消勾选＝撤销委托，历史保留）', type: 'switch' },
+  ],
+  submitText: '保存并生效',
+  closeOnSuccess: true,
+};
+
+const LIST_APPROVAL_ITEMS: ListDef = {
+  title: '审批与委托事项列表',
+  note: '按 审批 → 会签 → 委托 三段排列（内置事项置顶）；「执行点关联」列标明对接的业务执行点，「执行动作」列为该行当前的结构化 then 动作（无执行点行显「—」）；内置行「修改」按执行点动态编辑触发条件与执行动作（结构化枚举），保存即被执行链实时读取（改这里＝改行为）；合规强制行不可停用、动作锁定。委托状态列：生效中受托人并集，未设委托显「—」。',
+  path: '/approval',
+  query: { limit: 300 },
+  search: [
+    { name: 'q', label: '关键字' },
+    { name: 'kind', label: '类型', kind: 'select', options: ['approval', 'countersign', 'delegation'], optionLabels: APPROVAL_KIND_FILTER_LABELS },
+  ],
   columns: [
     { key: 'id', label: '编号', width: 70 },
-    { key: 'customer_name', label: '客户', width: 180 },
-    { key: 'person_name', label: '被授权人', width: 120 },
-    { key: 'until_text', label: '有效期至', width: 110 },
-    { key: 'approver_name', label: '审批人', width: 110 },
-    { key: 'reason', label: '理由' },
-    { key: 'status', label: '状态', status: true, width: 90, labels: SEND_EXCEPTION_STATUS_LABELS },
+    { key: 'kind_cn', label: '类型', width: 80 },
+    { key: 'name', label: '事项名称', width: 200 },
+    { key: 'enforcer_text', label: '执行点关联', width: 150 },
+    { key: 'action_text', label: '执行动作', width: 110 },
+    { key: 'trigger_desc', label: '触发场景 / 委托原因', ellipsis: true },
+    { key: 'chain_desc', label: '审批链 / 代行链', ellipsis: true },
+    { key: 'signer_names', label: '会签人', width: 130 },
+    { key: 'deleg_text', label: '委托状态', width: 170 },
+    { key: 'state', label: '状态', status: true, width: 90, labels: ITEM_STATE_LABELS },
+    { key: 'source_cn', label: '来源', width: 90 },
+    { key: 'updated_at', label: '最近修改', width: 150 },
   ],
-  rowActions: [ACT_EXCEPTION_EDIT, ACT_EXCEPTION_CANCEL],
-  emptyText: '暂无已登记的发件白名单例外（越归属发件一律拦截）',
+  detail: { label: '详情', path: '/approval/:id' },
+  rowActions: [ACT_APPROVAL_EDIT, ACT_DELEG_EDIT],
+  emptyText: '暂无审批与委托事项',
   pageSize: 20,
 };
 
@@ -337,11 +392,6 @@ export const M6_SPECS: Record<string, PageSpec> = {
     actions: [ACT_SLA_DEADLINE],
     lists: [LIST_STAGE_TIMEOUT, LIST_CALENDAR],
   },
-  'M6/send-perm': {
-    note: '动作策略（按动作配置 放行 / 需人工确认 / 拒绝）属平台安全护栏，唯一入口在「系统设置 → 安全护栏」；本页只维护越归属发件的白名单例外。',
-    actions: [ACT_SEND_EXCEPTION],
-    lists: [LIST_SEND_EXCEPTIONS],
-  },
   'M6/calendar': {
     actions: [ACT_WEEK_RULE, ACT_CALENDAR_UPSERT],
     lists: [LIST_CALENDAR],
@@ -354,5 +404,10 @@ export const M6_SPECS: Record<string, PageSpec> = {
     note: '境外 Agent 审核规则：合规强制项不可关闭；变更须提交申请，经另一人审核 + 第三人会签后生效。',
     actions: [ACT_PROPOSE_AGENT_RULE],
     lists: [LIST_AGENT_RULE, LIST_RULE_CHANGES],
+  },
+  'M6/approval-delegation': {
+    note: '审批规则与委托事项的唯一定义入口：报价档位/会签、PI会签、草稿审定、发送门、成交确认、公海回收确认、提交上级、背调复核、三道关改判、风控阈值变更等执行点均实时读取本台账（原「事件委托」已并入）。全部人员可见，部门经理及以上可添加 / 修改；「添加会签」或会签行「修改」里的会签人均从「系统设置 → 会签人登记」已启用人员中选择（也可在会签人登记页登记后自动进入本页候选），列表「会签人」列显示中文姓名；所有事项均可委托，未设委托的行委托状态显示「—」。',
+    actions: [ACT_APPROVAL_ADD, ACT_COUNTERSIGN_ADD, ACT_DELEG_ADD],
+    lists: [LIST_APPROVAL_ITEMS],
   },
 };

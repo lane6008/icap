@@ -1,4 +1,4 @@
-// 自测：M8-06 安全护栏「列表 + 操作」——动作策略 / 批量动作快照 / 护栏审计留痕。
+// 自测：M9-05 安全护栏「列表 + 操作」——动作策略 / 批量动作快照 / 护栏审计留痕。
 // 覆盖（用户口径 2026-12-14）：
 //  1) 策略列表：逐行给出 策略名称 / 适用动作（中文）/ 决策 / 规则类型 / 状态；同名保存＝行内修改（version+1）
 //  2) 快照列表：超阈值破坏性 → 待审批 → 行内审批放行 → 已生效 → 整轮回滚；未放行不可回滚、已回滚不可再回滚
@@ -156,7 +156,7 @@ console.log('\n[3] 护栏审计留痕：列表可读 + 载荷完整 + 链路追�
 console.log('\n[4] 页面规格：三个列表 + 行内操作（写操作仅系统管理员）');
 {
   const spec = readFileSync('e:/0-Qoder/0-ICAP/apps/web/src/nav/specs/system.ts', 'utf8');
-  const block = spec.slice(spec.indexOf("'M8/guardrail': {"), spec.indexOf("'M8/dbcheck': {"));
+  const block = spec.slice(spec.indexOf("'M9/guardrail': {"), spec.indexOf("'M9/dbcheck': {"));
   ok(/lists: \[LIST_POLICIES, LIST_SNAPSHOTS, LIST_GUARDRAIL_AUDIT\]/.test(block), '页面挂三个列表（策略 / 快照 / 审计）');
   ok(!/\braw:/.test(block), '不再挂原始 JSON 面板');
   ok(/title: '动作策略'/.test(spec) && /title: '批量动作快照'/.test(spec) && /title: '护栏审计留痕'/.test(spec), '三个列表标题均为中文');

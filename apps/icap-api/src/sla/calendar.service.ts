@@ -1,4 +1,4 @@
-// 工作日历服务（WP-03 / M6-08）：把 libs/sla 接到 work_calendar 数据侧。
+// 工作日历服务（WP-03 / M6-07）：把 libs/sla 接到 work_calendar 数据侧。
 // - load：读取维护日历条目 → CalendarDay[]（供 libs/sla 纯函数）。
 // - calendar：load + 每周工作日规则（icap_setting），供全系统计时统一取用。
 // - computeDeadline：SLA 截止 = addWorkHours(锚点, 工作小时)；跨越"未维护年份"→ 触发告警（该年份按每周工作日规则计时，不入库）。

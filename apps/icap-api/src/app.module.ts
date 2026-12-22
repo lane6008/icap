@@ -26,9 +26,17 @@ import { FeishuController } from './feishu/feishu.controller.js';
 import { ComplianceController } from './compliance/compliance.controller.js';
 import { SgIntakeController } from './sg-intake/sg-intake.controller.js';
 import { ToolboxController } from './toolbox/toolbox.controller.js';
+import { WonController } from './won/won.controller.js';
+import { PiFormController } from './won/pi-form.controller.js';
 import { StageTimeoutController } from './rules/stage-timeout.controller.js';
 import { DedupRuleController } from './rules/dedup.controller.js';
+import { LeadLevelRuleController } from './rules/lead-level.controller.js';
 import { AssignRuleController } from './rules/assign.controller.js';
+import { ModelConfigController } from './system/model-config.controller.js';
+import { QuotationSignerController } from './system/quotation-signer.controller.js';
+import { DelegationController } from './delegation/delegation.controller.js';
+import { ApprovalController } from './approval/approval.controller.js';
+import { ExternalDataController } from './external-data/external-data.controller.js';
 import { AuthService } from './auth/auth.service.js';
 import { PermissionService } from './auth/permissions.js';
 import { PermissionAdminService } from './auth/permission-admin.service.js';
@@ -59,17 +67,26 @@ import { FeishuService } from './feishu/feishu.service.js';
 import { ComplianceService } from './compliance/compliance.service.js';
 import { SgIntakeService } from './sg-intake/sg-intake.service.js';
 import { ToolboxService } from './toolbox/toolbox.service.js';
+import { WonService } from './won/won.service.js';
+import { PiFormService } from './won/pi-form.service.js';
 import { StageTimeoutService } from './rules/stage-timeout.service.js';
 import { DedupRuleService } from './rules/dedup.service.js';
+import { LeadLevelRuleService } from './rules/lead-level.service.js';
 import { AssignRuleService } from './rules/assign.service.js';
+import { ModelConfigService } from './system/model-config.service.js';
+import { QuotationSignerService } from './system/quotation-signer.service.js';
+import { DelegationService } from './delegation/delegation.service.js';
+import { ApprovalService } from './approval/approval.service.js';
+import { ApprovalRegistryService } from './approval/approval-registry.service.js';
+import { ExternalDataService } from './external-data/external-data.service.js';
 import { AuthGuardMiddleware } from './middleware/auth-guard.middleware.js';
 
 // 模块化单体（PDP A1/A2）：diligence/followup/quotation/
 // knowledge/workbench/analytics/identity-admin/setting/ferry/feishu/dbcheck 随各 WP 加入。
 @Module({
-  controllers: [HealthController, AuthController, SystemController, PermissionAdminController, CalendarController, IngestController, TripgateController, AssignController, FunnelController, WorkbenchController, WorkbenchTaskController, IdentityController, CustomerController, FerryController, DbcheckController, DiligenceController, KnowledgeController, FollowupController, QuotationController, SampleController, GuardrailController, AnalyticsController, AdvisoryController, FeishuController, ComplianceController, SgIntakeController, ToolboxController, StageTimeoutController, DedupRuleController, AssignRuleController],
-  providers: [AuthService, PermissionService, PermissionAdminService, PermissionGuard, CalendarService, IngestService, IngestScheduler, TripgateService, AssignService, AssignScheduler, FunnelService, WorkbenchService, WorkbenchTaskService, IdentityAdminService, CustomerService, FerryService, FerryScheduler, DbcheckService, DiligenceService, KnowledgeService, FollowupService, QuotationService, SampleService, GuardrailService, AnalyticsService, AdvisoryService, FeishuService, ComplianceService, SgIntakeService, ToolboxService, StageTimeoutService, DedupRuleService, AssignRuleService],
-  exports: [PermissionService, PermissionAdminService, CalendarService, IngestService, TripgateService, AssignService, FunnelService, WorkbenchService, WorkbenchTaskService, IdentityAdminService, CustomerService, FerryService, DbcheckService, DiligenceService, KnowledgeService, FollowupService, QuotationService, SampleService, GuardrailService, AnalyticsService, AdvisoryService, FeishuService, ComplianceService, SgIntakeService, ToolboxService, StageTimeoutService, DedupRuleService, AssignRuleService],
+  controllers: [HealthController, AuthController, SystemController, PermissionAdminController, CalendarController, IngestController, TripgateController, AssignController, FunnelController, WorkbenchController, WorkbenchTaskController, IdentityController, CustomerController, FerryController, DbcheckController, DiligenceController, KnowledgeController, FollowupController, QuotationController, SampleController, GuardrailController, AnalyticsController, AdvisoryController, FeishuController, ComplianceController, SgIntakeController, ToolboxController, WonController, PiFormController, StageTimeoutController, DedupRuleController, LeadLevelRuleController, AssignRuleController, ModelConfigController, QuotationSignerController, DelegationController, ApprovalController, ExternalDataController],
+  providers: [AuthService, PermissionService, PermissionAdminService, PermissionGuard, CalendarService, IngestService, IngestScheduler, TripgateService, AssignService, AssignScheduler, FunnelService, WorkbenchService, WorkbenchTaskService, IdentityAdminService, CustomerService, FerryService, FerryScheduler, DbcheckService, DiligenceService, KnowledgeService, FollowupService, QuotationService, SampleService, GuardrailService, AnalyticsService, AdvisoryService, FeishuService, ComplianceService, SgIntakeService, ToolboxService, WonService, PiFormService, StageTimeoutService, DedupRuleService, LeadLevelRuleService, AssignRuleService, ModelConfigService, QuotationSignerService, DelegationService, ApprovalService, ApprovalRegistryService, ExternalDataService],
+  exports: [PermissionService, PermissionAdminService, CalendarService, IngestService, TripgateService, AssignService, FunnelService, WorkbenchService, WorkbenchTaskService, IdentityAdminService, CustomerService, FerryService, DbcheckService, DiligenceService, KnowledgeService, FollowupService, QuotationService, SampleService, GuardrailService, AnalyticsService, AdvisoryService, FeishuService, ComplianceService, SgIntakeService, ToolboxService, WonService, PiFormService, StageTimeoutService, DedupRuleService, LeadLevelRuleService, AssignRuleService, ModelConfigService, QuotationSignerService, DelegationService, ApprovalService, ApprovalRegistryService, ExternalDataService],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

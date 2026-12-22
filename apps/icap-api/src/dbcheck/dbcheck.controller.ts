@@ -1,4 +1,4 @@
-// DB 自检端点（WP-10 / M8-07、M1-03-03）。仅 system_admin（dbcheck:view）；登录降级由 /health 的 db 字段承载。
+// DB 自检端点（WP-10 / M9-06、M1-03-03）。仅 system_admin（dbcheck:view）；登录降级由 /health 的 db 字段承载。
 // - GET /dbcheck  全量自检报告（overall + 各项 checks）
 // - GET /dbcheck/summary  仅失败/告警项（红点直达）
 // - GET /dbcheck/checks  逐行列表（项目/结论/明细/指标/处理入口；onlyIssues=true 仅问题项）

@@ -1,4 +1,4 @@
-// 外贸工具箱（WP-18 / M11-01-01…05）—— 只读计算，不新增表/角色/能力，不落业务库。
+// 外贸工具箱（WP-18 / M8-01-01…05）—— 只读计算，不新增表/角色/能力，不落业务库。
 // 复用所属单据既有 capability（workbench:view / quotation:view / won:confirm）；结果仅回填草稿或展示。
 // 每次调用与结果入 agent_audit_event（intent='toolbox'，仅追加）；缺参数/待核价返回 pending_*（不臆造数字）。
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -44,7 +44,7 @@ export class ToolboxService {
 
   constructor(private readonly cal: CalendarService) {}
 
-  /** M1-04-01 首响 SLA 倒计时（锚点=有效询盘入库 created_at，工作日历口径与工作台同源）。 */
+  /** M8-01-01 首响 SLA 倒计时（锚点=有效询盘入库 created_at，工作日历口径与工作台同源）。 */
   async firstResponse(inquiryId: number, actorUserId: number): Promise<CountdownView> {
     const { rows } = await appPool.query(`SELECT level, created_at FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL LIMIT 1`, [ORG_ID, inquiryId]);
     const r = rows[0] as InquiryRow | undefined;
@@ -55,16 +55,18 @@ export class ToolboxService {
     return { inquiryId, result };
   }
 
-  /** M1-04-02 赢单凭证 Checklist（从现有表推导可判定的凭证；未归档者如实计为缺失）。 */
+  /** M8-02-01 赢单凭证 Checklist（从现有表推导可判定的凭证；未归档者如实计为缺失）。 */
   async wonChecklist(inquiryId: number, actorUserId: number): Promise<{ inquiryId: number } & WonGateResult> {
     const { rows: q } = await appPool.query(`SELECT 1 FROM quotation WHERE org_id=$1 AND inquiry_id=$2 AND status='approved' AND deleted_at IS NULL LIMIT 1`, [ORG_ID, inquiryId]);
     const { rows: b } = await appPool.query(`SELECT review_status, redline FROM background_report WHERE org_id=$1 AND inquiry_id=$2 ORDER BY created_at DESC LIMIT 1`, [ORG_ID, inquiryId]);
     const br = b[0] as { review_status: string; redline: boolean } | undefined;
+    // 合同/PI 归档：以 won_pi_record 存在有效归档为权威事实源（M3-07 校验/确认赢单必传，见 0061）。
+    const { rows: pi } = await appPool.query(`SELECT 1 FROM won_pi_record WHERE org_id=$1 AND inquiry_id=$2 AND deleted_at IS NULL LIMIT 1`, [ORG_ID, inquiryId]);
     const ev = evaluateWonGate({
       quotationApproved: q.length > 0,
       backgroundCleared: Boolean(br && !br.redline && (br.review_status === 'approved' || br.review_status === 'overridden')),
-      // 合同/PI 归档、收款确认、发货方案：赢单门禁列随 P2 M-07，当前无权威源 → 如实未勾（不得凭空判定可赢单）
-      contractArchived: false,
+      // 收款确认、发货方案：赢单门禁列随 P2 M-07，当前无权威源 → 如实未勾（不得凭空判定可赢单）
+      contractArchived: pi.length > 0,
       paymentTermsConfirmed: false,
       depositReceived: false,
       shipmentPlanReady: false,
@@ -73,7 +75,7 @@ export class ToolboxService {
     return { inquiryId, ...ev };
   }
 
-  /** M1-04-03 报价版本 Diff（沿 supersedes_id 取上一版本比对；待核价不臆造价格方向）。 */
+  /** M8-03-01 报价版本 Diff（沿 supersedes_id 取上一版本比对；待核价不臆造价格方向）。 */
   async quotationDiff(quotationId: number, actorUserId: number): Promise<ToolOutcome<unknown> & { quotationId: number }> {
     const cur = await this.#loadQuotation(quotationId);
     if (!cur.supersedes_id) {
@@ -87,7 +89,7 @@ export class ToolboxService {
     return { ...result, quotationId };
   }
 
-  /** M1-04-04 交期试算（纯参数计算，缺项返回 pending_param）。 */
+  /** M8-04-01 交期试算（纯参数计算，缺项返回 pending_param）。 */
   async leadTime(input: { orderDate?: string | null; productionDays?: number | null; transitDays?: number | null }, actorUserId: number): Promise<ToolOutcome<unknown>> {
     const parsed = input.orderDate ? new Date(input.orderDate) : null;
     const result = estimateLeadTime({
@@ -99,7 +101,7 @@ export class ToolboxService {
     return result;
   }
 
-  /** M1-04-05 CBM 与柜型估算（缺体积/毛重返回 pending_param，不臆造柜数）。 */
+  /** M8-05-01 CBM 与柜型估算（缺体积/毛重返回 pending_param，不臆造柜数）。 */
   async container(carton: CartonSpec, actorUserId: number): Promise<ToolOutcome<unknown>> {
     const result = estimateContainer(carton);
     await this.#audit(actorUserId, 'container_estimate', result.status);

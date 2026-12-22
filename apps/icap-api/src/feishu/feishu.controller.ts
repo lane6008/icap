@@ -1,4 +1,4 @@
-// 飞书集成端点（WP-16 / M10-01/02/03、M9-05）。
+// 飞书集成端点（WP-16 / M11-01/02/03、M9-09）。
 // - POST /feishu/notify/user   出站私聊通知（notify:send）
 // - POST /feishu/notify/group  出站群 Webhook 通知（notify:send）
 // - POST /feishu/bind          open_id 绑定维护（feishu:bind，仅 system_admin）

@@ -59,7 +59,7 @@ describe('承诺知识门控（仅引用已验证未过期，绕过=0）', () =>
   });
 });
 
-describe('发件权限校验（M6-07 越权 100% 拦截）', () => {
+describe('发件权限校验（M6-10 台账委托，越权 100% 拦截）', () => {
   it('归属=发件人放行', () => {
     expect(checkSendAuthorization({ ownerPersonId: 100, senderUserId: 100 }).allowed).toBe(true);
   });
@@ -92,7 +92,7 @@ describe('发件权限校验（M6-07 越权 100% 拦截）', () => {
   });
 });
 
-describe('通道合规与防封号（M3-02-05）', () => {
+describe('通道合规与防封号（M3-04-05）', () => {
   it('邮件全项通过放行', () => {
     const r = evaluateChannelCompliance('email', { spf: true, dkim: true, dmarc: true, ipWarmedUp: true, frequencyOk: true, consentGranted: true, hasUnsubscribe: true });
     expect(r.ok).toBe(true);

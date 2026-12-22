@@ -7,17 +7,42 @@ const ACT_CREATE_ENTRY: ActionDef = {
   label: '新建知识条目',
   when: '新建即为未验证；须提交验证后才可被承诺类话术引用',
   path: '/knowledge/entries',
+  closeOnSuccess: true, // 后端只回 {id, evidenceTier}：新建条目连同证据等级就是列表的一行，刷新即可见，不必留在弹窗
   fields: [
     { name: 'type', label: '类型', type: 'select', options: KNOWLEDGE_TYPES, required: true },
     { name: 'title', label: '标题', required: true },
-    { name: 'lang', label: '语言', placeholder: '语种代码，如 zh / en', defaultValue: 'zh' },
+    {
+      name: 'lang',
+      label: '语言',
+      type: 'select',
+      options: ['zh', 'en', 'de', 'es', 'fr', 'ru', 'pt', 'ja'],
+      optionLabels: { zh: '中文', en: '英语', de: '德语', es: '西班牙语', fr: '法语', ru: '俄语', pt: '葡萄牙语', ja: '日语' },
+      defaultValue: 'zh',
+    },
     { name: 'content', label: '正文', type: 'textarea' },
     { name: 'source', label: '来源', placeholder: '如 供应商报价单 2026-12' },
     { name: 'confidence', label: '置信度（0–1）', type: 'number' },
     { name: 'validUntil', label: '有效期至', placeholder: '2027-06-30' },
-    { name: 'fields', label: '字段级结构明细（可选）', type: 'json', hint: '如 {"spec":"30ml 玻璃瓶","moq":5000}' },
+    { name: 'fields', label: '参数明细（可选）', type: 'json', jsonMode: 'kv', hint: '按「参数名称 + 参数内容」逐项填写，例如参数名称填「容量」、参数内容填「30 毫升」' },
+    {
+      name: 'attachment',
+      label: '多媒体附件',
+      type: 'file',
+      accept: 'image/*,video/*,audio/*,application/pdf',
+      maxSizeMB: 10,
+      hint: '可选：上传图片 / 音频 / 视频 / PDF，单个 ≤10MB；随条目一同归档，可在行内「查看附件」预览下载',
+    },
   ],
   submitText: '创建条目',
+};
+
+// M7-01 行内「查看附件」：只读弹窗（component='knowledge-attachment'），列出本条目附件并按类型预览 / 下载。
+const ACT_VIEW_ATTACHMENTS: ActionDef = {
+  key: 'view-attachments',
+  label: '查看附件',
+  when: '查看该条目归档的多媒体附件（图片 / 音视频 / PDF），支持预览与下载',
+  path: '/knowledge/entries/:id/attachments/0',
+  component: 'knowledge-attachment',
 };
 
 const ACT_REVISE_ROW: ActionDef = {
@@ -26,6 +51,7 @@ const ACT_REVISE_ROW: ActionDef = {
   when: '修订生成新版本（版本号 +1）；已验证条目变更后须重新提交验证',
   path: '/knowledge/entries/:id',
   method: 'PATCH',
+  closeOnSuccess: true, // 后端只回 {id, version}：新版本号列内可见，保存后直接关窗刷新条目列表
   fields: [
     { name: 'title', label: '标题' },
     { name: 'content', label: '正文', type: 'textarea' },
@@ -40,6 +66,7 @@ const ACT_VERIFY_ROW: ActionDef = {
   label: '验证',
   when: '提交 / 通过 / 驳回；承诺类仅授权角色可批准，驳回须留理由',
   path: '/knowledge/entries/:id/verify',
+  closeOnSuccess: true, // 后端只回 {evidenceTier}：验证后的证据等级就是条目列表的一列，刷新即见最新分级
   fields: [
     { name: 'action', label: '动作', type: 'select', options: ['submit', 'approve', 'reject'], required: true },
     { name: 'reason', label: '理由（驳回必填）', type: 'textarea' },
@@ -63,7 +90,7 @@ const LIST_ENTRIES: ListDef = {
     { key: 'updated_at', label: '更新时间', width: 150 },
   ],
   detail: { label: '查看条目', path: '/knowledge/entries/:id' },
-  rowActions: [ACT_REVISE_ROW, ACT_VERIFY_ROW],
+  rowActions: [ACT_VIEW_ATTACHMENTS, ACT_REVISE_ROW, ACT_VERIFY_ROW],
   emptyText: '暂无知识条目',
 };
 
@@ -98,7 +125,7 @@ const LIST_MAINTENANCE: ListDef = {
     { key: 'updated_at', label: '更新时间', width: 150 },
   ],
   detail: { label: '查看条目', path: '/knowledge/entries/:id' },
-  rowActions: [ACT_REVISE_ROW, ACT_VERIFY_ROW],
+  rowActions: [ACT_VIEW_ATTACHMENTS, ACT_REVISE_ROW, ACT_VERIFY_ROW],
 };
 
 const ACT_RAG_SEARCH: ActionDef = {

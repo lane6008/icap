@@ -1,4 +1,4 @@
-// 智能分派 + 公私海服务（WP-06 / M6-04、M6-05、M2-01 归属）。
+// 智能分派 + 公私海服务（WP-06 / M6-05 分派与公私海规则、M2-01 归属）。
 // ownership 为归属唯一权威源（可写）；变更同事务发 outbox_event 并同步 inquiry.owner_person_id 投影。
 // 撞单全局查重前置拦截；A 级优先资深、规则定向/轮询/负载/AI 兜底；无可用入公海。
 // 保护期（自然日）/超时回收（自然小时，D4③）；回收前 24h 提醒；离职交接。
@@ -20,6 +20,8 @@ import {
   type AssignResult,
 } from '@icap/domain';
 import { AssignRuleService } from '../rules/assign.service.js';
+import { ApprovalRegistryService } from '../approval/approval-registry.service.js';
+import { FeishuService } from '../feishu/feishu.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const SUPERVISOR_ROLES = new Set(['sales_supervisor', 'sales_manager', 'marketing_manager', 'ops_supervisor', 'gm', 'owner']);
@@ -36,9 +38,14 @@ export interface AssignDecision {
 export class AssignService {
   private readonly logger = new Logger('assign');
 
-  constructor(@Optional() private readonly assignRules?: AssignRuleService) {}
+  constructor(
+    @Optional() private readonly assignRules?: AssignRuleService,
+    /** M6-10 审批台账（唯一定义入口）：「公海回收确认」闸门启用状态从这里读。 */
+    @Optional() private readonly registry?: ApprovalRegistryService,
+    @Optional() private readonly feishu?: FeishuService,
+  ) {}
 
-  /** 当前生效的分派与公私海规则（M6-04/05 合并页可配；未注入/未配置回落领域默认）。 */
+  /** 当前生效的分派与公私海规则（M6-05 合并页可配；未注入/未配置回落领域默认）。 */
   async #rule(): Promise<AssignRule> {
     return (await this.assignRules?.rules()) ?? DEFAULT_ASSIGN_RULE;
   }
@@ -73,7 +80,7 @@ export class AssignService {
 
   async loadRules(): Promise<DirectedRule[]> {
     const { rows } = await appPool.query(
-      `SELECT rule_type, match_key, target_person_id, group_tag, priority FROM assign_rule
+      `SELECT rule_type, match_key, target_person_id, group_tag, min_seniority, priority FROM assign_rule
         WHERE org_id=$1 AND enabled AND deleted_at IS NULL ORDER BY priority`,
       [ORG_ID],
     );
@@ -82,6 +89,8 @@ export class AssignService {
       matchKey: r.match_key,
       targetPersonId: r.target_person_id != null ? Number(r.target_person_id) : null,
       groupTag: r.group_tag,
+      // 资深组别门槛（M6-05-03）：NULL=不限，命中后候选池再按 seniority >= 本值过滤
+      minSeniority: r.min_seniority != null ? Number(r.min_seniority) : null,
       priority: Number(r.priority),
     }));
   }
@@ -305,8 +314,13 @@ export class AssignService {
     await this.commitOwnership(inq.customer_id ? 'customer' : 'inquiry', inq.customer_id ?? inq.id, inq.customer_id, inquiryId, result, null, 'manual', actorUserId);
   }
 
-  /** 定时回收扫描（自然日保护期到期 / 认领 48h 未首触）。返回处理计数。 */
-  async runRecycleSweep(now = new Date()): Promise<{ recycled: number; reminded: number }> {
+  /**
+   * 定时回收扫描（自然日保护期到期 / 认领 48h 未首触）。返回处理计数。
+   * M6-10 台账（sea.recycle_confirm）唯一定义入口：
+   *  · 启用（enforce）——确认前不释放：只落 / 刷新 recycle_confirm 待办，等人工会收或确认回收；
+   *  · 停用（skip）——跳过确认环节直接释放回公海，并出告警留痕（registry_gate_skipped）。
+   */
+  async runRecycleSweep(now = new Date()): Promise<{ recycled: number; reminded: number; pendingConfirm: number }> {
     const { rows } = await appPool.query(
       `SELECT o.id, o.entity_type, o.entity_id, o.owner_person_id, o.sea, o.protection_end, o.protection_start, o.recycled_at,
               (SELECT max(fe.created_at) FROM funnel_event fe JOIN inquiry i ON i.id = fe.inquiry_id
@@ -317,7 +331,9 @@ export class AssignService {
     );
     let recycled = 0;
     let reminded = 0;
+    let pendingConfirm = 0;
     const rule = await this.#rule();
+    const gate = this.registry ? await this.registry.actionFor('sea.recycle_confirm') : 'enforce';
     for (const o of rows) {
       const verdict = evaluateRecycle({
         sea: 'private',
@@ -330,14 +346,84 @@ export class AssignService {
         recycleReminderHours: rule.recycleReminderHours,
       });
       if (verdict.action === 'recycle') {
+        if (gate === 'enforce') {
+          await this.#enqueueRecycleConfirm(Number(o.entity_id), verdict.reason ?? '超时待回收');
+          pendingConfirm++;
+          continue;
+        }
+        this.logger.warn(JSON.stringify({ event: 'registry_gate_skipped', enforcerKey: 'sea.recycle_confirm', customerId: Number(o.entity_id), note: '台账已停用「公海回收确认」，本次直接释放回公海（告警留痕）' }));
         await this.commitOwnership('customer', Number(o.entity_id), Number(o.entity_id), null, { sea: 'public', personId: null, method: 'public_fallback', matchScore: 0, reasons: [verdict.reason ?? '回收'] }, null, 'recycle', null, true);
         recycled++;
       } else if (verdict.action === 'remind') {
         reminded++;
       }
     }
-    if (recycled || reminded) this.logger.log(JSON.stringify({ event: 'recycle_sweep', recycled, reminded }));
-    return { recycled, reminded };
+    if (recycled || reminded || pendingConfirm) this.logger.log(JSON.stringify({ event: 'recycle_sweep', recycled, reminded, pendingConfirm, gate }));
+    return { recycled, reminded, pendingConfirm };
+  }
+
+  /** 回收确认待办（幂等：同客户未闭环不重落，只刷新原因与时限）。 */
+  async #enqueueRecycleConfirm(customerId: number, reason: string): Promise<void> {
+    const { rows } = await appPool.query(
+      `SELECT id FROM review_queue WHERE org_id=$1 AND queue_type='recycle_confirm' AND ref_type='customer' AND ref_id=$2 AND closed_at IS NULL LIMIT 1`,
+      [ORG_ID, customerId],
+    );
+    if (rows.length > 0) return;
+    const { rows: ins } = await appPool.query(
+      `INSERT INTO review_queue (org_id, queue_type, ref_type, ref_id, priority, assigned_role, reason, due_at)
+       VALUES ($1,'recycle_confirm','customer',$2,4,'sales_supervisor',$3,now() + interval '2 days') RETURNING id`,
+      [ORG_ID, customerId, `公海回收待确认：${reason}`],
+    );
+    if (this.feishu && ins[0]?.id != null) {
+      await this.feishu.notifyReviewQueueTask(Number(ins[0].id), {
+        title: '公海回收确认审批提醒：有客户超时回收待您确认',
+        enforcerKey: 'sea.recycle_confirm',
+        link: '/app/M3/assign-sea',
+      });
+    }
+  }
+
+  /**
+   * 回收确认（台账 sea.recycle_confirm 环节的人工结论）：
+   *  · recycle——确认回收（释放回公海，同扫描口径）；
+   *  · keep——保留在私海（按已联系档重算保护期）。
+   * 两种结论都闭环 recycle_confirm 待办并留 outcome 痕（处理人 = 真实操作账号）。
+   */
+  async confirmRecycle(
+    customerId: number,
+    decision: 'recycle' | 'keep',
+    actorUserId: number | null,
+    reason?: string,
+  ): Promise<{ customerId: number; decision: string; sea: string; protectionEnd: string | null }> {
+    if (!Number.isInteger(customerId) || customerId <= 0) throw new BadRequestException('缺少客户编号');
+    if (decision !== 'recycle' && decision !== 'keep') throw new BadRequestException('确认结论只能为「回收」或「保留」');
+    const why = String(reason ?? '').trim();
+    if (decision === 'keep' && !why) throw new BadRequestException('保留必须填写理由（留痕）');
+    const cur = await this.currentOwnership('customer', customerId);
+    if (!cur) throw new NotFoundException(`客户 ${customerId} 无归属记录，无需确认`);
+    const rule = await this.#rule();
+    let protectionEnd: Date | null = null;
+    if (decision === 'recycle') {
+      await this.commitOwnership(
+        'customer', customerId, customerId, null,
+        { sea: 'public', personId: null, method: 'public_fallback', matchScore: 0, reasons: [`回收确认：${why || '人工确认回收'}`] },
+        null, 'recycle', actorUserId, true,
+      );
+    } else {
+      protectionEnd = computeProtectionEnd(new Date(), 'contacted', rule);
+      await this.commitOwnership(
+        'customer', customerId, customerId, null,
+        { sea: 'private', personId: cur.owner_person_id, method: 'rule', matchScore: 1, reasons: [`保留确认：${why}`] },
+        protectionEnd, 'manual', actorUserId,
+      );
+    }
+    await appPool.query(
+      `UPDATE review_queue SET closed_at=now(), outcome=$3::jsonb
+        WHERE org_id=$1 AND queue_type='recycle_confirm' AND ref_type='customer' AND ref_id=$2 AND closed_at IS NULL`,
+      [ORG_ID, customerId, JSON.stringify({ decision, reason: why || null, actorUserId })],
+    );
+    this.logger.log(JSON.stringify({ event: 'recycle_confirm_decided', customerId, decision, actorUserId }));
+    return { customerId, decision, sea: decision === 'recycle' ? 'public' : 'private', protectionEnd: protectionEnd ? protectionEnd.toISOString() : null };
   }
 
   /** icap_user.id → person.id（认领人本人即归属人）；账号未关联人员主数据时返回 null。 */
@@ -415,7 +501,7 @@ export class AssignService {
   /** 公海列表（供捡漏/管理）。 */
   async listPublic(limit = 50): Promise<unknown[]> {
     const { rows } = await appPool.query(
-      `SELECT i.id, i.channel, i.level, i.customer_id, i.sla_due_at, i.created_at
+      `SELECT i.id, i.raw_id, i.channel, i.level, i.customer_id, i.sla_due_at, i.created_at
          FROM inquiry i
          LEFT JOIN ownership o ON o.org_id=i.org_id AND o.entity_type='customer' AND o.entity_id=i.customer_id AND o.deleted_at IS NULL
         WHERE i.org_id=$1 AND i.deleted_at IS NULL AND i.status='active'

@@ -227,7 +227,7 @@ if (csTarget) {
   ok(dRes.status === 200, `报价单详情(${csTarget.quotation_id}) → 200`, `status=${dRes.status}`);
   const d = dRes.json ?? {};
   ok(Number(d.node_id) === Number(csTarget.node_id), '详情的待决节点与待办列表同行同节点', `node=${d.node_id}`);
-  ok(['finance', 'legal', 'tech'].includes(d.duty_tag), '详情带出会签职能', `duty_tag=${d.duty_tag}`);
+  ok(['finance', 'product'].includes(d.signer_function), '详情带出会签职能', `signer_function=${d.signer_function}`);
   ok(d.node_sla_deadline != null, '详情带出会签截止（页面可汉化展示）', String(d.node_sla_deadline).slice(0, 10));
 }
 // 已批准且无待决会签的单 → node_id 为 null（兜底按钮不会出现）

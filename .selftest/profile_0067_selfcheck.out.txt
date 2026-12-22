@@ -1,0 +1,16 @@
+1) /customer/list status=200 rows=14
+   列表列含画像：OK
+   （360 才回的列：founded_year,address,city,target_markets,social_links,purchase_cycle,payment_terms,incoterm_pref,source_detail,profile_filled_at,profile_updated_by）
+2) Nordic Display AB 画像：lifecycle=repeat scale=51-200 revenue=10m-50m terms=-
+3) lifecycle=repeat → 3 行，越界 0 行 OK
+   tradeRole=retail → 6 行，越界 0 行 OK
+   非法枚举入参 → status=200（应 200 且忽略条件）OK
+4) POST /customer/create status=201 id=3014
+   GET /customer/3014/detail status=200 画像列齐备=OK
+   值回显：lifecycle=lead markets=["DE","FR"] tags=["自检","欧洲"]
+   PATCH 只改付款方式 status=200 OK
+   留空不改写：industry=展陈器材 terms=oa OK
+   枚举越界 → status=400 message=非法付款方式：western union
+   清理软删 status=200 OK
+
+结论：全部通过

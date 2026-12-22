@@ -1,13 +1,17 @@
-// 报价单/审批端点（WP-13 / M3-03-01/03/06/07）。
+// 报价单/审批端点（WP-13 / M3-05-01/03/06/07）。
 // - GET  /quotation/pending-inquiries  待报价询盘列表（quotation:view；报价环节全部待办）
+// - GET  /quotation/quoted-inquiries   已报价商机列表（quotation:view；已出过报价单的询盘）
 // - GET  /quotation/draft-preview      报价要素预填回显（quotation:view；只读，不落库）
 // - POST /quotation                    建报价草稿（quotation:create）
-// - POST /quotation/:id/submit         提交审批（quotation:submit；缺要素禁提审，自决自动生成已批记录）
+// - POST /quotation/:id/submit         提交审批（quotation:submit；缺要素禁提审，自决生成上级已批留痕但仍需财务会签）
 // - POST /quotation/:id/approve        上级批准（quotation:approve；非自决须严格上级）
 // - POST /quotation/:id/reject         驳回回草稿（quotation:approve）
-// - POST /quotation/nodes/:id/decide   职能会签决定（countersign:decide）
+// - POST /quotation/nodes/:id/decide   职能会签决定（countersign:decide；仅被指账号或 gm/owner/system_admin）
 // - POST /quotation/:id/revise         另起新版本（quotation:create；已批准版本不可覆盖）
+// - POST /quotation/:id/modify         就地修改并重新提交会签（quotation:submit；调出已有单改后清旧节点、重过要素门、回 pending_review）
+// - POST /quotation/:id/cancel         取消/作废报价单（quotation:create；置 voided + 撤销未决节点，S6 且无其它已批单时回退 S6→S5）
 // - GET  /quotation/:id                详情（quotation:view；附带该单待决职能会签节点，供按单号兜底会签）
+// - GET  /quotation/:id/edit-preview   修改表单初值回显（quotation:view；只读，映射为 create 表单同名字段）
 // - GET  /quotation/:id/cost           核价视图（quotation:view；成本链按 scope 脱敏）
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
@@ -49,7 +53,7 @@ export class QuotationController {
   @Post('nodes/:id/decide')
   @RequireCapability('countersign:decide')
   async decide(@Param('id') id: string, @Body() body: { to: 'approved' | 'rejected'; reason?: string }, @Req() req: AuthedReq) {
-    return this.quotation.decideNode(Number(id), body.to, body.reason, req.user!.userId);
+    return this.quotation.decideNode(Number(id), body.to, body.reason, { userId: req.user!.userId, roles: req.user!.roles ?? [] });
   }
 
   @Post(':id/revise')
@@ -58,10 +62,31 @@ export class QuotationController {
     return this.quotation.revise(Number(id), body, req.user!.userId);
   }
 
+  // 就地修改并重新提交会签（M3-05 待报价询盘行内「修改」）：需 quotation:submit（本动作以重新提审收尾）。
+  @Post(':id/modify')
+  @RequireCapability('quotation:submit')
+  async modify(@Param('id') id: string, @Body() body: Partial<CreateQuotationInput>, @Req() req: AuthedReq) {
+    return this.quotation.modifyAndResubmit(Number(id), body, req.user!.userId);
+  }
+
+  // 取消（作废）报价单（M3-05 待报价询盘行内「取消」）：需 quotation:create（出单人可撤回自己的单）。
+  @Post(':id/cancel')
+  @RequireCapability('quotation:create')
+  async cancel(@Param('id') id: string, @Body() body: { reason?: string }, @Req() req: AuthedReq) {
+    return this.quotation.cancel(Number(id), body.reason ?? '', req.user!.userId);
+  }
+
   @Get('pending-inquiries')
   @RequireCapability('quotation:view')
   async pendingInquiries(@Req() req: AuthedReq): Promise<Record<string, unknown>[]> {
     return this.quotation.listPendingInquiries(req.user!.userId);
+  }
+
+  // 已报价商机列表（M3-05 页面下部）：已出过报价单的询盘，行内可看报价单 / 重新报价
+  @Get('quoted-inquiries')
+  @RequireCapability('quotation:view')
+  async quotedInquiries(@Req() req: AuthedReq): Promise<Record<string, unknown>[]> {
+    return this.quotation.listQuotedInquiries(req.user!.userId);
   }
 
   // 静态路由必须声明在 :id 之前（Nest 按声明顺序匹配，否则 pending-inquiries / draft-preview 会被 :id 吞掉）
@@ -77,6 +102,13 @@ export class QuotationController {
   @RequireCapability('quotation:view')
   async get(@Param('id') id: string): Promise<unknown> {
     return this.quotation.getQuotation(Number(id));
+  }
+
+  // 修改表单初值回显（只读）：按报价单号取当前值映射为表单字段（与 create 表单同名）。
+  @Get(':id/edit-preview')
+  @RequireCapability('quotation:view')
+  async editPreview(@Param('id') id: string): Promise<Record<string, unknown>> {
+    return this.quotation.editPreview(Number(id));
   }
 
   @Get(':id/cost')

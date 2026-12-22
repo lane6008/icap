@@ -1,4 +1,4 @@
-// M6-04 + M6-05 合并「分派规则」页实测：前端改走 AssignRulesPanel（GET /rules/assign 回显 + PATCH /rules/assign 整体保存）。
+// M6-04 + M6-04 合并「分派规则」页实测：前端改走 AssignRulesPanel（GET /rules/assign 回显 + PATCH /rules/assign 整体保存）。
 // 覆盖：① GET 回显默认六项参数与定向规则列表；② 合法修改保存无告警且逐项生效；③ 越界/矛盾项回落并告警（含提醒提前量必须短于释放窗口）；
 // ④ icap_setting 落库 + agent_audit_event 留痕；⑤ 工作台规则总览显示生效值、深链已改指合并页；⑥ 还原初始配置。
 import { createRequire } from 'node:module';

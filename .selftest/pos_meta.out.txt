@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "exportTime": "2026-12-08 21:57:46",
+    "member": "",
+    "diagramInfo": {
+      "creator": "",
+      "title": "ICAP系统设计思维导图V1.4(6)",
+      "category": "mind"
+    },
+    "id": "596861585671",
+    "type": "ProcessOn Schema File",
+    "version": "1.0"
+  },
+  "elements.id": "root",
+  "elements.editorVersion": "V2",
+  "elements.structure": "mind",
+  "elements.root": true,
+  "elements.theme": "{\"background\":\"#ffffff\",\"version\":\"v6.1.1\",\"common\":{\"bold\":false,\"italic\":false,\"textAlign\":\"left\"},\"connectionStyle\":{\"lineWidth\":2,\"lineColor\":\"#C7654E\",\"lineType\":\"dashed\"},\"summaryTopic\":{\"font-size\":\"14px\",\"summaryLineColor\":\"#C7654E\",\"summaryLineWidth\":2,\"summaryLineType\":\"curve_complex\"},\"boundaryStyle\":{\"lineColor\":\"#C7654E\",\"lineWidth\":2,\"lineType\":2,\"dasharray\":\"6,3\",\"fill\":\"#C7654E\",\"opacity\":\"0.1\"},\"centerTopic\":{\"font-size\":30,\"lineStyle\":{\"lineType\":\"curve\",\"lineWidth\":3},\"shape\":\"radiansRectangle\",\"background\":\"#C7654E\",\"border-color\":\"#C7654E\",\"font-weight\":\"bold\"},\"secTopic\":{\"font-size\":18,\"lineStyle\":{\"lineType\":\"roundBroken\",\"lineWidth\":2},\"shape\":\"radiansRectangle\",\"background\":\"autoColor\",\"border-color\":\"autoColor\"},\"childTopic\":{\"font-size\":14,\"lineStyle\":{\"lineType\":\"roundBroken\",\"lineWidth\":2},\"shape\":\"underline\",\"border-width\":2,\"border-color\":\"autoColor\",\"childBgOpacity\":\"0.16\",\"anticipateBackground\":\"autoColor\"},\"w1\":1,\"w2\":12,\"autoColor\":true,\"colorList\":[\"#729B8D\",\"#EED484\",\"#E19873\",\"#DFE8D7\"],\"skeletonId\":\"mindmap_curve_green-default\",\"colorCardId\":\"system\",\"colorMinorId\":\"mind-style1\"}",
+  "elements.freeChildren": [],
+  "elements.data": {
+    "right-content-index": 2
+  },
+  "elements.textAutoWrapWidth": 900,
+  "elements.comments": [],
+  "elements.callout": [],
+  "elements.watermark": "",
+  "elements.showWatermark": false,
+  "elements.todoList": {}
+}

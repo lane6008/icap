@@ -1,0 +1,17 @@
+health ok db=up
+login 200 cookie-ok
+OK  200 M4-07 资料导入 /analytics/external-datasets :: items n=1
+OK  200 M6-01 采集过滤 /compliance/rules :: keys collectionFilter,collectionActive
+OK  200 M6-02 查重归一 /rules/dedup :: keys rule,is_default,updated_at,warnings,defaults
+OK  200 M6-03 线索等级规则 /rules/lead-level :: keys rule,is_default,updated_at,warnings,defaults
+OK  200 M6-05 分派规则 /rules/assign :: keys rule,is_default,updated_at,warnings,defaults,directedRules
+OK  200 M6-06 超时规则 /rules/stage-timeout :: array n=9
+OK  200 M6-07 工作日历 /calendar :: array n=31
+OK  200 M6-08 风控设置 /guardrail/risk-gate :: keys id,org_id,code,config,suite_result,active,version,updated_by
+OK  200 M6-09 境外审核规则 /compliance/rules/sg-agent-review :: keys rule,active,version,warnings
+OK  200 M6-10 审批与委托规则 /approval :: array n=19
+OK  200 M6-10 委托归档只读 /delegations :: array n=3
+OK  200 M9-10 模型选择配置 /system/models :: array n=12
+OK  200 M9-11 会签人登记 /system/signers :: array n=3
+OK  200 M9-11 事项候选 /system/signers/item-options :: array n=6
+---- total=14 non-ok=0

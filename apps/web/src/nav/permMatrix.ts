@@ -1,4 +1,4 @@
-// 权限矩阵（M8-04）前端模型：把「菜单/页面可见性」这条维度从硬编码 menu.ts 抽成可编辑矩阵。
+// 权限矩阵（M9-03）前端模型：把「菜单/页面可见性」这条维度从硬编码 menu.ts 抽成可编辑矩阵。
 //  · DEFAULT_MENU：由 menu.ts 现结构算出的默认矩阵（含 system_admin/gm/owner 全开旁路）——即「目前已实现的权限定义」。
 //  · 后端 icap_setting(key='permission.menu') 存「生效覆盖」（整份矩阵）；缺省（null）= 全用 DEFAULT_MENU。
 //  · 前端导航实时读取覆盖：可见=任一本人角色该格 visible；可操作=任一本人角色该格 visible&&operable。
@@ -26,7 +26,7 @@ export interface PermCell {
 export type MenuMatrix = Record<string, Record<string, PermCell>>;
 
 export interface MenuItem {
-  itemKey: string; // 模块：'M8'；叶子：'M8.permission'
+  itemKey: string; // 模块：'M9'；叶子：'M9.permission'
   type: 'module' | 'leaf';
   moduleKey: string; // 所属一级模块 key
   moduleTitle: string;

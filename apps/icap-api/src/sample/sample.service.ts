@@ -1,4 +1,4 @@
-// 寄样登记（M3-04-01 手动登记部分）：按询盘记录寄样说明 + 上传寄样凭证。
+// 寄样登记（M3-06-01 手动登记部分）：按询盘记录寄样说明 + 上传寄样凭证。
 // 凭证内容以 base64 落 sample_record.voucher_data（不落二进制、不出对象存储）；
 //   仅接受图片与 PDF，单条原始大小 ≤ 5MB；列表不回传凭证内容，凭证按编号单独读取。
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';

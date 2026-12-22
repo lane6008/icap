@@ -1,4 +1,4 @@
-// 合规制裁筛查纯逻辑（WP-11 / M3-01-02、M8-02）。
+// 合规制裁筛查纯逻辑（WP-11 / M3-01-02、M9-01）。
 // 制裁名单源本阶段用 mock / 人工清单：命中即红线；名单源未到位时明示覆盖局限 + 告警，
 // 绝不静默放行（未核验 ≠ 无风险）。所有判定为确定性纯函数，可 100% 单测。
 
@@ -17,7 +17,7 @@ export type SanctionList = (typeof SANCTION_LISTS)[number];
 /** 记录类别：sanction/export_control/unreliable 命中即红线；high_risk_country 触发深调（黄）。 */
 export type SanctionKind = 'sanction' | 'export_control' | 'unreliable' | 'high_risk_country';
 
-/** REDLINE_KINDS：命中即进入红线冻结流程的类别（M3-01-04）。 */
+/** REDLINE_KINDS：命中即进入红线冻结流程的类别（M3-01-03）。 */
 export const REDLINE_KINDS: readonly SanctionKind[] = ['sanction', 'export_control', 'unreliable'];
 
 export interface SanctionRecord {

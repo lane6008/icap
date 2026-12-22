@@ -1,7 +1,7 @@
 // 询盘公私海生命周期（WP-06 / M6-05）。
 // 口径分界（PDP D4 ③）：保护期 = 自然日；领取未首触释放 = 自然小时。二者均非工作时长 SLA（工作时长走 libs/sla + work_calendar）。
 // 因此此处用原生 Date 日历推进（setDate/setHours），刻意不调用 SLA 引擎。
-// 阈值可配（M6-04/05 合并页）：未传 rule/thresholds 时回落 DEFAULT_ASSIGN_RULE（= 历史硬编码行为）。
+// 阈值可配（M6-05 合并页）：未传 rule/thresholds 时回落 DEFAULT_ASSIGN_RULE（= 历史硬编码行为）。
 import type { Sea } from './rules.js';
 import { DEFAULT_ASSIGN_RULE, type AssignRule } from './assign-rule.js';
 

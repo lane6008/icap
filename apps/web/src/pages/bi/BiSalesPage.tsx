@@ -1,4 +1,4 @@
-// M4/sales 销售统计（M4-03，仅 sales_manager + owner/gm 旁路）：
+// M4/sales 销售统计（M4-04，仅 sales_manager + owner/gm 旁路）：
 // 首响/跟进/赢单 KPI · 人员多维雷达与赢单排行 · 持有 vs 负载上限 · 首响工时分布 · 成交周期趋势 · 报价金额直方 · 报价状态×审批档 · Incoterm · 背调灯色 · 审批时效。
 // 数据来自 /analytics/sales 与 /analytics/people（口径已在 @icap/domain 算好），前端仅渲染。
 import { useMemo } from 'react';
@@ -183,7 +183,7 @@ export function BiSalesPage() {
       <KpiRow items={kpi} span={3} />
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="人员多维雷达" note="Top3 人员：赢单 / 报价→赢单 / 跟进覆盖 / 负载（0–100，PRD M4-03）" option={radarOpt} loading={p.isLoading} height={300} empty="暂无人员数据" />
+          <ChartCard title="人员多维雷达" note="Top3 人员：赢单 / 报价→赢单 / 跟进覆盖 / 负载（0–100）" option={radarOpt} loading={p.isLoading} height={300} empty="暂无人员数据" />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="人员赢单率排行" note="未复核丢单不入分母（PRD 9.1）" option={winRankOpt} loading={p.isLoading} height={300} empty="暂无赢单样本" />

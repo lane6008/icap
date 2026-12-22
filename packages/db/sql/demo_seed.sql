@@ -41,7 +41,10 @@ DELETE FROM quotation;
 DELETE FROM sample_record;
 DELETE FROM background_report;
 DELETE FROM consent_record;
-DELETE FROM send_exception;
+DELETE FROM send_exception;   -- 0063 起退役归档只读，不再灌数据
+DELETE FROM event_delegation; -- 0071 起退役（已并入 M6-10 台账），归档只读，不再灌数据
+-- 台账非内置行引用 icap_user，重建账号前先清全部委托行（内置审批/会签行由迁移维护，不动）
+DELETE FROM approval_item WHERE kind = 'delegation';
 DELETE FROM ownership;
 DELETE FROM contact;
 DELETE FROM customer;
@@ -68,11 +71,18 @@ SELECT p.id, p.username, p.real_name, lower(p.username) || '@icap.demo', :'demo_
   FROM person p
  ORDER BY p.id;
 
--- 1.1 职责标签（仅允许 finance/legal/tech）：技术/系统岗标 tech；
---     报价职能会签需 finance/legal 各至少 1 人，否则节点全部走升级告警（assignCountersign）。
-UPDATE icap_user SET duty_tag = 'tech' WHERE username IN ('admin','xingran');
-UPDATE icap_user SET duty_tag = 'finance' WHERE username = 'wangwu';
-UPDATE icap_user SET duty_tag = 'legal' WHERE username = 'hushisan';
+-- 1.1 报价会签人指定（migration 0059 的守卫需 icap_user 已存在，而本脚本重建 icap_user 会换新 id，
+--     故先清空 quotation_signer 旧行再按新 id 重种，避免会签节点 assignee 指向已失效旧 id）：
+--     finance 对所有报价必签、product 仅非标加签；缺指定账号运行时升级 sales_manager→ gm→ owner 并告警。
+DELETE FROM quotation_signer WHERE org_id = 1;
+INSERT INTO quotation_signer (org_id, "function", user_id, note)
+SELECT 1, 'finance', u.id, '演示：财务会签人'
+  FROM icap_user u WHERE u.org_id = 1 AND u.username = 'wangwu' AND u.deleted_at IS NULL
+ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL DO NOTHING;
+INSERT INTO quotation_signer (org_id, "function", user_id, note)
+SELECT 1, 'product', u.id, '演示：产品会签人（非标加签）'
+  FROM icap_user u WHERE u.org_id = 1 AND u.username = 'hushisan' AND u.deleted_at IS NULL
+ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL DO NOTHING;
 
 -- 1.2 上级闭包：manager_user_id = super_id 对应 person 的 icap_user.id
 UPDATE icap_user u
@@ -102,15 +112,13 @@ SELECT u.id,
   FROM icap_user u
   JOIN person p ON p.id = u.person_id;
 
--- 1.4 通用演示账号 demo：gm + sales_supervisor（无 deny 冲突，覆盖全部模块可见）
+-- 1.4 通用演示账号 demo：gm 单角色（gm 属 FULL_ACCESS，旁路可见全部模块；角色兼任已全面取消）
 DELETE FROM icap_user_role WHERE user_id = (SELECT id FROM icap_user WHERE username = 'demo');
 UPDATE icap_user
    SET password_hash = :'demo_hash', hash_algo = 'argon2id', must_change_password = false, status = 'active'
  WHERE username = 'demo';
 INSERT INTO icap_user_role (user_id, role_code, org_id)
-SELECT id, 'gm', 1 FROM icap_user WHERE username = 'demo'
-UNION ALL
-SELECT id, 'sales_supervisor', 1 FROM icap_user WHERE username = 'demo';
+SELECT id, 'gm', 1 FROM icap_user WHERE username = 'demo';
 
 -- 1.5 admin：回到严格 9 角色，唯一角色取 system_admin（删除此前新增的通配 superadmin）
 --     system_admin 的 customer:view 已由 deny 改为 allow（见 migrations/0002），admin 可访问客户模块。
@@ -122,19 +130,12 @@ DELETE FROM icap_role WHERE code = 'superadmin';
 INSERT INTO icap_user_role (user_id, role_code, org_id)
 SELECT id, 'system_admin', 1 FROM icap_user WHERE username = 'admin';
 
--- 1.6 兼任演示：ailing（市场部经理）兼 运营主管 + 运营专员
---     规则（见 domain/rbac/roles.ts）：一人 = 1 主角色 + 至多 2 个兼任，兼任须为主角色
---     同部门线且层级更低的下属角色（全部层级，不限直接下级）。本例三个角色均无 deny 授予。
---     与 migrations/0038_role_concurrent.sql 同源（已建库重跑本节即可，幂等）。
-INSERT INTO icap_user_role (user_id, role_code, org_id)
-SELECT u.id, r.role_code, 1
-  FROM icap_user u
- CROSS JOIN (VALUES ('ops_supervisor'), ('ops_specialist')) AS r(role_code)
- WHERE u.username = 'ailing'
-ON CONFLICT (org_id, user_id, role_code) DO NOTHING;
+-- 1.6 角色兼任已全面取消：一人一角色（主角色已在 1.3 按 person.job 授予）。
+--     此前 ailing 的 ops_supervisor / ops_specialist 兼任行、demo 的 sales_supervisor 兼任行均已移除。
+--     （历史 migrations/0038_role_concurrent.sql 保留不再重放；本脚本 0.1 会清空 person 派生用户角色后按单角色重建。）
 
 -- =============================================================================
--- 2. 采集渠道（M2-04 / M8 sources）
+-- 2. 采集渠道（M2-03 / M9 sources）
 --    scenarios：业务场景关联 —— inquiry_collect 询盘数据采集（可定时自动 + 单次手动）
 --      / background_check 背调采集（仅 M3 选源单次手动）。既有已配置源一律双场景，
 --      表示「配置不动，额外开放给背调取证」；gemini_search 为背调专用源，不参与询盘采集。
@@ -152,7 +153,7 @@ VALUES
  (1, 'linkedin',    'LinkedIn 站内沟通', 'sg', 'imap',       3,  'ok',       (SELECT id FROM icap_user WHERE username='ailing'), true, '采集方式=消息通知邮件转发：只登记通知邮箱与识别条件，实际由企业邮箱源拉取归类', now() - interval '3 hours', ARRAY['inquiry_collect','background_check']::varchar(32)[]),
  (1, 'card',        '展会名片录入',       'cn', 'webhook',    NULL,'ok',       (SELECT id FROM icap_user WHERE username='lisi'),     true, '人工拍照 OCR 上传回调', NULL, ARRAY['inquiry_collect','background_check']::varchar(32)[]),
  -- 背调新增数据源（0037）：Gemini 联网搜索，境外前置区 API 接入，仅背调场景，无自动采集间隔。
- -- apiKey 为敏感项不落明文（demo 亦留空，由 M8 配置弹窗录入，留空即不改）。
+ -- apiKey 为敏感项不落明文（demo 亦留空，由 M9 配置弹窗录入，留空即不改）。
  (1, 'gemini_search', 'Gemini 联网搜索',  'sg', 'api',        2,  'ok',       (SELECT id FROM icap_user WHERE username='admin'),  true, 'Google Gemini generateContent + Google Search grounding 联网检索；背调按需单次调用，不参与定时自动采集', NULL, ARRAY['background_check']::varchar(32)[]);
 
 -- Gemini 联网搜索渠道专属参数（config jsonb）：非敏感项弹框回显可编辑；apiKey 敏感不回显。
@@ -331,7 +332,7 @@ UPDATE collection_source
  WHERE channel_type = 'linkedin';
 
 -- =============================================================================
--- 3. 分配画像（M6-04 分派规则 / M5 员工产能）
+-- 3. 分配画像（M6-05 分派规则 / M5 员工产能）
 -- =============================================================================
 INSERT INTO assign_profile (org_id, person_id, region, product_lines, languages, seniority, load_cap, group_tags, enabled)
 VALUES
@@ -367,6 +368,47 @@ SELECT 1, v.company_name, v.country, v.region, v.type, v.level, v.value_tier, v.
     ('Alpine Aussteller AG','Switzerland','EMEA','brand','B','key',77,'website',(SELECT id FROM icap_user WHERE username='ailing'),25,6,132000,'["Alpine Ausst"]','https://alpineaussteller.ch'),
     ('Sakura Display K.K.','Japan','APAC','retail','A','strategic',84,'feishu_forward',(SELECT id FROM icap_user WHERE username='liushi'),10,7,265000,'["Sakura Display"]','https://sakuradisplay.jp')
   ) AS v(company_name,country,region,type,level,value_tier,credit_score,source_channel,owner_ref,rec,freq,mon,aliases,website);
+
+-- 4.1 客户画像（迁移 0067）：M5-03 演示用完整画像 --
+-- 枚举列（employee_scale/annual_revenue/purchase_cycle/payment_terms/incoterm_pref/lifecycle_stage）
+-- 必须写 DB CHECK 认可的码值，中文显示由 apps/web/src/pages/ops/labels.ts 映射；
+-- 行业/主营产品/标签/备注是自由文本，直接写中文。
+UPDATE customer c
+   SET industry         = v.industry,
+       employee_scale   = v.employee_scale,
+       founded_year     = v.founded_year::smallint,
+       annual_revenue   = v.annual_revenue,
+       city             = v.city,
+       address          = v.address,
+       main_products    = v.main_products,
+       target_markets   = v.target_markets::jsonb,
+       social_links     = v.social_links::jsonb,
+       purchase_cycle   = v.purchase_cycle,
+       payment_terms    = v.payment_terms,
+       incoterm_pref    = v.incoterm_pref,
+       lifecycle_stage  = v.lifecycle_stage,
+       source_detail    = v.source_detail,
+       tags             = v.tags::jsonb,
+       remark           = v.remark,
+       profile_filled_at = now() - (v.filled_days || ' days')::interval,
+       profile_updated_by = (SELECT id FROM icap_user WHERE username = v.editor)
+  FROM (VALUES
+    ('Nordic Display AB','商超终端/商店展示器材','51-200',1998,'10m-50m','斯德哥尔摩','Hjälmgatan 12, 116 20 Stockholm, Sweden','商超展示柜、POP 陈列架、亚克力灯箱','["SE","NO","DK","FI"]','{"linkedin":"https://www.linkedin.com/company/nordic-display"}','quarterly','tt','fob','repeat','Global Sources 2024 春季展会 瑞典买家','["战略客户","北欧","连锁商超"]','已下 3 张返单，年度框架价待谈','3','ailing'),
+    ('BrightSign Retail LLC','标识/广告器材','11-50',2007,'1m-10m','纽约','128 W 29th St, New York, NY 10001, USA','发光标识、灯箱型材、数码喷绘耗材','["US","CA","MX"]','{"linkedin":"https://www.linkedin.com/company/brightsign-retail","facebook":"https://www.facebook.com/brightsign"}','monthly','tt','fob','first_order','阿里国际站 美国询盘','["高潜","北美"]','首单待确认付款方式，倾向 30% 定金','5','liushi'),
+    ('Emirates Fixtures FZE','贸易/建材五金','11-50',2012,'1m-10m','迪拜','JAFZA View 18, Jebel Ali, Dubai, UAE','货架、五金配件、展台结构件','["AE","SA","QA","KW"]','{"linkedin":"https://www.linkedin.com/company/emirates-fixtures"}','project','lc','cfr','contacted','阿里国际站 中东经销商','["中转贸易","中东"]','背调待确认（同名 PEP 待人工核实），确认可开发后再评信用证融资成本','8','zhengshiyi'),
+    ('Pacific Showcase Pty Ltd','零售陈列/展示器材','1-10',2015,'500k-1m','悉尼','5 Belgrave Cres, Alexandria NSW 2015, Australia','化妆品陈列架、亚克力展示盒','["AU","NZ"]','{}','semiannual','tt','fob','contacted','MIC 中国制造网 澳洲买家','["小批量","样品单"]','背调待确认，通过后再安排寄样与测试','12','mashier'),
+    ('Maple Retail Group Inc','零售/连锁便利店','51-200',2003,'10m-50m','多伦多','300 Argentia Rd, Mississauga, ON L5N, Canada','收银台背柜、冷藏陈列柜','["CA","US"]','{"linkedin":"https://www.linkedin.com/company/maple-retail-group"}','annual','tt','dap','contacted','官网表单 加拿大访客','["大客户","待开发"]','仅在比价阶段，需长期培育','14','liushi'),
+    ('Hansa Ladenbau GmbH','商店装修/展陈工程','201-500',1978,'gt50m','汉堡','Beim Schlump 85, 20144 Hamburg, Germany','固定家具、金属货架、模块化展台','["DE","AT","CH","NL","PL"]','{"linkedin":"https://www.linkedin.com/company/hansa-ladenbau"}','project','oa','fob','repeat','Global Sources 德国老客户','["战略客户","工程商","赊销"]','年度项目制采购，账期 60 天需评审','6','ailing'),
+    ('Siam Display Co Ltd','贸易/包装耗材','1-10',2018,'100k-500k','曼谷','99 Rama IV Rd, Klongton, Bangkok 10110, Thailand','促销台、纸货架、包装耗材','["TH","VN","MY"]','{}','spot','tt','exw','dormant','WhatsApp 自主询价','["沉睡","待激活"]','90 天未联系，建议节日问候激活','30','zhengshiyi'),
+    ('Iberia Expositores SL','展陈器材/代理分销','11-50',2005,'1m-10m','马德里','C. de Alcalá 213, 28028 Madrid, Spain','展台桁架、背景板、便携展具','["ES","PT","FR"]','{"linkedin":"https://www.linkedin.com/company/iberia-expositores"}','quarterly','dp','cfr','contacted','邮件开发信 西班牙回复','["分销","西语市场"]','西语沟通更顺畅，可安排线上验厂','16','liushi'),
+    ('Delta Merchandising SA','零售营销/陈列服务','11-50',2010,'1m-10m','圣保罗','R. Fidalga 518, Vila Madalena, São Paulo, Brazil','零售陈列道具、促销物料','["BR","CL","AR","CO"]','{"instagram":"https://www.instagram.com/deltamerch"}','project','tt','fob','contacted','阿里国际站 巴西买家','["拉美","汇率敏感"]','报价时需含海运保险并关注汇率波动（上级背调判定中）','9','zhengshiyi'),
+    ('Zenith Retail Solutions','零售咨询/供应链服务','51-200',1996,'10m-50m','伦敦','10 City Rd, London EC3Y 1HU, UK','智能货架、电子价签、门店照明','["GB","IE","AU"]','{"linkedin":"https://www.linkedin.com/company/zenith-retail-solutions"}','semiannual','tt','ddp','sampled','人工录入（老客户转介绍）','["重点跟进","智能陈列"]','关注电子价签兼容性，需技术对接','10','mashier'),
+    ('Sahara Trade Ventures','综合贸易','1-10',2020,'lt100k','开罗','45 Tahrir St, Downtown, Cairo, Egypt','五金、灯具、日用杂货','["EG","MA","NG"]','{}','spot','wu','fob','lead','LinkedIn 开发 新注册线索','["线索","小额"]','信用分偏低，建议全款后发货','2','mashier'),
+    ('Kiwi Store Fixings Ltd','五金/货架安装服务','1-10',2016,'500k-1m','奥克兰','35 Poseidon Ave, Northcote, Auckland 0628, New Zealand','货架支架、墙面收纳、安装五金','["NZ","AU"]','{}','annual','tt','cif','lost','展会名片（线下卡片录入）','["小额","年度采购"]','本单已丢：每年 3 月集中下单一次，下一轮可重新跟进','20','zhengshiyi'),
+    ('Alpine Aussteller AG','展陈器材/租赁服务','11-50',1992,'1m-10m','苏黎世','Thurgauerstrasse 40, 8050 Zürich, Switzerland','模块化展台、展具租赁、桁架系统','["CH","DE","AT","FR","IT"]','{"linkedin":"https://www.linkedin.com/company/alpine-aussteller"}','project','lc','dap','first_order','官网表单 瑞士专业买家','["高要求","认证"]','要求提供 EN 1729 认证文件','7','ailing'),
+    ('Sakura Display K.K.','零售设备/门店内装','201-500',1985,'gt50m','东京','3-1-2 Nihonbashi, Chuo-ku, Tokyo 103-0027, Japan','精品店陈列柜、冷藏柜、门店内装道具','["JP","KR","TW"]','{"linkedin":"https://www.linkedin.com/company/sakura-display"}','quarterly','tt','fob','repeat','飞书转发（日本代理介绍）','["战略客户","品质严苛"]','对工艺公差要求高，需专人对接','4','liushi')
+  ) AS v(company_name,industry,employee_scale,founded_year,annual_revenue,city,address,main_products,target_markets,social_links,purchase_cycle,payment_terms,incoterm_pref,lifecycle_stage,source_detail,tags,remark,filled_days,editor)
+ WHERE c.org_id = 1 AND c.company_name = v.company_name AND c.deleted_at IS NULL;
 
 -- =============================================================================
 -- 5. 联系人（customer 子表）
@@ -404,7 +446,7 @@ SELECT 1, 'customer', c.id, v.owner, v.sea, v.src,
   JOIN customer c ON c.dedup_key = lower(v.cname || '|' || c.country);
 
 -- =============================================================================
--- 6.5 采集台账原始件（M2-03）
+-- 6.5 采集台账原始件（M2-02）
 --     与 §7 询盘按 (channel, external_ref) 建链（inquiry.raw_id），使台账「三道关结果」
 --     列能出「已入有效询盘 / 待人工复核 / 废单」；另置 3 条未过三关（unprocessed）行。
 --     inquiry_raw 为仅追加表（INSERT 后不可 UPDATE），因此③查重归并行单独放在 §7.5 插入。
@@ -539,7 +581,7 @@ SELECT 1,
        now() + (v.sla_days || ' hours')::interval, v.src, v.status,
        -- 原始件留痕建链：台账列表「三道关结果」与详情均依赖 inquiry.raw_id
        (SELECT r.id FROM inquiry_raw r WHERE r.channel = v.channel AND r.external_ref = v.ext),
-       -- M4-01 询盘入库趋势铺开：created_at 依阶段深度回推到 stage_entered_at 之前（入库→推进时间链自洽），
+       -- M4-02 询盘入库趋势铺开：created_at 依阶段深度回推到 stage_entered_at 之前（入库→推进时间链自洽），
        -- 使询盘入库趋势图有跨周真实时间轴；深度越深入库越早，最远 ≈43 天前，仍落在 90 天窗口内。
        now() - (v.days_ago || ' days')::interval
            - (((array_position(ARRAY['S1','S2','S3','S4','S5','S6','S7','S8','lost'], v.stage) - 1) * 2 + 1) || ' days')::interval
@@ -754,25 +796,25 @@ SELECT 1, i.id, 'S5', 'S5', v.from_sub, v.to_sub, 'move',
 --    阶段跃迁前置门凭证（2026-12）：到 S6/S7/S8 的询盘必须有 approved 报价单（进 S6 与进 S8 的门）；
 --    停在 S5 的只给 draft / pending_review（未批准不得进 S6），使列表「当前状态」与单据自洽。
 -- =============================================================================
-INSERT INTO quotation (org_id, inquiry_id, customer_id, version, status, approval_tier, elements, currency, amount_usd, discount_rate, incoterm, tax_inclusive, cost_snapshot, pending_pricing, tariff_check, knowledge_refs, sendable, created_by, approved_by, approved_at, expires_at, created_at)
+INSERT INTO quotation (org_id, inquiry_id, customer_id, version, status, approval_tier, elements, currency, amount_usd, discount_rate, incoterm, tax_inclusive, cost_snapshot, pending_pricing, tariff_check, knowledge_refs, sendable, created_by, approved_by, approved_at, expires_at, created_at, product_type)
 SELECT 1, i.id, i.customer_id, 1, v.status, v.tier, v.elements::jsonb, 'USD', v.amount, v.disc, v.inco, false,
        v.cost::jsonb, false, '{}'::jsonb, v.krefs::jsonb, (v.status='approved'),
        (SELECT id FROM icap_user WHERE person_id = v.owner),
        CASE WHEN v.status='approved' THEN (SELECT id FROM icap_user WHERE person_id = 5) ELSE NULL END,
        CASE WHEN v.status='approved' THEN now() - ((v.days_ago - 1) || ' days')::interval ELSE NULL END,
-       now() + interval '15 days', now() - (v.days_ago || ' days')::interval
+       now() + interval '15 days', now() - (v.days_ago || ' days')::interval, v.ptype
   FROM (VALUES
-    ('DEMO-4005','draft','self','{"sku":"SER-GL-15","moq":1000,"lead_time_days":25}',18750,0.02,'FOB','{"unit_cost":9.2,"freight":1200}','[]',12,13),
-    ('DEMO-4006','approved','manager_gm','{"sku":"FOA-PL-150","moq":3000,"lead_time_days":40}',298000,0.08,'CIF','{"unit_cost":38.5,"freight":12500}','["KE-6006"]',10,5),
-    ('DEMO-4007','approved','supervisor','{"sku":"PER-GL-50","moq":2500,"lead_time_days":22}',42500,0.05,'FOB','{"unit_cost":12.8,"freight":2100}','[]',8,14),
-    ('DEMO-4014','pending_review','supervisor','{"sku":"SER-GL-30","moq":1800,"lead_time_days":30}',67200,0.04,'EXW','{"unit_cost":29.0,"freight":0}','[]',6,14),
-    ('DEMO-4015','approved','supervisor','{"sku":"COS-GL-100","moq":9000,"lead_time_days":26}',118400,0.05,'FOB','{"unit_cost":10.4,"freight":6800}','["KE-6001"]',11,5),
-    ('DEMO-4016','approved','supervisor','{"sku":"PER-GL-100","moq":3500,"lead_time_days":24}',96800,0.04,'FOB','{"unit_cost":21.5,"freight":4300}','[]',18,13),
-    ('DEMO-4008','approved','manager_gm','{"sku":"COS-GL-50","moq":1200,"lead_time_days":28}',156000,0.06,'DDP','{"unit_cost":95.0,"freight":8200}','["KE-6004"]',20,15)
-  ) AS v(ext,status,tier,elements,amount,disc,inco,cost,krefs,days_ago,owner)
+    ('DEMO-4005','draft','self','{"sku":"SER-GL-15","moq":1000,"lead_time_days":25}',18750,0.02,'FOB','{"unit_cost":9.2,"freight":1200}','[]',12,13,'standard'),
+    ('DEMO-4006','approved','manager_gm','{"sku":"FOA-PL-150","moq":3000,"lead_time_days":40}',298000,0.08,'CIF','{"unit_cost":38.5,"freight":12500}','["KE-6006"]',10,5,'standard'),
+    ('DEMO-4007','approved','supervisor','{"sku":"PER-GL-50","moq":2500,"lead_time_days":22}',42500,0.05,'FOB','{"unit_cost":12.8,"freight":2100}','[]',8,14,'standard'),
+    ('DEMO-4014','pending_review','supervisor','{"sku":"SER-GL-30","moq":1800,"lead_time_days":30}',67200,0.04,'EXW','{"unit_cost":29.0,"freight":0}','[]',6,14,'non_standard'),
+    ('DEMO-4015','approved','supervisor','{"sku":"COS-GL-100","moq":9000,"lead_time_days":26}',118400,0.05,'FOB','{"unit_cost":10.4,"freight":6800}','["KE-6001"]',11,5,'standard'),
+    ('DEMO-4016','approved','supervisor','{"sku":"PER-GL-100","moq":3500,"lead_time_days":24}',96800,0.04,'FOB','{"unit_cost":21.5,"freight":4300}','[]',18,13,'standard'),
+    ('DEMO-4008','approved','manager_gm','{"sku":"COS-GL-50","moq":1200,"lead_time_days":28}',156000,0.06,'DDP','{"unit_cost":95.0,"freight":8200}','["KE-6004"]',20,15,'non_standard')
+  ) AS v(ext,status,tier,elements,amount,disc,inco,cost,krefs,days_ago,owner,ptype)
   JOIN inquiry i ON i.external_ref = v.ext;
 
--- 报价版本链：已批准 v1 之上修订出 v2（供 M1-04-03 报价版本对比、版本不可覆盖约束演示）
+-- 报价版本链：已批准 v1 之上修订出 v2（供 M8-03-01 报价版本对比、版本不可覆盖约束演示）
 INSERT INTO quotation (org_id, inquiry_id, customer_id, version, status, approval_tier, elements, currency, amount_usd, discount_rate, incoterm, tax_inclusive, cost_snapshot, pending_pricing, tariff_check, knowledge_refs, sendable, created_by, approved_by, expires_at, created_at, supersedes_id)
 SELECT 1, q.inquiry_id, q.customer_id, 2, 'draft', 'supervisor', q.elements, 'USD', 41800, 0.04, q.incoterm, false, q.cost_snapshot, false, '{}'::jsonb, q.knowledge_refs, false,
        q.created_by, NULL, now() + interval '20 days', now() - interval '2 days', q.id
@@ -798,7 +840,7 @@ UPDATE quotation q
    AND NULLIF(btrim(i.elements ->> 'destination'), '') IS NOT NULL;
 
 -- =============================================================================
--- 9.5 寄样登记（M3-04-01）：S7 / S8 询盘必须有寄样记录（到达 S7 = 已寄样，阶段跃迁前置门凭证）
+-- 9.5 寄样登记（M3-06-01）：S7 / S8 询盘必须有寄样记录（到达 S7 = 已寄样，阶段跃迁前置门凭证）
 --     凭证为演示占位图（1x1 PNG，base64 落库）；部分记录不传凭证，同时演示「同不在」约束下的两种态。
 -- =============================================================================
 INSERT INTO sample_record (org_id, inquiry_id, customer_id, note, voucher_name, voucher_mime, voucher_size, voucher_data, created_by, created_at)
@@ -994,6 +1036,39 @@ SELECT 1, i.customer_id, i.id, v.channel, v.scheme, v.light, v.redline, v.review
   JOIN inquiry i ON i.external_ref = v.ext AND i.deleted_at IS NULL;
 
 -- =============================================================================
+-- 11.1 客户入册（迁移 0068）：M5-03 只列「背调通过」的客户
+-- =============================================================================
+-- 入册判定按上面已灌的演示结论推导，不手工点名（口径与 apps/icap-api/src/diligence/diligence.service.ts
+--   的 #admitCustomer 一致）：
+--   * 有 approved（确认可开发）/ overridden（红线人工放行）的背调报告 → 取最近一次改判时刻入册；
+--   * 报告未出终论，但询盘已越过 S4 门（S5 商机跟进及以后，阶段门本就要求背调凭证）→ 补入册；
+--   * 仍停在 S1-S4 且背调未通过的客户 admitted_at 保持为空 → 列表默认不展示，
+--     在「入册状态=待背调确认」筛选下可见（演示三道关阶段的客户与正式台账的区隔）。
+UPDATE customer c
+   SET admitted_at     = v.admit_at,
+       admitted_by     = v.admit_by,
+       admitted_source = 'diligence',
+       updated_at      = now()
+  FROM (
+    SELECT cu.id,
+           COALESCE(
+             (SELECT max(b.reviewed_at) FROM background_report b
+               WHERE b.org_id = cu.org_id AND b.customer_id = cu.id
+                 AND b.review_status IN ('approved','overridden') AND b.reviewed_at IS NOT NULL),
+             (SELECT min(COALESCE(i.stage_entered_at, i.updated_at, i.created_at)) FROM inquiry i
+               WHERE i.org_id = cu.org_id AND i.customer_id = cu.id AND i.deleted_at IS NULL
+                 AND i.funnel_stage IN ('S5','S6','S7','S8'))
+           ) AS admit_at,
+           (SELECT b.reviewed_by FROM background_report b
+             WHERE b.org_id = cu.org_id AND b.customer_id = cu.id
+               AND b.review_status IN ('approved','overridden') AND b.reviewed_at IS NOT NULL
+             ORDER BY b.reviewed_at DESC LIMIT 1) AS admit_by
+      FROM customer cu
+     WHERE cu.org_id = 1 AND cu.deleted_at IS NULL
+  ) v
+ WHERE c.id = v.id AND c.admitted_at IS NULL AND v.admit_at IS NOT NULL;
+
+-- =============================================================================
 -- 12. 跟进草稿（M3 followup，pending_review 供审批）
 -- =============================================================================
 INSERT INTO inquiry_draft (org_id, inquiry_id, customer_id, channel, kind, tier, status, lang, subject, body, knowledge_refs, auto_receipt, sendable, owner_person_id, created_by, reviewed_by, created_at)
@@ -1051,7 +1126,7 @@ VALUES
  (1, 'draft_review','draft',(SELECT id FROM inquiry_draft WHERE subject LIKE 'Re: Shampoo Bottle - Emirates%'),3,'sales_supervisor','承诺类草稿待审', now()+interval '10 hours', false, now()-interval '2 days'),
  (1, 'dedup_review','raw',(SELECT id FROM inquiry_raw WHERE external_ref='DEMO-4002-DUP'),4,'marketing_manager','疑似重复询盘，待合并判定', now()+interval '12 hours', false, now()-interval '1 day'),
  (1, 'reject_appeal','inquiry',(SELECT id FROM inquiry WHERE external_ref='DEMO-4013'),3,'sales_supervisor','销售对废单判定提出申诉，需复核原始名片', now()+interval '2 days', false, now()-interval '3 days'),
- (1, 'countersign','deal',(SELECT id FROM quotation WHERE status='pending_review' ORDER BY amount_usd DESC LIMIT 1),2,'ops_supervisor','大额报价含税，需职能会签', now()+interval '8 hours', false, now()-interval '1 day'),
+ (1, 'countersign','deal',(SELECT id FROM quotation WHERE status='pending_review' ORDER BY amount_usd DESC LIMIT 1),2,'ops_supervisor','大额报价含税，需财务/产品会签', now()+interval '8 hours', false, now()-interval '1 day'),
  (1, 'pia_task','customer',(SELECT id FROM customer WHERE company_name='Sahara Trade Ventures'),4,'legal','跨境拉取客户个人信息前需 PIA 评估', now()+interval '5 days', false, now()-interval '4 days'),
  (1, 'recycle_confirm','customer',(SELECT id FROM customer WHERE company_name='Kiwi Store Fixings Ltd'),5,'sales_manager','长期未跟进，确认是否回收至公海', now()+interval '2 days', false, now()-interval '1 day');
 
@@ -1144,42 +1219,48 @@ SELECT 1, 'inquiry', i.id, i.owner_person_id, 'private', 'assign',
    AND NOT EXISTS (SELECT 1 FROM ownership o WHERE o.entity_type='inquiry' AND o.entity_id = i.id AND o.deleted_at IS NULL);
 
 -- =============================================================================
--- 16. 分派规则（M6-04 规则引擎：地域/产品线/语种/渠道）
+-- 16. 分派规则（M6-05 规则引擎：地域/产品线/语种/渠道）
 -- 注：target_person_id 存 person.id（与 assign_profile 同体系，填 icap_user.id 永不命中，0030 立口径）
+--     min_seniority 为资深组别门槛（0069 / M6-05-03）：命中后候选池仅留 seniority >= 本值者，NULL=不限
 -- =============================================================================
-INSERT INTO assign_rule (org_id, rule_type, match_key, target_person_id, group_tag, priority, enabled)
+INSERT INTO assign_rule (org_id, rule_type, match_key, target_person_id, group_tag, min_seniority, priority, enabled)
 VALUES
- (1, 'territory','EMEA',   (SELECT person_id FROM icap_user WHERE username='zhangsan'), 'senior',  10, true),
- (1, 'territory','NA',     (SELECT person_id FROM icap_user WHERE username='zhengshiyi'),'sales1',   20, true),
- (1, 'territory','APAC',   (SELECT person_id FROM icap_user WHERE username='liushi'),   'sales1',   20, true),
- (1, 'territory','LATAM',  (SELECT person_id FROM icap_user WHERE username='mashier'),  'junior',   30, true),
- (1, 'product','perfume_bottle',(SELECT person_id FROM icap_user WHERE username='zhangsan'),'senior',40, true),
- (1, 'language','ja',      (SELECT person_id FROM icap_user WHERE username='liushi'),   'sales1',   50, true),
- (1, 'language','de',      (SELECT person_id FROM icap_user WHERE username='zhangsan'), 'senior',   55, true),
- (1, 'channel','feishu_forward',(SELECT person_id FROM icap_user WHERE username='ailing'), NULL,    60, true),
- (1, 'channel','card',     (SELECT person_id FROM icap_user WHERE username='mashier'),  'junior',   60, false);
+ (1, 'territory','EMEA',   (SELECT person_id FROM icap_user WHERE username='zhangsan'), 'senior',  4,    10, true),
+ (1, 'territory','NA',     (SELECT person_id FROM icap_user WHERE username='zhengshiyi'),'sales1',   NULL, 20, true),
+ (1, 'territory','APAC',   (SELECT person_id FROM icap_user WHERE username='liushi'),   'sales1',   NULL, 20, true),
+ (1, 'territory','LATAM',  (SELECT person_id FROM icap_user WHERE username='mashier'),  'junior',   NULL, 30, true),
+ (1, 'product','perfume_bottle',(SELECT person_id FROM icap_user WHERE username='zhangsan'),'senior',4,    40, true),
+ (1, 'language','ja',      (SELECT person_id FROM icap_user WHERE username='liushi'),   'sales1',   NULL, 50, true),
+ (1, 'language','de',      (SELECT person_id FROM icap_user WHERE username='zhangsan'), 'senior',   NULL, 55, true),
+ (1, 'channel','feishu_forward',(SELECT person_id FROM icap_user WHERE username='ailing'), NULL,    NULL, 60, true),
+ (1, 'channel','card',     (SELECT person_id FROM icap_user WHERE username='mashier'),  'junior',   NULL, 60, false),
+ -- 只按资深组别收窄候选池的形态（不固定人、不限组）；默认停用，仅作示例展示
+ (1, 'territory','GLOBAL', NULL, NULL, 4, 90, false);
 
 -- =============================================================================
--- 17. 报价审批节点（上级 + 职能会签，duty_tag 派单）
+-- 17. 报价审批节点（上级 supervisor + 会签 countersign，signer_function 驱动，账号取 quotation_signer）
 -- =============================================================================
 -- 17.1 待审报价：上级节点 pending（可由 gm/主管执行批准、驳回）
-INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, duty_tag, assignee_user_id, required_role, status, sla_deadline, created_at)
+INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, signer_function, assignee_user_id, required_role, status, sla_deadline, created_at)
 SELECT 1, q.id, 'supervisor', 1, NULL, NULL,
        CASE WHEN q.approval_tier = 'manager_gm' THEN 'gm' ELSE 'sales_supervisor' END,
        'pending', now() + interval '8 hours', q.created_at + interval '1 hour'
   FROM quotation q WHERE q.status = 'pending_review' AND q.deleted_at IS NULL;
 
--- 17.2 待审报价：职能会签节点 pending（可执行「会签决定」；财/法各一）
-INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, duty_tag, assignee_user_id, required_role, status, escalated, reason, sla_deadline, created_at)
-SELECT 1, q.id, 'countersign', v.seq, v.tag,
-       (SELECT u.id FROM icap_user u WHERE u.duty_tag = v.tag ORDER BY u.id LIMIT 1),
+-- 17.2 待审报价：会签节点 pending（财务对所有报价必签；非标追加产品会签；assignee 取 quotation_signer 指定账号）
+INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, signer_function, assignee_user_id, required_role, status, escalated, reason, sla_deadline, created_at)
+SELECT 1, q.id, 'countersign', v.seq, v.fn,
+       (SELECT s.user_id FROM quotation_signer s
+         WHERE s.org_id = 1 AND s."function" = v.fn AND s.enabled AND s.deleted_at IS NULL
+         ORDER BY s.id LIMIT 1),
        NULL, 'pending', false, v.note, now() + interval '12 hours', q.created_at + interval '1 hour'
   FROM quotation q
- CROSS JOIN (VALUES ('finance', 2, '成本与返点口径需财务复核'), ('legal', 3, '含税报价需法务复核条款')) AS v(tag, seq, note)
- WHERE q.status = 'pending_review' AND q.deleted_at IS NULL;
+ CROSS JOIN (VALUES ('finance', 2, '成本与返点口径需财务复核（所有报价必签）'), ('product', 3, '非标产品需产品复核设计方案与核算成本')) AS v(fn, seq, note)
+ WHERE q.status = 'pending_review' AND q.deleted_at IS NULL
+   AND (v.fn = 'finance' OR q.product_type = 'non_standard');
 
--- 17.3 已批准报价：节点全部 approved（带 decided_by / decided_at 留痕）
-INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, duty_tag, assignee_user_id, required_role, status, decided_by, decided_at, reason, sla_deadline, created_at)
+-- 17.3 已批准报价：上级节点 approved（带 decided_by / decided_at 留痕）
+INSERT INTO approval_node (org_id, quotation_id, node_kind, seq, signer_function, assignee_user_id, required_role, status, decided_by, decided_at, reason, sla_deadline, created_at)
 SELECT 1, q.id, 'supervisor', 1, NULL, NULL,
        CASE WHEN q.approval_tier = 'manager_gm' THEN 'gm' ELSE 'sales_supervisor' END,
        'approved', q.approved_by, q.approved_at, '上级批准，锁定版本',
@@ -1187,7 +1268,7 @@ SELECT 1, q.id, 'supervisor', 1, NULL, NULL,
   FROM quotation q WHERE q.status = 'approved' AND q.approved_by IS NOT NULL AND q.deleted_at IS NULL;
 
 -- =============================================================================
--- 18. 飞书事件（M1 账号/通道健康 · M9 通知与入站留痕）
+-- 18. 飞书事件（M1 账号/通道健康 · M10 通知与入站留痕）
 -- =============================================================================
 INSERT INTO feishu_event (org_id, direction, channel, kind, open_id, user_id, message_id, event_id, dedupe_key, status, content_digest, link, error, trace_id, created_at, delivered_at)
 VALUES
@@ -1201,7 +1282,7 @@ VALUES
  (1, 'inbound','bot_p2p','inbound','ou_demo_hushisan',(SELECT id FROM icap_user WHERE username='hushisan'),NULL,'evt_2003','demo-in-2003','pending','入站事件待解析（未识别意图）',NULL,NULL,gen_random_uuid(), now() - interval '30 minutes', NULL);
 
 -- =============================================================================
--- 19. 跨境摆渡任务（M8-03：pending/running/success/failed/dead，dead 进 DLQ 列表）
+-- 19. 跨境摆渡任务（M9-02：pending/running/success/failed/dead，dead 进 DLQ 列表）
 -- 口径与 packages/domain/src/ferry 对齐：
 --   * prefix 用真实对象前缀且带斜杠 —— 去程 tasks/，回程 results/ | meta/ | shots/（前缀不同源即 CRR 防环前提）；
 --     本轮场景化后去程细分为 tasks/collect/（询盘采集）与 tasks/diligence/（背调采集），旧写法 tasks/ 保留兼容；
@@ -1231,7 +1312,7 @@ VALUES
   '[{"field":"publicCompanyName","value":"Pacifica Packaging Co."}]',NULL,gen_random_uuid(), now() - interval '1 days', now() - interval '1 days' + interval '2 minutes',
   'background_check','manual',(SELECT id FROM collection_source WHERE channel_type='linkedin' ORDER BY id LIMIT 1),1);
 
--- 19.1 跨境摆渡通道配置基线（M8-03 配置页 icap_setting(key='ferry.channel')）
+-- 19.1 跨境摆渡通道配置基线（M9-02 配置页 icap_setting(key='ferry.channel')）
 -- 与 packages/domain/src/ferry/channel.ts 的 DEFAULT_FERRY_CHANNEL 逐字段对齐：
 -- 现阶段尚未开通真实 OSS/MNS 资源，凭据与密钥一律留空（页面显示"未录入"），复制规则状态为 disabled，
 -- 就绪度会如实列出缺项 —— 只登记真实字段口径，不放行任何真实数据出境（dataOrigin=sample）。
@@ -1313,20 +1394,62 @@ SELECT 1, c.id,
   JOIN customer c ON c.dedup_key = lower(v.cname || '|' || c.country);
 
 -- =============================================================================
--- 22. 发件白名单例外（越归属发件须主管审批留痕）
+-- 22. 委托登记（M6-10 台账 approval_item：越归属发件例外 / 成交确认受托）
+--     0071 起本表是发件放行与成交兜底确认的唯一事实源，委托行锚定内置行
+--     enforcer_key='send.override' / 'won.confirm'；旧表 event_delegation 退役归档只读，
+--     icap_user.delegated_confirmer_id 为 won.confirm 委托行联动写回的派生快照。
+--     人员/客户一律按 username、company_name 子查询取名，不硬编码 id。
 -- =============================================================================
-INSERT INTO send_exception (org_id, customer_id, person_id, approved_by, approved_at, until_at, reason)
+INSERT INTO approval_item (org_id, kind, name, target_item_id, delegator_id, delegatee_id,
+  reason, until_at, enabled, builtin, note, created_by, created_at, updated_at, ref_type, ref_id)
 VALUES
- (1, (SELECT id FROM customer WHERE company_name='Siam Display Co Ltd'),
-     (SELECT id FROM person WHERE username='ailing'),
-     (SELECT id FROM icap_user WHERE username='liushi'),
-     now() - interval '1 days', now() + interval '14 days',
-     '原责任人休假期间由市场部经理代行跟进，限定 14 天'),
- (1, (SELECT id FROM customer WHERE company_name='Delta Merchandising SA'),
-     (SELECT id FROM person WHERE username='zhangsan'),
-     (SELECT id FROM icap_user WHERE username='demo'),
-     now() - interval '3 days', now() + interval '7 days',
-     '大客户紧急询价，临时授权跨区发件');
+ (1, 'delegation',
+  (SELECT name FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL),
+  (SELECT id FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL),
+  (SELECT id FROM icap_user WHERE username='liushi'),
+  (SELECT id FROM icap_user WHERE username='ailing'),
+  '原责任人休假期间由市场部经理代行跟进，限定 14 天',
+  now() + interval '14 days', true, false, '演示委托（0071 并台账，取代原事件委托 send_auth）',
+  (SELECT id FROM icap_user WHERE username='admin'), now() - interval '1 days', now() - interval '1 days',
+  'customer', (SELECT id FROM customer WHERE company_name='Siam Display Co Ltd')),
+ (1, 'delegation',
+  (SELECT name FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL),
+  (SELECT id FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL),
+  (SELECT id FROM icap_user WHERE username='demo'),
+  (SELECT id FROM icap_user WHERE username='zhangsan'),
+  '大客户紧急询价，临时授权跨区发件',
+  now() + interval '7 days', true, false, '演示委托（0071 并台账，取代原事件委托 send_auth）',
+  (SELECT id FROM icap_user WHERE username='admin'), now() - interval '3 days', now() - interval '3 days',
+  'customer', (SELECT id FROM customer WHERE company_name='Delta Merchandising SA'));
+
+-- 成交确认受托：委托人取 owner 角色账号（层级顶端无上级），受托人取 demo；
+-- 同一委托人只允许一条生效中的该事项委托（与服务层 won.confirm dup 校验同口径），故加 NOT EXISTS 守卫。
+INSERT INTO approval_item (org_id, kind, name, target_item_id, delegator_id, delegatee_id,
+  reason, until_at, enabled, builtin, note, created_by, created_at, updated_at)
+SELECT 1, 'delegation', t.name, t.id, o.id, g.id,
+       '老板无上级，成交凭证兜底确认人预先指定为总经理', now() - interval '2 days', NULL, true, false, '演示委托（0071 并台账，取代原事件委托 deal_confirm）', a.id,
+       now() - interval '2 days', now() - interval '2 days'
+  FROM approval_item t
+ CROSS JOIN LATERAL (SELECT id FROM icap_user WHERE deleted_at IS NULL
+         AND id IN (SELECT user_id FROM icap_user_role WHERE role_code = 'owner') LIMIT 1) o
+ CROSS JOIN LATERAL (SELECT id FROM icap_user WHERE username = 'demo' AND deleted_at IS NULL) g
+ CROSS JOIN LATERAL (SELECT id FROM icap_user WHERE username = 'admin' AND deleted_at IS NULL) a
+ WHERE t.org_id = 1 AND t.enforcer_key = 'won.confirm' AND t.deleted_at IS NULL
+   AND NOT EXISTS (
+     SELECT 1 FROM approval_item d
+      WHERE d.org_id = 1 AND d.kind = 'delegation' AND d.enabled AND d.deleted_at IS NULL
+        AND d.target_item_id = t.id AND d.delegator_id = o.id
+   );
+
+-- 22.1 派生快照回填：won.confirm 委托行同步写回 icap_user.delegated_confirmer_id
+--      （生产上由 ApprovalService 登记时写入；本脚本重建 icap_user 会换新 id，故按台账委托行回填一次）
+UPDATE icap_user u
+   SET delegated_confirmer_id = d.delegatee_id
+  FROM approval_item d
+  JOIN approval_item t ON t.org_id = d.org_id AND t.id = d.target_item_id AND t.deleted_at IS NULL
+ WHERE d.org_id = u.org_id AND d.kind = 'delegation' AND t.enforcer_key = 'won.confirm'
+   AND d.delegator_id = u.id AND d.enabled AND d.deleted_at IS NULL AND u.deleted_at IS NULL
+   AND d.delegatee_id <> u.id;
 
 -- =============================================================================
 -- 23. 数据快照（护栏回滚基础：待审 / 已提交 / 已回滚 / 已驳回）
@@ -1381,7 +1504,7 @@ VALUES
      (SELECT id FROM icap_user WHERE username='ailing'),'挂接质量月报作为证据链', now()-interval '2 days');
 
 -- =============================================================================
--- 24.9 预警与建议卡（M4-05）：预置五类待确认卡，覆盖全部建议动作类型。
+-- 24.9 预警与建议卡（M4-06）：预置五类待确认卡，覆盖全部建议动作类型。
 --     仅预提示：采纳前不产生任何业务动作；标题/证据与 generate() 规则扫描同口径。
 --     person 引用均为 person(id) 体系（zhangsan=5 张三、liushi=13 刘十、zhengshiyi=14 郑十一）。
 -- =============================================================================
@@ -1394,7 +1517,7 @@ SELECT 1, v.kind, v.ref_type, r.ref_id, r.ref_key,
  ('sla_breach','inquiry','DEMO-4007|DEMO-4007',
   '询盘（WhatsApp 商务号 · C 级 · 归属 郑十一）',
   '询盘 首响已超时（归属人未发出首响），建议催办跟进',
-  '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-06 分档）","source":"inquiry.sla_due_at × 工作日历（M6-08）"}',
+  '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-06 分档）","source":"inquiry.sla_due_at × 工作日历（M6-07）"}',
   0.90,'followup_prompt','{"inquiryId":{inq}}',2),
  ('stage_stall','inquiry','DEMO-4014|DEMO-4014',
   '询盘（S5 线索跟进·三次跟进 · 归属 郑十一）',

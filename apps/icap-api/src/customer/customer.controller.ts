@@ -1,8 +1,10 @@
 // 客户主数据端点（WP-09 / M5-03）。多源导入过查重 + 错误报告 + 单条增删改 + 合并仲裁 + 时间线。
 // - POST /customer/import     批量导入（customer:import）：Excel/CSV/vCard 解析后统一行结构提交
 // - POST /customer/create     单条新增客户（customer:import）
-// - GET  /customer/list       客户列表（customer:view；支持 q/country/region 模糊 + level/valueTier/sourceChannel 筛选）
+// - GET  /customer/list       客户列表（customer:view；支持 q/country/region 模糊 + level/valueTier/sourceChannel/tradeRole/lifecycle/blacklist/admitted 筛选；默认只列已入册客户）
 // - PATCH /customer/:id       修改客户（customer:merge）
+// - PATCH /customer/:id/blacklist   拉黑客户（customer:blacklist）：原因必填，之后新询盘在①过滤关拦为废单
+// - PATCH /customer/:id/unblacklist 解除拉黑（customer:blacklist）：原因必填，恢复采集（历史废单不回改）
 // - DELETE /customer/:id      删除客户·软删（customer:merge）
 // - POST /customer/merge      合并仲裁（customer:merge）
 // - GET  /customer/:id/timeline  360° 时间线（customer:view）
@@ -12,7 +14,7 @@ import type { Request } from 'express';
 import type { ImportReport, RawCustomerRow } from '@icap/domain';
 import { PermissionGuard } from '../auth/permission.guard.js';
 import { RequireCapability } from '../auth/capability.decorator.js';
-import { CustomerService } from './customer.service.js';
+import { CustomerService, type CustomerInput } from './customer.service.js';
 
 type AuthedReq = Request & { user?: { userId: number; roles?: string[] } };
 
@@ -23,16 +25,17 @@ export class CustomerController {
 
   @Post('import')
   @RequireCapability('customer:import')
-  async importCustomers(@Body() body: { rows: RawCustomerRow[]; sourceChannel?: string }): Promise<ImportReport> {
-    return this.customer.importCustomers(body.rows ?? [], body.sourceChannel ?? 'manual');
+  async importCustomers(
+    @Body() body: { rows: RawCustomerRow[]; sourceChannel?: string },
+    @Req() req: AuthedReq,
+  ): Promise<ImportReport> {
+    return this.customer.importCustomers(body.rows ?? [], body.sourceChannel ?? 'manual', req.user?.userId ?? null);
   }
 
   @Post('create')
   @RequireCapability('customer:import')
-  async create(
-    @Body() body: { companyName: string; country?: string; region?: string; type?: string; level?: string; valueTier?: string; sourceChannel?: string; website?: string },
-  ): Promise<{ customerId: number }> {
-    return this.customer.createCustomer(body);
+  async create(@Body() body: CustomerInput, @Req() req: AuthedReq): Promise<{ customerId: number }> {
+    return this.customer.createCustomer(body, req.user?.userId ?? null);
   }
 
   @Get('list')
@@ -44,18 +47,43 @@ export class CustomerController {
     @Query('level') level?: string,
     @Query('valueTier') valueTier?: string,
     @Query('sourceChannel') sourceChannel?: string,
+    @Query('tradeRole') tradeRole?: string,
+    @Query('lifecycle') lifecycle?: string,
+    @Query('blacklist') blacklist?: string,
+    @Query('admitted') admitted?: string,
     @Query('limit') limit?: string,
   ): Promise<unknown[]> {
-    return this.customer.listCustomers({ q, country, region, level, valueTier, sourceChannel, limit: limit ? Number(limit) : 50 });
+    return this.customer.listCustomers({ q, country, region, level, valueTier, sourceChannel, tradeRole, lifecycle, blacklist, admitted, limit: limit ? Number(limit) : 50 });
   }
 
   @Patch(':id')
   @RequireCapability('customer:merge')
   async update(
     @Param('id') id: string,
-    @Body() body: { companyName?: string; country?: string; region?: string; type?: string; level?: string; valueTier?: string; website?: string },
+    @Body() body: CustomerInput,
+    @Req() req: AuthedReq,
   ): Promise<{ ok: boolean }> {
-    return this.customer.updateCustomer(Number(id), body);
+    return this.customer.updateCustomer(Number(id), body, req.user?.userId ?? null);
+  }
+
+  @Patch(':id/blacklist')
+  @RequireCapability('customer:blacklist')
+  async blacklist(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+    @Req() req: AuthedReq,
+  ): Promise<{ ok: boolean; customerId: number }> {
+    return this.customer.blacklistCustomer(Number(id), req.user!.userId, body?.reason);
+  }
+
+  @Patch(':id/unblacklist')
+  @RequireCapability('customer:blacklist')
+  async unblacklist(
+    @Param('id') id: string,
+    @Body() body: { reason?: string },
+    @Req() req: AuthedReq,
+  ): Promise<{ ok: boolean; customerId: number }> {
+    return this.customer.releaseBlacklist(Number(id), req.user!.userId, body?.reason);
   }
 
   @Delete(':id')

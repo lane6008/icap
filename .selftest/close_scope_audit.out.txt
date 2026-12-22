@@ -1,0 +1,23 @@
+﻿声明 closeOnSuccess 的动作共 21 处，归属判定：
+
+✓ account.ts:12  ACT_CHANGE_USERNAME  「修改登录名」  → 其他引用@account.ts, forms@account.ts
+✓ account.ts:41  ACT_CHANGE_PASSWORD  「当前密码」  → 其他引用@account.ts, forms@account.ts
+✓ account.ts:71  ACT_HEARTBEAT  「确认新密码」  → 其他引用@account.ts, actions@account.ts
+✓ analytics.ts:58  M4_SPECS  「采纳备注（选填）」  → 其他引用@analytics.ts
+✓ conversion.ts:102  ACT_REASSIGN_BY_ID  「按询盘编号分派」  → 其他引用@conversion.ts, actions@conversion.ts
+✓ conversion.ts:123  ACT_RELEASE_BY_ID  「选择新归属人」  → 其他引用@conversion.ts, actions@conversion.ts
+✓ conversion.ts:162  ACT_RETURN_ROW  「退单/回收」  → 其他引用@conversion.ts, rowActions@conversion.ts
+✓ conversion.ts:406  ACT_CANCEL_QUOT_ROW  「取消」  → 其他引用@conversion.ts, rowActions@conversion.ts
+✓ master.ts:132  ACT_DELETE_CUSTOMER_ROW  「公司名」  → 其他引用@master.ts, rowActions@master.ts
+✓ master.ts:187  ACT_BLACKLIST_ROW  「拉黑/解除」  → 其他引用@master.ts, rowActions@master.ts
+✓ master.ts:215  ACT_UNBLACKLIST_ROW  「公司名」  → 其他引用@master.ts, rowActions@master.ts
+✓ rules.ts:285  ACT_DELEGATION_CREATE  「登记事件委托」  → rowActions@rules.ts, actions@rules.ts
+✓ shared.ts:133  ACT_REASSIGN_ROW  「原因」  → 其他引用@shared.ts
+✓ shared.ts:143  ACT_RELEASE_ROW  「改派」  → 其他引用@shared.ts
+✓ shared.ts:153  ACT_CLAIM_ROW  「目标人员编号」  → 其他引用@conversion.ts, 其他引用@shared.ts
+✓ shared.ts:816  ACT_USER_STATUS  「状态」  → rowActions@shared.ts
+✓ shared.ts:832  ACT_USER_DELETE  「状态」  → rowActions@shared.ts
+✓ shared.ts:1023  LIST_CALENDAR  「日期」  → 其他引用@rules.ts, actions@rules.ts, rowActions@shared.ts
+✓ system.ts:70  ACT_DLQ_REQUEUE_ROW  「重放」  → 其他引用@system.ts, rowActions@system.ts
+✓ system.ts:502  ACT_WTC_REMOVE  「删除」  → rowActions@system.ts
+✓ system.ts:653  ACT_SIGNER_REMOVE  「删除」  → rowActions@system.ts

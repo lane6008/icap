@@ -1,15 +1,13 @@
-// 背调规则维护面板（M6-03）：分渠道背调方案 + 通过与不通过判定规则。
-// 读取 GET /compliance/rules（diligence 段）与 GET /compliance/rules/diligence-verdict，
-// 保存 POST /compliance/rules/diligence 与 POST /compliance/rules/diligence-verdict
+// 背调规则维护面板（M6-04）：通过与不通过判定规则 + 判定纪律。
+// 读取 GET /compliance/rules/diligence-verdict，保存 POST /compliance/rules/diligence-verdict
 //（rule:edit：两部门经理；gm/owner/系统管理员走全开旁路；保存即生效并留审计）。
-// 口径：每个采集渠道独立配置「背调方案 / 数据源组合 / 红线清单」；判定规则给出绿/黄/红灯的门槛。
-// 纪律：数据源与红线清单不允许为空（后端虽落库但会告警，前端先行拦截）；删除某渠道行 = 该渠道回落保守深调兜底。
-// 排版走 rules/RuleKit：两张可改卡各自保存，只读纪律单独成卡。
+// 口径：判定规则给出绿/黄/红灯的门槛。原「分渠道背调方案」（背调方案 / 数据源 / 红线清单）已下线，
+//   改由 M3「发起背调」表单逐单选择填写（见 ops/DiligenceRunModal.tsx 与 diligence.service.ts run()）。
+// 排版走 rules/RuleKit：判定规则卡可改并保存，只读纪律单独成卡。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, InputNumber, Popconfirm, Select, Space, Switch, Table, Tag, Typography } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { Alert, Button, InputNumber, Space, Switch, Typography } from 'antd';
+import { useEffect, useState } from 'react';
 import { apiGet, apiPost } from '../api.js';
-import { FIELD_VALUE_LABELS } from './ops/labels.js';
 import {
   RuleDiscipline,
   RuleField,
@@ -19,14 +17,6 @@ import {
   RuleVersionTags,
   ruleErrText as errText,
 } from './rules/RuleKit.js';
-
-interface ChannelDiligenceRule {
-  channel: string;
-  plan: string;
-  dataSources: string[];
-  trigger: string;
-  redlineList: string;
-}
 
 /** 通过与不通过判定规则（与 domain DiligenceVerdictRule 同形状）。 */
 interface VerdictRule {
@@ -46,15 +36,6 @@ interface VerdictView {
   warnings: string[];
 }
 
-interface RulesView {
-  collectionFilter: unknown;
-  collectionActive: boolean;
-  diligence: Record<string, ChannelDiligenceRule>;
-  diligenceActive: boolean;
-}
-
-type FormState = Record<string, ChannelDiligenceRule>;
-
 /** 判定规则表单状态（null = 用户清空未填；提交前禁止空值，避免后端静默回落默认造成误解）。 */
 interface VerdictForm {
   passMinVerifiedLayers: number | null;
@@ -71,30 +52,11 @@ const VERDICT_DISCIPLINE: { label: string; hint: string }[] = [
   { label: '不自动确认可开发', hint: '无论灯色多绿都不自动写「已通过」，必须人工在「销售转化 → 背调」页改判留痕。' },
 ];
 
-/** 已知可配渠道（对齐 domain DILIGENCE_CHANNELS），按业务主线排序展示。 */
-const CHANNEL_ORDER = [
-  'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp',
-  'facebook', 'instagram', 'linkedin', 'card', 'feishu_forward', 'gemini_search',
-];
-/** 新增渠道行的保守初始值（与 domain 默认口径一致：快调 + 注册/工商核验 + 基础名单）。 */
-const NEW_ROW_DEFAULT = { plan: 'quick', dataSources: ['domain_registry', 'business_registration'], redlineList: 'sanction_basic', trigger: 'on_new_inquiry' };
-/** 触发条件中文（字典外的口径在本面板补齐，禁止直出字段码）。 */
-const TRIGGER_CN: Record<string, string> = { ...FIELD_VALUE_LABELS.trigger, manual_on_demand: '按需手动取证' };
-const PLAN_LABELS: Record<string, string> = FIELD_VALUE_LABELS.plan ?? {};
-const DS_LABELS: Record<string, string> = FIELD_VALUE_LABELS.dataSources ?? {};
-const REDLINE_LABELS: Record<string, string> = FIELD_VALUE_LABELS.redlineList ?? {};
-const CHANNEL_CN: Record<string, string> = FIELD_VALUE_LABELS.channel ?? {};
-
 export function DiligenceRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['compliance-rules'], queryFn: () => apiGet<RulesView>('/compliance/rules'), retry: false });
   const vq = useQuery({ queryKey: ['rules-diligence-verdict'], queryFn: () => apiGet<VerdictView>('/compliance/rules/diligence-verdict'), retry: false });
 
-  const [f, setF] = useState<FormState>({});
   const [vf, setVf] = useState<VerdictForm | null>(null);
-  useEffect(() => {
-    if (q.data?.diligence) setF(q.data.diligence);
-  }, [q.data]);
   useEffect(() => {
     const r = vq.data?.rule;
     if (r) {
@@ -107,42 +69,16 @@ export function DiligenceRulesPanel({ readOnly = false }: { readOnly?: boolean }
     }
   }, [vq.data]);
 
-  const mut = useMutation({
-    mutationFn: (body: FormState) => apiPost<{ warnings: string[] }>('/compliance/rules/diligence', body),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['compliance-rules'] }),
-  });
-
   const vmut = useMutation({
     mutationFn: (body: VerdictRule) => apiPost<{ rule: VerdictRule; warnings: string[] }>('/compliance/rules/diligence-verdict', body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['rules-diligence-verdict'] }),
   });
 
-  const rows = useMemo(
-    () =>
-      Object.entries(f).sort(
-        (a, b) => (CHANNEL_ORDER.indexOf(a[0]) + 1 || CHANNEL_ORDER.length + 1) - (CHANNEL_ORDER.indexOf(b[0]) + 1 || CHANNEL_ORDER.length + 1),
-      ),
-    [f],
-  );
-  const addable = CHANNEL_ORDER.filter((c) => !(c in f));
-  /** 前端拦截：任一行数据源为空 / 红线清单为空 / 方案非法即禁止保存（避免后端带着告警落库生效）。 */
-  const invalid = rows.some(([, r]) => !r.plan || !r.redlineList || !r.dataSources.length);
   const verdictInvalid = vf === null || vf.passMinVerifiedLayers === null || vf.passMaxPendingItems === null;
 
-  if (q.isLoading || vq.isLoading) return <Typography.Text type="secondary">加载中…</Typography.Text>;
-  if (q.isError || !q.data) return <Alert type="warning" showIcon message={q.error ? errText(q.error) : '数据不可用'} />;
+  if (vq.isLoading) return <Typography.Text type="secondary">加载中…</Typography.Text>;
   if (vq.isError || !vq.data || !vf) return <Alert type="warning" showIcon message={vq.error ? errText(vq.error) : '判定规则数据不可用'} />;
   const vd = vq.data;
-
-  const setRow = (ch: string, patch: Partial<ChannelDiligenceRule>) =>
-    setF((s) => ({ ...s, [ch]: { channel: ch, ...NEW_ROW_DEFAULT, ...(s[ch] ?? {}), ...patch } }));
-
-  const save = () =>
-    mut.mutate(
-      Object.fromEntries(
-        rows.map(([ch, r]) => [ch, { channel: ch, plan: r.plan, dataSources: r.dataSources, redlineList: r.redlineList, trigger: r.trigger ?? NEW_ROW_DEFAULT.trigger }]),
-      ),
-    );
 
   const saveVerdict = () =>
     vmut.mutate({
@@ -155,143 +91,7 @@ export function DiligenceRulesPanel({ readOnly = false }: { readOnly?: boolean }
   return (
     <div>
       <RuleSection
-        no="01"
-        title="分渠道背调方案"
-        note="询盘进入背调时按来源渠道取本行方案执行；删除某渠道行＝该渠道回落保守深调兜底（不是不查）。"
-        extra={
-          readOnly ? null : (
-            <Space size={8} wrap>
-              <Button size="small" disabled={!addable.length} onClick={() =>
-                setF((s) => {
-                  const ch = CHANNEL_ORDER.find((c) => !(c in s));
-                  if (!ch) return s;
-                  return { ...s, [ch]: { channel: ch, ...NEW_ROW_DEFAULT } };
-                })
-              }>
-                添加渠道
-              </Button>
-              <Button size="small" type="primary" loading={mut.isPending} disabled={invalid || !rows.length} onClick={save}>
-                保存背调规则
-              </Button>
-            </Space>
-          )
-        }
-      >
-        <Table<{ channel: string } & ChannelDiligenceRule>
-          size="small"
-          rowKey={(r) => r.channel}
-          dataSource={rows.map(([channel, r]) => ({ ...r, channel }))}
-          pagination={false}
-          scroll={{ x: 900 }}
-          columns={[
-            {
-              title: '渠道',
-              dataIndex: 'channel',
-              width: 150,
-              render: (v: string) => (
-                <Space size={6}>
-                  <Typography.Text strong style={{ fontSize: 13 }}>{CHANNEL_CN[v] ?? v}</Typography.Text>
-                  {!CHANNEL_ORDER.includes(v) ? <Tag color="orange">未知渠道</Tag> : null}
-                </Space>
-              ),
-            },
-            {
-              title: '背调方案',
-              dataIndex: 'plan',
-              width: 120,
-              render: (_, r) => (
-                <Select
-                  size="small"
-                  style={{ width: '100%' }}
-                  disabled={readOnly}
-                  value={r.plan}
-                  options={Object.entries(PLAN_LABELS).map(([value, label]) => ({ value, label }))}
-                  onChange={(v) => setRow(r.channel, { plan: v })}
-                />
-              ),
-            },
-            {
-              title: '背调数据源（至少选一项）',
-              dataIndex: 'dataSources',
-              width: 260,
-              render: (_, r) => (
-                <Select
-                  mode="multiple"
-                  size="small"
-                  style={{ width: '100%' }}
-                  disabled={readOnly}
-                  placeholder="至少选一项"
-                  maxTagCount="responsive"
-                  value={r.dataSources}
-                  options={Object.keys(DS_LABELS).map((value) => ({ value, label: DS_LABELS[value] }))}
-                  optionFilterProp="label"
-                  onChange={(v) => setRow(r.channel, { dataSources: v })}
-                />
-              ),
-            },
-            {
-              title: '红线清单',
-              dataIndex: 'redlineList',
-              width: 150,
-              render: (_, r) => (
-                <Select
-                  size="small"
-                  style={{ width: '100%' }}
-                  disabled={readOnly}
-                  value={r.redlineList}
-                  options={Object.entries(REDLINE_LABELS).map(([value, label]) => ({ value, label }))}
-                  onChange={(v) => setRow(r.channel, { redlineList: v })}
-                />
-              ),
-            },
-            {
-              title: '触发条件',
-              dataIndex: 'trigger',
-              width: 130,
-              render: (v: string) => <Typography.Text type="secondary" style={{ fontSize: 12 }}>{TRIGGER_CN[v] ?? v}</Typography.Text>,
-            },
-            ...(readOnly
-              ? []
-              : [
-                  {
-                    title: '操作',
-                    key: 'ops',
-                    width: 70,
-                    render: (_: unknown, r: ChannelDiligenceRule) => (
-                      <Popconfirm
-                        title="删除该渠道规则？"
-                        description="删除后该渠道背调回落保守兜底（深度背调 + 完整名单），不是不查。"
-                        okText="删除"
-                        okButtonProps={{ danger: true }}
-                        cancelText="取消"
-                        onConfirm={() =>
-                          setF((s) => {
-                            const next = { ...s };
-                            delete next[r.channel];
-                            return next;
-                          })
-                        }
-                      >
-                        <Button size="small" type="link" danger>
-                          删除
-                        </Button>
-                      </Popconfirm>
-                    ),
-                  },
-                ]),
-          ]}
-        />
-        {invalid ? (
-          <Alert style={{ marginTop: 12 }} type="warning" showIcon message="存在数据源为空或红线清单缺失的渠道行，请先补齐再保存。" />
-        ) : null}
-        {mut.isError ? <Alert style={{ marginTop: 12 }} type="error" showIcon message={errText(mut.error)} /> : null}
-        {mut.isSuccess ? (
-          <RuleSaveResult warnings={mut.data.warnings} summary={`共 ${rows.length} 个渠道的背调方案已按上表生效（下次背调执行即按新规则取方案）。`} />
-        ) : null}
-      </RuleSection>
-
-      <RuleSection
-        no="02"
+        no="M6-04-01"
         title="通过与不通过判定规则"
         note="背调出结论时按本节阈值定灯色：绿灯＝可判「通过（确认可开发）」，黄灯＝需人工复核后定，红灯＝命中红线只能判不通过或人工放行。"
         extra={
@@ -366,7 +166,7 @@ export function DiligenceRulesPanel({ readOnly = false }: { readOnly?: boolean }
       </RuleSection>
 
       <RuleSection
-        no="03"
+        no="M6-04-02"
         title="判定纪律"
         mode="readonly"
         note="背调域合规红线纪律，防「机器自动放行」与「绕过人工复核」，不随本页判定规则的调整而改变。"

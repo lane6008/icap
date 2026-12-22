@@ -1,0 +1,18 @@
+  PASS 登录 zhangsan | status=200
+  PASS GET /identity/persons?line=sales | status=200 rows=5
+   花名册：5张三/已入系统  13刘十/已入系统  14郑十一/已入系统  15马十二/已入系统  17陈十四/待添加
+  PASS zhangsan: 存在 person=17 行
+  PASS zhangsan: 17 号 enrolled=false（页面「待添加」） | {"enrolled":false,"accountUserId":null}
+  PASS zhangsan: 姓名/账号/部门正确 | 陈十四/chenshisi/销售1组
+  PASS zhangsan: 岗位「销售业务」推导预填角色 = sales_rep | derivedRole=sales_rep
+  PASS zhangsan: 上级账号自动带出（person.super_id=13 刘十） | superUserId=2711
+  PASS 登录 admin | status=200
+  PASS GET /identity/persons?line=sales | status=200 rows=5
+   花名册：5张三/已入系统  13刘十/已入系统  14郑十一/已入系统  15马十二/已入系统  17陈十四/待添加
+  PASS admin: 存在 person=17 行
+  PASS admin: 17 号 enrolled=false（页面「待添加」） | {"enrolled":false,"accountUserId":null}
+  PASS admin: 姓名/账号/部门正确 | 陈十四/chenshisi/销售1组
+  PASS admin: 岗位「销售业务」推导预填角色 = sales_rep | derivedRole=sales_rep
+  PASS admin: 上级账号自动带出（person.super_id=13 刘十） | superUserId=2711
+
+结果：PASS 14 / FAIL 0

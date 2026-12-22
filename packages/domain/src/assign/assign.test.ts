@@ -7,6 +7,7 @@ import {
   aiFallback,
   roundRobin,
   pickLeastLoaded,
+  validateDirectedRules,
   type AssignCandidate,
   type DirectedRule,
 } from './rules.js';
@@ -78,6 +79,116 @@ describe('assignInquiry（分派）', () => {
     const rules: DirectedRule[] = [{ ruleType: 'channel', matchKey: 'alibaba', groupTag: 'g1', priority: 1 }];
     const m = matchDirected({ level: 'C', channel: 'alibaba' }, rules, [cand({ personId: 1, groupTags: ['g1'] }), cand({ personId: 2, groupTags: ['g2'] })]);
     expect(m.pool.map((c) => c.personId)).toEqual([1]);
+  });
+});
+
+describe('matchDirected 资深组别门槛（M6-05-03）', () => {
+  const pool = () => [cand({ personId: 1, seniority: 2 }), cand({ personId: 2, seniority: 4 }), cand({ personId: 3, seniority: 5 })];
+
+  it('未设门槛时候选池不变（向后兼容）', () => {
+    const m = matchDirected({ level: 'B', region: 'EMEA' }, [{ ruleType: 'territory', matchKey: 'EMEA', groupTag: 'g1', priority: 1 }], [
+      cand({ personId: 1, groupTags: ['g1'] }),
+      cand({ personId: 2, groupTags: ['g1'] }),
+      cand({ personId: 3, groupTags: ['g2'] }),
+    ]);
+    expect(m.pool.map((c) => c.personId)).toEqual([1, 2]);
+  });
+
+  it('固定目标低于门槛 → 不固定到人，只按门槛收窄候选池', () => {
+    const m = matchDirected({ level: 'B', region: 'EMEA' }, [{ ruleType: 'territory', matchKey: 'EMEA', targetPersonId: 1, minSeniority: 4, priority: 1 }], pool());
+    expect(m.personId).toBeNull();
+    expect(m.pool.map((c) => c.personId)).toEqual([2, 3]);
+  });
+
+  it('固定目标达标 → 直接命中并在理由里写明门槛', () => {
+    const m = matchDirected({ level: 'B', region: 'EMEA' }, [{ ruleType: 'territory', matchKey: 'EMEA', targetPersonId: 2, minSeniority: 4, priority: 1 }], pool());
+    expect(m.personId).toBe(2);
+    expect(m.reason).toContain('≥4');
+  });
+
+  it('组标签与门槛叠加 → 既在组又达标才留下', () => {
+    const cands = [cand({ personId: 1, seniority: 2, groupTags: ['senior'] }), cand({ personId: 2, seniority: 4, groupTags: ['senior'] }), cand({ personId: 3, seniority: 5, groupTags: ['junior'] })];
+    const m = matchDirected({ level: 'B', region: 'EMEA' }, [{ ruleType: 'territory', matchKey: 'EMEA', groupTag: 'senior', minSeniority: 4, priority: 1 }], cands);
+    expect(m.pool.map((c) => c.personId)).toEqual([2]);
+  });
+
+  it('只设门槛（不固定人不限组）→ 按门槛收窄', () => {
+    const m = matchDirected({ level: 'B', channel: 'alibaba' }, [{ ruleType: 'channel', matchKey: 'alibaba', minSeniority: 5, priority: 1 }], pool());
+    expect(m.personId).toBeNull();
+    expect(m.pool.map((c) => c.personId)).toEqual([3]);
+    expect(m.reason).toContain('资深组别');
+  });
+
+  it('门槛把全体排除 → 不强行分派，回落通用候选池', () => {
+    const m = matchDirected({ level: 'B', region: 'EMEA' }, [{ ruleType: 'territory', matchKey: 'EMEA', minSeniority: 5, priority: 1 }], [cand({ personId: 1, seniority: 2 }), cand({ personId: 2, seniority: 3 })]);
+    expect(m.pool.map((c) => c.personId)).toEqual([1, 2]);
+  });
+
+  it('assignInquiry 全链路：门槛命中后从资深池择优', () => {
+    const rules: DirectedRule[] = [{ ruleType: 'territory', matchKey: 'EMEA', minSeniority: 4, priority: 1 }];
+    const r = assignInquiry({ level: 'B', region: 'EMEA' }, { candidates: pool(), rules });
+    expect([2, 3]).toContain(r.personId);
+    expect(r.personId).not.toBe(1);
+  });
+});
+
+describe('validateDirectedRules（M6-05-03 保存校验）', () => {
+  it('合法行归一化并按优先级排序', () => {
+    const { rows, warnings } = validateDirectedRules([
+      { rule_type: 'product', match_key: 'LED', target_person_id: 3, priority: 40 },
+      { rule_type: 'territory', match_key: 'EMEA', min_seniority: 4, priority: 10 },
+    ]);
+    expect(warnings).toEqual([]);
+    expect(rows.map((r) => r.match_key)).toEqual(['EMEA', 'LED']);
+    expect(rows[0]?.min_seniority).toBe(4);
+    expect(rows[1]?.target_person_id).toBe(3);
+  });
+
+  it('空数组合法（表示清空定向规则）', () => {
+    const { rows, warnings } = validateDirectedRules([]);
+    expect(rows).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('非数组输入不采纳任何行', () => {
+    const { rows, warnings } = validateDirectedRules({ foo: 1 });
+    expect(rows).toEqual([]);
+    expect(warnings.length).toBeGreaterThan(0);
+  });
+
+  it('非法维度/未填命中值的行剔除并告警', () => {
+    const { rows, warnings } = validateDirectedRules([
+      { rule_type: 'age', match_key: 'EMEA', min_seniority: 4 },
+      { rule_type: 'territory', match_key: '  ', min_seniority: 4 },
+      { rule_type: 'channel', match_key: 'email', min_seniority: 3 },
+    ]);
+    expect(rows.map((r) => r.match_key)).toEqual(['email']);
+    expect(warnings.length).toBe(2);
+  });
+
+  it('资深组别门槛越界 → 回落不限并告警；回落后再无收窄条件的行被剔除', () => {
+    const { rows, warnings } = validateDirectedRules([
+      { rule_type: 'territory', match_key: 'NA', group_tag: 'sales1', min_seniority: 6 },
+      { rule_type: 'territory', match_key: 'APAC', min_seniority: 9 },
+    ]);
+    expect(rows.map((r) => r.match_key)).toEqual(['NA']);
+    expect(rows[0]?.min_seniority).toBeNull();
+    expect(warnings.length).toBe(3); // 两条越界 + 一条全空剔除
+  });
+
+  it('固定目标/组别/门槛全空的行剔除', () => {
+    const { rows, warnings } = validateDirectedRules([{ rule_type: 'language', match_key: 'ja' }]);
+    expect(rows).toEqual([]);
+    expect(warnings.some((w) => w.includes('剔除'))).toBe(true);
+  });
+
+  it('完全重复行只留一条', () => {
+    const { rows, warnings } = validateDirectedRules([
+      { rule_type: 'territory', match_key: 'NA', min_seniority: 3, priority: 20 },
+      { rule_type: 'territory', match_key: 'NA', min_seniority: 3, priority: 20 },
+    ]);
+    expect(rows.length).toBe(1);
+    expect(warnings.some((w) => w.includes('重复'))).toBe(true);
   });
 });
 

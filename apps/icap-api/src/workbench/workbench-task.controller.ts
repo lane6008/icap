@@ -1,4 +1,4 @@
-// 管理工作台任务定义端点（M8 系统设置）。写操作仅 setting:edit（system_admin）。
+// 管理工作台任务定义端点（M9 系统设置）。写操作仅 setting:edit（system_admin）。
 // - GET    /system/workbench-tasks        维护页列表（含停用项）
 // - POST   /system/workbench-tasks        新增业务定义
 // - PATCH  /system/workbench-tasks/:id    编辑（含启停 / 改处理角色）

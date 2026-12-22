@@ -1,4 +1,4 @@
-// 口令哈希与密码策略（M9-03/04/05、PRD 4.3）。
+// 口令哈希与密码策略（M10-02/04/05、PRD 4.3）。
 // Argon2id（m=64MiB/t=3/p=4）优先，bcrypt cost≥12 备选；hash_algo 版本化便于平滑升级。
 // 明文绝不落库/入日志/回显。
 import { randomBytes } from 'node:crypto';
@@ -50,7 +50,7 @@ export function generateTempPassword(len = 6): string {
   return out;
 }
 
-// 弱口令字典（最小基线，实际可接入 HaveIBeenPwned/公司黑名单；M9-03）
+// 弱口令字典（最小基线，实际可接入 HaveIBeenPwned/公司黑名单；M10-02）
 const DICT = new Set([
   'password', '123456', '12345678', 'qwerty', 'abc123456', 'iloveyou',
   'admin123', 'welcome1', 'password1', 'icap12345', '1111111111',

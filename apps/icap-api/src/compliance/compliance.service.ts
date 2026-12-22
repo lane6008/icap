@@ -1,12 +1,13 @@
-// 跨境合规门禁 + 规则上线（WP-17 / M6-01/03、PRD 第七章、PIPL/GDPR/新加坡 PDPA）。
+// 跨境合规门禁 + 规则上线（WP-17 / M6-01、PRD 第七章、PIPL/GDPR/新加坡 PDPA）。
 // 门禁：compliance_gate 存三要素（PIA/出境路径/法定路径三选一）；未齐备则真实客户数据禁用跨境（ferry 串联强制）。
-// 规则上线：compliance_rule 存 M6-01 采集过滤 + M6-03 分渠道背调方案（jsonb + active 生效），domain 校验回落、合规强制项不可关。
+// 规则上线：compliance_rule 存 M6-01 采集过滤 + M6-04 判定门槛（jsonb + active 生效），domain 校验回落、合规强制项不可关。
+//（M6-04 分渠道背调方案已下线：背调方案/数据源/红线清单改由 M3 发起背调表单逐单选择，见 diligence.service.ts run()）
 // 出境字段最小化清单：直接暴露 domain EXPORTABLE_FIELDS（白名单），PII 一律拒出境；清单入审计由 ferry.enqueue 保证。
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
+import { FeishuService } from '../feishu/feishu.service.js';
 import { randomUUID } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
 import {
-  DEFAULT_CHANNEL_DILIGENCE,
   DEFAULT_COLLECTION_FILTER,
   DEFAULT_DILIGENCE_VERDICT,
   EXPORTABLE_FIELDS,
@@ -19,10 +20,8 @@ import {
   isLawfulBasis,
   validateAgentReviewRule,
   validateCollectionFilterRule,
-  validateDiligenceRules,
   validateDiligenceVerdictRule,
   type AgentReviewRule,
-  type ChannelDiligenceRule,
   type CollectionFilterRule,
   type CrossBorderGateResult,
   type DiligenceVerdictRule,
@@ -47,6 +46,8 @@ interface GateRowFull extends GateRow {
 @Injectable()
 export class ComplianceService {
   private readonly logger = new Logger('compliance');
+
+  constructor(@Optional() private readonly feishu?: FeishuService) {}
 
   /** 读取跨境门禁状态（三要素）→ domain 判定放行/回落。 */
   async gateStatus(): Promise<CrossBorderGateResult & { reviewDocRef: string | null }> {
@@ -149,6 +150,17 @@ export class ComplianceService {
     const gate = await this.gateStatus();
     await this.#audit(actorUserId, 'compliance_gate_attest', gate.allowed ? 'ask' : 'allow', `allowed=${gate.allowed};mode=${gate.mode};basis=${basis ?? '-'}`);
     this.logger.log(JSON.stringify({ event: 'compliance_gate_attest', actorUserId, allowed: gate.allowed, mode: gate.mode, reasons: gate.reasons }));
+    // PIA 联签门禁：已部分签署但未齐备放行 → 飞书提醒剩余联签人（M6-10 联签人 + 治理层 gm/owner）
+    if (this.feishu && !gate.allowed && (input.piaApproved || input.exportPathConfirmed || basis !== null)) {
+      const exclude = [actorUserId];
+      const cs = await this.feishu.findCountersignRecipients('pia.joint_sign', { excludeUserIds: exclude });
+      const roleIds = await this.feishu.findUsersByRoles(['gm', 'owner'], { excludeUserIds: exclude });
+      await this.feishu.notifyApprovalBatch([...cs, ...roleIds.map((userId) => ({ userId }))], {
+        title: 'PIA 联签提醒：跨境合规门禁联签尚未齐备',
+        body: `当前联签进度：PIA 审批${input.piaApproved ? '已签署' : '未签署'}、出境路径${input.exportPathConfirmed ? '已确认' : '未确认'}、法定路径${basis !== null ? '已指定' : '未指定'}；跨境合规门禁仍未放行，请相关会签/联签人及时补齐。`,
+        link: '/app/M9/compliance',
+      });
+    }
     return gate;
   }
 
@@ -160,18 +172,15 @@ export class ComplianceService {
     }
   }
 
-  /** 读取已上线规则（M6-01/03）。缺失回落 domain 默认。 */
-  async getRules(): Promise<{ collectionFilter: CollectionFilterRule; collectionActive: boolean; diligence: Record<string, ChannelDiligenceRule>; diligenceActive: boolean }> {
+  /** 读取已上线规则（M6-01 采集过滤）。缺失回落 domain 默认。（M6-04 分渠道背调方案已下线，改由 M3 发起背调表单逐单选择）*/
+  async getRules(): Promise<{ collectionFilter: CollectionFilterRule; collectionActive: boolean }> {
     const { rows } = await appPool.query(`SELECT code, config, active FROM compliance_rule WHERE org_id=$1`, [ORG_ID]);
     const byCode = new Map<string, { config: unknown; active: boolean }>();
     for (const r of rows) byCode.set(String(r.code), { config: r.config, active: Boolean(r.active) });
     const cf = byCode.get('collection_filter');
-    const dc = byCode.get('diligence_channel');
     return {
       collectionFilter: (cf?.config as CollectionFilterRule | undefined) ?? DEFAULT_COLLECTION_FILTER,
       collectionActive: cf?.active ?? true,
-      diligence: (dc?.config as Record<string, ChannelDiligenceRule> | undefined) ?? DEFAULT_CHANNEL_DILIGENCE,
-      diligenceActive: dc?.active ?? true,
     };
   }
 
@@ -188,29 +197,6 @@ export class ComplianceService {
     await this.#audit(actorUserId, 'compliance_rule_collection', 'allow', `ok=${v.ok};warnings=${v.warnings.length}`);
     this.logger.log(JSON.stringify({ event: 'compliance_rule_collection', actorUserId, ok: v.ok, warnings: v.warnings }));
     return { resolved: v.resolved, warnings: v.warnings };
-  }
-
-  /** 上线分渠道背调规则（M6-03）：domain 校验（空表/非法回落告警，不静默降级为不查），版本 +1，入审计。 */
-  async saveDiligenceRules(
-    actorUserId: number,
-    rules: Record<string, { plan?: string; dataSources?: string[]; redlineList?: string }>,
-  ): Promise<{ warnings: string[] }> {
-    const v = validateDiligenceRules(rules);
-    if (!v.ok && (!rules || Object.keys(rules).length === 0)) {
-      // 空表不落库（保留默认上线方案），仅返回告警——不静默清空既有生效规则。
-      await this.#audit(actorUserId, 'compliance_rule_diligence', 'deny', 'empty_rejected');
-      return { warnings: v.warnings };
-    }
-    await appPool.query(
-      `INSERT INTO compliance_rule (org_id, code, config, active, version, updated_by)
-       VALUES ($1,'diligence_channel',$2,true,1,$3)
-       ON CONFLICT (org_id, code)
-       DO UPDATE SET config=$2, active=true, version=compliance_rule.version+1, updated_by=$3, updated_at=now()`,
-      [ORG_ID, JSON.stringify(rules), actorUserId],
-    );
-    await this.#audit(actorUserId, 'compliance_rule_diligence', v.ok ? 'allow' : 'ask', `ok=${v.ok};warnings=${v.warnings.length}`);
-    this.logger.log(JSON.stringify({ event: 'compliance_rule_diligence', actorUserId, ok: v.ok, warnings: v.warnings }));
-    return { warnings: v.warnings };
   }
 
   /** 当前生效的背调判定规则（供背调执行链路读取；逐项回落领域默认）。 */
@@ -327,12 +313,23 @@ export class ComplianceService {
     const id = Number(rows[0].id);
     await this.#audit(actorUserId, 'sg_agent_rule_propose', 'ask', `id=${id};warnings=${v.warnings.length}`);
     this.logger.log(JSON.stringify({ event: 'sg_agent_rule_propose', id, actorUserId, warnings: v.warnings }));
+    if (this.feishu) {
+      const excl = [actorUserId];
+      const capIds = await this.feishu.findUsersByCapability('rule:approve', { excludeUserIds: excl });
+      const delegIds = await this.feishu.findDelegateeUserIds('sg_rule.change', { excludeUserIds: excl });
+      await this.feishu.notifyApprovalBatch([...new Set([...capIds, ...delegIds])].map((userId) => ({ userId })), {
+        title: '境外规则审核提醒：您有新的规则变更待审核',
+        body: `境外审核规则变更申请 #${id} 已提交（须「审核 + 会签」三方分离后方可生效），变更理由：${why}，请及时审核。`,
+        link: '/app/M6/agent-rule',
+        traceId: `aq_sgr_${id}`,
+      });
+    }
     return { id, status: String(rows[0].status), warnings: v.warnings };
   }
 
   /** 审核（**不得自审**）：通过 → 待会签；驳回 → rejected（不生效）。 */
   async reviewRuleChange(actorUserId: number, id: number, approve: boolean, note?: string): Promise<{ id: number; status: string }> {
-    // 仅限合规规则（sg_agent_review）的申请；风控闸门阈值变更走 M8-05 自己的审批流，不在本流程内。
+    // 仅限合规规则（sg_agent_review）的申请；风控闸门阈值变更走 M6-08 自己的审批流，不在本流程内。
     const { rows } = await appPool.query(`SELECT id, status, requested_by FROM rule_change_request WHERE org_id=$1 AND id=$2 AND rule_code='sg_agent_review'`, [ORG_ID, id]);
     if (rows.length === 0) throw new NotFoundException(`规则变更申请 ${id} 不存在`);
     const cur = rows[0] as { id: number; status: string; requested_by: number };
@@ -350,6 +347,22 @@ export class ComplianceService {
     );
     await this.#audit(actorUserId, 'sg_agent_rule_review', approve ? 'ask' : 'deny', `id=${id};status=${next}`);
     this.logger.log(JSON.stringify({ event: 'sg_agent_rule_review', id, actorUserId, status: next }));
+    // 审核通过进入待会签 → 飞书提醒会签人（三方分离：排除申请人与审核人；含 M6-10/M9-11 会签人与规则审批权限人）
+    if (approve && this.feishu) {
+      const excl = [actorUserId, Number(cur.requested_by)];
+      const capIds = await this.feishu.findUsersByCapability('rule:approve', { excludeUserIds: excl });
+      const cs = await this.feishu.findCountersignRecipients('sg_rule.countersign', { excludeUserIds: excl });
+      const delegIds = await this.feishu.findDelegateeUserIds('sg_rule.countersign', { excludeUserIds: excl });
+      await this.feishu.notifyApprovalBatch(
+        [...capIds.map((userId) => ({ userId })), ...cs, ...delegIds.map((userId) => ({ userId }))],
+        {
+          title: '会签提醒：境外审核规则变更已通过审核，待您会签',
+          body: `境外审核规则变更申请 #${id} 已审核通过，进入待会签环节（会签人不得为申请人或审核人），会签通过后即生效。请及时处理。`,
+          link: '/app/M6/agent-rule',
+          traceId: `aq_sgcs_${id}`,
+        },
+      );
+    }
     return { id, status: next };
   }
 

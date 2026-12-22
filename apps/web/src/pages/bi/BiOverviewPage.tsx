@@ -5,6 +5,7 @@ import { Alert, Col, Row, Typography } from 'antd';
 import { ChartCard } from '../../bi/ChartCard.js';
 import { DataTable } from '../../bi/DataTable.js';
 import { KpiRow } from '../../bi/KpiRow.js';
+import { MarketingRoiSection } from './MarketingRoiSection.js';
 import type { KpiDef } from '../../bi/KpiRow.js';
 import { PeriodBar, useBiPeriod } from '../../bi/PeriodBar.js';
 import { useBi } from '../../bi/useBi.js';
@@ -123,7 +124,7 @@ export function BiOverviewPage() {
       <KpiRow items={kpi} />
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} xl={16}>
-          <ChartCard title="漏斗周趋势" note="按周分桶：入漏斗 / 阶段推进 / 丢单（funnel_event，PRD M4-01）" option={trendOption} loading={q.isLoading} empty="暂无样本（时间轴内无阶段事件）" height={300} />
+          <ChartCard title="漏斗周趋势" note="按周分桶：入漏斗 / 阶段推进 / 丢单（funnel_event）" option={trendOption} loading={q.isLoading} empty="暂无样本（时间轴内无阶段事件）" height={300} />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="漏斗存量分布" note="各阶段当前存量（mv_funnel_stage）" option={funnelOpt} loading={q.isLoading} height={300} />
@@ -132,21 +133,22 @@ export function BiOverviewPage() {
           <ChartCard title="询盘分级" note="A/B/C/D 结构（PRD 9.1 分级）" option={d?.levelBuckets?.some((b) => b.value) ? pieOption(d.levelBuckets, { ring: true }) : null} loading={q.isLoading} height={260} />
         </Col>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="渠道分布 Top10" note="询盘来源渠道（PRD M4-02）" option={d?.channelBuckets?.some((b) => b.value) ? barOption(d.channelBuckets, { horizontal: true }) : null} loading={q.isLoading} height={260} />
+          <ChartCard title="渠道分布 Top10" note="询盘来源渠道" option={d?.channelBuckets?.some((b) => b.value) ? barOption(d.channelBuckets, { horizontal: true }) : null} loading={q.isLoading} height={260} />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="目的国分布 Top8" note="inquiry.elements.destination" option={d?.destinationBuckets?.some((b) => b.value) ? pieOption(d.destinationBuckets) : null} loading={q.isLoading} height={260} />
         </Col>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="客户价值分层" note="customer.value_tier 四档（PRD M5-03）" option={d?.valueTierBuckets?.some((b) => b.value) ? pieOption(d.valueTierBuckets, { rose: true }) : null} loading={q.isLoading} height={260} />
+          <ChartCard title="客户价值分层" note="customer.value_tier 四档" option={d?.valueTierBuckets?.some((b) => b.value) ? pieOption(d.valueTierBuckets, { rose: true }) : null} loading={q.isLoading} height={260} />
         </Col>
         <Col xs={24} md={12} xl={16}>
-          <ChartCard title="客户 RFM 分布" note="x=频次 / y=金额 / 气泡=最近联系天数 / 色=价值档（PRD M5-03，引用不复制）" option={rfmOpt} loading={q.isLoading} empty="暂无 RFM 样本" height={300} />
+          <ChartCard title="客户 RFM 分布" note="x=频次 / y=金额 / 气泡=最近联系天数 / 色=价值档（引用不复制）" option={rfmOpt} loading={q.isLoading} empty="暂无 RFM 样本" height={300} />
         </Col>
       </Row>
+      <MarketingRoiSection />
       <div style={{ marginTop: 16 }}>
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          未开放指标：CAC、渠道 ROI、寄样转化率、回款/账期/出运/毛利（无对应事实源或属 ERP 口径，详见 PRD 第九章）。
+          未开放指标：寄样转化率、回款/账期/出运/毛利（无对应事实源或属 ERP 口径，详见 PRD 第九章）；渠道 ROI、获客成本已由上方「市场媒体投放 ROI 分析」（读取外部投放资料）提供。
         </Typography.Text>
       </div>
       <div style={{ marginTop: 12 }}>

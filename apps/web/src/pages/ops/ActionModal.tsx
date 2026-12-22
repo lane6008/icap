@@ -4,6 +4,7 @@
 // field.optionsFrom：下拉候选改读只读列表接口（如「测试摆渡」先选境外数据源），弹窗打开时才拉；
 //   filter 可读当前表单值、dependsOn 声明依赖字段（如「通道 → 发件账号」，切通道后自动清掉不属于新通道的已选账号）。
 // field.optionsFor / maxSelected：候选随本单其它字段联动（如「兼任角色」只列主食用的下属角色）+ 多选上限，前端就地校。
+// field.roles / field.adminOnly：字段级可见性（filterFields）——命中不了的字段既不渲染也不提交，避免预填值回传吃 403。
 // action.defaultsFrom：弹窗打开时读一个只读 GET，同名键预填进表单；路径支持 `:xxx` 行占位符（行操作按行取初值）。
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
@@ -16,7 +17,9 @@ import { queryClient } from '../../queryClient.js';
 import { DataView } from '../DataView.js';
 import { errText, renderValue } from './cells.js';
 import { InquiryBrief } from './InquiryBrief.js';
+import { JsonFieldEditor } from './JsonFieldEditor.js';
 import { fieldLabel, valueLabel } from './labels.js';
+import { WonGatePanel } from './WonGatePanel.js';
 import type { ActionDef, FieldDef, OptionsFromDef } from './types.js';
 
 export interface ActionModalProps {
@@ -27,9 +30,27 @@ export interface ActionModalProps {
   rowIdKey?: string;
   /** 深链预填值（工作台「去处理」跳转时带入）；数字字段自动转数值。 */
   initialValues?: Record<string, string>;
+  /** 当前登录者角色（供 field.roles / field.adminOnly 做字段级收窄）。 */
+  userRoles?: string[];
+  /** 是否走全开旁路（system_admin/gm/owner）；由 OpsPage 按同一口径传入。 */
+  isFullAccess?: boolean;
   open: boolean;
   onClose: () => void;
   onDone?: () => void;
+}
+
+const FULL_ACCESS_ROLES = ['system_admin', 'gm', 'owner'];
+
+/**
+ * 字段级可见性：adminOnly 一律只认 system_admin；roles 白名单缺省=可见即可填（全开角色旁路）。
+ * 渲染与提交共用本结果（buildPayload 只遍历传入的 fields），避免隐藏字段被预填值悄悄回传而吃 403。
+ */
+export function filterFields(fields: FieldDef[], userRoles: string[] = [], isFullAccess = false): FieldDef[] {
+  return fields.filter((f) => {
+    if (f.adminOnly) return userRoles.includes('system_admin');
+    if (f.roles) return isFullAccess || userRoles.some((r) => f.roles?.includes(r));
+    return true;
+  });
 }
 
 const TOKEN_RE = /:([A-Za-z0-9_]+)/g;
@@ -85,7 +106,7 @@ function parseJson(raw: unknown, label: string): unknown {
   try {
     return JSON.parse(raw);
   } catch {
-    throw new Error(`${label} 不是合法 JSON`);
+    throw new Error(`${label}格式不正确，请按表单要求重新填写`);
   }
 }
 
@@ -140,7 +161,12 @@ export function buildPayload(
     if (f.sameAs) continue; // 确认字段（如「确认新密码」）只做前端一致性校验，不提交
     let v = values[f.name];
     if (f.type === 'json') v = parseJson(v, f.label);
-    const empty = v === undefined || v === null || v === '';
+    const empty =
+      v === undefined ||
+      v === null ||
+      v === '' ||
+      (f.skipEmptyArray && Array.isArray(v) && v.length === 0) ||
+      (f.type === 'json' && f.jsonMode === 'kv' && typeof v === 'object' && Object.keys(v as object).length === 0);
     if (empty) {
       if (f.emptyAsNull) {
         if (action.queryFields?.includes(f.name)) query[f.name] = '';
@@ -297,13 +323,50 @@ export function renderField(
   values?: Record<string, unknown>,
   getFieldValue?: (name: string) => unknown,
 ): ReactElement {
-  // JSON 合法性在提交时由 parseJson 统一校验并回显错误，避免引入 antd 深层类型依赖。
-  const rules: FormRule[] = f.required ? [{ required: true, message: `请填写${f.label}` }] : [];
-  // 多选必填：空数组不算「已填」（required 不带 type 时不拦空数组），前端就地拦，后端同样会 400
+  // 必填与非空校验：对象/数组字段不用 antd 原生 required（空对象 {} 不被拦），统一走自定义校验
+  const isObjJson = f.type === 'json' && (f.jsonMode ?? 'fields') !== 'tags' && (f.jsonMode ?? 'fields') !== 'rows';
+  const rules: FormRule[] = f.required && f.type !== 'json' ? [{ required: true, message: `请填写${f.label}` }] : [];
+  // 多选必填：空数组不算「已填」，前端就地拦，后端同样会 400
   if (f.type === 'multiselect' && f.required) {
     rules.push({
       validator: async (_rule: unknown, v: unknown) => {
         if (!Array.isArray(v) || v.length === 0) throw new Error(`请选择${f.label}`);
+      },
+    });
+  }
+  if (f.type === 'json') {
+    rules.push({
+      validator: async (_rule: unknown, raw: unknown) => {
+        const mode = f.jsonMode ?? 'fields';
+        let v: unknown = raw;
+        if (typeof v === 'string') {
+          if (!v.trim()) v = undefined;
+          else {
+            try { v = JSON.parse(v); } catch { throw new Error(`${f.label}内容格式不正确，请重新填写`); }
+          }
+        }
+        if (v === undefined || v === null || v === '') {
+          if (f.required) throw new Error(mode === 'rows' ? `请添加并填写${f.label}` : `请填写${f.label}`);
+          return;
+        }
+        if (mode === 'fields' && (typeof v !== 'object' || Array.isArray(v))) throw new Error(`${f.label}请按各项要求填写`);
+        if (mode === 'rows' && !Array.isArray(v)) throw new Error(`${f.label}请逐行填写`);
+        if (f.required && Array.isArray(v) && v.length === 0) throw new Error(`请至少添加一行${f.label}`);
+        if (f.required && isObjJson && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every((x) => x === undefined || x === null || x === '')) {
+          throw new Error(`请填写${f.label}`);
+        }
+        if (mode === 'fields' && f.required && f.jsonFields?.length) {
+          const rec = v as Record<string, unknown>;
+          const miss = f.jsonFields.filter((sf) => (sf.required !== false) && (rec[sf.key] === undefined || rec[sf.key] === null || rec[sf.key] === '')).map((sf) => sf.label);
+          if (miss.length) throw new Error(`${f.label}尚缺：${miss.join('、')}`);
+        }
+        if (mode === 'rows' && Array.isArray(v) && f.jsonFields?.some((sf) => sf.required)) {
+          for (let i = 0; i < v.length; i++) {
+            const rowObj = (v[i] ?? {}) as Record<string, unknown>;
+            const miss = (f.jsonFields ?? []).filter((sf) => sf.required && (rowObj[sf.key] === undefined || rowObj[sf.key] === null || rowObj[sf.key] === '')).map((sf) => sf.label);
+            if (miss.length) throw new Error(`第 ${i + 1} 行尚未填写：${miss.join('、')}`);
+          }
+        }
       },
     });
   }
@@ -317,15 +380,17 @@ export function renderField(
       },
     });
   }
-  // 候选联动：按当前表单值算出可选项（主角色未选时为空集），并在前端就地拦住越界选择
+  // 候选联动：按当前表单值算出可选项，并在前端就地拦住越界选择（单选与多选同口径）
   const linked = f.optionsFor ? f.optionsFor(values ?? {}) : undefined;
-  if (f.type === 'multiselect' && (linked !== undefined || f.maxSelected !== undefined)) {
+  if ((f.type === 'multiselect' && (linked !== undefined || f.maxSelected !== undefined)) || (f.type === 'select' && linked !== undefined)) {
     rules.push({
       validator: async (_rule: unknown, v: unknown) => {
-        const arr = Array.isArray(v) ? v.map(String) : [];
+        const arr = Array.isArray(v) ? v.map(String) : v === undefined || v === null || v === '' ? [] : [String(v)];
         if (arr.length === 0) return;
         if (f.maxSelected !== undefined && arr.length > f.maxSelected) throw new Error(`${f.label}最多选 ${f.maxSelected} 个`);
-        if (linked !== undefined && arr.some((x) => !linked.includes(x))) throw new Error(`${f.label}只能选主角色管辖范围内的下属角色，请先定主角色再重选`);
+        if (linked !== undefined && arr.some((x) => !linked.includes(x))) {
+          throw new Error(f.optionsForMessage ?? `${f.label}中有选项不在当前可选范围内，请重新选择`);
+        }
       },
     });
   }
@@ -340,6 +405,8 @@ export function renderField(
     control = (
       <Select
         mode={f.type === 'multiselect' ? 'multiple' : undefined}
+        showSearch
+        optionFilterProp="label"
         placeholder={f.placeholder ?? '请选择'}
         allowClear={!f.required}
         loading={dynamic?.loading}
@@ -356,7 +423,7 @@ export function renderField(
       <Input.Password autoComplete="new-password" placeholder={f.placeholder} />
     );
   else if (f.type === 'textarea') control = <Input.TextArea rows={3} placeholder={f.placeholder} />;
-  else if (f.type === 'json') control = <Input.TextArea rows={5} placeholder={f.placeholder ?? '{ }'} style={{ fontFamily: 'monospace', fontSize: 12 }} />;
+  else if (f.type === 'json') control = <JsonFieldEditor def={f} />;
   else control = <Input placeholder={f.placeholder} />;
 
   return (
@@ -374,21 +441,25 @@ export function renderField(
   );
 }
 
-export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open, onClose, onDone }: ActionModalProps) {
+export function ActionModal({ action, row, rowIdKey = 'id', initialValues, userRoles = [], isFullAccess = FULL_ACCESS_ROLES.some((r) => userRoles.includes(r)), open, onClose, onDone }: ActionModalProps) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<unknown>(undefined);
   const [resultTitle, setResultTitle] = useState<string | undefined>(undefined);
+  /** 主提交成功后递增，触发内嵌赢单门禁面板自动重查。 */
+  const [wonGateRefresh, setWonGateRefresh] = useState(0);
   /** 已预填过的 defaultsFrom 数据（避免重复覆盖用户已改的值）。 */
   const appliedRef = useRef<unknown>(null);
+  // 本角色可见字段（field.roles / field.adminOnly）：表单渲染、预填与提交 payload 共用同一集合
+  const fields = filterFields(action.fields ?? [], userRoles, isFullAccess);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
     setResult(undefined);
     setResultTitle(undefined);
-    const fields = action.fields ?? [];
+    setWonGateRefresh(0);
     const initial: Record<string, unknown> = {};
     for (const f of fields) {
       if (f.defaultValue !== undefined) initial[f.name] = f.defaultValue;
@@ -421,7 +492,7 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
     if (!open || !defaultsPath || !isRecord(data) || appliedRef.current === data) return;
     appliedRef.current = data;
     const patch: Record<string, unknown> = {};
-    for (const f of action.fields ?? []) if (f.name in data && data[f.name] !== undefined) patch[f.name] = data[f.name];
+    for (const f of fields) if (f.name in data && data[f.name] !== undefined) patch[f.name] = data[f.name];
     if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
   }, [open, defaultsQuery.data, action, form]);
 
@@ -431,7 +502,7 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
     try {
       // 第二提交按钮：同一表单、覆盖部分字段值（可同时换写接口路径）
       const merged = alt?.overrides ? { ...values, ...alt.overrides } : values;
-      const { body, query } = buildPayload(action, merged);
+      const { body, query } = buildPayload({ ...action, fields }, merged);
       const target = alt?.path ? { ...action, path: alt.path } : action;
       const path = withQuery(resolvePath(target, merged, row, action.rowIdKey ?? rowIdKey), query);
       const method = action.method ?? 'POST';
@@ -441,13 +512,20 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
           : method === 'PATCH'
             ? await apiPatch(path, body)
             : await apiPost(path, body);
-      setResult(data ?? null);
-      setResultTitle(alt?.resultTitle ?? action.resultTitle);
       message.success(alt?.successText ?? action.successText ?? `${action.label}已执行`);
       // 本人资料类操作（改登录名 / 改密）会改变会话信息：失效 ['me']，让顶栏账号与登录态即时刷新。
       void queryClient.invalidateQueries({ queryKey: ['me'] });
+      // closeOnSuccess：取消/作废这类终态操作，确认后直接关窗并刷新列表，不内嵌「执行结果」区块。
+      if (action.closeOnSuccess) {
+        onDone?.();
+        onClose();
+        return;
+      }
+      setResult(data ?? null);
+      setResultTitle(alt?.resultTitle ?? action.resultTitle);
       // 有回显来源的设置类操作：重拉当前配置，下次打开弹窗即最新值
       if (action.defaultsFrom) void queryClient.invalidateQueries({ queryKey: ['ops-defaults', defaultsPath] });
+      if (action.wonGateCheck) setWonGateRefresh((n) => n + 1);
       onDone?.();
     } catch (e) {
       setError(errText(e));
@@ -464,7 +542,7 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
     const alt = action.altSubmit;
     if (!alt) return;
     const overridden = new Set(Object.keys(alt.overrides ?? {}));
-    const names = (action.fields ?? []).map((f) => f.name).filter((n) => !overridden.has(n));
+    const names = fields.map((f) => f.name).filter((n) => !overridden.has(n));
     try {
       if (names.length > 0) await form.validateFields(names);
     } catch {
@@ -473,8 +551,6 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
     }
     await submit(form.getFieldsValue() as Record<string, unknown>, alt);
   };
-
-  const fields = action.fields ?? [];
 
   // 弹窗内只读详情（当前只有台账行会带 rawId）：行主键与详情接口同一 id 口径
   const detailPath =
@@ -538,7 +614,7 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
       confirmLoading={loading}
       destroyOnHidden
       centered
-      width={detailPath ? 900 : fields.length > 3 ? 680 : 560}
+      width={detailPath ? 900 : action.wonGateCheck ? 760 : fields.length > 3 ? 680 : 560}
       styles={{ body: { maxHeight: '72vh', overflowY: 'auto', overflowX: 'hidden', paddingRight: 8 } }}
       title={action.label}
       okButtonProps={{ danger: action.danger }}
@@ -603,6 +679,16 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, open,
       <Form form={form} layout="vertical" size="small" onFinish={(v) => void submit(v)} preserve={false}>
         {fields.map((f) => renderField(f, dynOptions[f.name], formValues, (name) => form.getFieldValue(name) as unknown))}
       </Form>
+      {action.wonGateCheck ? (
+        <WonGatePanel
+          inquiryId={(() => {
+            const n = Number(formValues?.inquiryId);
+            return Number.isInteger(n) && n > 0 ? n : null;
+          })()}
+          pi={formValues?.pi as { name?: string; mime?: string; data?: string } | null | undefined}
+          refreshToken={wonGateRefresh}
+        />
+      ) : null}
 
       {error ? <Alert type="error" showIcon message={error} style={{ marginTop: 8 }} /> : null}
       {result !== undefined ? (

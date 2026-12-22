@@ -1,13 +1,13 @@
 // M3 背调工作台（menu.ts 的 M3/diligence-detail 叶子 render='diligence' 走本页，不用通用 PageSpec 渲染）。
 // 上下两区：
-//  a) 本条线索：由「转化漏斗」行内点「背调」跳转过来（URL 带 ?focus=<询盘编号>）定位该询盘；
+//  a) 本条线索：由「转化漏斗」行内点「背调」跳转过来（URL 带 ?focus=<询盘编号>&act=run）定位该询盘并自动弹开「背调」表单；
 //     已背调 → 回显背调报告（灯色/红线/证据链/数据源）与背调状态，统一一个「改判」动作（弹窗内选结论：
 //             通过 / 不通过 / 提交上级审核，红线另有人工放行）+「重新发起背调」；理由必填留痕；
 //     未背调 → 直接「发起背调」（选数据源 → 取证 → 生成报告，失败渠道可在弹窗内单独重试）。
 //  b) 已背调的询盘线索：只列本人有权查看且已有背调报告的询盘，行内「询盘详情 / 背调报告 / 改判 / 重新背调」。
 //     行内改判直接用列表行的报告快照（report_id / review_status / redline）开弹窗，不依赖上区详情接口。
 // 纪律：背调阶段不做触达门校验（触达门属发件前动作，在「跟单」页随草稿自动回显、发送时服务端硬拦）；页面一律中文，不直出字段码与英文枚举。
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
@@ -132,6 +132,10 @@ export function DiligencePage({ readOnly = false }: { readOnly?: boolean }): Rea
   const [sp] = useSearchParams();
   const focus = sp.get('focus') ?? '';
   const focusId = Number(focus);
+  // 深链 act：M3-01 行内「背调」跳转带 act=run，除定位本询盘外还要自动弹开背调表单；f_channel / f_customerId 为跳转行带来的预填值。
+  const act = sp.get('act') ?? '';
+  const fillChannel = sp.get('f_channel') ?? '';
+  const fillCustomerId = Number(sp.get('f_customerId'));
   // 上区聚焦询盘：优先取深链 focus，其次由下区「重新背调 / 背调报告」点击带入；允许手动输入编号查询。
   const [targetId, setTargetId] = useState<number | null>(Number.isInteger(focusId) && focusId > 0 ? focusId : null);
   const [draftId, setDraftId] = useState('');
@@ -145,6 +149,23 @@ export function DiligencePage({ readOnly = false }: { readOnly?: boolean }): Rea
   useEffect(() => {
     if (Number.isInteger(focusId) && focusId > 0) setTargetId(focusId);
   }, [focusId]);
+
+  // act=run 深链：定位到本询盘即自动弹开「背调」表单（选数据源 → 取证 → 生成报告），询盘/渠道/客户按跳转行预填。
+  // 只弹一次（autoRunRef 守门），关闭弹窗或下区列表刷新都不再复弹；只读视图不弹（无背调发起权限）。
+  const autoRunRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (readOnly || act !== 'run') return;
+    if (!Number.isInteger(focusId) || focusId <= 0) return;
+    if (autoRunRef.current === String(focusId)) return;
+    autoRunRef.current = String(focusId);
+    setRun({
+      row: {
+        id: focusId,
+        ...(fillChannel ? { channel: fillChannel } : {}),
+        ...(Number.isInteger(fillCustomerId) && fillCustomerId > 0 ? { customer_id: fillCustomerId } : {}),
+      },
+    });
+  }, [readOnly, act, focusId, fillChannel, fillCustomerId]);
 
   const listQ = useQuery({
     queryKey: ['diligence-reports'],

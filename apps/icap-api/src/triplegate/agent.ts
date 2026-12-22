@@ -1,17 +1,22 @@
 // 三道关启发式信号器（WP-05）。
 // 真实场景由 agent-core 的三道关 Agent（LLM 意图识别/抽取/翻译）产出信号；本阶段为可 100% 测的确定性启发式，
-// 输出与 @icap/domain runTripgate 期望的 TriageInput 对齐（filter/identify/scoreDims/identity）。
+// 输出与 @icap/domain runTripgate 期望的 TriageInput 对齐（filter/identify/scoreDims/identity/countries）。
 // 绝不静默放行：无信号即低置信 → 由 tripgate 归入人工队列。
-import type { FilterSignals, IdentitySignals, ScoreDimensions } from '@icap/domain';
+import { collectCountrySignals, type FilterSignals, type IdentitySignals, type ScoreDimensions } from '@icap/domain';
+
+/** 三道关入参：hints 除身份强键外，还接受显式国别（手工录入 / 名片解析 / 新加坡前置区回传）。 */
+export type AgentHints = Partial<IdentitySignals> & { country?: string | null; destination?: string | null };
 
 export interface AgentInput {
   body: string;
   subject?: string | null;
-  hints?: Partial<IdentitySignals>;
+  hints?: AgentHints;
 }
 
 export interface AgentAnalysis {
   filter: FilterSignals;
+  /** 询盘国别信号（ISO alpha-2 大写）：M6-01 采集过滤的剔除/目标国家比对口径。 */
+  countries: string[];
   elements: Record<string, unknown>;
   extractConfidence: number;
   scoreDims: ScoreDimensions;
@@ -76,5 +81,8 @@ export function analyzeRaw(input: AgentInput): AgentAnalysis {
     history: 30, // 历史互动需 M5 主数据，首采基线 30
   };
 
-  return { filter: ratioSignals(text), elements, extractConfidence, scoreDims, identity };
+  // 国别只取结构化线索：显式字段 → 带标签写法（Country:/国家：/Ship to:）→ 邮箱 ccTLD 兜底。
+  const countries = collectCountrySignals({ values: [hints.country, hints.destination], text, email });
+
+  return { filter: { ...ratioSignals(text), countries }, countries, elements, extractConfidence, scoreDims, identity };
 }

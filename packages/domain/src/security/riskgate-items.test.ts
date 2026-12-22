@@ -1,4 +1,4 @@
-// 风控闸门项目清单单测（M8-05 列表 + 操作）：项目覆盖、读值、格式化、写入校验、配置补丁。
+// 风控闸门项目清单单测（M6-08 列表 + 操作）：项目覆盖、读值、格式化、写入校验、配置补丁。
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_RISK_GATE, expandRiskGateKeyword, riskGateKeywordLabel, validateRiskGateConfig } from './riskgate.js';
 import {

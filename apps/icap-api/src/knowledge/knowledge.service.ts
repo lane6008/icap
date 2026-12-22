@@ -22,6 +22,74 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const EMBED_DIM = 1536;
 const MIN_HITS = 1;
 
+// ── 多媒体附件（M7-01 知识条目新建）：图片 / 文档 / 音视频，base64 内嵌落 knowledge_entry.attachments jsonb ──
+/** 附件原始大小上限（字节）：10MB（多媒体较凭证放宽）。 */
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+const BASE64_RE = /^[A-Za-z0-9+/=\s]+$/;
+/** 允许的附件类型前缀 / 精确 MIME：图片、音视频、PDF 及常见办公文档。 */
+const ALLOWED_ATTACHMENT_MIME = new Set(['application/pdf']);
+const ALLOWED_ATTACHMENT_PREFIX = ['image/', 'video/', 'audio/'];
+
+function isAttachmentAllowed(mime: string): boolean {
+  return ALLOWED_ATTACHMENT_MIME.has(mime) || ALLOWED_ATTACHMENT_PREFIX.some((p) => mime.startsWith(p));
+}
+
+/** 单个上传附件入参（前端 type='file' 值形）。 */
+export interface AttachmentInput {
+  name?: string;
+  mime?: string;
+  data?: string;
+}
+
+/** 列表/详情回显用的附件元数据（不含 base64 内容）。 */
+export interface AttachmentMeta {
+  index: number;
+  name: string;
+  mime: string;
+  size: number;
+  hasData: boolean;
+}
+
+/** 单附件内容读取返回（base64，不含 data: 前缀）。 */
+export interface AttachmentView {
+  index: number;
+  name: string;
+  mime: string;
+  size: number;
+  data: string;
+}
+
+/** 校验并归一化单个上传附件为库内元素（{name,mime,size,data}）；非法即抛。 */
+function normalizeAttachment(att: AttachmentInput | null | undefined): { name: string; mime: string; size: number; data: string } | null {
+  if (!att || (att.data == null && att.name == null)) return null;
+  const name = String(att.name ?? '').trim();
+  const raw = String(att.data ?? '').trim();
+  if (name.length === 0) throw new BadRequestException('附件缺少文件名');
+  if (raw.length === 0) throw new BadRequestException('附件缺少内容');
+  if (!BASE64_RE.test(raw)) throw new BadRequestException('附件内容不是合法的 base64');
+  const buf = Buffer.from(raw, 'base64');
+  if (buf.length === 0) throw new BadRequestException('附件内容为空');
+  if (buf.length > MAX_ATTACHMENT_BYTES) throw new BadRequestException('附件超过 10MB 上限，请压缩后重试');
+  const mime = String(att.mime ?? '').trim().toLowerCase() || 'application/octet-stream';
+  if (!isAttachmentAllowed(mime)) throw new BadRequestException('附件仅支持图片、音频、视频、PDF 或常见文档');
+  return { name, mime, size: buf.length, data: raw };
+}
+
+/** 把库内 attachments 数组转为脱敏元数据（剥掉 base64 内容，仅供列表/详情展示）。 */
+function toAttachmentMeta(list: unknown[]): AttachmentMeta[] {
+  return list.map((item, index) => {
+    const o = (item ?? {}) as Record<string, unknown>;
+    const data = typeof o.data === 'string' ? o.data : '';
+    return {
+      index,
+      name: String(o.name ?? ''),
+      mime: String(o.mime ?? 'application/octet-stream'),
+      size: Number(o.size ?? (data ? Math.floor((data.length * 3) / 4) : 0)),
+      hasData: data.length > 0,
+    };
+  });
+}
+
 /** 确定性 mock 嵌入（本阶段无 LLM 嵌入服务）：字符哈希映射到 1536 维并归一，供 HNSW 联调用。 */
 function mockEmbed(text: string): number[] {
   const v = new Array<number>(EMBED_DIM).fill(0);
@@ -67,6 +135,8 @@ export interface CreateEntryInput {
   fields?: Record<string, unknown>;
   fieldSources?: Record<string, { source: string; at: string }>;
   attachments?: unknown[];
+  /** 单个多媒体附件（图片 / 音视频 / 文档）；服务端归一后并入 attachments。 */
+  attachment?: AttachmentInput | null;
   source?: string;
   confidence?: number;
   validFrom?: string;
@@ -108,6 +178,10 @@ export class KnowledgeService {
     if (!input.title) throw new BadRequestException('title 必填');
     const tier: EvidenceTier = 'unverified';
     const embedding = toVectorSql(mockEmbed(`${input.title} ${input.content ?? ''}`));
+    // 附件：既有 OSS 引用位（attachments）+ 本次上传的单媒体附件（attachment）合并落 jsonb（base64 内嵌）。
+    const merged: unknown[] = Array.isArray(input.attachments) ? [...input.attachments] : [];
+    const single = normalizeAttachment(input.attachment);
+    if (single) merged.push(single);
     const { rows } = await appPool.query(
       `INSERT INTO knowledge_entry
          (org_id, type, title, lang, content, fields, field_sources, attachments, evidence_tier, source,
@@ -116,7 +190,7 @@ export class KnowledgeService {
        RETURNING id, evidence_tier`,
       [
         ORG_ID, input.type, input.title, input.lang ?? 'zh', input.content ?? '',
-        JSON.stringify(input.fields ?? {}), JSON.stringify(input.fieldSources ?? {}), JSON.stringify(input.attachments ?? []),
+        JSON.stringify(input.fields ?? {}), JSON.stringify(input.fieldSources ?? {}), JSON.stringify(merged),
         tier, input.source ?? 'manual', input.confidence ?? null, input.validFrom ?? null, input.validUntil ?? null,
         embedding, input.actorUserId ?? null,
       ],
@@ -253,7 +327,28 @@ export class KnowledgeService {
   }
 
   async get(id: number): Promise<unknown> {
-    return this.#load(id);
+    const entry = await this.#load(id);
+    // 附件内容（base64）不随详情回传，仅给元数据；单附件按索引单独读取（与寄样凭证同口径）。
+    const att = Array.isArray(entry.attachments) ? entry.attachments : [];
+    return { ...entry, attachments: toAttachmentMeta(att) };
+  }
+
+  /** 读取单条附件内容（base64）：按 attachments 数组下标定位。 */
+  async getAttachment(id: number, index: number): Promise<AttachmentView> {
+    const entry = await this.#load(id);
+    const att = Array.isArray(entry.attachments) ? entry.attachments : [];
+    const item = att[index];
+    if (!item) throw new NotFoundException(`条目 ${id} 不存在第 ${index + 1} 个附件`);
+    const o = item as Record<string, unknown>;
+    const data = typeof o.data === 'string' ? o.data : '';
+    if (!data) throw new NotFoundException('该附件没有可读取的内容（可能为外部引用）');
+    return {
+      index,
+      name: String(o.name ?? ''),
+      mime: String(o.mime ?? 'application/octet-stream'),
+      size: Number(o.size ?? Math.floor((data.length * 3) / 4)),
+      data,
+    };
   }
 
   async pending(limit = 50): Promise<unknown[]> {

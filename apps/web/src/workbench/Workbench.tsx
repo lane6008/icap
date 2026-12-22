@@ -33,6 +33,8 @@ import { useNavigate } from 'react-router-dom';
 import { apiPost } from '../api.js';
 import { errText } from '../pages/ops/cells.js';
 import { valueLabel } from '../pages/ops/labels.js';
+import { useSession } from '../session.js';
+import { AdvisoryPanel } from './AdvisoryPanel.js';
 import { anomalyTarget, queueTarget, targetHref } from './queueTargets.js';
 
 type View = 'marketing' | 'sales' | 'admin';
@@ -260,7 +262,7 @@ function FerryOpsPanel({
                       size="small"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onGo('/app/M8/ferry');
+                        onGo('/app/M9/ferry');
                       }}
                     >
                       去台账
@@ -556,6 +558,7 @@ function QueueTable({
 }
 
 export function Workbench({ view }: { view: View }) {
+  const { user } = useSession();
   const [stream, setStream] = useState<WorkbenchResult | null>(null);
   const [escalating, setEscalating] = useState<{ kind: EscalateKind; refType: string; refId: number; title: string } | null>(null);
   const [collectOpen, setCollectOpen] = useState(false);
@@ -576,7 +579,7 @@ export function Workbench({ view }: { view: View }) {
     onError: (e: unknown) => message.error(errText(e)),
   });
 
-  // 死信就地重放：与 M8「数据摆渡设置」死信队列行内「重放」同一端点（仅 status='dead' 生效，幂等）。
+  // 死信就地重放：与 M9「数据摆渡设置」死信队列行内「重放」同一端点（仅 status='dead' 生效，幂等）。
   const requeueFerry = useMutation({
     mutationFn: (id: number) => apiPost(`/ferry/dlq/${id}/requeue`),
     onSuccess: () => {
@@ -640,6 +643,11 @@ export function Workbench({ view }: { view: View }) {
 
   const result = stream ?? data;
   const zones = result?.zones;
+  // 智能预警建议面板：advisory:view 角色可见卡，advisory:decide 角色才可采纳/忽略（0031 授权口径）。
+  const wbRoles = user?.roles ?? [];
+  const isFullAccess = wbRoles.some((r) => ['system_admin', 'gm', 'owner'].includes(r));
+  const canDecideAdvisory = isFullAccess || wbRoles.some((r) => ['marketing_manager', 'sales_manager'].includes(r));
+  const canViewAdvisory = isFullAccess || wbRoles.some((r) => ['marketing_manager', 'ops_specialist', 'sales_supervisor', 'sales_manager'].includes(r));
   const targetRole = zones?.escalationTarget?.role ?? null;
   const dueWorkHours = zones?.escalationTarget?.dueWorkHours ?? 4;
   const canEscalate = Boolean(targetRole) && view !== 'admin'; // admin工作台本身即系统管理员队列
@@ -746,6 +754,7 @@ export function Workbench({ view }: { view: View }) {
             </Card>
           </Col>
         </Row>
+        {canViewAdvisory ? <AdvisoryPanel canDecide={canDecideAdvisory} /> : null}
         <Row gutter={[16, 16]}>
           <Col span={12}>
             <Card className={PANEL_CLASS} title="数据/事件异常" size="small" loading={isLoading}>

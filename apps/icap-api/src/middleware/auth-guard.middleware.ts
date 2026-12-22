@@ -1,4 +1,4 @@
-// 认证前置链中间件（M9 / WP-02A）。
+// 认证前置链中间件（M10 / WP-02A）。
 // 顺序：会话校验（本中间件）→ 能力 + 范围（PermissionGuard，见 permission.guard.ts）→ 业务。
 // 未登录访问业务接口一律 401；越能力/越范围 403 由守卫处理并入审计。
 import { Injectable, NestMiddleware } from '@nestjs/common';

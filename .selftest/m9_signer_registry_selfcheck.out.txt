@@ -1,0 +1,29 @@
+OK   ① M9-11 菜单标题为「会签人登记」
+OK   ① M9-11 规格无 signerKind / signer_kind 类别列
+OK   ① M9-11 表单弹窗无系统内外标签/字段
+OK   ① M6-10 规格含「添加会签」与中文「会签人」列、无系统内外字段
+OK   ① M6-10 修改/添加弹窗无系统内外选项字段
+OK   ① 弹窗无蓝框 info Alert
+OK   ② GET /system/signers 200 :: 200
+OK   ② 原财务演示行已回填 person 与会签事项且岗位中文 :: {"row_key":"reg-77","id":77,"source":"registry","source_cn":"本页登记","function":"finance","position_label":"财务主管","person_id":7,"item_id":11,"item_name":"财务会签","department":"市场1组","signer_name":"王五","feishu_account":"—","enabled":true,"note":"演示：财务会签人","updated_at":"2026-12-22T12:56:22.179Z"}
+OK   ② 列表行不输出系统内外字段 signer_kind
+OK   ② person 候选含部门/姓名/飞书字段
+OK   ② 会签事项候选全部来自系统中会签事项 :: [{"value":"11","label":"财务会签"},{"value":"12","label":"产品会签"},{"value":"13","label":"技术法务会签"},{"value":"14","label":"PIA 联签（跨境上线门禁）"},{"value":"15","label":"境外规则变更会签"},{"value":"48","label":"PI会签"}]
+OK   ③ 选定测试人员与两个会签事项 :: {"testPid":1,"itemA":{"value":"13","label":"技术法务会签"},"itemB":{"value":"11","label":"财务会签"}}
+OK   ③ 登记前该人员不在 M6-10 候选池
+OK   ③ 一次为多会签事项登记成功 :: {"items":[{"row_key":"reg-126","id":126,"source":"registry","source_cn":"本页登记","function":"legal","position_label":"法务","person_id":1,"item_id":13,"item_name":"技术法务会签","department":"公司","signer_name":"系统管理员","feishu_account":"ou_selfcheck_fs_001","enabled":true,"note":"自检临时登记","updated_at":"2026-12-
+OK   ③ 登记行使用 person 姓名与部门快照 :: {"row_key":"reg-126","id":126,"source":"registry","source_cn":"本页登记","function":"legal","position_label":"法务","person_id":1,"item_id":13,"item_name":"技术法务会签","department":"公司","signer_name":"系统管理员","feishu_account":"ou_selfcheck_fs_001","enabled":true,"note":"自检临时登记","updated_at":"2026-12-22T13:00:06.832Z"}
+OK   ③ 登记后自动进入 M6-10 候选池且 label 中文「部门 · 姓名」 :: {"value":"1","label":"公司 · 系统管理员","personId":1,"department":"公司","name":"系统管理员","feishuAccount":""}
+OK   ③ 同人同事项重复登记返回 409 中文 :: {"code":"SIGNER_EXISTS","message":"「系统管理员」在会签事项「技术法务会签」下已登记，请勿重复添加"}
+OK   ③ 修改本页登记行飞书账号生效 :: {"row_key":"reg-126","id":126,"source":"registry","source_cn":"本页登记","function":"legal","position_label":"法务","person_id":1,"item_id":13,"item_name":"技术法务会签","department":"公司","signer_name":"系统管理员","f
+OK   ③ 无 setting:edit 角色写 M9-11 返回 403 :: {"status":403}
+OK   ④ 无 rule:edit 角色写 M6-10 会签人返回 403 :: 403
+OK   ④ M6-10 会签事项写入会签人返回 200 :: {"id":11,"kind":"countersign","kind_cn":"会签","name":"财务会签","target_item_id":null,"trigger_desc":"每张报价单进入待审时（所有报价必签）","chain_desc":"财务职能会签人核价 / 退税 / 关税口径，只有否决与放行权；会签人由 M9-11 指派","exec_note":"M3-05 报价（c
+OK   ④ M6-10 返回中文会签人姓名（非编码） :: 石总
+OK   ④ M9-11 列表同步显示 M6-10 会签授权且来源中文 :: {"row_key":"auth-11-2","id":null,"source":"m6_auth","source_cn":"M6-10 会签授权","function":"finance","position_label":"财务主管","person_id":2,"item_id":11,"item_name":"财务会签","department":"公司","signer_name":"石总","feishu_account":"—","enabled":true,"note":"M6-10 会签事项授权人员，请在「审批与委托规则」中维护","updated_at":null}
+OK   ④ M6-10 列表接口含 signer_names 字段
+OK   ⑤ M6-10 生效会签委托受托人同步显示在 M9-11 :: {"row_key":"deleg-52","id":null,"source":"m6_deleg","source_cn":"M6-10 委托授权","function":"legal","position_label":"法务","person_id":1,"item_id":13,"item_name":"技术法务会签","department":"公司","signer_name":"系统管理员","feishu_account":"—","enabled":true,"note":"由 系统管理员 委托代行（至 2027-01-21），请在「审批与委托规则」中维护","updated_at":null}
+OK   ⑥ 删除本页登记 #126 :: 200
+OK   ⑥ 删除本页登记 #127 :: 200
+OK   ⑥ 删除后该人员退出 M6-10 候选池
+OK   ⑥ 原有演示登记 #77/#78 仍保留

@@ -1,5 +1,5 @@
 /* ICAP 三层布局视觉 —— 沿用 UI 参考「共享视觉语言」：
-   顶部白条 + 左侧窄图标一级导航 + 二级左栏（eyebrow+标题+说明+子导航）+ 浅灰底内容区白卡。 */
+   顶部白条 + 左侧窄图标一级导航 + 二级左栏（标题+说明+子导航）+ 浅灰底内容区白卡。 */
 .icap-shell {
   display: flex;
   flex-direction: column;
@@ -105,17 +105,11 @@
   padding: 20px 16px;
   overflow-y: auto;
 }
-.icap-subnav .eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: #8a9099;
-  font-weight: 600;
-}
 .icap-subnav .sub-title {
   font-size: 20px;
   font-weight: 700;
   color: #1f2329;
-  margin: 2px 0 8px;
+  margin: 0 0 8px;
 }
 .icap-subnav .sub-desc {
   font-size: 12px;
@@ -149,6 +143,15 @@
 .icap-subnav .sub-item.active .anticon {
   color: #1677ff;
 }
+/* 说明文字开头的模块编号（编号在页面上共三处：二级菜单顶部的一级号、三级页面说明开头的二级号、页头下功能点编号条的三级号） */
+.desc-code {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #4e5969;
+  margin-right: 8px;
+}
 
 /* 内容区 */
 .icap-content {
@@ -157,17 +160,11 @@
   overflow-y: auto;
   padding: 24px 28px;
 }
-.icap-content .page-head .eyebrow {
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  color: #1677ff;
-  font-weight: 700;
-}
 .icap-content .page-head h1 {
   font-size: 26px;
   font-weight: 800;
   color: #1f2329;
-  margin: 4px 0 6px;
+  margin: 0 0 6px;
 }
 .icap-content .page-head .lead {
   font-size: 13px;
@@ -197,15 +194,47 @@
   font-size: 14px;
   margin-right: 8px;
 }
-.icap-feature-card .code {
-  font-size: 12px;
-  color: #8a9099;
-}
 .icap-feature-card .ftitle {
   font-size: 14px;
   color: #1f2329;
   font-weight: 600;
   margin: 6px 0 4px;
+}
+
+/* 功能点编号条（V2.1 新增的第三处带编号位置）：本页三级功能点按页面自上而下的排布顺序连续编号，
+   浅色小标签一排展示，只作定位索引，不占操作区。 */
+.feature-code-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: -10px 0 18px;
+}
+.feature-code {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11px;
+  color: #6b7280;
+  background: #f7f8fa;
+  border: 1px solid #ebedf0;
+  border-radius: 4px;
+  padding: 2px 7px;
+  line-height: 1.5;
+}
+.feature-code b {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: #1677ff;
+}
+.feature-code.planned {
+  background: #fafafa;
+  border-style: dashed;
+  color: #9aa0a6;
+}
+.feature-code.planned b {
+  color: #9aa0a6;
 }
 
 /* ── 操作型页面：「需要做什么操作」区块 ───────────────────────────── */
@@ -239,9 +268,10 @@
   gap: 8px;
 }
 .rule-sec-num {
+  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: #1677ff;
 }
 .rule-sec-title {

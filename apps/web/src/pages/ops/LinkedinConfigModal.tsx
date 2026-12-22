@@ -85,15 +85,15 @@ const ACCESS_MODE_LABELS: Record<string, string> = {
 
 const LEAD_TYPES = ['SPONSORED', 'EVENT', 'COMPANY', 'ORGANIZATION_PRODUCT'];
 const LEAD_TYPE_LABELS: Record<string, string> = {
-  SPONSORED: '广告线索（SPONSORED）',
-  EVENT: '活动线索（EVENT）',
-  COMPANY: '公司页线索（COMPANY）',
-  ORGANIZATION_PRODUCT: '产品页线索（ORGANIZATION_PRODUCT）',
+  SPONSORED: '广告线索',
+  EVENT: '活动线索',
+  COMPANY: '公司页线索',
+  ORGANIZATION_PRODUCT: '产品页线索',
 };
 const SCOPE_SUGGESTIONS = [
-  { value: 'r_ads', label: 'r_ads（读取广告账号）' },
-  { value: 'rw_ads', label: 'rw_ads（读写广告账号）' },
-  { value: 'r_marketing_leadgen_automation', label: 'r_marketing_leadgen_automation（读取线索自动化）' },
+  { value: 'r_ads', label: '读取广告账号（权限标识 r_ads）' },
+  { value: 'rw_ads', label: '读写广告账号（权限标识 rw_ads）' },
+  { value: 'r_marketing_leadgen_automation', label: '读取线索自动化（权限标识 r_marketing_leadgen_automation）' },
 ];
 const PROVIDERS = ['unipile', 'connectsafely', 'other'];
 const PROVIDER_LABELS: Record<string, string> = {
@@ -282,7 +282,7 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
     }
     if (mode === 'lead_sync') {
       if (!clientId.trim()) {
-        setError('官方 Lead Sync 方式需填写 Client ID');
+        setError('官方线索同步方式需填写应用客户端编号');
         return;
       }
       if (owners.length === 0) {
@@ -492,7 +492,7 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
       {/* 方式一：消息通知邮件转发 */}
       {mode === 'email_forward' ? (
         <>
-          <Card size="small" title="通知邮件识别条件（命中即改归 linkedin，由企业邮箱源入库前应用）" style={{ marginBottom: 12 }}>
+          <Card size="small" title="通知邮件识别条件（命中即改归 LinkedIn，由企业邮箱源入库前应用）" style={{ marginBottom: 12 }}>
             <div style={grid2}>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
@@ -512,7 +512,7 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
                   style={{ width: '100%' }}
                   value={subjectKeywords}
                   onChange={(v) => setSubjectKeywords(v as string[])}
-                  placeholder="如 sent you a message / new message"
+                  placeholder="英文邮件标题关键词，如 sent you a message（发来新消息）"
                 />
                 <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                   留空=不按主题过滤；建议按 LinkedIn 通知邮件的实际标题填写。
@@ -633,29 +633,29 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
             <div style={grid2}>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  Client ID *
+                  应用客户端编号 *
                 </Typography.Text>
-                <Input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="LinkedIn 应用 Client ID" />
+                <Input value={clientId} onChange={(e) => setClientId(e.target.value)} placeholder="填写 LinkedIn 应用的客户端编号" />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  Client Secret
+                  应用密钥
                 </Typography.Text>
                 <Input.Password
                   value={clientSecret}
                   onChange={(e) => setClientSecret(e.target.value)}
-                  placeholder={secretsSet.includes('clientSecret') ? '••••••  已配置则留空不改' : '用于 Webhook 校验与签名验签'}
+                  placeholder={secretsSet.includes('clientSecret') ? '••••••  已配置则留空不改' : '用于实时回调校验与签名验签'}
                 />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  回调地址（OAuth Redirect URI）
+                  授权回调地址
                 </Typography.Text>
                 <Input value={redirectUri} onChange={(e) => setRedirectUri(e.target.value)} placeholder="https://your-domain/api/linkedin/callback" />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  权限范围（Scopes，可多填，回车添加）
+                  权限范围（可多选或按回车添加平台权限标识）
                 </Typography.Text>
                 <Select
                   mode="tags"
@@ -663,18 +663,18 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
                   value={scopes}
                   onChange={(v) => setScopes(v as string[])}
                   options={SCOPE_SUGGESTIONS}
-                  placeholder="如 r_ads, r_marketing_leadgen_automation"
+                  placeholder="可从下拉选择常用权限，或按平台权限标识输入后回车"
                 />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  REST API 基础地址
+                  接口基础地址
                 </Typography.Text>
                 <Input value={apiBaseUrl} onChange={(e) => setApiBaseUrl(e.target.value)} placeholder={DEFAULT_API_BASE} />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  LinkedIn-Version（YYYYMM）
+                  接口版本月份（格式：年年年年月月）
                 </Typography.Text>
                 <Input value={apiVersion} onChange={(e) => setApiVersion(e.target.value)} placeholder={DEFAULT_API_VERSION} />
                 <Typography.Text type="secondary" style={{ fontSize: 11 }}>
@@ -683,13 +683,13 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  X-Restli-Protocol-Version
+                  接口协议版本号
                 </Typography.Text>
                 <Input value={restliVersion} onChange={(e) => setRestliVersion(e.target.value)} placeholder={DEFAULT_RESTLI} />
               </div>
               <div>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  线索类型（leadType）
+                  线索类型
                 </Typography.Text>
                 <Select
                   mode="multiple"
@@ -704,14 +704,14 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
 
           <Card
             size="small"
-            title="Webhook 实时接收（leadNotifications 被动推送 · 不参与定时采集）"
+            title="实时回调接收（平台被动推送 · 不参与定时采集）"
             style={{ marginBottom: 12 }}
             extra={<Switch checked={webhookEnabled} onChange={setWebhookEnabled} checkedChildren="已启用" unCheckedChildren="已停用" />}
           >
             <div style={grid2}>
               <div style={{ gridColumn: '1 / -1' }}>
                 <Typography.Text type="secondary" style={labelStyle}>
-                  回调地址（Webhook URL）*
+                  回调地址 *
                 </Typography.Text>
                 <Space.Compact style={{ width: '100%' }}>
                   <Input value={callbackUrl} onChange={(e) => setCallbackUrl(e.target.value)} placeholder="https://your-domain/api/ingest/webhook/linkedin" />
@@ -888,9 +888,9 @@ export function LinkedinConfigModal({ open, source, onClose, onDone }: LinkedinC
                   <div style={grid2}>
                     <div>
                       <Typography.Text type="secondary" style={labelStyle}>
-                        第三方账号 ID *
+                        第三方账号编号 *
                       </Typography.Text>
-                      <Input size="small" value={a.id} onChange={(e) => patchTp(a.key, { id: e.target.value })} placeholder="如 unipile account id" />
+                      <Input size="small" value={a.id} onChange={(e) => patchTp(a.key, { id: e.target.value })} placeholder="如 Unipile 平台分配的账号编号" />
                     </div>
                     <div>
                       <Typography.Text type="secondary" style={labelStyle}>

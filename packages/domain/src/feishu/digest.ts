@@ -1,4 +1,4 @@
-// 飞书出站/验证码纯逻辑（WP-16 / M10-01/02/03、M9-05）。
+// 飞书出站/验证码纯逻辑（WP-16 / M11-01/02/03、M9-09）。
 // 仅确定性纯函数：摘要裁剪（通知只带摘要+回链，非全文）、投递模式决策（绑定→私聊、未绑定→一次性展示兜底）、
 // 验证码格式与常量。PII 脱敏复用 security/dlp（已 100% 单测）；密码哈希/校验在 api 侧。禁裸时间常量：TTL 以"分钟"表达。
 
@@ -19,7 +19,7 @@ export function withinDigestLimit(digest: string, maxLen = DIGEST_MAX_LEN): bool
   return (digest ?? '').length <= maxLen;
 }
 
-/** 投递模式：已绑定 open_id → 机器人私聊；未绑定 → 一次性展示 + 线下转交兜底（M10-03）。 */
+/** 投递模式：已绑定 open_id → 机器人私聊；未绑定 → 一次性展示 + 线下转交兜底（M11-03）。 */
 export function resolveDeliveryMode(bound: boolean): 'p2p' | 'one_time_display' {
   return bound ? 'p2p' : 'one_time_display';
 }

@@ -18,7 +18,7 @@ const KEEP = new Set([
   'SLA', 'CBM', 'MOQ', 'FOB', 'CIF', 'CFR', 'EXW', 'FCA', 'PI', 'CI', 'BL', 'ETA', 'ETD', 'USD', 'EUR', 'RMB',
   'SKU', 'ICAP', 'WhatsApp', 'LCL', 'FCL', 'PDF', 'Excel', 'CSV', 'vCard', 'JSON', 'AI', 'OK', 'URL', 'P90',
   'O/A', 'D/A', 'T/T', 'L/C', 'SPF', 'DKIM', 'DMARC', 'RMA', 'PIA', 'P1', 'P2', 'P3', 'P4', 'M1', 'M2', 'M3',
-  'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'kg', 'cm', 'ml',
+  'M4', 'M5', 'M6', 'M7', 'M9', 'M10', 'M11', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'kg', 'cm', 'ml',
   'en', 'zh', 'm3',
 ]);
 const CJK = /[\u4e00-\u9fff]/;

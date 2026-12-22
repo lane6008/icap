@@ -6,7 +6,7 @@ const KEEP = new Set([
   'SLA', 'CBM', 'MOQ', 'FOB', 'CIF', 'CFR', 'EXW', 'PI', 'CI', 'BL', 'ETA', 'ETD', 'USD', 'SKU', 'ICAP',
   'WhatsApp', 'LCL', 'FCL', 'PDF', 'Excel', 'CSV', 'vCard', 'AI', 'P90', 'O/A', 'D/A', 'T/T', 'L/C', 'SPF',
   'DKIM', 'DMARC', 'RMA', 'PIA', 'MIC', 'DLQ', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'M1', 'M2',
-  'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9', 'M10', 'PSE', 'KRW', 'INR', 'BRL', 'RMB', 'pp', 'ml', 'kg', 'PII',
+  'M3', 'M4', 'M5', 'M6', 'M7', 'M9', 'M10', 'M11', 'PSE', 'KRW', 'INR', 'BRL', 'RMB', 'pp', 'ml', 'kg', 'PII',
 ]);
 const CJK = /[\u4e00-\u9fff]/;
 const hits = [];

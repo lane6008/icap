@@ -1,36 +1,11 @@
-// WP-09 identity 主数据纯逻辑单测（duty_tag 派单/受托确认、在线判定、导入查重）。
+// WP-09 identity 主数据纯逻辑单测（受托确认、在线判定、导入查重）。
 import { describe, expect, it } from 'vitest';
-import { assignCountersign, canManageDutyTag, isDelegatedConfirmerValid, isValidDutyTag } from './duty.js';
+import { isDelegatedConfirmerValid } from './duty.js';
 import { isOnline, presenceMap } from './presence.js';
 import { buildImportReport, classifyImportRow, normalizeCustomerRow } from './import.js';
 
-describe('duty_tag 职能会签', () => {
-  it('校验合法标签', () => {
-    expect(isValidDutyTag('finance')).toBe(true);
-    expect(isValidDutyTag('hr')).toBe(false);
-  });
-  it('仅 system_admin 可授予/撤销', () => {
-    expect(canManageDutyTag(['system_admin'])).toBe(true);
-    expect(canManageDutyTag(['sales_manager', 'gm'])).toBe(false);
-  });
-  it('命中同标签候选人', () => {
-    const r = assignCountersign(
-      [
-        { personId: 1, roles: [], dutyTag: 'finance' },
-        { personId: 2, roles: [], dutyTag: 'legal' },
-      ],
-      'finance',
-    );
-    expect(r.assigneePersonIds).toEqual([1]);
-    expect(r.escalated).toBe(false);
-  });
-  it('缺职能会签人 → 升级并告警', () => {
-    const r = assignCountersign([{ personId: 2, roles: [], dutyTag: 'legal' }], 'tech', { salesManager: { personId: 9, roles: ['sales_manager'], dutyTag: null } });
-    expect(r.escalated).toBe(true);
-    expect(r.escalateTo).toBe('sales_manager');
-    expect(r.assigneePersonIds).toEqual([9]);
-  });
-  it('受托确认人：owner 且非本人且已登记才有效', () => {
+describe('受托确认人', () => {
+  it('owner 且非本人且已登记才有效', () => {
     expect(isDelegatedConfirmerValid({ role: 'owner', selfPersonId: 5, delegatedConfirmerId: 6 }).ok).toBe(true);
     expect(isDelegatedConfirmerValid({ role: 'owner', selfPersonId: 5, delegatedConfirmerId: null }).ok).toBe(false);
     expect(isDelegatedConfirmerValid({ role: 'owner', selfPersonId: 5, delegatedConfirmerId: 5 }).ok).toBe(false);

@@ -1,0 +1,18 @@
+== 物化视图 ==
+mv_funnel_stage | cols=5 | 漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟
+
+== 物化视图列明细 ==
+mv_funnel_stage.org_id integer | 组织隔离键，恒为 1（唯一索引支撑 REFRESH CONCURRENTLY）
+mv_funnel_stage.stage character varying(6) | 漏斗阶段 S1…S8 / lost（取自 inquiry.funnel_stage 投影列）
+mv_funnel_stage.stock integer | 该阶段当前存量询盘数（仅统计未软删记录）
+mv_funnel_stage.first_at timestamp with time zone | 该阶段最早一条询盘的入库时间（created_at 取最小值）
+mv_funnel_stage.last_entered_at timestamp with time zone | 最近一次进入该阶段的时间（stage_entered_at 取最大值）
+
+== 仍含旧编号语义的注释（复核） ==
+table agent_policy :: Agent 动作授权策略（M9-05 安全护栏 / M6-08 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化
+table collection_source :: 采集数据源配置（M2-03 / M9-01）：凭据只存 KMS 引用，明文口令绝不落库
+table data_snapshot :: 破坏性批量操作快照（M9-05 事后恢复）：软删除留前镜像、超阈值须审批、支持整轮回滚
+table ferry_task :: 跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用
+table icap_role_permission_default :: 角色权限默认基线快照：安装时冻结 icap_role_permission 全量，供 M9-03「恢复默认设置」整体回退；不随在线编辑变化
+table icap_verify_challenge :: 敏感操作一次性验证码表（M9-09 二次因子）：经飞书私聊下发，仅存哈希、短 TTL、单次消费、限尝试次数
+table workbench_task_config :: 工作台任务定义（M9-04 可维护）：一行一种待办，含展示名、类别、数据来源、处理角色、处理入口路由与启停；编号口径见 ICAP 思维导图 V2.0（一级 M1..M11 = 导航顺序）

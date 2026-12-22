@@ -158,7 +158,7 @@ describe('报告评级', () => {
   });
 });
 
-describe('通过与不通过判定规则（M6-03）', () => {
+describe('通过与不通过判定规则（M6-04）', () => {
   const fullScreening = (): ReturnType<typeof screenSanctions> => screenSanctions({ companyName: 'Good' }, records, 'full');
 
   it('默认规则 = 历史口径：8 层已验证 + 无命中 → 绿（可判通过）', () => {

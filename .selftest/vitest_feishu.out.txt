@@ -1,0 +1,88 @@
+﻿
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mE:/0-Qoder/0-ICAP/apps/icap-api[39m
+
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"ec4cfb8e-4ce5-46ba-bb94-fe452ef28c39","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2526,"version":1,"supersedesId":null,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2527,"version":2,"supersedesId":2526,"tier":"self","productType":"standard","pendingPricing":true,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"a632de0b-43ca-4348-a98e-d33ce91e0693","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2528,"version":3,"supersedesId":2527,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"0115ad22-e2bd-4eda-9b10-70048587bca4","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2529,"version":4,"supersedesId":2528,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2529,"tier":"self","actorUserId":3255,"selfDecision":true,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"63749bea-45b6-4708-a469-2f1c43be3a39","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2530,"version":5,"supersedesId":2529,"tier":"supervisor","productType":"standard","pendingPricing":false,"tariff":"manual_confirm"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2530,"tier":"supervisor","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_supervisor_approved","id":2530,"actorUserId":3256,"delegatedFrom":null}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"6d8c8d99-a3ee-4cdb-9de9-9ed934054784","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2531,"version":6,"supersedesId":2530,"tier":"manager_gm","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2531,"tier":"manager_gm","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"8f17f962-99a0-49bc-afe9-d894ba5acdba","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2532,"version":7,"supersedesId":2531,"tier":"manager_gm","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2532,"tier":"manager_gm","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_supervisor_approved","id":2532,"actorUserId":3256,"delegatedFrom":null}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"3b03d393-755a-49da-8eff-f789eaa65c53","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2533,"version":8,"supersedesId":2532,"tier":"manager_gm","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2533,"tier":"manager_gm","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"1c4e3833-62ce-4ebb-941a-ebfce73399b7","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2534,"version":9,"supersedesId":2533,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2534,"tier":"self","actorUserId":3255,"selfDecision":true,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_revise","fromId":"2534","newId":2535,"version":10,"actorUserId":3255}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"76164dce-5b1a-41dc-b8c1-c9cb7f1d9c58","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2536,"version":11,"supersedesId":2535,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:11 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"bdac8345-2f83-4775-a99a-52caaaa6f67c","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2537,"version":12,"supersedesId":2536,"tier":"self","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"d23e4a84-d4e6-4290-bb9a-279e1cc650cc","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2538,"version":13,"supersedesId":2537,"tier":"manager_gm","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2538,"tier":"manager_gm","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[knowledge] [39m[32m{"event":"knowledge_search","requestId":"25a63548-c59f-42f2-9f91-e47745997b3b","commitment":true,"hits":0,"outcome":"handoff"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2539,"version":14,"supersedesId":2538,"tier":"manager_gm","productType":"standard","pendingPricing":false,"tariff":"not_applicable"}[39m
+[32m[Nest] 46500  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_submitted","id":2539,"tier":"manager_gm","actorUserId":3255,"selfDecision":false,"nodes":2}[39m
+ [32m鉁?[39m src/quotation/quotation.service.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 259[2mms[22m[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2383,"inquiryId":6776,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:12 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2384,"inquiryId":6776,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2387,"inquiryId":6779,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_review","id":2387,"to":"approved","actorUserId":5001,"sendable":true,"delegatedFrom":null}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2388,"inquiryId":6777,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_review","id":2388,"to":"approved","actorUserId":5001,"sendable":true,"delegatedFrom":null}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2389,"inquiryId":6778,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_review","id":2389,"to":"approved","actorUserId":5001,"sendable":true,"delegatedFrom":null}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2390,"inquiryId":6776,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_review","id":2390,"to":"approved","actorUserId":5001,"sendable":true,"delegatedFrom":null}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[funnel] [39m[32m{"event":"funnel_event","inquiryId":"6776","from":"S4","to":"S5","fromSub":null,"toSub":"S5-2","eventType":"advance","projected":true,"traceId":"b2acb235-8b89-4878-99d0-44663b37a20c"}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_send","id":2390,"kind":"first_response","tier":"info","messageId":"msg-591a45db","firstResponseMet":"met","workHours":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_created","id":2391,"inquiryId":6779,"kind":"first_response","tier":"info","senderAccount":"sales@icap.demo","refs":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_review","id":2391,"to":"approved","actorUserId":5002,"sendable":true,"delegatedFrom":null}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[funnel] [39m[32m{"event":"funnel_event","inquiryId":"6779","from":"S4","to":"S5","fromSub":null,"toSub":"S5-2","eventType":"advance","projected":true,"traceId":"039031be-54d4-40db-93f8-a8c65e0920ab"}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"draft_send","id":2391,"kind":"first_response","tier":"info","messageId":"msg-eca60eb4","firstResponseMet":"met","workHours":0}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"auto_receipt_sent","inquiryId":6778,"id":2392,"channel":"email","senderAccount":"sales@icap.demo","counted":false}[39m
+[32m[Nest] 25388  - [39m2026/12/22 21:10:13 [32m    LOG[39m [38;5;3m[followup] [39m[32m{"event":"auto_receipt_sent","inquiryId":6778,"id":2393,"channel":"email","senderAccount":"oem@icap.demo","counted":false}[39m
+ [32m鉁?[39m src/followup/followup.service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 275[2mms[22m[39m
+[33m[Nest] 69836  - [39m2026/12/22 21:10:14 [33m   WARN[39m [38;5;3m[feishu] [39m[33m{"event":"feishu_degrade","channel":"bot_p2p","error":"not_bound","to":"email/in-app"}[39m
+ [32m鉁?[39m src/feishu/feishu.service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 306[2mms[22m[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"inbound_scan","allow":false,"severity":"high","confidence":1}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"inbound_scan","allow":true,"severity":"none","confidence":0}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"external_send","decision":"deny","hardRule":true,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"quotation_commit","decision":"ask","hardRule":false,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"normal_tool","decision":"deny","hardRule":true,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"bulk_export","decision":"deny","hardRule":true,"actorUserId":900001}[39m
+[33m[Nest] 68320  - [39m2026/12/22 21:10:15 [33m   WARN[39m [38;5;3m[guardrail] [39m[33m{"event":"circuit_breaker","engaged":true,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"any_tool","decision":"deny","hardRule":true,"actorUserId":900001}[39m
+[33m[Nest] 68320  - [39m2026/12/22 21:10:15 [33m   WARN[39m [38;5;3m[guardrail] [39m[33m{"event":"circuit_breaker","engaged":false,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"authorize","tool":"any_tool","decision":"allow","hardRule":false,"actorUserId":900001}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"risk_gate_save","code":"wp14-1797945015010","activated":true,"passed":7,"total":7}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"risk_gate_save","code":"wp14-1797945015010","activated":true,"passed":7,"total":7}[39m
+[32m[Nest] 68320  - [39m2026/12/22 21:10:15 [32m    LOG[39m [38;5;3m[guardrail] [39m[32m{"event":"risk_gate_save","code":"wp14-1797945015010-bad","activated":false,"passed":6,"total":7}[39m
+[33m[Nest] 68320  - [39m2026/12/22 21:10:15 [33m   WARN[39m [38;5;3m[guardrail] [39m[33m{"event":"snapshot_rollback","id":569,"actorUserId":900001,"affected":9999}[39m
+ [32m鉁?[39m src/guardrail/guardrail.service.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 128[2mms[22m[39m
+[32m[Nest] 69896  - [39m2026/12/22 21:10:16 [32m    LOG[39m [38;5;3m[ferry] [39m[32m{"event":"ferry_enqueue","taskId":"wp17-1797945015920-sample","direction":"outbound","scenario":"inquiry_collect","triggerMode":"manual","allowed":1,"blocked":1,"dedup":false}[39m
+[32m[Nest] 69896  - [39m2026/12/22 21:10:16 [32m    LOG[39m [38;5;3m[compliance] [39m[32m{"event":"compliance_gate_attest","actorUserId":1,"allowed":false,"mode":"sample_only","reasons":["鍑哄娉曞畾璺緞鏈‘璁?,"缂哄皯鍚堟硶鍑哄璺緞锛堝畨鍏ㄨ瘎浼?鏍囧噯鍚堝悓澶囨/涓汉淇℃伅淇濇姢璁よ瘉锛?]}[39m
+[32m[Nest] 69896  - [39m2026/12/22 21:10:16 [32m    LOG[39m [38;5;3m[compliance] [39m[32m{"event":"compliance_gate_attest","actorUserId":1,"allowed":true,"mode":"live","reasons":[]}[39m
+[32m[Nest] 69896  - [39m2026/12/22 21:10:16 [32m    LOG[39m [38;5;3m[ferry] [39m[32m{"event":"ferry_enqueue","taskId":"wp17-1797945015920-real2","direction":"outbound","scenario":"inquiry_collect","triggerMode":"manual","allowed":1,"blocked":0,"dedup":false}[39m
+[32m[Nest] 69896  - [39m2026/12/22 21:10:16 [32m    LOG[39m [38;5;3m[compliance] [39m[32m{"event":"compliance_rule_collection","actorUserId":1,"ok":false,"warnings":["noise 瓒婄晫/缂哄け锛屽洖钀介粯璁?0.6","priceHunting 瓒婄晫/缂哄け锛屽洖钀介粯璁?0.6","freightForwarder 瓒婄晫/缂哄け锛屽洖钀介粯璁?0.6","phishing 瓒婄晫/缂哄け锛屽洖钀介粯璁?0.7","authorizedAccountsOnly 涓哄悎瑙勫己鍒堕」锛屼笉鍙叧闂紝宸插己鍒剁疆鐪?]}[39m
+ [32m鉁?[39m src/compliance/compliance.service.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 100[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m57 passed[39m[22m[90m (57)[39m
+[2m   Start at [22m 21:10:10
+[2m   Duration [22m 5.68s[2m (transform 587ms, setup 0ms, collect 2.93s, tests 1.07s, environment 1ms, prepare 601ms)[22m
+

@@ -90,7 +90,7 @@ describe('场景化摆渡任务号与前缀', () => {
     expect(isLegalScenarioPrefix('inquiry_collect', 'outbound', 'results/x.json')).toBe(false);
     expect(isLegalScenarioPrefix('background_check', 'inbound', 'results/x.json')).toBe(true);
   });
-  // 测试摆渡（M8-03 通道自测）：不新增场景枚举（避DB CHECK 迁移），靠 probe. 任务号 + tasks/probe/ 子前缀区分
+  // 测试摆渡（M9-02 通道自测）：不新增场景枚举（避DB CHECK 迁移），靠 probe. 任务号 + tasks/probe/ 子前缀区分
   it('自测摆渡：任务号可辨、前缀合法不破坏防环、不占用任何业务场景子前缀', () => {
     expect(buildFerryProbeTaskId(253, '20261212T1345')).toBe('probe.253.20261212T1345');
     expect(FERRY_PROBE_PREFIX.startsWith('tasks/')).toBe(true);

@@ -1,4 +1,4 @@
-// Agent 动作三态授权 allow/ask/deny + 生命周期策略（WP-14 / M8-06 事中拦截）。
+// Agent 动作三态授权 allow/ask/deny + 生命周期策略（WP-14 / M9-05 事中拦截）。
 // agent_policy 决策合并（deny>ask>allow）、is_hard_rule 不可被高优先级 allow 降级；
 // 组合闸门（riskgate）+ 承诺门控（tier=commit 强制 ask）+ 多轮对话防绕过（一旦 deny/ask 不被后续 allow 洗白）。
 // 纯确定性、可 100% 单测；实际写库/出站由 api guardrail 服务串联并写 agent_audit_event。

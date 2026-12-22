@@ -49,8 +49,8 @@ async function pickPersons(): Promise<void> {
  * 改不动）。本套件里「唯一候选 P_A」「无候选入公海」等用例只有在候选池只剩自己造的画像时才成立，
  * 故先快照再清空，套件结束原样还原（走属主连接 + session_replication_role=replica：icap_app 无建/删表权，
  * 且需绕开可能的投影与留痕触发器）。
- * 注：全仓只有本套件读这两张表（advisory / funnel / tripgate 测试均不依赖候选池），故隔离窗口不会
- * 干扰并发跑的其他文件；但请不要在演示服务在线时跑本套件（自动分派作业会撞上空窗）。
+ * 注：identity 套件也联表读 assign_profile（业务分派画像回写用例），隔离窗口与它并发必互踩，
+ * 故 vitest.config.ts 已关闭文件级并行（按文件串行）；仍请不要在演示服务在线时跑本套件（自动分派作业会撞上空窗）。
  */
 async function isolateGlobal(): Promise<void> {
   const c = await ownerPool.connect();
@@ -245,7 +245,7 @@ describe.skipIf(!dbReady)('AssignService（真实库）', () => {
     expect(Number(inq.rows[0].owner_person_id)).toBe(P_B);
   });
 
-  it('保护期到期（自然日）→ 回收扫描置公海 + 投影清空', async () => {
+  it('保护期到期（自然日）→ 台账 enforce（缺省）：扫描不落公海而是挂 recycle_confirm 待办，确认回收后才释放', async () => {
     await purge();
     await seedProfile(P_A, {});
     const custId = await newCustomer(`${RUN}-c8`);
@@ -254,6 +254,35 @@ describe.skipIf(!dbReady)('AssignService（真实库）', () => {
     // 把保护期起点/止点改到过去（无首触事件）
     await appPool.query(`UPDATE ownership SET protection_start = now() - interval '30 days', protection_end = now() - interval '23 days' WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
     const sweep = await svc.runRecycleSweep();
+    expect(sweep.pendingConfirm).toBeGreaterThanOrEqual(1);
+    // enforce：不直接释放，仍留私海，只落确认待办
+    const own0 = await appPool.query(`SELECT sea FROM ownership WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
+    expect(own0.rows[0].sea).toBe('private');
+    const queued = await appPool.query(`SELECT id FROM review_queue WHERE org_id=1 AND queue_type='recycle_confirm' AND ref_type='customer' AND ref_id=$1 AND closed_at IS NULL`, [custId]);
+    expect(queued.rows.length).toBe(1);
+    // 确认回收 → 置公海 + 投影清空 + 待办闭环
+    const out = await svc.confirmRecycle(custId, 'recycle', null, '确认回收');
+    expect(out.sea).toBe('public');
+    const own = await appPool.query(`SELECT sea, owner_person_id, recycled_at FROM ownership WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
+    expect(own.rows[0].sea).toBe('public');
+    expect(own.rows[0].owner_person_id).toBeNull();
+    expect(own.rows[0].recycled_at).not.toBeNull();
+    const inq = await appPool.query(`SELECT owner_person_id FROM inquiry WHERE id=$1`, [inqId]);
+    expect(inq.rows[0].owner_person_id).toBeNull();
+    const closed = await appPool.query(`SELECT closed_at, outcome FROM review_queue WHERE org_id=1 AND queue_type='recycle_confirm' AND ref_type='customer' AND ref_id=$1`, [custId]);
+    expect(closed.rows[0].closed_at).not.toBeNull();
+  });
+
+  it('台账 skip（sea.recycle_confirm 停用）→ 扫描直接释放回公海（告警留痕）', async () => {
+    await purge();
+    await seedProfile(P_A, {});
+    const custId = await newCustomer(`${RUN}-c9`);
+    const inqId = await newInquiry('C', `${RUN}-i9`, custId);
+    await svc.assignInquiryFor(inqId);
+    await appPool.query(`UPDATE ownership SET protection_start = now() - interval '30 days', protection_end = now() - interval '23 days' WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
+    // stub 台账：只模拟 actionFor 返回 skip（M6-10 停用该闸门时的执行链行为）
+    const skipSvc = new AssignService(undefined, { actionFor: async () => 'skip' } as unknown as ConstructorParameters<typeof AssignService>[1]);
+    const sweep = await skipSvc.runRecycleSweep();
     expect(sweep.recycled).toBeGreaterThanOrEqual(1);
     const own = await appPool.query(`SELECT sea, owner_person_id, recycled_at FROM ownership WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
     expect(own.rows[0].sea).toBe('public');

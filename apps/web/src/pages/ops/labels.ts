@@ -3,6 +3,12 @@
 //   枚举码值（manual / active / S3 / ok …）不得直接示人，必须映射为中文；
 //   未收录的键/值原样透出，便于发现缺口后回本表补录，而不是静默显示英文。
 // 纯数值（评分、金额、数量、百分比、时间）属量值而非码值，保持原样。
+import { MENU } from '../../nav/menu.js';
+
+/** 前端路由字符串 → 中文菜单页面名（弹框只读回显用，提交仍用原路由）。 */
+const MENU_ROUTE_LABELS: Record<string, string> = Object.fromEntries(
+  MENU.flatMap((m) => m.items.map((i) => [`/app/${m.key}/${i.key}`, `${m.title} · ${i.title}`])),
+);
 
 /** 字段名 → 中文列名（snake_case 与 camelCase 都登记，覆盖各接口透传的 DB 列名）。 */
 export const FIELD_LABELS: Record<string, string> = {
@@ -29,9 +35,9 @@ export const FIELD_LABELS: Record<string, string> = {
   outcome: '处理结论',
   ref_type: '关联对象类型',
   ref_id: '关联对象编号',
-  // —— 自检 / 巡检类（M8-07）——
+  // —— 自检 / 巡检类（M9-06）——
   handling: '处理入口',
-  // —— 管理工作台任务定义（M8-08）——
+  // —— 管理工作台任务定义（M9-04）——
   task_code: '业务编码',
   task_name: '业务名称',
   source_kind: '数据来源',
@@ -65,12 +71,57 @@ export const FIELD_LABELS: Record<string, string> = {
   capability: '能力项',
   effect: '授权效果',
   scope: '数据范围',
-  duty_tag: '职能标签',
-  dutyTag: '职能标签',
+  signer_function: '会签职能',
+  product_type: '产品类型',
   person_id: '关联人事档案',
   user_id: '用户编号',
   userId: '用户编号',
   manager_user_id: '直属上级',
+  manager_name: '直属上级姓名',
+  delegated_confirmer_id: '受托确认人编号（派生快照）',
+  delegated_confirmer_name: '受托确认人',
+  // 委托字段（M6-10 委托行与旧表归档共用）：一行＝某事项上一次「委托人 → 受托人」授权
+  matter: '委托事项',
+  delegator_id: '委托人编号',
+  delegator_name: '委托人',
+  delegatee_id: '受托人编号',
+  delegatee_name: '受托人',
+  scope_text: '适用范围',
+  starts_at: '生效起点',
+  until_date: '有效期（日）',
+  until_text: '有效期至',
+  created_by_name: '登记人',
+  // 审批与委托规则（M6-10）：approval_item 台账行与详情弹窗字段
+  kind_cn: '事项类型',
+  trigger_desc: '触发场景',
+  chain_desc: '审批链',
+  exec_note: '执行入口',
+  deleg_text: '委托状态',
+  state_text: '状态',
+  source_cn: '来源',
+  target_item_id: '被委托事项编号',
+  target_name: '被委托事项',
+  delegations: '委托清单',
+  enforcer_key: '执行点关联键',
+  enforcer_text: '执行点关联',
+  target_enforcer_key: '锚定事项执行点',
+  rules_text: '执行参数',
+  mandatory: '合规强制项',
+  concurrent_roles: '兼任角色（已取消，仅历史数据展示）',
+  // 人员详情（全部字段）弹窗专用：只读 person 侧与 assign_profile 侧字段（避开与采集源 region 同名单义）
+  person_name: '姓名（人事档案）',
+  person_status: '在职状态',
+  person_class: '人事职级',
+  rank_scope: '职级数据范围',
+  dept_name: '部门',
+  super_person_name: '上级（人事汇报线）',
+  super_user_id: '上级账号编号',
+  assign_region: '负责区域',
+  assign_enabled: '参与分派',
+  last_active_at: '最近活动',
+  pwd_updated_at: '密码更新时间',
+  failed_attempts: '连续登录失败次数',
+  locked_until: '锁定至',
   teamScope: '团队范围',
   team_scope: '团队范围',
   last_login_at: '最近登录',
@@ -218,10 +269,34 @@ export const FIELD_LABELS: Record<string, string> = {
   industry: '行业',
   scale: '规模',
   value_tier: '价值档',
+  blacklist_state: '黑名单',
+  blacklisted_at: '拉黑时间',
+  blacklist_reason: '拉黑原因',
+  released_at: '解除时间',
+  release_reason: '解除原因',
   tier: '档位',
   website: '官网',
   address: '地址',
   city: '城市',
+  // —— 客户画像（M5-03 / 迁移 0067）——
+  employee_scale: '员工规模',
+  founded_year: '成立年份',
+  annual_revenue: '年营业额',
+  main_products: '主营产品',
+  target_markets: '目标市场',
+  social_links: '社媒主页',
+  purchase_cycle: '采购周期',
+  payment_terms: '付款方式',
+  incoterm_pref: '贸易条款偏好',
+  lifecycle_stage: '客户生命周期',
+  source_detail: '来源明细',
+  tags: '标签',
+  profile_filled_at: '画像补全时间',
+  profile_updated_by: '画像维护人',
+  // —— 客户入册（M5-03 / 迁移 0068）：三道关只建查重锚点，背调通过才入台账 ——
+  admitted_at: '入册时间',
+  admitted_by: '入册操作人',
+  admitted_source: '入册方式',
   evidence_tier: '证据分级',
   light: '风险灯',
   redline: '红线命中',
@@ -254,6 +329,15 @@ export const FIELD_LABELS: Record<string, string> = {
   approved_by: '批准人',
   sent_at: '发送时间',
   hs_code: 'HS 编码',
+  product_name: '品名',
+  model: '型号',
+  spec: '规格',
+  incoterm_place: '交货地点',
+  payment_term: '付款条件',
+  validity_days: '报价有效期（天）',
+  packing: '包装方式',
+  cert_requirement: '认证要求',
+  dest_country: '目的国',
   freight: '运费',
   tracking_no: '运单号',
   signed_at: '签收时间',
@@ -330,7 +414,7 @@ export const FIELD_LABELS: Record<string, string> = {
   knowledge_refs: '引用知识条目',
   created_agent: '生成智能体',
   trace: '链路标识',
-  // 摆渡 / 队列 / 快照（跨境通道 M8-03）
+  // 摆渡 / 队列 / 快照（跨境通道 M9-02）
   prefix: '对象前缀',
   export_count: '出境字段数',
   lease_expired: '租约是否过期',
@@ -369,7 +453,7 @@ export const FIELD_LABELS: Record<string, string> = {
   granted_at: '授权时间',
   withdrawn_at: '撤回时间',
   lawful_basis: '出境合法依据',
-  until_at: '例外有效期',
+  until_at: '有效期至',
   until: '有效期到',
   contact_id: '联系人编号',
   consent_state: '许可状态',
@@ -413,6 +497,7 @@ export const FIELD_LABELS: Record<string, string> = {
   product_lines: '产品线',
   languages: '语种',
   seniority: '资历',
+  min_seniority: '资深组别门槛',
   load_cap: '私海上限',
   current_load: '当前负载',
   decision: '判定结果',
@@ -423,7 +508,6 @@ export const FIELD_LABELS: Record<string, string> = {
   warn: '告警项',
   rows: '数据行',
   authz: '授权效果',
-  dest_country: '目的国',
   dlp_result: '数据防泄漏外发检测结果',
   entity_type: '对象类型',
   feishu_open_id: '飞书用户标识',
@@ -509,7 +593,7 @@ export const FIELD_LABELS: Record<string, string> = {
   stats: '统计概览',
   user: '账号',
   reasons: '拦截原因',
-  // 风控闸门列表 + 修改弹窗（M8-05）
+  // 风控闸门列表 + 修改弹窗（M6-08）
   item: '闸门项目',
   threshold: '闸门阈值',
   hardRule: '是否硬规则',
@@ -519,7 +603,7 @@ export const FIELD_LABELS: Record<string, string> = {
   hint: '填写说明',
   pending_id: '在途申请编号',
   pending_reason: '申请原因',
-  // 护栏扫描 / 试算 / 快照结果（M8-06）
+  // 护栏扫描 / 试算 / 快照结果（M9-05）
   allow: '是否放行',
   severity: '危险等级',
   cleaned: '清洗后文本',
@@ -569,7 +653,6 @@ export const FIELD_LABELS: Record<string, string> = {
   noise: '噪声件',
   priceHunting: '套价件',
   diligenceActive: '背调任务启用',
-  maxRateRps: '限速上限（请求/秒）',
   reviews_closed: '已完成复核数',
   // ── 知识库 RAG 引用溯源 ──
   declaredTier: '申报证据分级',
@@ -604,7 +687,7 @@ export const FIELD_LABELS: Record<string, string> = {
   commission: '佣金',
   fxRate: '汇率',
   missing: '缺失项',
-  // ── 数据库自检 / 跨境合规门禁列表（M8-07 / M8-09）──
+  // ── 数据库自检 / 跨境合规门禁列表（M9-06 / M9-07）──
   requirement: '门禁要求',
   current_value: '当前值',
   satisfied: '是否满足',
@@ -693,7 +776,7 @@ const LAWFUL_BASES_CN: Record<string, string> = {
 
 /** 地域 / 接入方式码值。 */
 const REGION_CN: Record<string, string> = { cn: '中国大陆', sg: '新加坡' };
-const ACCESS_MODES_CN: Record<string, string> = { api: '接口直连', imap: '邮箱 IMAP', webhook: 'Webhook 回调', playwright: '浏览器抓取', smtp: '邮件发送', manual: '人工录入' };
+const ACCESS_MODES_CN: Record<string, string> = { api: '接口直连', imap: '邮箱 IMAP', webhook: '网页回调通知', playwright: '浏览器抓取', smtp: '邮件发送', manual: '人工录入' };
 
 /** 三道关结论可达状态（改判下拉 / 事件回显共用）。 */
 const GATE_TO_CN: Record<string, string> = {
@@ -738,6 +821,12 @@ const EXPORT_FIELD_CN: Record<string, string> = {
   publicCompanyName: '公开企业名称', publicProfileUrl: '公开主页链接',
 };
 
+/** 区域码中文：采集部署区域（cn/sg）与销售分派区域（EMEA/NA/…）共用一张表（region / assign_region 同值域）。 */
+const REGION_VALUE_CN: Record<string, string> = {
+  cn: '中国大陆', sg: '新加坡', 'cn-gz': '中国·广州', 'cn-sz': '中国·深圳',
+  EMEA: '欧洲中东非洲', NA: '北美', LATAM: '拉美', APAC: '亚太', GLOBAL: '全球', CN: '中国',
+};
+
 /** 按字段名分组的枚举值中文（优先于全局兜底，解决 active 等同名值跨模块歧义）。 */
 export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   channel: CHANNEL_LABELS,
@@ -764,7 +853,11 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   sourceChannel: CHANNEL_LABELS,
   access_mode: ACCESS_MODES_CN,
   accessMode: ACCESS_MODES_CN,
-  region: { cn: '中国大陆', sg: '新加坡', 'cn-gz': '中国·广州', 'cn-sz': '中国·深圳', EMEA: '欧洲中东非洲', NA: '北美', LATAM: '拉美', APAC: '亚太', GLOBAL: '全球', CN: '中国' },
+  region: REGION_VALUE_CN,
+  assign_region: REGION_VALUE_CN,
+  assignRegion: REGION_VALUE_CN,
+  // person.class 与角色层级对齐（0=最高）：数小级别高，驱动 scopeFromClass 推导数据范围
+  person_class: { 0: '老板 / 系统管理员', 1: '总经理', 2: '部门经理', 3: '主管', 4: '一线专员' },
   sourceRegion: REGION_CN,
   destRegion: REGION_CN,
   health: { ok: '正常', degraded: '降级', down: '不可用', dead: '已失联' },
@@ -773,6 +866,36 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     ru: '俄文', pt: '葡文', ar: '阿文', it: '意文', nl: '荷兰文', tr: '土耳其文', vi: '越南文',
     id: '印尼文', he: '希伯来文', hi: '印地文',
   },
+  language: {
+    en: '英语', zh: '中文', de: '德语', fr: '法语', es: '西班牙语', ja: '日语', ko: '韩语',
+    ru: '俄语', pt: '葡萄牙语', ar: '阿拉伯语', it: '意大利语',
+  },
+  languages: {
+    en: '英语', zh: '中文', de: '德语', fr: '法语', es: '西班牙语', ja: '日语', ko: '韩语',
+    ru: '俄语', pt: '葡萄牙语', ar: '阿拉伯语', it: '意大利语',
+  },
+  productLines: {
+    perfume_bottle: '香水瓶', cosmetic_bottle: '化妆品瓶', essential_oil_bottle: '精油瓶',
+    serum_lotion_bottle: '精华乳液瓶', airless_bottle: '无气瓶', shampoo_bottle: '洗发水瓶', foam_bottle: '泡沫瓶',
+    market_ops: '市场运营', data_ops: '数据运营',
+  },
+  product_lines: {
+    perfume_bottle: '香水瓶', cosmetic_bottle: '化妆品瓶', essential_oil_bottle: '精油瓶',
+    serum_lotion_bottle: '精华乳液瓶', airless_bottle: '无气瓶', shampoo_bottle: '洗发水瓶', foam_bottle: '泡沫瓶',
+    market_ops: '市场运营', data_ops: '数据运营',
+  },
+  handlerRoles: {
+    owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
+    sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+  },
+  handler_roles: {
+    owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
+    sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+  },
+  targetRoute: MENU_ROUTE_LABELS,
+  target_route: MENU_ROUTE_LABELS,
   level: { A: 'A 级', B: 'B 级', C: 'C 级', D: 'D 级' },
   funnel_stage: FUNNEL_STAGES,
   funnel_sub_stage: FUNNEL_SUB_STAGES,
@@ -789,11 +912,12 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   fromStage: FUNNEL_STAGES,
   toStage: FUNNEL_STAGES,
   gate_state: { unprocessed: '未过三关', passed: '已入有效询盘', review: '待人工复核', rejected: '废单（可申诉）' },
-  gate_filter: { clean: '未见噪声', spam: '垃圾', price_fishing: '套价', freight: '货代', phishing: '钓鱼' },
+  gate_filter: { clean: '未见噪声', spam: '垃圾', price_fishing: '套价', freight: '货代', phishing: '钓鱼', excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户' },
   gate_identify: { complete: '要素完整', incomplete: '要素缺失' },
   gate_dedup: { new: '新客户建档', merge: '合并既有客户', review: '疑似/他人私海' },
   category: {
     clean: '未见噪声', spam: '垃圾', price_fishing: '套价', freight: '货代', phishing: '钓鱼',
+    excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户',
     valid_inquiry: '有效询盘', low_confidence: '低置信分级', noise: '噪声', unclear: '未明确',
     sample_request: '样品需求', partner: '合作邀约', internal: '内部邮件',
   },
@@ -807,16 +931,19 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     reject_appeal: '废单申诉', level_fix: '等级修正', diligence_review: '背调复核',
     draft_review: '草稿审定', countersign: '职能会签', pia_task: '隐私影响评估', recycle_confirm: '回收确认',
     followup_prompt: '催跟进', rule_review: '规则评审', price_review: '价格评审',
+    region_review: '非目标国复核',
     escalate_leader: '提交上级待处理', escalate_admin: '提交系统管理员待处理',
   },
   suggested_action: {
     reassign: '改派', recall: '回收公海', rule_review: '规则评审', price_review: '价格评审', followup_prompt: '催跟进',
+    margin_review: '毛利评审', channel_review: '渠道评审', customer_review: '客户经营评审',
   },
   review_type: {
     low_confidence_triage: '低置信分级', dedup_review: '查重仲裁', missing_elements: '要素缺失',
     reject_appeal: '废单申诉', level_fix: '等级修正', diligence_review: '背调复核',
     draft_review: '草稿审定', countersign: '职能会签', pia_task: '隐私影响评估', recycle_confirm: '回收确认',
     followup_prompt: '催跟进', rule_review: '规则评审', price_review: '价格评审',
+    region_review: '非目标国复核',
     escalate_leader: '提交上级待处理', escalate_admin: '提交系统管理员待处理',
   },
   // 背调审核状态（background_report.review_status）：统一「改判」四态，与 domain REVIEW_STATUS_CN 同口径
@@ -849,8 +976,9 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   authz: { allow: '允许', ask: '需确认', deny: '拒绝' },
   scope: { self: '仅本人', team: '本团队', department: '本部门', company: '全公司', all: '全部' },
   teamScope: { self: '仅本人', team: '本团队', department: '本部门', company: '全公司' },
-  duty_tag: { finance: '财务', legal: '法务', tech: '技术', '': '未设' },
-  dutyTag: { finance: '财务', legal: '法务', tech: '技术' },
+  signer_function: { finance: '财务', product: '产品' },
+  function: { finance: '财务', product: '产品' },
+  product_type: { standard: '标准品', non_standard: '非标（需定制）' },
   ref_type: { inquiry: '询盘', customer: '客户', quotation: '报价', contact: '联系人', sample: '样品', raw: '原始件', draft: '草稿', deal: '交易单', person: '人员', channel: '渠道', org: '全公司' },
   entity_type: { customer: '客户', inquiry: '询盘', contact: '联系人', quotation: '报价' },
   actor_type: { user: '用户', system: '系统', agent: '智能体', bot: '机器人', scheduler: '定时任务' },
@@ -862,6 +990,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     first_response_sla: '首响超时', countersign: '会签确认', pia_task: 'PIA 评估任务',
     recycle_confirm: '公海回收确认', dedup_review: '重复合并复核', reject_appeal: '废单申诉',
     low_confidence_triage: '低置信过滤复核', level_fix: '等级修正', missing_elements: '关键要素缺失',
+    region_review: '非目标国待复核',
     stage_S1: '阶段停留 S1', stage_S2: '阶段停留 S2', stage_S3: '阶段停留 S3', stage_S4: '阶段停留 S4',
     stage_S5: '阶段停留 S5', stage_S6: '阶段停留 S6', stage_S7: '阶段停留 S7', stage_S8: '阶段停留 S8',
     'stage_S5-1': '阶段停留 S5-1 首响', 'stage_S5-2': '阶段停留 S5-2 二次跟进', 'stage_S5-3': '阶段停留 S5-3 三次跟进',
@@ -876,6 +1005,28 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   light: { green: '绿灯（正常）', yellow: '黄灯（关注）', red: '红灯（高危）' },
   tier: { strategic: '战略客户', key: '重点客户', normal: '普通客户', watch: '观察客户', info: '信息类', commit: '承诺类' },
   value_tier: { strategic: '战略', key: '重点', normal: '普通', watch: '观察' },
+  // M5-03 客户画像（与 apps/icap-api/src/customer/customer.service.ts 的枚举值域、迁移 0067 DB CHECK 同源）
+  lifecycle_stage: {
+    lead: '线索', contacted: '已联系', quoted: '已报价', sampled: '已寄样',
+    first_order: '首单客户', repeat: '返单客户', dormant: '沉睡', lost: '流失',
+  },
+  employee_scale: { '1-10': '1-10 人', '11-50': '11-50 人', '51-200': '51-200 人', '201-500': '201-500 人', '501-1000': '501-1000 人', '1000+': '1000 人以上' },
+  annual_revenue: {
+    lt100k: '10 万美元以下', '100k-500k': '10-50 万美元', '500k-1m': '50-100 万美元',
+    '1m-10m': '100-1000 万美元', '10m-50m': '1000-5000 万美元', gt50m: '5000 万美元以上',
+  },
+  purchase_cycle: { spot: '现货即时', monthly: '月度', quarterly: '季度', semiannual: '半年', annual: '年度', project: '项目制' },
+  payment_terms: { tt: 'T/T 电汇', lc: 'L/C 信用证', dp: 'D/P 付款交单', da: 'D/A 承兑交单', oa: 'O/A 赊销', wu: '西联汇款', paypal: 'PayPal' },
+  incoterm_pref: {
+    exw: 'EXW 工厂交货', fca: 'FCA 货交承运人', fob: 'FOB 船上交货', cfr: 'CFR 成本加运费',
+    cif: 'CIF 成本保险加运费', dap: 'DAP 目的地交货', ddp: 'DDP 完税交货',
+  },
+  // 目标市场存 ISO 二字码数组，直接复用国家目录中文
+  target_markets: COUNTRY_CODE_CN,
+  // M5-03 客户黑名单（与 nav/specs/master.ts 的 BLACKLIST_LABELS 同口径；360° 详情无列级 labels，靠本映射取中文）
+  blacklist_state: { none: '未拉黑', blacklisted: '已拉黑', released: '已解除' },
+  // M5-03 入册方式（与迁移 0068 的 DB CHECK 值域同源）
+  admitted_source: { diligence: '背调通过', manual: '人工新增', import: '批量导入' },
   evidence_tier: { full: '权威源实时', partial: '部分覆盖', manual: '人工清单', entity: '企业主体', control: '控制关系', operation: '经营能力', risk: '风险涉诉' },
   coverage: { full: '权威源实时', partial: '部分覆盖', manual: '人工清单' },
   verdict: { pass_disclaimer: '放行（附免责）', block_manual: '阻断转人工', manual_confirm: '需人工确认', not_applicable: '不适用' },
@@ -894,7 +1045,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     cross_border_export: '跨境数据导出', ferry_dlq_requeue: '死信重投', customer_merge: '客户合并',
     knowledge_edit: '知识条目修改', snapshot_rollback: '快照回滚', toolbox: '外贸工具箱调用',
     inquiry_flag: '人工标记', stage_move: '阶段推进', feishu: '飞书通知',
-    // 护栏 / 风控闸门 / 快照（M8-05 / M8-06）
+    // 护栏 / 风控闸门 / 快照（M6-08 / M9-05）
     inbound_scan: '入站注入安全检测', outbound_scan: '出境数据防泄漏扫描', authorize: '动作授权判定',
     policy_save: '保存动作策略', risk_gate_save: '保存闸门阈值',
     risk_gate_change_propose: '提交闸门变更申请', risk_gate_change_approve: '审批闸门变更',
@@ -916,7 +1067,30 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     ops_supervisor: '运营主管', ops_specialist: '运营专员', legal: '法务', finance: '财务', tech: '技术',
   },
   approval_tier: { self: '销售自决', supervisor: '销售主管审批', manager_gm: '经理/总经理审批', countersign: '职能会签' },
-  incoterm: { FOB: '离岸价 FOB', CIF: '到岸价 CIF', EXW: '工厂交货 EXW', DDP: '完税后交货 DDP', CFR: '成本加运费 CFR', FCA: '货交承运人 FCA' },
+  incoterm: {
+    FOB: '离岸价 FOB', CIF: '到岸价 CIF', EXW: '工厂交货 EXW', DDP: '完税后交货 DDP', CFR: '成本加运费 CFR',
+    FCA: '货交承运人 FCA', FAS: '船边交货 FAS', CPT: '运费付至 CPT', CIP: '运费保险付至 CIP',
+    DPU: '卸货地交货 DPU', DAP: '目的地交货 DAP',
+  },
+  signMethod: { 'hmac-sha256': '安全哈希签名（推荐）', sha256: '哈希摘要签名', md5: '消息摘要签名（旧版）' },
+  sourceKind: { approval_node: '审批节点', review_queue: '复核队列' },
+  source_kind: { approval_node: '审批节点', review_queue: '复核队列' },
+  actionKey: {
+    approve: '审批处理', decide: '会签处理', adjudicate: '审核改判',
+    'recycle-sweep': '公海回收处理', attest: '合规联签确认', create: '新建处理', edit: '编辑修改', 'modify-quot': '修改报价',
+  },
+  action_key: {
+    approve: '审批处理', decide: '会签处理', adjudicate: '审核改判',
+    'recycle-sweep': '公海回收处理', attest: '合规联签确认', create: '新建处理', edit: '编辑修改', 'modify-quot': '修改报价',
+  },
+  sourceRef: {
+    supervisor: '上级审批', countersign: '职能会签',
+    low_confidence_triage: '低置信分级', dedup_review: '查重仲裁', missing_elements: '要素缺失',
+    reject_appeal: '废单申诉', level_fix: '等级修正', diligence_review: '背调复核',
+    draft_review: '草稿审定', pia_task: '隐私影响评估', recycle_confirm: '回收确认',
+    followup_prompt: '催跟进', rule_review: '规则评审', price_review: '价格评审',
+    region_review: '非目标国复核', escalate_leader: '提交上级待处理', escalate_admin: '提交系统管理员待处理',
+  },
   payment_type: PAYMENT_TYPES_CN,
   paymentType: PAYMENT_TYPES_CN,
   payment_risk: { low: '低风险', medium: '中风险', high: '高风险', extreme: '极高风险' },
@@ -1033,6 +1207,9 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     rebate: '返点政策', talking_point: '销售话术', clause_template: '条款模板',
     customer: '客户', inquiry: '询盘', quotation: '报价', draft: '草稿', raw: '原始件',
     retail: '零售商', trader: '贸易商', brand: '品牌商',
+    // 客户贸易角色（customer.type，M5-03 画像）
+    manufacturer: '制造商', wholesale: '批发商', distributor: '分销/代理', ecommerce: '电商',
+    contractor: '工程商', agent: '代理商', end_user: '终端用户', other: '其他',
   },
   country: {
     'United States': '美国', 'United Kingdom': '英国', Germany: '德国', France: '法国', Italy: '意大利',
@@ -1073,13 +1250,15 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     'compliance:manage': '合规规则管理', 'consent:manage': '许可记录管理', 'countersign:decide': '职能会签决策',
     'customer:import': '客户批量导入', 'customer:merge': '客户合并', 'customer:view': '客户信息查看',
     'dashboard:view': '总览看板查看', 'data:import': '数据导入', 'dbcheck:view': '数据体检查看',
+    'delegation:manage': '事件委托登记与撤销', 'delegation:view': '事件委托查看',
     'diligence:review': '背调结论审定', 'diligence:run': '背调任务执行', 'diligence:view': '背调结果查看',
     'draft:approve': '草稿审批', 'draft:approve_commit': '承诺类草稿审批', 'draft:create': '草稿创建',
-    'draft:exception': '发送例外申请', 'draft:send': '草稿发送', 'draft:view': '草稿查看',
-    'duty_tag:edit': '会签职能编辑', 'escalation:create': '升级事项提交', 'feishu:bind': '飞书账号绑定', 'ferry:callback': '摆渡回调处理',
+    'draft:send': '草稿发送', 'draft:view': '草稿查看',
+    'escalation:create': '升级事项提交', 'external_data:view': '外部资料查看与下载', 'external_data:import': '外部资料导入与删除',
+    'feishu:bind': '飞书账号绑定', 'ferry:callback': '摆渡回调处理',
     'ferry:manage': '数据摆渡管理', 'funnel:advance': '漏斗阶段推进', 'funnel:reconcile': '漏斗对账修复',
-    'guardrail:edit': '智能体护栏编辑', 'guardrail:scan': '护栏文本检测', 'identity:delegate:manage': '代理关系管理',
-    'identity:duty_tag:manage': '职能标签管理', 'identity:stats:view': '身份统计查看',
+    'guardrail:edit': '智能体护栏编辑', 'guardrail:scan': '护栏文本检测',
+    'identity:stats:view': '身份统计查看',
     'identity:user:manage': '用户身份管理', 'inquiry:assign': '询盘分派', 'inquiry:edit': '询盘编辑',
     'inquiry:ingest': '询盘入库（三道关）', 'inquiry:qualify': '询盘合格判定', 'inquiry:view': '询盘查看',
     'knowledge:edit': '知识条目编辑', 'knowledge:submit': '知识条目提交', 'knowledge:verify': '知识条目核验',
@@ -1132,6 +1311,7 @@ export const VALUE_LABELS: Record<string, string> = {
   blocked: '已拦截', granted: '已授权', resigned: '已离职', disabled: '已停用', active: '生效中',
   inactive: '未启用', voided: '已作废', overridden: '已改判', won: '已赢单', lost: '已丢单',
   clean: '未见噪声', spam: '垃圾', phishing: '钓鱼', price_fishing: '套价', freight: '货代',
+  excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户',
   blue: '蓝', passed: '已通过', rejected: '已驳回', approved: '已批准',
   unverified: '未验证', verified: '已验证', review: '待人工复核', new: '新建', merge: '合并',
   running: '执行中', success: '成功', failed: '失败', noise: '噪声件', priceHunting: '套价件',
@@ -1158,6 +1338,7 @@ const DIMENSION_LABELS: Record<string, string> = {
   pending: '待处理', running: '执行中', success: '成功', failed: '失败', dead: '死信',
   blocked: '已拦截', allowed: '已放行', archived: '已归档',
   won: '赢单', lost: '丢单', phishing: '钓鱼', spam: '垃圾', price_fishing: '套价', freight: '货代',
+  excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户', region_review: '非目标国复核',
   valid_inquiry: '有效询盘', low_confidence: '低置信分级', spam_price_fishing: '垃圾/套价',
   new: '新客户建档', merge: '合并既有客户', unknown: '未判定', other: '其他', unassigned: '未归属',
   quick: '快速筛查', deep: '深度背调',

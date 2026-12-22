@@ -6,6 +6,12 @@ import { IngestService } from './ingest.service.js';
 const RUN = `wp04-${Date.now()}`;
 let dbReady = false;
 const svc = new IngestService();
+// 用例登记出来的数据源 id：不论断言是否通过，一律在 afterAll 回收。
+// （集成测试直连开发库，漏一行就会以「wp04-<时间戳>-gemini」的形式出现在 M2-03 采集数据源列表里。）
+const createdSourceIds: number[] = [];
+// 用例入库出来的 inquiry_raw id：手动新增等无 external_ref 的行无法按 external_ref LIKE 'wp04-%' 回收，
+// 必须登记 id 后在 afterAll 按 id 删除，否则会以空主题/空语言残行出现在 M2-02 询盘台账列表里。
+const createdRawIds: number[] = [];
 
 try {
   await appPool.query('SELECT 1');
@@ -29,8 +35,17 @@ afterAll(async () => {
     try {
       // 仅追加表：清理须临时禁用触发器（best-effort，属主会话）
       await c.query(`SET session_replication_role = replica`);
-      await c.query(`DELETE FROM inquiry_raw WHERE external_ref LIKE 'wp04-%'`);
-      await c.query(`RESET session_replication_role`);
+      try {
+        await c.query(`DELETE FROM inquiry_raw WHERE external_ref LIKE 'wp04-%' OR id = ANY($1::int[])`, [createdRawIds]);
+        if (createdSourceIds.length > 0) {
+          // 按 id 回收为主，label 前缀兼容 registerSource 本身抛异常（尚未拿到 id）的情形。
+          await c.query(`DELETE FROM collection_source WHERE id = ANY($1::int[]) OR label LIKE 'wp04-%'`, [createdSourceIds]);
+        } else {
+          await c.query(`DELETE FROM collection_source WHERE label LIKE 'wp04-%'`);
+        }
+      } finally {
+        await c.query(`RESET session_replication_role`).catch(() => undefined);
+      }
     } finally {
       c.release();
     }
@@ -60,6 +75,9 @@ describe.skipIf(!dbReady)('IngestService（真实库）', () => {
   it('手动新增无 external_ref → 允许多条（不参与幂等）', async () => {
     const a = await svc.ingestRaw({ channel: 'manual', rawBody: 'M1' });
     const b = await svc.ingestRaw({ channel: 'manual', rawBody: 'M2' });
+    // 无 external_ref 的行只能按 id 回收：拿到即登记，置于断言之前，避免断言失败漏清。
+    if (a.rawId != null) createdRawIds.push(a.rawId);
+    if (b.rawId != null) createdRawIds.push(b.rawId);
     expect(a.dedup).toBe(false);
     expect(b.dedup).toBe(false);
     expect(a.rawId).not.toBe(b.rawId);
@@ -87,6 +105,7 @@ describe.skipIf(!dbReady)('IngestService（真实库）', () => {
       config: { apiKey: 'key-must-survive', model: 'gemini-2.5-flash' },
     });
     expect(Number.isFinite(first.id)).toBe(true);
+    createdSourceIds.push(first.id); // 二次登记是 upsert 命中同一行，清理按 id 一次即可
     const read = async (): Promise<Record<string, unknown>> =>
       ((await appPool.query(`SELECT config FROM collection_source WHERE id=$1`, [first.id])).rows[0]?.config ?? {}) as Record<string, unknown>;
     expect((await read()).apiKey).toBe('key-must-survive');
@@ -104,13 +123,5 @@ describe.skipIf(!dbReady)('IngestService（真实库）', () => {
     expect(cfg.apiKey).toBe('key-must-survive');
     expect(cfg.model).toBe('gemini-2.5-pro');
     expect(cfg.timeoutSec).toBe(90);
-    const c = await ownerPool.connect();
-    try {
-      await c.query(`SET session_replication_role = replica`);
-      await c.query(`DELETE FROM collection_source WHERE id=$1`, [first.id]);
-      await c.query(`RESET session_replication_role`);
-    } finally {
-      c.release();
-    }
   });
 });

@@ -1,4 +1,4 @@
-// 基础 BI 看板指标口径（WP-15 / M4-01/02/03、PRD 9.1）。
+// 基础 BI 看板指标口径（WP-15 / M4-02/02/03、PRD 9.1）。
 // 纪律：不新增第二套"触达/活动"事实表——所有触达类指标从既有事实源派生（inquiry + inquiry_draft 发送留痕
 //   + funnel_event + quotation + ownership）。本模块为纯确定性口径函数（输入已派生的行、输出统计），
 //   由 api analytics 服务从库中加载并喂入，保证与 9.1 一致且可 100% 单测。
@@ -342,7 +342,7 @@ export function stageDwellStats(dwellByStage: Record<string, number[]>): DwellRe
   }));
 }
 
-// —— 渠道线索量 / 有效率 / 拦截率（M4-02）——
+// —— 渠道线索量 / 有效率 / 拦截率（M4-03）——
 export interface ChannelRateResult {
   channel: string;
   leads: number;
@@ -369,7 +369,7 @@ export function channelStats(rows: { channel: string; leads: number; valid: numb
     .sort((a, b) => b.leads - a.leads || a.channel.localeCompare(b.channel));
 }
 
-// —— 查重合并率（M4-02）——
+// —— 查重合并率（M4-03）——
 export interface DedupResult {
   decided: number;
   merged: number;
@@ -388,7 +388,7 @@ export function dedupMergeStats(decisions: (string | null | undefined)[]): Dedup
   };
 }
 
-// —— 归属流转 / 公海 / 回收（M4-02）——
+// —— 归属流转 / 公海 / 回收（M4-03）——
 export interface OwnershipFlowRow {
   sea: string; // private | public
   ownerSource: string | null; // assign | claim | recycle | manual | inherited
@@ -421,7 +421,7 @@ export function ownershipFlowStats(rows: OwnershipFlowRow[]): OwnershipFlowResul
   };
 }
 
-// —— 人均持有 / 负载率（M4-03）——
+// —— 人均持有 / 负载率（M4-04）——
 export interface PersonLoadResult {
   personId: number;
   owned: number;
@@ -447,7 +447,7 @@ export function loadStats(ownedByPerson: { personId: number; owned: number }[], 
     .sort((a, b) => b.owned - a.owned || a.personId - b.personId);
 }
 
-// —— 报价审批时效（M4-03）——
+// —— 报价审批时效（M4-04）——
 export interface ApprovalNodeTiming {
   decidedHours: number | null; // 已决策：决策时间 − 创建时间（小时）
   slaRemainingHours: number | null; // 未决策：sla_deadline − now（负值即超时）
@@ -511,7 +511,7 @@ export function cumulativeReach(inflow: Record<string, number>, stages: string[]
   return stages.map((s) => round4((inflow[s] ?? 0) / base));
 }
 
-// —— 丢单原因归类（PRD M3-05-02 原因码；M4-01 流失分布饼图）——
+// —— 丢单原因归类（PRD M3-07-02 原因码；M4-02 流失分布饼图）——
 export const LOST_REASON_CODES = [
   'PRICE',
   'LEADTIME',
@@ -522,7 +522,7 @@ export const LOST_REASON_CODES = [
   'RISK',
   'SAMPLE',
 ] as const;
-/** reason 自由文本按包含匹配归到九类原因码，未命中归 OTHER（与 M3-05-02 枚举一致，不新立分类）。 */
+/** reason 自由文本按包含匹配归到九类原因码，未命中归 OTHER（与 M3-07-02 枚举一致，不新立分类）。 */
 export function lostReasonBuckets(reasons: (string | null | undefined)[]): DimensionBucket[] {
   return countBy(reasons, (r) => {
     const s = String(r ?? '').toUpperCase();

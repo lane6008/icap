@@ -1,0 +1,127 @@
+spec 声明接口 184 条；后端注册路由 231 条
+
+=== 前端声明但后端无对应路由（真实 404）：12 ===
+GET /ingest/pull/:channel_type   ← inquiry.ts
+GET /ingest/pull/:channel_type   ← inquiry.ts
+GET /guardrail/risk-gate/change   ← rules.ts
+GET /guardrail/risk-gate/change/:pending_id/approve   ← rules.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /ingest/card/ingest   ← shared.ts
+GET /ingest/sources/:id   ← shared.ts
+GET /guardrail/snapshot/:id/approve   ← system.ts
+
+=== method 判定存疑（path 前有嵌套对象）：0 ===
+
+=== 后端有、前端未使用（仅参考，非 404）：92 ===
+GET /analytics/overview   ← analytics.controller.ts
+GET /analytics/funnel   ← analytics.controller.ts
+GET /analytics/channels   ← analytics.controller.ts
+GET /analytics/people   ← analytics.controller.ts
+GET /analytics/sales   ← analytics.controller.ts
+GET /analytics/recon   ← analytics.controller.ts
+POST /analytics/refresh   ← analytics.controller.ts
+POST /assign/manual/:id   ← assign.controller.ts
+POST /assign/recycle-confirm/:id   ← assign.controller.ts
+POST /auth/login   ← auth.controller.ts
+POST /auth/logout   ← auth.controller.ts
+GET /auth/me   ← auth.controller.ts
+POST /auth/forgot-password   ← auth.controller.ts
+GET /system/permission   ← permission-admin.controller.ts
+PUT /system/permission/capabilities   ← permission-admin.controller.ts
+PUT /system/permission/menu   ← permission-admin.controller.ts
+POST /system/permission/reset   ← permission-admin.controller.ts
+GET /system/settings   ← system.controller.ts
+POST /system/won-confirm   ← system.controller.ts
+GET /compliance/gate   ← compliance.controller.ts
+GET /compliance/rules   ← compliance.controller.ts
+POST /compliance/rules/collection   ← compliance.controller.ts
+POST /compliance/rules/diligence   ← compliance.controller.ts
+GET /compliance/rules/diligence-verdict   ← compliance.controller.ts
+POST /compliance/rules/diligence-verdict   ← compliance.controller.ts
+GET /compliance/export-manifest   ← compliance.controller.ts
+GET /compliance/rules/sg-agent-review   ← compliance.controller.ts
+GET /customer/:id/timeline   ← customer.controller.ts
+GET /dbcheck   ← dbcheck.controller.ts
+GET /dbcheck/summary   ← dbcheck.controller.ts
+GET /delegations   ← delegation.controller.ts
+POST /diligence/run   ← diligence.controller.ts
+GET /diligence/pending   ← diligence.controller.ts
+GET /diligence/reports   ← diligence.controller.ts
+GET /diligence/by-inquiry/:id   ← diligence.controller.ts
+POST /diligence/gate   ← diligence.controller.ts
+GET /diligence/:id   ← diligence.controller.ts
+POST /diligence/:id/review   ← diligence.controller.ts
+POST /ferry/enqueue   ← ferry.controller.ts
+POST /ferry/collect/:sourceId   ← ferry.controller.ts
+POST /ferry/claim   ← ferry.controller.ts
+POST /ferry/heartbeat   ← ferry.controller.ts
+POST /ferry/callback   ← ferry.controller.ts
+PATCH /ferry/channel   ← ferry.controller.ts
+POST /followup/drafts   ← followup.controller.ts
+POST /followup/receipts   ← followup.controller.ts
+GET /followup/channel-accounts   ← followup.controller.ts
+POST /followup/compose   ← followup.controller.ts
+GET /followup/draft-preview   ← followup.controller.ts
+GET /followup/pending-inquiries   ← followup.controller.ts
+GET /followup/drafts/pending   ← followup.controller.ts
+GET /followup/drafts/:id   ← followup.controller.ts
+POST /followup/drafts/:id/review   ← followup.controller.ts
+POST /followup/drafts/:id/send   ← followup.controller.ts
+POST /followup/consent   ← followup.controller.ts
+POST /funnel/reproject/:inquiryId   ← funnel.controller.ts
+POST /guardrail/risk-gate/change   ← guardrail.controller.ts
+POST /guardrail/risk-gate/change/:id/approve   ← guardrail.controller.ts
+GET /guardrail/risk-gate   ← guardrail.controller.ts
+POST /guardrail/snapshot/:id/approve   ← guardrail.controller.ts
+GET /health   ← health.controller.ts
+GET /identity/presence-config   ← identity.controller.ts
+POST /ingest/webhook/:channel   ← ingest.controller.ts
+POST /ingest/manual   ← ingest.controller.ts
+GET /ingest/sources/scenario/:scenario   ← ingest.controller.ts
+POST /ingest/card/parse   ← ingest.controller.ts
+POST /ingest/card/ingest   ← ingest.controller.ts
+GET /quotation/:id/edit-preview   ← quotation.controller.ts
+GET /rules/assign   ← assign.controller.ts
+PATCH /rules/assign   ← assign.controller.ts
+PATCH /rules/assign/directed   ← assign.controller.ts
+GET /rules/dedup   ← dedup.controller.ts
+PATCH /rules/dedup   ← dedup.controller.ts
+POST /sg-intake/inquiry   ← sg-intake.controller.ts
+POST /sg-intake/diligence   ← sg-intake.controller.ts
+GET /calendar/week-rule   ← calendar.controller.ts
+GET /system/signers/options   ← quotation-signer.controller.ts
+POST /toolbox/first-response   ← toolbox.controller.ts
+POST /toolbox/won-checklist   ← toolbox.controller.ts
+POST /toolbox/quotation-diff   ← toolbox.controller.ts
+POST /toolbox/lead-time   ← toolbox.controller.ts
+POST /toolbox/container   ← toolbox.controller.ts
+POST /toolbox/inbound-scan   ← toolbox.controller.ts
+POST /toolbox/outbound-scan   ← toolbox.controller.ts
+POST /triplegate/raw/:rawId/to-manual   ← triplegate.controller.ts
+GET /won/pi/:inquiryId   ← won.controller.ts
+GET /workbench/today   ← workbench.controller.ts
+POST /workbench/escalate   ← workbench.controller.ts
+POST /workbench/collect   ← workbench.controller.ts
+POST /workbench/retry/:refId   ← workbench.controller.ts
+POST /workbench/source/:id/health   ← workbench.controller.ts
+GET /workbench/stream   ← workbench.controller.ts
+
+=== M10/M11（account.ts）逐条核对：14 条 ===
+OK   POST /auth/change-username
+OK   POST /auth/change-password
+OK   POST /identity/heartbeat
+OK   POST /feishu/verify/issue
+OK   POST /feishu/verify/verify
+OK   PATCH /identity/presence-config
+OK   POST /feishu/password/reset
+OK   POST /feishu/bind
+OK   POST /feishu/notify/user
+OK   POST /feishu/notify/group
+OK   POST /feishu/events
+OK   PATCH /identity/home-routes/:role
+OK   GET /identity/home-routes/options
+OK   GET /identity/home-routes

@@ -1,4 +1,4 @@
-// 预警与建议（WP-26 / M4-05）：规则扫描生成「建议卡」，人工确认采纳后才执行业务动作。
+// 预警与建议（WP-26 / M4-06）：规则扫描生成「建议卡」，人工确认采纳后才执行业务动作。
 // 人机协同边界（PRD 8.4）：未采纳的卡不产生任何写动作；采纳/忽略均留痕（advisory + agent_audit_event）。
 // 证据纪律：每张卡 detail 必附指标值/阈值/来源口径（门禁「洞察/建议 100% 附来源」）。
 // 阈值复用 domain 权威口径：首响 SLA（libs/sla 同源）、阶段超时（M6 超时规则配置）、私海负载 assign_profile.load_cap。
@@ -15,14 +15,24 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const TASK_DUE_WORK_HOURS = 4;
 /** 负载失衡阈值：私海负载 ≥ load_cap×0.85 触发回收建议。 */
 const LOAD_RATIO = 0.85;
-/** 赢单率异常窗口/阈值（近 30 天，lost≥3 且赢单率 <30%）。 */
-const WIN_WINDOW_DAYS = 30;
-const WIN_RATE_MIN = 0.3;
-const WIN_LOST_MIN = 3;
-/** 渠道质量窗口/阈值（近 14 天，rejected 占比 ≥50% 且样本 ≥4）。 */
-const CH_WINDOW_DAYS = 14;
+/** 渠道拦截率阈值：management 级渠道 ROI 规则复用（rejected 占比 ≥50% 视为低质）。 */
 const CH_REJECT_RATIO = 0.5;
-const CH_MIN_TOTAL = 4;
+
+// ── M4-06 经营级预警阈值（面向公司管理层，非针对单个询盘）──
+/** 营收与赢单趋势：近 30 天，丢单样本 ≥5 且赢单率 <30% → 定价 / 竞品评审。 */
+const MGR_WIN_WINDOW = 30;
+const MGR_WIN_RATE_MIN = 0.3;
+const MGR_WIN_LOST_MIN = 5;
+/** 毛利与折扣健康度：近 30 天已批报价平均折扣率 ≥15%（样本 ≥3）→ 毛利受压。 */
+const MGR_MARGIN_WINDOW = 30;
+const MGR_DISCOUNT_MAX = 0.15;
+const MGR_MARGIN_MIN = 3;
+/** 渠道产出与 ROI：近 30 天某渠道询盘样本 ≥5，赢单转化 <10% 或拦截率 ≥50% → 渠道结构评审。 */
+const MGR_ROI_WINDOW = 30;
+const MGR_ROI_MIN_INQ = 5;
+const MGR_ROI_WIN_MIN = 0.1;
+/** 客户集中度：已批报价额 TOP1 客户占比 ≥40%（且 ≥2 家有效报价）→ 客户结构风险。 */
+const MGR_CONC_SHARE = 0.4;
 
 const CHANNEL_CN: Record<string, string> = {
   alibaba: '阿里巴巴国际站', mic: '中国制造网(MIC)', globalsources: '环球资源', email: '企业邮箱',
@@ -36,6 +46,7 @@ const stageLabel = (stage: unknown, subStage?: unknown): string =>
 
 interface DraftCard {
   kind: string;
+  audience: 'workbench' | 'management';
   refType: string;
   refId: number | null;
   refKey?: string | null;
@@ -62,7 +73,7 @@ export class AdvisoryService {
   }
 
   /** 建议卡列表：附决策人姓名与对象归属人名（展示口径全中文，编号只做锚点）。 */
-  async list(filter: { status?: string; kind?: string; limit?: number } = {}): Promise<unknown[]> {
+  async list(filter: { status?: string; kind?: string; audience?: string; limit?: number } = {}): Promise<unknown[]> {
     const params: unknown[] = [ORG_ID];
     let where = 'a.org_id=$1 AND a.deleted_at IS NULL';
     if (filter.status) {
@@ -73,9 +84,13 @@ export class AdvisoryService {
       params.push(filter.kind);
       where += ` AND a.kind=$${params.length}`;
     }
+    if (filter.audience) {
+      params.push(filter.audience);
+      where += ` AND a.audience=$${params.length}`;
+    }
     params.push(Math.min(filter.limit ?? 100, 200));
     const { rows } = await appPool.query(
-      `SELECT a.id, a.kind, a.ref_type, a.ref_id, a.ref_key, a.ref_label, a.title, a.detail, a.confidence,
+      `SELECT a.id, a.kind, a.audience, a.ref_type, a.ref_id, a.ref_key, a.ref_label, a.title, a.detail, a.confidence,
               a.suggested_action, a.action_payload, a.status, a.decided_at, a.decide_note, a.outcome, a.created_at,
               du.display_name AS decided_by_name
          FROM advisory a
@@ -115,11 +130,11 @@ export class AdvisoryService {
       const noOwner = r.owner_person_id == null;
       const target = noOwner ? await this.lightestCandidate(null) : null;
       drafts.push({
-        kind: 'sla_breach', refType: 'inquiry', refId: Number(r.id), refLabel: label,
+        kind: 'sla_breach', audience: 'workbench', refType: 'inquiry', refId: Number(r.id), refLabel: label,
         title: `${label} 首响已超时 ${overdueH > 0 ? overdueH : 0} 工作小时${noOwner ? '，且无归属人' : ''}，建议${noOwner ? '尽快分派并跟进' : '催办跟进'}`,
         detail: {
           sla_due_at: new Date(r.sla_due_at).toISOString(), overdueWorkHours: overdueH,
-          threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-06 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-08）',
+          threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-06 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-07）',
         },
         confidence: 0.9,
         action: noOwner && target ? 'reassign' : 'followup_prompt',
@@ -168,13 +183,13 @@ export class AdvisoryService {
       if (!target) continue;
       const label = `询盘 #${r.id}（${stageLabel(stage, subStage)} · 归属 ${r.owner_name ?? '未分配'}）`;
       drafts.push({
-        kind: 'stage_stall', refType: 'inquiry', refId: Number(r.id), refLabel: label,
+        kind: 'stage_stall', audience: 'workbench', refType: 'inquiry', refId: Number(r.id), refLabel: label,
         title: `询盘 #${r.id}（归属 ${r.owner_name ?? '未分配'}）${st.text ?? ''}（完成时间 ${formatStageDuration(rule.complete)}），建议改派`,
         detail: {
           stage, subStage, pendingStage: st.stageKey, enteredAt: entered.toISOString(), elapsedWorkHours: Math.round(elapsed), overdueWorkHours: overdueH,
           // 键名带 _text：与 M6 超时规则列表同源，避免与护栏扫描结果的 warn（告警项）同名歧义
           complete_text: formatStageDuration(rule.complete), warn_text: formatStageDuration(rule.warn),
-          source: 'inquiry.stage_entered_at × M6 超时规则（下一步待执行环节的完成时间 / 预警时间）× 工作日历（M6-08）',
+          source: 'inquiry.stage_entered_at × M6 超时规则（下一步待执行环节的完成时间 / 预警时间）× 工作日历（M6-07）',
         },
         confidence: 0.8,
         action: 'reassign',
@@ -195,7 +210,7 @@ export class AdvisoryService {
       if (oldest.length === 0) continue;
       const inqId = Number(oldest[0].id);
       drafts.push({
-        kind: 'load_imbalance', refType: 'person', refId: Number(c.personId),
+        kind: 'load_imbalance', audience: 'workbench', refType: 'person', refId: Number(c.personId),
         refLabel: `${name}（私海 ${c.currentLoad}/${c.loadCap}）`,
         title: `${name} 私海负载 ${c.currentLoad}/${c.loadCap}（≥85%），建议将其最久未推进的询盘 #${inqId} 回收公海`,
         detail: {
@@ -208,62 +223,103 @@ export class AdvisoryService {
       });
     }
 
-    // ④ 赢单率异常（近 30 天 lost≥3 且赢单率 <30%）→ 建议价格评审
-    const { rows: wr } = await appPool.query(
-      `SELECT count(*) FILTER (WHERE to_stage='S8')::int AS won, count(*) FILTER (WHERE to_stage='lost')::int AS lost
-         FROM funnel_event WHERE org_id=$1 AND created_at > now() - make_interval(days=>$2)`,
-      [ORG_ID, WIN_WINDOW_DAYS],
-    );
-    const won = Number(wr[0]?.won ?? 0);
-    const lost = Number(wr[0]?.lost ?? 0);
-    if (lost >= WIN_LOST_MIN && won + lost > 0 && won / (won + lost) < WIN_RATE_MIN) {
-      const { rows: lastLost } = await appPool.query(
-        `SELECT inquiry_id FROM funnel_event WHERE org_id=$1 AND to_stage='lost' ORDER BY created_at DESC LIMIT 1`,
-        [ORG_ID],
+    // ── M4-06 经营级预警（面向公司管理层，audience='management'）：只读派生自现有业务表 ──
+    // ④ 营收与赢单趋势：近 30 天赢单率过低 → 定价 / 竞品评审
+    {
+      const { rows: wr } = await appPool.query(
+        `SELECT count(*) FILTER (WHERE to_stage='S8')::int AS won, count(*) FILTER (WHERE to_stage='lost')::int AS lost
+           FROM funnel_event WHERE org_id=$1 AND created_at > now() - make_interval(days=>$2)`,
+        [ORG_ID, MGR_WIN_WINDOW],
       );
-      drafts.push({
-        kind: 'win_rate_drop', refType: 'org', refId: null, refKey: 'win-rate',
-        refLabel: `全公司（近 ${WIN_WINDOW_DAYS} 天）`,
-        title: `近 ${WIN_WINDOW_DAYS} 天赢单率 ${Math.round((won / (won + lost)) * 100)}%（赢 ${won}/丢 ${lost}）低于 ${Math.round(WIN_RATE_MIN * 100)}%，建议对定价与竞品情报做价格评审`,
-        detail: {
-          // eslint-disable-next-line icap/no-raw-time-constants -- 1000 为赢单率保留三位小数的取整精度，非时间常量
-          won, lost, winRate: Math.round((won / (won + lost)) * 1000) / 1000,
-          threshold: `赢单率 ≥${WIN_RATE_MIN}（PRD 4.3 预警口径）`, source: 'funnel_event 阶段事件（近 30 天）',
-        },
-        confidence: 0.6,
-        action: 'price_review',
-        payload: { inquiryId: lastLost[0]?.inquiry_id != null ? Number(lastLost[0].inquiry_id) : null },
-      });
+      const won = Number(wr[0]?.won ?? 0);
+      const lost = Number(wr[0]?.lost ?? 0);
+      if (lost >= MGR_WIN_LOST_MIN && won + lost > 0 && won / (won + lost) < MGR_WIN_RATE_MIN) {
+        const rate = won / (won + lost);
+        drafts.push({
+          kind: 'revenue_trend', audience: 'management', refType: 'org', refId: null, refKey: 'win-rate',
+          refLabel: `全公司（近 ${MGR_WIN_WINDOW} 天）`,
+          title: `近 ${MGR_WIN_WINDOW} 天赢单率 ${Math.round(rate * 100)}%（赢 ${won}/丢 ${lost}）低于 ${Math.round(MGR_WIN_RATE_MIN * 100)}%，营收转化承压，建议复核定价策略与竞品情报`,
+          detail: { won, lost, winRate: Number(rate.toFixed(3)), threshold: `赢单率 ≥${Math.round(MGR_WIN_RATE_MIN * 100)}%`, source: 'funnel_event 阶段事件（近 30 天）' },
+          confidence: 0.65, action: 'price_review', payload: {},
+        });
+      }
     }
 
-    // ⑤ 渠道质量下滑（近 14 天 rejected 占比 ≥50% 且样本 ≥4）→ 建议规则评审
-    const { rows: chq } = await appPool.query(
-      `SELECT channel, count(*)::int AS total, count(*) FILTER (WHERE status='rejected')::int AS rejected
-         FROM inquiry
-        WHERE org_id=$1 AND deleted_at IS NULL AND created_at > now() - make_interval(days=>$2)
-        GROUP BY channel HAVING count(*) >= $3 AND count(*) FILTER (WHERE status='rejected')::numeric / count(*) >= $4
-        ORDER BY rejected DESC LIMIT 5`,
-      [ORG_ID, CH_WINDOW_DAYS, CH_MIN_TOTAL, CH_REJECT_RATIO],
-    );
-    for (const r of chq) {
-      const { rows: lastInq } = await appPool.query(
-        `SELECT id FROM inquiry WHERE org_id=$1 AND channel=$2 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`,
-        [ORG_ID, r.channel],
+    // ⑤ 毛利与折扣健康度：近 30 天已批报价平均折扣率偏高 → 毛利评审
+    {
+      const { rows: mg } = await appPool.query(
+        `SELECT count(*)::int AS n, avg(discount_rate)::numeric AS avg_disc
+           FROM quotation
+          WHERE org_id=$1 AND deleted_at IS NULL AND status='approved' AND discount_rate IS NOT NULL
+            AND created_at > now() - make_interval(days=>$2)`,
+        [ORG_ID, MGR_MARGIN_WINDOW],
       );
-      const ratio = Math.round((Number(r.rejected) / Number(r.total)) * 100);
-      const chCn = CHANNEL_CN[r.channel] ?? String(r.channel);
-      drafts.push({
-        kind: 'channel_quality', refType: 'channel', refId: null, refKey: String(r.channel),
-        refLabel: `${chCn}（近 ${CH_WINDOW_DAYS} 天）`,
-        title: `${chCn} 近 ${CH_WINDOW_DAYS} 天拦截率 ${ratio}%（${r.rejected}/${r.total}），建议评审该渠道采集/过滤规则`,
-        detail: {
-          total: Number(r.total), rejected: Number(r.rejected), ratio: ratio / 100,
-          threshold: `rejected 占比 ≥${CH_REJECT_RATIO}（PRD 4.3 渠道质量预警）`, source: 'inquiry.status 按渠道聚合（近 14 天）',
-        },
-        confidence: 0.65,
-        action: 'rule_review',
-        payload: { inquiryId: lastInq[0]?.id != null ? Number(lastInq[0].id) : null },
-      });
+      const n = Number(mg[0]?.n ?? 0);
+      const avg = Number(mg[0]?.avg_disc ?? 0);
+      if (n >= MGR_MARGIN_MIN && avg >= MGR_DISCOUNT_MAX) {
+        drafts.push({
+          kind: 'margin_health', audience: 'management', refType: 'org', refId: null, refKey: 'discount',
+          refLabel: `全公司（近 ${MGR_MARGIN_WINDOW} 天）`,
+          title: `近 ${MGR_MARGIN_WINDOW} 天已批报价平均折扣率 ${Math.round(avg * 100)}%（样本 ${n} 单）高于 ${Math.round(MGR_DISCOUNT_MAX * 100)}%，毛利受压，建议评审折扣授权与报价底线`,
+          detail: { samples: n, avgDiscountRate: Number(avg.toFixed(3)), threshold: `平均折扣率 ≤${Math.round(MGR_DISCOUNT_MAX * 100)}%`, source: 'quotation.discount_rate（已批准，近 30 天）' },
+          confidence: 0.6, action: 'margin_review', payload: {},
+        });
+      }
+    }
+
+    // ⑥ 渠道产出与 ROI：近 30 天某渠道赢单转化过低或拦截率过高 → 渠道结构评审
+    {
+      const { rows: roic } = await appPool.query(
+        `SELECT channel, count(*)::int AS inq,
+                count(*) FILTER (WHERE status='rejected')::int AS rejected,
+                count(*) FILTER (WHERE funnel_stage='S8')::int AS won
+           FROM inquiry
+          WHERE org_id=$1 AND deleted_at IS NULL AND created_at > now() - make_interval(days=>$2)
+          GROUP BY channel HAVING count(*) >= $3 ORDER BY inq DESC LIMIT 5`,
+        [ORG_ID, MGR_ROI_WINDOW, MGR_ROI_MIN_INQ],
+      );
+      for (const r of roic) {
+        const inq = Number(r.inq);
+        const rejected = Number(r.rejected);
+        const won = Number(r.won);
+        const winRatio = inq > 0 ? won / inq : 0;
+        const rejectRatio = inq > 0 ? rejected / inq : 0;
+        if (winRatio >= MGR_ROI_WIN_MIN && rejectRatio < CH_REJECT_RATIO) continue;
+        const chCn = CHANNEL_CN[r.channel] ?? String(r.channel);
+        drafts.push({
+          kind: 'channel_roi', audience: 'management', refType: 'channel', refId: null, refKey: String(r.channel),
+          refLabel: `${chCn}（近 ${MGR_ROI_WINDOW} 天）`,
+          title: `${chCn} 近 ${MGR_ROI_WINDOW} 天 ${inq} 条询盘仅赢 ${won} 单（转化 ${Math.round(winRatio * 100)}%）、拦截率 ${Math.round(rejectRatio * 100)}%，渠道 ROI 偏低，建议评审投入与采集/过滤规则`,
+          detail: { inquiries: inq, won, rejected, winRatio: Number(winRatio.toFixed(3)), rejectRatio: Number(rejectRatio.toFixed(3)), threshold: `转化 ≥${Math.round(MGR_ROI_WIN_MIN * 100)}% 且拦截 <${Math.round(CH_REJECT_RATIO * 100)}%`, source: 'inquiry 按渠道聚合（近 30 天）' },
+          confidence: 0.6, action: 'channel_review', payload: {},
+        });
+      }
+    }
+
+    // ⑦ 客户集中度：已批报价额 TOP1 客户占比过高 → 客户经营评审（兼防大客户流失）
+    {
+      const { rows: conc } = await appPool.query(
+        `SELECT q.customer_id, c.company_name, sum(q.amount_usd)::numeric AS amt
+           FROM quotation q JOIN customer c ON c.id=q.customer_id AND c.org_id=q.org_id
+          WHERE q.org_id=$1 AND q.deleted_at IS NULL AND q.status='approved' AND q.amount_usd IS NOT NULL AND q.customer_id IS NOT NULL
+          GROUP BY q.customer_id, c.company_name
+          ORDER BY amt DESC LIMIT 20`,
+        [ORG_ID],
+      );
+      const total = conc.reduce((s: number, x: Record<string, unknown>) => s + Number(x.amt ?? 0), 0);
+      const top = conc[0] as Record<string, unknown> | undefined;
+      if (conc.length >= 2 && total > 0 && top) {
+        const share = Number(top.amt ?? 0) / total;
+        if (share >= MGR_CONC_SHARE) {
+          drafts.push({
+            kind: 'customer_concentration', audience: 'management', refType: 'customer', refId: Number(top.customer_id), refKey: null,
+            refLabel: `${String(top.company_name ?? '')}`,
+            title: `客户「${String(top.company_name ?? '')}」占已批报价额 ${Math.round(share * 100)}%（TOP1），客户集中度过高，建议拓展客户结构并防范单一大客户流失风险`,
+            detail: { topCustomer: String(top.company_name ?? ''), topAmountUsd: Number(top.amt ?? 0), totalApprovedUsd: total, concentrationShare: Number(share.toFixed(3)), threshold: `TOP1 ≤${Math.round(MGR_CONC_SHARE * 100)}%`, source: 'quotation 已批准金额按客户聚合' },
+            confidence: 0.6, action: 'customer_review', payload: {},
+          });
+        }
+      }
     }
 
     // 落卡（同对象同类已有未决卡 → 跳过）+ 审计
@@ -272,11 +328,11 @@ export class AdvisoryService {
     const traceId = randomUUID();
     for (const d of drafts) {
       const ins = await appPool.query(
-        `INSERT INTO advisory (org_id, kind, ref_type, ref_id, ref_key, ref_label, title, detail, confidence, suggested_action, action_payload, trace_id)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11::jsonb,$12)
+        `INSERT INTO advisory (org_id, kind, audience, ref_type, ref_id, ref_key, ref_label, title, detail, confidence, suggested_action, action_payload, trace_id)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb,$13)
          ON CONFLICT (org_id, kind, ref_type, COALESCE(ref_id,0), COALESCE(ref_key,'')) WHERE status='pending' AND deleted_at IS NULL
          DO NOTHING RETURNING id`,
-        [ORG_ID, d.kind, d.refType, d.refId, d.refKey ?? null, d.refLabel.slice(0, 200), d.title.slice(0, 200), JSON.stringify(d.detail), d.confidence, d.action, JSON.stringify(d.payload), traceId],
+        [ORG_ID, d.kind, d.audience, d.refType, d.refId, d.refKey ?? null, d.refLabel.slice(0, 200), d.title.slice(0, 200), JSON.stringify(d.detail), d.confidence, d.action, JSON.stringify(d.payload), traceId],
       );
       if (ins.rows.length > 0) created.push({ id: String(ins.rows[0].id), kind: d.kind, title: d.title });
       else skipped++;
@@ -297,13 +353,16 @@ export class AdvisoryService {
   async adopt(id: number, note: string | undefined, actorUserId: number | null): Promise<{ id: number; status: string; outcome: Record<string, unknown> }> {
     const { rows } = await appPool.query(`SELECT * FROM advisory WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, id]);
     if (rows.length === 0) throw new NotFoundException(`建议卡 ${id} 不存在`);
-    const cur = rows[0] as Record<string, unknown> & { status: string; title: string; suggested_action: string; ref_type: string; ref_id: number | null; action_payload: Record<string, unknown> | null };
+    const cur = rows[0] as Record<string, unknown> & { status: string; title: string; suggested_action: string; audience?: string; ref_type: string; ref_id: number | null; action_payload: Record<string, unknown> | null };
     if (cur.status !== 'pending') throw new ConflictException({ code: 'ADVISORY_DECIDED', message: `该建议卡已${cur.status === 'adopted' ? '采纳' : '忽略'}，不可重复处理` });
     const p = cur.action_payload ?? {};
     const inqAnchor = p.inquiryId != null ? Number(p.inquiryId) : cur.ref_type === 'inquiry' && cur.ref_id != null ? Number(cur.ref_id) : null;
     let outcome: Record<string, unknown> = {};
 
-    if (cur.suggested_action === 'reassign') {
+    // 经营级卡（M4-06）：面向管理层的趋势/结构预警，采纳 = 确认知悉并留痕，不触发任何询盘/任务写动作。
+    if (cur.audience === 'management') {
+      outcome = { executed: 'acknowledge', review: cur.suggested_action };
+    } else if (cur.suggested_action === 'reassign') {
       const target = Number(p.targetPersonId ?? 0);
       if (!target || !inqAnchor) throw new BadRequestException('建议卡缺少改派锚点（询盘/目标人），请忽略后人工处理');
       await this.assign.reassign(inqAnchor, target, actorUserId);

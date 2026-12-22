@@ -1,0 +1,24 @@
+OK   ① 报价草稿创建成功（zhengshiyi） :: {"status":201,"body":{"id":2543,"version":2,"supersedesId":2188,"tier":"manager_gm","pendingPricing":true,"tariffVerdict":"not_applicable"}}
+OK   ① 报价提审返回 pending_review :: {"status":201,"body":{"status":"pending_review","tier":"manager_gm","nodes":3,"selfDecision":false},"tier":"manager_gm"}
+OK   ① 上级审批角色收到飞书审批提醒（gm 或 sales_supervisor） :: {"tier":"manager_gm","recipients":["396"]}
+OK   ① 提交人 zhengshiyi 本人不收到上级审批提醒
+OK   ① 指定财务会签人 wangwu（open_id 未绑）回退用 M9-11 feishu_account 投递成功 :: [{"open_id":"ou_selftest_fin77","status":"sent","error":null}]
+OK   ① M6-10 授权会签人 boss（signer_person_ids=[2]）收到财务会签提醒 :: ["您已被授权/登记为「财务会签」会签人，报价单 #2543（版本 v2）当前有财务会签待处理，请登录系统处理。"]
+OK   ① 修改重提后审批/会签人再次收到新一轮提醒（不被固定 trace 幂等挡住） :: {"modStatus":201,"before":4,"after":8}
+OK   ② 提交上级审核成功且承接上级 zhangsan 收到飞书升级审核提醒 :: {"status":201,"queueId":1966,"events":[{"u":"2962","st":"sent"}]}
+OK   ② 升级说明中手机号/邮箱经 DLP 脱敏、不出现在出站摘要 :: 事项说明：客户预算特批升级，联系电话 [REDACTED:phone_intl] 邮箱 [REDACTED:email] 请上级拍板 关联对象：询盘 #5970（复核单 #1966） 处理时限：2026/12/23 13:00:00 前 请登录系统处理该事项。
+OK   ② 同一升级未闭环重复提交幂等不重复发消息
+OK   ③ 境外规则变更提交后审核人收到提醒且申请人 zhangsan 被排除 :: ["1","396","2958","2959","2965"]
+OK   ③ 规则审核通过进入待会签（pending_countersign） :: {"id":25,"status":"pending_countersign"}
+OK   ③ 待会签提醒发给会签当事人（boss）且排除申请人 zhangsan 与审核人 admin :: ["1","396","2959","2965"]
+OK   ④ 风控阈值变更通知 risk_gate:edit 审批人（admin/boss）且排除申请人 zhangsan :: {"status":201,"users":["1","396","2958","2959","2965"]}
+OK   ⑤ 超阈值快照通知 snapshot:rollback 审批人（admin01）且排除发起人 admin :: {"status":201,"events":[{"u":"1","st":"sent"},{"u":"2965","st":"sent"}]}
+OK   ⑥ 待审草稿创建后提醒主管 liushi（排除创建人 zhengshiyi） :: {"status":201,"body":"{\"id\":2400,\"tier\":\"info\",\"status\":\"pending_review\",\"knowledgeRefs\":[]}","users":["2962","2970"]}
+OK   ⑥ 自动回执草稿不触发草稿审定提醒 :: 0
+OK   ⑦ PIA 部分联签未放行时剩余联签人 boss 收到提醒，操作人 admin 不收到本人提醒 :: {"status":201,"bossGot":1}
+OK   ⑧ M6-10 新增生效委托后受托人 hushisan 收到飞书提醒 :: {"status":201,"body":"{\"id\":57,\"kind\":\"delegation\",\"kind_cn\":\"委托\",\"name\":\"财务会签（委托）\",\"target_item_id\":11,\"target_name\":\"财务会签\",\"trigger_desc\":\"自检委托提醒验证\",\"chain_desc\":\"系统管理员 → 胡十三 代行\",\"exec_note\":null,\"signer_person_ids\":[],\""}
+OK   ⑧ 当事人无任何飞书标识时落 degraded(no_feishu_account) 留痕且委托业务仍成功 :: {"status":201,"degraded":1,"body":"{\"id\":58,\"kind\":\"delegation\",\"kind_cn\":\"委托\",\"name\":\"财务会签（委托）\",\"target_item_id\":11,\"target_name\":\"财务会签\",\"trigger_desc\":\"自检无飞书标识降级验证\",\"chain_desc\":\"系统管理员 → 阿俊 代行\""}
+OK   清理：临时 open_id 绑定已全部还原
+OK   清理：本次自检业务测试数据与提醒事件已清除
+
+RESULT: ALL PASS

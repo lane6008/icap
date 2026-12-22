@@ -1,0 +1,151 @@
+== 角色 ==
+1 owner | 老板/股东 | system=true | 全局视角与授权，赢单代确认人来源
+2 gm | 总经理 | system=true | 全局经营视角、最高业务审批、敏感操作
+3 system_admin | 系统管理员 | system=true | 系统设置/角色权限/职责标签/Agent 策略，不含业务私海内容
+4 ops_specialist | 运营专员 | system=true | 知识维护/数据导入/渠道配置执行
+5 ops_supervisor | 运营主管 | system=true | 知识验证/规则校准/审核
+6 marketing_manager | 市场经理 | system=true | 询盘合格/分派/渠道与规则
+7 sales_rep | 销售专员 | system=true | 自私海跟进、首响、报价、赢单发起
+8 sales_supervisor | 销售主管 | system=true | 团队范围、折扣审批、首响兜底
+9 sales_manager | 销售经理 | system=true | 部门范围审批与看板
+
+== 能力点（distinct from icap_role_permission）==
+advisory:decide | allow=5 deny=0 scope=company,department
+advisory:view | allow=8 deny=0 scope=company,department,team
+agent_policy:edit | allow=1 deny=0 scope=company
+analytics:refresh | allow=1 deny=0 scope=company
+analytics:view | allow=6 deny=1 scope=company,department,self,team
+assign:execute | allow=3 deny=0 scope=company,team
+audit:export | allow=3 deny=0 scope=company
+audit:view | allow=1 deny=0 scope=company
+background:view | allow=2 deny=0 scope=company,self
+calendar:edit | allow=3 deny=0 scope=company
+calendar:view | allow=4 deny=0 scope=company
+channel:edit | allow=1 deny=0 scope=company
+channel:plan | allow=5 deny=0 scope=company
+circuit_breaker:engage | allow=1 deny=0 scope=company
+collection:retry | allow=4 deny=0 scope=company
+compliance:manage | allow=3 deny=3 scope=company,department,self
+consent:manage | allow=4 deny=0 scope=company,self,team
+countersign:decide | allow=5 deny=0 scope=company,department,team
+customer:blacklist | allow=5 deny=0 scope=company
+customer:import | allow=6 deny=0 scope=company,department
+customer:merge | allow=4 deny=0 scope=company
+customer:view | allow=9 deny=0 scope=company,self,team
+dashboard:view | allow=4 deny=0 scope=company,department
+data:import | allow=2 deny=0 scope=company
+dbcheck:view | allow=1 deny=0 scope=company
+delegation:manage | allow=5 deny=0 scope=company
+delegation:view | allow=5 deny=0 scope=company
+diligence:review | allow=5 deny=0 scope=company,department,team
+diligence:run | allow=4 deny=0 scope=company,department,self,team
+diligence:view | allow=6 deny=0 scope=company,department,self,team
+draft:approve | allow=3 deny=0 scope=company,self,team
+draft:approve_commit | allow=5 deny=0 scope=company,department,team
+draft:create | allow=2 deny=0 scope=company,self
+draft:send | allow=2 deny=0 scope=company,self
+draft:view | allow=6 deny=0 scope=company,department,self,team
+duty_tag:edit | allow=1 deny=0 scope=company
+escalation:create | allow=9 deny=0 scope=company,department,self,team
+external_data:import | allow=5 deny=0 scope=company
+external_data:view | allow=5 deny=0 scope=company
+feishu:bind | allow=1 deny=0 scope=company
+ferry:callback | allow=1 deny=0 scope=company
+ferry:manage | allow=1 deny=0 scope=company
+funnel:advance | allow=7 deny=0 scope=company,department,self,team
+funnel:reconcile | allow=1 deny=0 scope=company
+guardrail:edit | allow=1 deny=1 scope=company
+guardrail:scan | allow=9 deny=0 scope=company
+identity:stats:view | allow=4 deny=0 scope=company,department,team
+identity:user:manage | allow=3 deny=0 scope=company
+identity:user:view | allow=9 deny=0 scope=company
+inquiry:assign | allow=2 deny=0 scope=company
+inquiry:edit | allow=2 deny=0 scope=company,self
+inquiry:ingest | allow=4 deny=0 scope=company
+inquiry:qualify | allow=7 deny=0 scope=company,department,self,team
+inquiry:view | allow=9 deny=0 scope=company,department,self,team
+knowledge:edit | allow=4 deny=0 scope=company
+knowledge:submit | allow=3 deny=0 scope=company
+knowledge:verify | allow=4 deny=0 scope=company
+knowledge:view | allow=8 deny=0 scope=company
+message:send | allow=2 deny=0 scope=company,self
+notify:log:view | allow=3 deny=0 scope=company
+notify:send | allow=3 deny=0 scope=company
+ownership:claim | allow=2 deny=0 scope=company,self
+ownership:manage | allow=3 deny=0 scope=company,team
+password:reset | allow=5 deny=1 scope=company,department,self
+publicsea:manage | allow=3 deny=0 scope=company
+quotation:approve | allow=5 deny=0 scope=company,department,team
+quotation:create | allow=3 deny=0 scope=company,self,team
+quotation:submit | allow=4 deny=0 scope=company,department,self,team
+quotation:view | allow=6 deny=0 scope=company,department,self,team
+review:approve | allow=2 deny=0 scope=company
+review:handle | allow=4 deny=0 scope=company
+risk_gate:edit | allow=4 deny=1 scope=company
+risk_gate:view | allow=5 deny=0 scope=company
+role:edit | allow=1 deny=0 scope=company
+rule:approve | allow=3 deny=0 scope=company
+rule:edit | allow=5 deny=0 scope=company
+rule:view | allow=5 deny=0 scope=company
+sample:manage | allow=4 deny=0 scope=company,department,self,team
+sample:view | allow=6 deny=0 scope=company,department,self,team
+setting:edit | allow=1 deny=0 scope=company
+snapshot:rollback | allow=1 deny=0 scope=company
+source:health | allow=3 deny=0 scope=company
+user:edit | allow=1 deny=0 scope=company
+won:confirm | allow=4 deny=1 scope=company,self,team
+workbench:view | allow=9 deny=0 scope=company,department,self,team
+能力点合计 85
+
+== 角色 × 能力 计数 ==
+gm: allow=39 deny=0
+marketing_manager: allow=35 deny=0
+ops_specialist: allow=15 deny=0
+ops_supervisor: allow=16 deny=0
+owner: allow=38 deny=0
+sales_manager: allow=45 deny=1
+sales_rep: allow=27 deny=6
+sales_supervisor: allow=31 deny=1
+system_admin: allow=85 deny=0
+
+== inquiry 关键列取值分布 ==
+channel=alibaba (4)
+channel=card (1)
+channel=email (3)
+channel=feishu_forward (1)
+channel=globalsources (2)
+channel=linkedin (1)
+channel=manual (1)
+channel=mic (1)
+channel=website (3)
+channel=whatsapp (2)
+funnel_stage=lost (1)
+funnel_stage=S1 (5)
+funnel_stage=S2 (2)
+funnel_stage=S3 (2)
+funnel_stage=S4 (2)
+funnel_stage=S5 (2)
+funnel_stage=S6 (2)
+funnel_stage=S7 (2)
+funnel_stage=S8 (1)
+level=A (7)
+level=B (5)
+level=C (3)
+level=D (4)
+status=active (15)
+status=rejected (1)
+status=review (3)
+sub_stage=S5-2 (1)
+sub_stage=S5-3 (1)
+sub_stage=null (17)
+
+== workbench_task_config 全量 ==
+{"task_code":"quot_approval","task_name":"报价上级审批","category":"approval","source_kind":"approval_node","handler_roles":["sales_supervisor","sales_manager","gm","owner"],"target_route":"/app/M3/quotation","action_key":"approve","enabled":true}
+{"task_code":"quot_countersign","task_name":"职能会签确认","category":"approval","source_kind":"review_queue","handler_roles":["sales_supervisor","sales_manager","gm","owner","system_admin"],"target_route":"/app/M3/quotation","action_key":"decide","enabled":true}
+{"task_code":"recycle_confirm","task_name":"公海回收确认","category":"operation","source_kind":"review_queue","handler_roles":["sales_supervisor","sales_manager","gm","owner","system_admin"],"target_route":"/app/M3/assign-sea","action_key":"recycle-sweep","enabled":true}
+{"task_code":"pia_task","task_name":"PIA 评估任务","category":"operation","source_kind":"review_queue","handler_roles":["gm","owner","system_admin"],"target_route":"/app/M9/compliance","action_key":"attest","enabled":true}
+{"task_code":"dedup_review","task_name":"重复合并复核","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
+{"task_code":"reject_appeal","task_name":"废单申诉","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
+{"task_code":"low_confidence_triage","task_name":"低置信过滤复核","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
+{"task_code":"level_fix","task_name":"等级修正","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
+{"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}

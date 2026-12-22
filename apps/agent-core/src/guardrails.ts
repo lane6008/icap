@@ -1,4 +1,4 @@
-// Agent 执行前三态授权 allow/ask/deny（M8-06）+ 高危不可被多轮对话绕过。
+// Agent 执行前三态授权 allow/ask/deny（M9-05）+ 高危不可被多轮对话绕过。
 // is_hard_rule 红线不可降级；命中即 deny/ask，绝不静默放行。完整策略随 WP-14 落地。
 export type Decision = 'allow' | 'ask' | 'deny';
 

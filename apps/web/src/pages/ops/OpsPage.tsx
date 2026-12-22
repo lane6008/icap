@@ -21,9 +21,15 @@ import { LinkedinConfigModal } from './LinkedinConfigModal.js';
 import { WhatsAppConfigModal } from './WhatsAppConfigModal.js';
 import { FerryConfigModal } from './FerryConfigModal.js';
 import { GeminiConfigModal } from './GeminiConfigModal.js';
+import { SourcePullModal } from './SourcePullModal.js';
 import { RiskGateItemModal } from './RiskGateItemModal.js';
+import { ApprovalEnforcerModal } from './ApprovalEnforcerModal.js';
+import { SignerRegistryModal } from './SignerRegistryModal.js';
+import { CountersignAuthModal } from './CountersignAuthModal.js';
 import { DetailModal } from './DetailModal.js';
 import { SampleVoucherModal } from './SampleVoucherModal.js';
+import { KnowledgeAttachmentModal } from './KnowledgeAttachmentModal.js';
+import { PiStudioModal } from './PiStudioModal.js';
 import { errText, fieldLabel, isPlainObject, renderToned, renderValue } from './cells.js';
 import { valueLabel } from './labels.js';
 import type { ActionDef, ListDef, PageSpec, StatCardsDef } from './types.js';
@@ -159,6 +165,14 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
     });
   };
 
+  // direct 动作的结果气泡（文字按钮与圆形启停钮两种形态共用）。
+  const directBubble = directMsg ? (
+    <Space size={8} align="start" style={{ maxWidth: 240 }}>
+      {resultIcon(directMsg.type)}
+      <Typography.Text style={{ fontSize: 13 }}>{directMsg.text}</Typography.Text>
+    </Space>
+  ) : null;
+
   return (
     <Space size={4} wrap>
       {list.detail && (!list.detail.rowVisible || list.detail.rowVisible(row)) ? (
@@ -176,24 +190,33 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
       {(list.rowActions ?? []).filter((a) => !a.rowVisible || a.rowVisible(row)).map((a) => {
         // rowDisabled：按钮仍渲染但虚化不可点（如已分派线索的改判 / 分派），悬停给原因
         const disabled = a.rowDisabled?.(row) === true;
+        // toggle 形态的当前开关态（一次算出，圆钮配色共用）
+        const tgOn = a.directControl === 'toggle' ? a.toggleOn?.(row) === true : false;
         const node = a.component ? (
           <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => onComponent(a, row, idKey)}>
             {a.label}
           </Button>
+        ) : a.direct && a.directControl === 'toggle' ? (
+          // 圆形启停钮：中间一个字，启用=浅红底、停用=浅灰底；点一下即执行（撤销 = 再点一次），钮旁不另放文字
+          <Popover trigger={[]} placement="top" open={directMsg?.key === a.key} content={directBubble}>
+            <span style={{ display: 'inline-flex' }}>
+              <Button
+                shape="circle"
+                size="small"
+                disabled={disabled}
+                onClick={() => handleDirect(a)}
+                style={
+                  tgOn
+                    ? { background: '#ffccc7', borderColor: '#ffa39e', color: '#cf1322' }
+                    : { background: '#f2f3f5', borderColor: '#e5e6eb', color: '#86909c' }
+                }
+              >
+                <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1 }}>{a.toggleText?.(row) ?? ''}</span>
+              </Button>
+            </span>
+          </Popover>
         ) : a.direct ? (
-          <Popover
-            trigger={[]}
-            placement="top"
-            open={directMsg?.key === a.key}
-            content={
-              directMsg ? (
-                <Space size={8} align="start" style={{ maxWidth: 240 }}>
-                  {resultIcon(directMsg.type)}
-                  <Typography.Text style={{ fontSize: 13 }}>{directMsg.text}</Typography.Text>
-                </Space>
-              ) : null
-            }
-          >
+          <Popover trigger={[]} placement="top" open={directMsg?.key === a.key} content={directBubble}>
             <span style={{ display: 'inline-flex' }}>
               <Popconfirm
                 title={a.confirmText ?? '确认执行该操作？'}
@@ -214,13 +237,18 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
             {a.label}
           </Button>
         ) : a.goto ? (
-          // 跳转到另一个二级页面操作（带 focus 深链定位本行）
+          // 跳转到另一个二级页面操作（带 focus 深链定位本行）；goto.act 进一步要求目标页自动弹开该行操作/页面级操作弹窗，goto.fill 拼成 f_ 预填参数
           <Button
             type="link"
             size="small"
             danger={a.danger}
             disabled={disabled}
-            onClick={() => navigate(`${a.goto!.path}?focus=${encodeURIComponent(String(row[a.goto!.focusKey ?? idKey] ?? ''))}`)}
+            onClick={() => {
+              let url = `${a.goto!.path}?focus=${encodeURIComponent(String(row[a.goto!.focusKey ?? idKey] ?? ''))}`;
+              if (a.goto!.act) url += `&act=${encodeURIComponent(a.goto!.act)}`;
+              for (const [fk, rk] of Object.entries(a.goto!.fill ?? {})) url += `&f_${encodeURIComponent(fk)}=${encodeURIComponent(String(row[rk] ?? ''))}`;
+              navigate(url);
+            }}
           >
             {a.label}
           </Button>
@@ -230,13 +258,22 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
           </Button>
         );
         // disabled 按钮本身不吃鼠标事件，需外层可悬停元素才能触发 Tooltip
-        return disabled ? (
-          <Tooltip key={a.key} title={a.disabledHint ?? '该行当前不可执行此操作'}>
-            <span style={{ display: 'inline-flex' }}>{node}</span>
-          </Tooltip>
-        ) : (
-          <span key={a.key} style={{ display: 'inline-flex' }}>{node}</span>
-        );
+        if (disabled) {
+          return (
+            <Tooltip key={a.key} title={a.disabledHint ?? '该行当前不可执行此操作'}>
+              <span style={{ display: 'inline-flex' }}>{node}</span>
+            </Tooltip>
+          );
+        }
+        // 可点行操作：给出 when 说明时悬停展示（把「需要做什么操作」的说明收进按钮悬停提示）
+        if (a.when) {
+          return (
+            <Tooltip key={a.key} title={a.when}>
+              <span style={{ display: 'inline-flex' }}>{node}</span>
+            </Tooltip>
+          );
+        }
+        return <span key={a.key} style={{ display: 'inline-flex' }}>{node}</span>;
       })}
     </Space>
   );
@@ -468,8 +505,19 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   // 背调选源弹窗不在此列：M3 背调页走专用组件 pages/ops/DiligencePage.tsx（直接挂 DiligenceRunModal）。
   // 风控闸门单项阈值修改（提交审批）：行即闸门项目。
   const [riskGateItem, setRiskGateItem] = useState<{ row: Record<string, unknown> } | null>(null);
+  // M6-10 唯一执行规则定义的结构化修改弹窗（0072）：行即内置执行点台账行（携 enforcer_spec）。
+  const [approvalEnforcer, setApprovalEnforcer] = useState<{ row: Record<string, unknown> } | null>(null);
+    // M9-11 会签人登记弹窗 / M6-10 添加会签弹窗。
+    const [signerRegistry, setSignerRegistry] = useState<{ row: Record<string, unknown> } | null>(null);
+    const [countersignAuth, setCountersignAuth] = useState<boolean>(false);
   // 寄样凭证查看（行操作 component='sample-voucher'）：行即寄样记录。
   const [sampleVoucher, setSampleVoucher] = useState<{ row: Record<string, unknown> } | null>(null);
+  // 知识条目附件查看（行操作 component='knowledge-attachment'）：行即知识条目。
+  const [knowledgeAtt, setKnowledgeAtt] = useState<{ row: Record<string, unknown> } | null>(null);
+  // M2-03 页面级批量拉取（component='source-pull'）：mode 由 action.key 决定（pullall=全量 / pullselect=选择）。
+  const [sourcePull, setSourcePull] = useState<{ mode: 'all' | 'select' } | null>(null);
+  // M3-07 专业 PI 与大货单制作工作台（component='pi-studio'）：行内询盘编号或 PI 记录的 inquiry_id。
+  const [piStudio, setPiStudio] = useState<{ row: Record<string, unknown> } | null>(null);
 
   const run = (action: ActionDef, row: Record<string, unknown> | null = null, rowIdKey = 'id', fill?: Record<string, string>): void =>
     setModal({ action, row, rowIdKey, fill });
@@ -523,7 +571,13 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     else if (a.component === 'ferry-config') setFerryCfg({ row: r });
     else if (a.component === 'gemini-config') setGeminiCfg({ row: r });
     else if (a.component === 'risk-gate-item') setRiskGateItem({ row: r });
+    else if (a.component === 'approval-enforcer') setApprovalEnforcer({ row: r });
+        else if (a.component === 'signer-registry') setSignerRegistry({ row: r });
+        else if (a.component === 'countersign-auth') setCountersignAuth(true);
     else if (a.component === 'sample-voucher') setSampleVoucher({ row: r });
+    else if (a.component === 'knowledge-attachment') setKnowledgeAtt({ row: r });
+    else if (a.component === 'source-pull') setSourcePull({ mode: a.key === 'pullall' ? 'all' : 'select' });
+    else if (a.component === 'pi-studio') setPiStudio({ row: r });
     else run(a, row, idKey);
   }, []);
 
@@ -535,10 +589,11 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
 
   const onLinkHit = useCallback(
     (a: ActionDef, row: Record<string, unknown>, idKey: string): void => {
-      run(a, row, idKey);
+      if (a.component) openComponent(a, row, idKey);
+      else run(a, row, idKey);
       clearLink();
     },
-    [clearLink],
+    [clearLink, openComponent],
   );
   const onLinkMiss = useCallback(
     (focus: string): void => {
@@ -563,10 +618,12 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
           if (qs) path = `${path}?${qs}`;
         }
         const method = a.method ?? 'POST';
-        // direct 支持 DELETE（如取消发件白名单例外）：无请求体，只按路径占位符定位行
+        // 开关类 direct 动作按行取请求体（如 { enabled: false }）；缺省仍为空体。
+        const body = a.directBody?.(row) ?? {};
+        // direct 支持 DELETE（如撤销事件委托）：无请求体，只按路径占位符定位行
         const data =
-          method === 'DELETE' ? await apiDelete(path) : method === 'PATCH' ? await apiPatch(path, {}) : await apiPost(path, {});
-        return a.resultToast?.(data) ?? { type: 'success', text: `${a.label}已执行` };
+          method === 'DELETE' ? await apiDelete(path) : method === 'PATCH' ? await apiPatch(path, body) : await apiPost(path, body);
+        return a.resultToast?.(data, row) ?? { type: 'success', text: `${a.label}已执行` };
       } catch (e) {
         return { type: 'error', text: errText(e) };
       } finally {
@@ -615,7 +672,7 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
       {/* 页面说明一律走页头浅色文字（菜单 desc），不再用蓝框 Alert 重复一遍（用户口径：功能说明已有浅色文字，不要蓝框+文字）。 */}
       {spec.stats ? <StatCards stats={spec.stats} /> : null}
       {visibleForms.map((a) => (
-        <ActionFormCard key={a.key} action={a} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
+        <ActionFormCard key={a.key} action={a} userRoles={userRoles} isFullAccess={isFullAccess} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
       ))}
       {visibleActions.length && !readOnly ? (
         spec.actionsInline ? (
@@ -660,6 +717,8 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
           row={modal.row}
           rowIdKey={modal.rowIdKey}
           initialValues={modal.fill}
+          userRoles={userRoles}
+          isFullAccess={isFullAccess}
           open
           onClose={() => setModal(null)}
           onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
@@ -719,10 +778,44 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
         onClose={() => setRiskGateItem(null)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
       />
+      <ApprovalEnforcerModal
+        open={approvalEnforcer != null}
+        row={approvalEnforcer?.row ?? null}
+        onClose={() => setApprovalEnforcer(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <SignerRegistryModal
+        open={signerRegistry != null}
+        row={signerRegistry?.row ?? null}
+        onClose={() => setSignerRegistry(null)}
+        onDone={() => void queryClient.invalidateQueries()}
+      />
+      <CountersignAuthModal
+        open={countersignAuth}
+        onClose={() => setCountersignAuth(false)}
+        onDone={() => void queryClient.invalidateQueries()}
+      />
       <SampleVoucherModal
         open={sampleVoucher != null}
         recordId={sampleVoucher?.row ? Number(sampleVoucher.row.id) : null}
         onClose={() => setSampleVoucher(null)}
+      />
+      <KnowledgeAttachmentModal
+        open={knowledgeAtt != null}
+        entryId={knowledgeAtt?.row ? Number(knowledgeAtt.row.id) : null}
+        onClose={() => setKnowledgeAtt(null)}
+      />
+      <SourcePullModal
+        open={sourcePull != null}
+        mode={sourcePull?.mode ?? 'all'}
+        onClose={() => setSourcePull(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <PiStudioModal
+        open={piStudio != null}
+        inquiryId={piStudio ? Number(piStudio.row.inquiry_id ?? piStudio.row.id) || null : null}
+        onClose={() => setPiStudio(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
       />
     </div>
   );

@@ -1,0 +1,18 @@
+--- 1) GET 回显（应 200，含 rule/defaults/is_default）---
+status= 200 is_default= false weights= {"background":25,"completeness":20,"urgency":20,"match":15,"history":15} thresholds= {"A":85,"B":65,"C":45}
+defaults= {"weights":{"background":25,"completeness":25,"urgency":20,"match":15,"history":15},"thresholds":{"A":80,"B":60,"C":40}}
+--- 2) PATCH 自定义（权重 30/20/20/15/15，分级线 85/65/45）应 200 且 is_default=false ---
+status= 200 is_default= false warnings= [] rule= {"weights":{"background":30,"completeness":20,"urgency":20,"match":15,"history":15},"thresholds":{"A":85,"B":65,"C":45}}
+--- 3) 再 GET 校验持久化 ---
+status= 200 is_default= false thresholds= {"A":85,"B":65,"C":45} updated_at= 2026-12-22T08:39:15.889Z
+--- 4) 非法回落：权重全 0（应 200 + 告警 + 回落默认权重）---
+status= 200 warnings= ["五维权重不可全为 0（将导致总分恒为 0、无法分级），回落默认权重"] weights= {"background":25,"completeness":25,"urgency":20,"match":15,"history":15}
+--- 5) 非法回落：分级线 A<B（应 200 + 告警 + 三项回落默认 80/60/40）---
+status= 200 warnings= ["分级阈值须满足 A > B > C（当前 A=50 / B=70 / C=40），回落默认 A80/B60/C40"] thresholds= {"A":80,"B":60,"C":40}
+--- 6) 越界回落：权重 >100（应告警 + 该项回落默认）---
+status= 200 warnings= ["客户背景实力权重越界/非法（应为 0~100），回落默认 25"] background= 25
+--- 7) 无 rule:edit 角色（销售业务 zhengshiyi）PATCH 须 403 ---
+销售业务 PATCH => 403 {"code":"FORBIDDEN","message":"无权访问该资源"}
+--- 8) 恢复默认（25/25/20/15/15，80/60/40）---
+status= 200 is_default= false thresholds= {"A":80,"B":60,"C":40}
+--- DONE ---

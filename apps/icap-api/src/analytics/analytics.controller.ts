@@ -1,8 +1,9 @@
-// 基础 BI 看板端点（WP-15 / M4-01/02/03、PRD 9.1）。
+// 基础 BI 看板端点（WP-15 / M4-02/02/03、PRD 9.1）。
 // 只读聚合 + 物化视图刷新；口径与 9.1 一致（详见 AnalyticsService / @icap/domain/analytics/metrics）。
 // - GET  /analytics/overview 经营总览（KPI/趋势/分布/RFM/指标一览，analytics:view）
 // - GET  /analytics/funnel   漏斗阶段存量/流量/转化/流失（analytics:view）
 // - GET  /analytics/channels 渠道运营统计（analytics:view）
+// - GET  /analytics/marketing-roi 市场媒体投放 ROI 统计（读取外部资料库渠道投放表，analytics:view）
 // - GET  /analytics/people   销售人员统计（analytics:view）
 // - GET  /analytics/sales    首响达标 · 3 次跟进覆盖 · 赢单率 · 报价→赢单 · 成交周期（analytics:view）
 // - GET  /analytics/recon    投影 vs 事件流回放对账差异（analytics:view）
@@ -33,6 +34,12 @@ export class AnalyticsController {
   @RequireCapability('analytics:view')
   channels(@Query('sinceDays') sinceDays?: string): Promise<unknown> {
     return this.analytics.channels(sinceDays ? Number(sinceDays) : undefined);
+  }
+
+  @Get('marketing-roi')
+  @RequireCapability('analytics:view')
+  marketingRoi(@Query('sinceDays') sinceDays?: string, @Query('platform') platform?: string): Promise<unknown> {
+    return this.analytics.marketingRoi(sinceDays ? Number(sinceDays) : undefined, platform || undefined);
   }
 
   @Get('people')

@@ -1,5 +1,13 @@
 // 跨模块复用的操作/列表定义：枚举取值一律对齐后端 domain 常量，避免前端自造口径。
-import type { ActionDef, ColumnDef, ListDef } from '../../pages/ops/types.js';
+import type { ActionDef, ColumnDef, FieldDef, ListDef } from '../../pages/ops/types.js';
+import { COUNTRIES } from '../countries.js';
+
+const COUNTRY_SELECT_CODES = COUNTRIES.map((c) => c.code);
+const COUNTRY_SELECT_LABELS: Record<string, string> = Object.fromEntries(COUNTRIES.map((c) => [c.code, c.name]));
+const LANG_SELECT_OPTS = ['zh', 'en', 'de', 'es', 'fr', 'ru', 'pt', 'ja', 'ar'];
+const LANG_SELECT_LABELS: Record<string, string> = {
+  zh: '中文', en: '英语', de: '德语', es: '西班牙语', fr: '法语', ru: '俄语', pt: '葡萄牙语', ja: '日语', ar: '阿拉伯语',
+};
 
 export const CHANNELS = [
   'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'manual', 'feishu_forward',
@@ -35,25 +43,7 @@ export const DAY_TYPES = ['work', 'rest', 'holiday', 'makeup'];
 export const ROLES = [
   'owner', 'gm', 'system_admin', 'ops_specialist', 'ops_supervisor', 'marketing_manager', 'sales_rep', 'sales_supervisor', 'sales_manager',
 ];
-// 角色层级与兼任候选（与 @icap/domain 的 rbac/roles.ts 同源；前端不依赖 domain，故此处镜像，改动须与 domain 同步）：
-// 一人 = 1 个主角色 + 至多 2 个兼任；兼任只能取「同部门线且层级更低」的下属角色（全部层级，不限直接下级）。
-const ROLE_LEVEL: Record<string, number> = {
-  owner: 0, system_admin: 0, gm: 1, marketing_manager: 2, sales_manager: 2, ops_supervisor: 3, sales_supervisor: 3, sales_rep: 4, ops_specialist: 4,
-};
-const ROLE_LINE: Record<string, 'marketing' | 'sales'> = {
-  marketing_manager: 'marketing', ops_supervisor: 'marketing', ops_specialist: 'marketing',
-  sales_manager: 'sales', sales_supervisor: 'sales', sales_rep: 'sales',
-};
-export const MAX_CONCURRENT_ROLES = 2;
-/** 主角色可兼任的下属角色清单（高层三角色 owner/gm/system_admin 不限部门线）；键序即层级序。 */
-export function concurrentRoleOptions(role: unknown): string[] {
-  const base = typeof role === 'string' ? ROLE_LEVEL[role] : undefined;
-  if (base === undefined) return [];
-  const line = typeof role === 'string' ? ROLE_LINE[role] : undefined;
-  return Object.keys(ROLE_LEVEL).filter((x) => ROLE_LEVEL[x]! > base && (line === undefined || ROLE_LINE[x] === line));
-}
-const CONCURRENT_HINT = `可兼任主角色管辖线内的下属角色（全部层级），最多 ${MAX_CONCURRENT_ROLES} 个，如市场部经理兼运营主管+运营专员；兼任角色自带的 deny 护栏会按「deny 优先」收紧该能力`;
-export const DUTY_TAGS = ['finance', 'legal', 'tech'];
+// 角色清单（一人一角色；角色兼任已全面取消，identity 表单不再提供兼任项）：9 角色与 @icap/domain 的 rbac/roles.ts 同源。
 export const CONSENT_STATES = ['granted', 'withdrawn', 'unknown'];
 export const AUTHZ = ['allow', 'ask', 'deny'];
 export const TIERS = ['info', 'commit'];
@@ -84,6 +74,8 @@ export const INQUIRY_COLUMNS: ColumnDef[] = [
   { key: 'channel', label: '渠道', width: 90 },
   // eslint-disable-next-line icap/no-raw-time-constants -- 60 为表格列宽（px），非时间常量
   { key: 'level', label: '等级', status: true, width: 60 },
+  // 标品/非标：取该询盘最新一版报价单的 product_type（后端 listValid 输出 quotation_product_type），无报价单时为空（–）
+  { key: 'quotation_product_type', label: '标品/非标', status: true, width: 90, labels: { standard: '标准品', non_standard: '非标' } },
   { key: 'current_status', label: '当前状态', status: true, width: 130 },
   // 超时预警：文案写明还没执行的下一步环节（阶段名）将超时或已超时（M6 超时规则配置口径）；配色取自同行的等级字段
   { key: 'stage_timeout', label: '超时预警', toneKey: 'stage_timeout_level', width: 180 },
@@ -146,17 +138,19 @@ export const ACT_REASSIGN_ROW: ActionDef = {
   label: '改派',
   when: '主管把询盘改派给指定人员（归属与投影同事务同步）',
   path: '/assign/reassign/:id',
+  closeOnSuccess: true, // 改派即终态：回体只有「主管改派」理由串，无回读价值，归属人看列表刷新即可
   fields: [{ name: 'toPersonId', label: '目标人员编号', type: 'number', required: true }],
   submitText: '改派',
 };
 
 export const ACT_RELEASE_ROW: ActionDef = {
   key: 'release',
-  label: '释放回公海',
+  label: '回收到公海',
   path: '/assign/release/:id',
   danger: true,
-  confirm: '释放后该询盘回到公海，可被他人认领。确认释放？',
-  submitText: '释放',
+  closeOnSuccess: true, // 后端只返 {ok:true}：回收完成即刷列表，不需留在弹窗看结果
+  confirm: '回收后该询盘回到公海，可被他人认领。确认回收？',
+  submitText: '回收',
 };
 
 export const ACT_CLAIM_ROW: ActionDef = {
@@ -164,6 +158,7 @@ export const ACT_CLAIM_ROW: ActionDef = {
   label: '认领',
   when: '受负载上限约束；撞单（他人私海）会被拦截',
   path: '/assign/claim/:id',
+  closeOnSuccess: true, // 认领成功即入本人私海，回体无新信息，确认后直接关窗
   submitText: '认领',
 };
 
@@ -175,7 +170,16 @@ export const ACT_MANUAL_INQUIRY: ActionDef = {
   fields: [
     { name: 'subject', label: '主题' },
     { name: 'body', label: '正文', type: 'textarea', required: true },
-    { name: 'lang', label: '语言', placeholder: '语种代码，如 en / zh' },
+    { name: 'lang', label: '语言', type: 'select', options: LANG_SELECT_OPTS, optionLabels: LANG_SELECT_LABELS, placeholder: '请选择询盘语种（默认按正文识别）' },
+    {
+      name: 'country',
+      label: '国家/地区',
+      type: 'select',
+      options: COUNTRY_SELECT_CODES,
+      optionLabels: COUNTRY_SELECT_LABELS,
+      placeholder: '请选择国家或地区（可输入中文搜索）',
+      hint: '参与采集过滤的销售地区判定（命中剔除国家则判废单，目标清单非空且不符则转人工）；留空时改按正文中的国家写法与邮箱国家后缀识别',
+    },
   ],
   submitText: '录入并过三道关',
 };
@@ -217,6 +221,7 @@ export const ACT_REGISTER_SOURCE: ActionDef = {
   label: '新增数据源',
   when: '登记采集渠道与接入方式，凭据只存密钥服务引用',
   path: '/ingest/sources',
+  closeOnSuccess: true, // 后端只回 {id}：新源登记后列表刷新即可见，随后的凭据/参数配置走行内「修改配置」（那个保留弹窗看 warnings）
   fields: [
     { name: 'channelType', label: '渠道', type: 'select', options: SOURCE_CHANNELS, required: true },
     { name: 'label', label: '名称', required: true },
@@ -241,6 +246,7 @@ export const ACT_SOURCE_HEALTH_ROW: ActionDef = {
   key: 'health',
   label: '更新健康度',
   path: '/ingest/sources/:id/health',
+  closeOnSuccess: true, // 后端只返 {ok:true}：健康度是人工标注，保存后看列表健度列刷新即可
   fields: [{ name: 'health', label: '健康度', type: 'select', options: HEALTH, required: true }],
   submitText: '保存',
 };
@@ -307,26 +313,38 @@ export const ACT_EDIT_SOURCE_ALIBABA: ActionDef = {
   label: '修改配置',
   method: 'PATCH',
   path: '/ingest/sources/:id',
-  when: '阿里国际站开放平台（OAuth 2.0）询盘采集参数；App Secret / Access Token / Refresh Token 为敏感项，保存后不回显，留空即不修改',
+  when: '阿里国际站开放平台授权询盘采集参数；应用密钥、访问令牌、刷新令牌为敏感项，保存后不回显，留空即不修改',
   fields: [
     { name: 'label', label: '数据源名称', required: true },
-    { name: 'appKey', label: 'App Key', hint: '应用级 client_id，可在开放平台控制台查看' },
-    { name: 'appSecret', label: 'App Secret', placeholder: '••••••  已配置则留空不改', hint: '应用级 client_secret，参与签名/换令牌，敏感不回显' },
-    { name: 'accessToken', label: 'Access Token', placeholder: '••••••  已配置则留空不改', hint: '卖家授权后的访问令牌（有效期约 2 小时），敏感不回显' },
-    { name: 'refreshToken', label: 'Refresh Token', placeholder: '••••••  已配置则留空不改', hint: '用于到期前自动续期，敏感不回显' },
-    { name: 'tokenExpireAt', label: 'Token 过期时间', placeholder: '2026-12-11T12:00:00Z', hint: 'ISO 时间，用于提示何时需重新授权/续期' },
-    { name: 'sellerAccount', label: '卖家账号（aliId / memberSeq / 子账号）', hint: '多店铺时指定拉取哪个卖家主体的询盘' },
-    { name: 'scope', label: 'scope 权限范围', placeholder: '如 en.read,rfq.read', hint: '开放平台已审批的询盘读取权限点' },
-    { name: 'apiEndpoint', label: 'API 网关地址', placeholder: 'https://api.alibaba.com/...' },
-    { name: 'apiMethod', label: '接口方法名', placeholder: '如 alibaba.enquiry.list' },
-    { name: 'signMethod', label: '签名算法', type: 'select', options: ALIBABA_SIGN_METHODS },
+    { name: 'appKey', label: '应用编号', placeholder: '请输入开放平台应用编号', hint: '在阿里开放平台控制台的应用信息页查看' },
+    { name: 'appSecret', label: '应用密钥', placeholder: '••••••  已配置则留空不改', hint: '参与接口签名与令牌换取，敏感信息不回显' },
+    { name: 'accessToken', label: '访问令牌', placeholder: '••••••  已配置则留空不改', hint: '卖家授权后的访问凭证（有效期约 2 小时），敏感信息不回显' },
+    { name: 'refreshToken', label: '刷新令牌', placeholder: '••••••  已配置则留空不改', hint: '用于访问令牌到期前自动续期，敏感信息不回显' },
+    { name: 'tokenExpireAt', label: '令牌过期时间', placeholder: '2026-12-11T12:00:00Z', hint: '标准时间格式示例，用于提示何时需重新授权或续期' },
+    { name: 'sellerAccount', label: '卖家账号', hint: '多店铺时指定拉取哪个卖家主体的询盘（可填卖家编号或子账号）' },
+    { name: 'scope', label: '接口权限范围', placeholder: '如 en.read,rfq.read', hint: '开放平台固定权限点标识，按平台后台已审批的权限点原样填写，多个用英文逗号分隔' },
+    { name: 'apiEndpoint', label: '接口网关地址', placeholder: 'https://api.alibaba.com/...' },
+    { name: 'apiMethod', label: '接口方法名', placeholder: '如 alibaba.enquiry.list', hint: '阿里开放平台固定的接口方法标识，按平台文档原样填写' },
+    {
+      name: 'signMethod',
+      label: '签名算法',
+      type: 'select',
+      options: ALIBABA_SIGN_METHODS,
+      optionLabels: { 'hmac-sha256': '安全哈希签名（推荐）', sha256: '哈希摘要签名', md5: '消息摘要签名（旧版）' },
+    },
     { name: 'inquiryTypes', label: '询盘类型', type: 'multiselect', options: ALIBABA_INQUIRY_TYPES, optionLabels: { tm: 'TM 咨询', inquiry: '站内询盘', rfq: 'RFQ 报价请求' } },
-    { name: 'sinceCursor', label: '增量起始时间 / 游标', placeholder: 'ISO 时间或游标值', hint: '只拉该时间之后的新询盘，避免重复' },
+    { name: 'sinceCursor', label: '增量起始时间 / 游标', placeholder: '如 2026-12-11T00:00:00Z 或平台游标值', hint: '只拉该时间之后的新询盘，避免重复' },
     { name: 'site', label: '站点', placeholder: '如 www.alibaba.com' },
-    { name: 'language', label: '语言', type: 'select', options: ALIBABA_LANGUAGES },
+    {
+      name: 'language',
+      label: '语言',
+      type: 'select',
+      options: ALIBABA_LANGUAGES,
+      optionLabels: { en: '英语', zh: '中文', es: '西班牙语', ru: '俄语', pt: '葡萄牙语', ja: '日语', de: '德语', fr: '法语', ar: '阿拉伯语' },
+    },
     { name: 'pullIntervalMin', label: '自动采集间隔时长（分）', type: 'number', hint: '定时自动采集的间隔时长；每个渠道单独设置' },
     { name: 'pageSize', label: '每次拉取条数', type: 'number' },
-    { name: 'timeoutSec', label: '连接超时（秒）', type: 'number', hint: '调用开放平台 API 建立连接的超时时长' },
+    { name: 'timeoutSec', label: '连接超时（秒）', type: 'number', hint: '调用开放平台接口建立连接的超时时长' },
     { name: 'enabled', label: '启用', type: 'switch' },
   ],
   configFields: [
@@ -372,7 +390,7 @@ export const ACT_EDIT_SOURCE_FACEBOOK: ActionDef = {
   label: '修改配置',
   path: '/ingest/sources/:id',
   component: 'facebook-config',
-  when: 'Facebook 主页私信双配：Webhook 被动实时接收（不参与定时采集）+ Graph API 主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个主页（App Secret / Verify Token / Page Access Token 为敏感项，保存后不回显，留空即不改）',
+  when: 'Facebook 主页私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个主页（应用密钥、回调校验令牌、主页访问令牌为敏感项，保存后不回显，留空即不改）',
   rowVisible: (row) => row.channel_type === 'facebook',
 };
 
@@ -382,7 +400,7 @@ export const ACT_EDIT_SOURCE_INSTAGRAM: ActionDef = {
   label: '修改配置',
   path: '/ingest/sources/:id',
   component: 'instagram-config',
-  when: 'Instagram 商务私信双配：Webhook 被动实时接收（不参与定时采集）+ Graph API 主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个 Instagram 专业账号（App Secret / Verify Token / 访问令牌为敏感项，保存后不回显，留空即不改）',
+  when: 'Instagram 商务私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个 Instagram 专业账号（应用密钥、回调校验令牌、访问令牌为敏感项，保存后不回显，留空即不改）',
   rowVisible: (row) => row.channel_type === 'instagram',
 };
 
@@ -395,7 +413,7 @@ export const ACT_EDIT_SOURCE_LINKEDIN: ActionDef = {
   label: '修改配置',
   path: '/ingest/sources/:id',
   component: 'linkedin-config',
-  when: 'LinkedIn 站内沟通按「采集方式」四选一：消息通知邮件转发（推荐，只登记通知邮箱与识别条件，由企业邮箱源代拉）/ 官方 Lead Sync / 第三方消息 API / 浏览器自动化（Client Secret / 邮箱密码 / 访问令牌为敏感项，保存后不回显，留空即不改）',
+  when: 'LinkedIn 站内沟通按「采集方式」四选一：消息通知邮件转发（推荐，只登记通知邮箱与识别条件，由企业邮箱源代拉）/ 官方线索同步 / 第三方消息接口 / 浏览器自动化（应用密钥、邮箱密码、访问令牌为敏感项，保存后不回显，留空即不改）',
   rowVisible: (row) => row.channel_type === 'linkedin',
 };
 
@@ -407,7 +425,7 @@ export const ACT_EDIT_SOURCE_WHATSAPP: ActionDef = {
   label: '修改配置',
   path: '/ingest/sources/:id',
   component: 'whatsapp-config',
-  when: 'WhatsApp Business Platform（Cloud API）配置：Meta 应用凭据 + WhatsApp 商业账号（WABA）+ Webhook 实时接收（唯一入站通道）+ 客服窗口/媒体下载 + 号码池；可添加/删除多个号码（App Secret / 访问令牌 / Verify Token 为敏感项，保存后不回显，留空即不改）',
+  when: 'WhatsApp 商业平台云接口配置：Meta 应用凭据 + WhatsApp 商业账号 + 实时回调接收（唯一入站通道）+ 客服窗口/媒体下载 + 号码池；可添加/删除多个号码（应用密钥、访问令牌、回调校验令牌为敏感项，保存后不回显，留空即不改）',
   rowVisible: (row) => row.channel_type === 'whatsapp',
 };
 
@@ -453,7 +471,7 @@ export const ACT_EDIT_SOURCE_GEMINI: ActionDef = {
   label: '修改配置',
   path: '/ingest/sources/:id',
   component: 'gemini-config',
-  when: 'Google Gemini + Google Search grounding 联网检索参数：模型 / 端点 / API Key / 检索接地 / 超时 / 最大输出 / 语种，并在此维护业务场景',
+  when: 'Gemini 联网检索参数：模型 / 接口地址 / 接口密钥 / 联网检索接地 / 超时 / 最大输出 / 语种，并在此维护业务场景',
   rowVisible: (row) => row.channel_type === 'gemini_search',
 };
 
@@ -507,14 +525,14 @@ export const LIST_SOURCES: ListDef = {
     // eslint-disable-next-line icap/no-raw-time-constants -- 60 为表格列宽（px），非时间常量
     { key: 'id', label: '编号', width: 60 },
     { key: 'channel_type', label: '渠道', width: 110 },
-    { key: 'label', label: '名称' },
-    { key: 'region', label: '区域', width: 70 },
-    { key: 'access_mode', label: '接入方式', width: 100 },
-    { key: 'scenario_labels', label: '业务场景', width: 170 },
+    { key: 'label', label: '名称', width: 140 },
+    { key: 'region', label: '区域', width: 90 },
+    { key: 'access_mode', label: '接入方式', width: 110 },
+    { key: 'scenario_labels', label: '业务场景', width: 150 },
     { key: 'health', label: '健康度', status: true, width: 90 },
     { key: 'pull_interval_min', label: '自动采集间隔时长（分）', width: 130 },
-    { key: 'last_pull_at', label: '上次拉取', width: 150 },
-    { key: 'enabled', label: '启用', status: true, width: 70 },
+    { key: 'last_pull_at', label: '上次拉取', width: 140 },
+    { key: 'enabled', label: '启用', status: true, width: 90 },
   ],
   rowActions: [
     ACT_EDIT_SOURCE_ROW,
@@ -533,7 +551,7 @@ export const LIST_SOURCES: ListDef = {
   ],
 };
 
-// ── 采集台账（M2-03）：原始件仅追加不可删除，但三关结论可人工修正 ───────────
+// ── 采集台账（M2-02）：原始件仅追加不可删除，但三关结论可人工修正 ───────────
 /** 三道关最终结果（列与弹窗摘要行共用，避免两处文案漂移）。 */
 const GATE_STATE_LABELS: Record<string, string> = {
   unprocessed: '未过三关',
@@ -623,7 +641,7 @@ export const ACT_ADJUDICATE_ROW: ActionDef = {
   resultTitle: '改判结果',
   // 每行都显示；已入有效询盘的件不再允许在台账改判（更正结论走 M2-01 有效询盘列表）
   rowDisabled: (row) => row.gate_state === 'passed',
-  disabledHint: '该件已入有效询盘，不能在台账改判；如需更正结论请到 M2-01 有效询盘列表',
+  disabledHint: '该件已入有效询盘，不能在台账改判；如需更正结论请到「市场询盘 → 有效询盘列表」',
 };
 
 /**
@@ -743,12 +761,118 @@ export const LIST_LEDGER: ListDef = {
 };
 
 // ── 人员主数据 ─────────────────────────────
-/** 账号写能力 identity:user:manage 的持有者（后端另按部门线守卫跨线操作）；职能标签与受托确认人仅 system_admin（adminOnly）。 */
+/** 账号写能力 identity:user:manage 的持有者（后端另按部门线守卫跨线操作）；受托确认人仅 system_admin（adminOnly）。 */
 const IDENTITY_MANAGE_ROLES = ['system_admin', 'marketing_manager', 'sales_manager'];
+
+/**
+ * 行级「详情」：只读弹窗展示该账号全部字段（账号 icap_user / 角色层级 / 只读 person 花名册 / 业务分派画像 / 登录与安全）。
+ * 读接口仅需 identity:user:view（9 角色均持有），密码散列属机密列不返回。
+ */
+export const ACT_USER_DETAIL: ActionDef = {
+  key: 'detail',
+  label: '详情',
+  when: '只读查看该账号全部字段（含只读人员档案基本信息、分派画像与登录安全信息）',
+  path: '/identity/users/:userId/detail',
+  openDetail: { title: '人员详情（全部字段）', path: '/identity/users/:userId/detail' },
+};
+
+/**
+ * 「修改」动作工厂：基本信息（姓名/账号/岗位/部门/手机/邮箱）以只读 person 为唯一来源，不进本表单；
+ * 其余可改字段全覆盖——角色 / 直属上级 / 状态 / 受托确认人（仅 system_admin 可见可改）/（销售线）业务分派画像。
+ * 当前值由 rowDefaults 从列表行预填；数组类画像字段（产品线/语言/候选组）无标量预填源，留空即不改、填写即整体覆盖（现值看「详情」）。
+ * line=sales 才开放画像项（市场/运营线不参与分派候选池）；line=any 用于系统管理的全局账号页。
+ */
+const SALES_REGION_OPTS = ['EMEA', 'NA', 'LATAM', 'APAC', 'CN', 'GLOBAL'];
+const SALES_REGION_LABELS: Record<string, string> = { EMEA: '欧洲中东非洲', NA: '北美', LATAM: '拉美', APAC: '亚太', CN: '中国', GLOBAL: '全球' };
+const PRODUCT_LINE_OPTS = ['perfume_bottle', 'cosmetic_bottle', 'essential_oil_bottle', 'serum_lotion_bottle', 'airless_bottle', 'shampoo_bottle', 'foam_bottle'];
+const PRODUCT_LINE_LABELS: Record<string, string> = {
+  perfume_bottle: '香水瓶', cosmetic_bottle: '化妆品瓶', essential_oil_bottle: '精油瓶',
+  serum_lotion_bottle: '精华乳液瓶', airless_bottle: '无气瓶', shampoo_bottle: '洗发水瓶', foam_bottle: '泡沫瓶',
+};
+const GROUP_TAG_OPTS = ['sales1', 'senior', 'junior', 'marketing', 'lead', 'ops'];
+const GROUP_TAG_LABELS: Record<string, string> = { sales1: '销售一组', senior: '资深组', junior: '初级组', marketing: '市场部', lead: '组长', ops: '运营组' };
+
+export function makeEditUserAction(line: 'marketing' | 'sales' | 'any'): ActionDef {
+  const profileFields: FieldDef[] =
+    line === 'sales'
+      ? [
+          { name: 'region', label: '负责区域', type: 'select', options: SALES_REGION_OPTS, optionLabels: SALES_REGION_LABELS, placeholder: '请选择负责区域', hint: '与分派规则的地域匹配；尚无画像时首次补录必填，不可清空' },
+          { name: 'productLines', label: '可承接产品线', type: 'multiselect', options: PRODUCT_LINE_OPTS, optionLabels: PRODUCT_LINE_LABELS, skipEmptyArray: true, placeholder: '请选择产品线（可多选）', hint: '留空=不修改；选择后即整体覆盖现有清单（现值可在「详情」查看）' },
+          { name: 'languages', label: '沟通语言', type: 'multiselect', options: LANG_SELECT_OPTS, optionLabels: LANG_SELECT_LABELS, skipEmptyArray: true, placeholder: '请选择沟通语言（可多选）', hint: '留空=不修改；选择后即整体覆盖现有语言清单' },
+          { name: 'seniority', label: '资深级', type: 'number', hint: '1 初级 … 5 资深；同负载下高级优先接高价值询盘' },
+          { name: 'loadCap', label: '私海负载上限', type: 'number', hint: '活跃询盘上限；需为正整数' },
+          { name: 'groupTags', label: '候选组标签', type: 'multiselect', options: GROUP_TAG_OPTS, optionLabels: GROUP_TAG_LABELS, skipEmptyArray: true, placeholder: '请选择候选组（可多选）', hint: '留空=不修改；供定向分派规则按组圈定候选人' },
+          { name: 'assignEnabled', label: '参与分派', type: 'switch', hint: '关闭即从候选池剔除（休假/转岗），已持私海不受影响' },
+        ]
+      : [];
+  const rowDefaults: Record<string, string> = {
+    role: 'primaryRole',
+    managerUserId: 'managerUserId',
+    status: 'status',
+    ...(line === 'sales' ? { region: 'region', seniority: 'seniority', loadCap: 'loadCap', assignEnabled: 'profileEnabled' } : {}),
+  };
+  return {
+    key: 'edit',
+    label: '修改',
+    when:
+      '基本信息（姓名/账号/岗位/部门/手机/邮箱）以只读人员档案为唯一来源，不在本表单内；以下为本系统可维护的全部字段，已预填当前值。' +
+      (line === 'sales' ? '画像类数组字段（产品线/语言/候选组）留空=不改，填写即整体覆盖。' : ''),
+    path: '/identity/users/:userId',
+    method: 'PATCH',
+    closeOnSuccess: true, // 后端只返 {ok:true}：字段由 rowDefaults 从列表行预填，关窗刷新后重开即是最新值（不靠弹窗回显）
+    roles: IDENTITY_MANAGE_ROLES,
+    noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
+    rowDefaults,
+    rowLabel: [
+      { key: 'userId', label: '用户编号' },
+      { key: 'username', label: '账号' },
+      { key: 'displayName', label: '姓名' },
+    ],
+    fields: [
+      { name: 'role', label: '角色', type: 'select', options: ROLES, hint: '一人一角色；仅可授予本部门线内角色' },
+      { name: 'managerUserId', label: '直属上级用户编号', type: 'number', emptyAsNull: true, hint: '留空=无直属上级（清空后会重建下级可见范围）' },
+      { name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], hint: '置为停用/离职会立即撤销该账号在途会话' },
+      // 受托确认人不在此维护：0063 起属委托登记后的派生快照（0071 起写源＝M6-10「审批与委托规则」的 won.confirm 委托行），
+      //   本页「详情」只读展示，写入口统一收到台账，避免两处写同一语义。
+      ...profileFields,
+    ],
+    submitText: '保存修改',
+  };
+}
+
+/** 启停/离职：与「修改」表单的状态项同一后端口径，保留为快速单字段操作。 */
+export const ACT_USER_STATUS: ActionDef = {
+  key: 'status',
+  label: '启停/离职',
+  when: '置为停用状态会立即撤销该账号在途会话',
+  path: '/identity/users/:userId/status',
+  method: 'PATCH',
+  roles: IDENTITY_MANAGE_ROLES,
+  noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
+  closeOnSuccess: true, // 后端只返 {ok:true}：状态变更看列表刷新即可
+  fields: [{ name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], required: true }],
+  submitText: '保存',
+};
+
+// 原「登记受托确认人」行内入口已迁委托登记（0063 入事件委托页，0071 起再并入 M6-10 台账）：旧路由 /identity/users/:id/delegated-confirmer 下线。
+
+/** 删除账号（软删）。 */
+export const ACT_USER_DELETE: ActionDef = {
+  key: 'delete',
+  label: '删除',
+  method: 'DELETE',
+  path: '/identity/users/:userId',
+  roles: IDENTITY_MANAGE_ROLES,
+  noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
+  danger: true,
+  closeOnSuccess: true, // 删除是终态、返回体无回读价值：确认后立即关窗并刷新列表，不挂「执行结果」
+  confirm: '删除为软删（置离职并留痕可审），会立即撤销该账号在途会话。确认删除？',
+  submitText: '删除',
+};
 
 export const LIST_USERS: ListDef = {
   title: '人员列表',
-  note: '角色、职能标签与在线状态',
+  note: '角色与在线状态',
   path: '/identity/users',
   idKey: 'userId',
   search: [
@@ -757,91 +881,18 @@ export const LIST_USERS: ListDef = {
     { name: 'email', label: '邮箱（模糊）' },
     { name: 'role', label: '角色', kind: 'select', options: ROLES },
     { name: 'status', label: '状态', kind: 'select', options: ['active', 'disabled', 'resigned'] },
-    { name: 'dutyTag', label: '职能标签', kind: 'select', options: DUTY_TAGS },
   ],
   columns: [
-    { key: 'userId', label: '用户编号', width: 70 },
+    { key: 'userId', label: '用户编号', width: 80 },
     { key: 'username', label: '账号', width: 120 },
     { key: 'displayName', label: '姓名', width: 120 },
     { key: 'status', label: '状态', status: true, width: 90 },
-    { key: 'roles', label: '角色（主＋兼任）' },
-    { key: 'dutyTag', label: '职能标签', status: true, width: 90 },
-    { key: 'online', label: '在线', status: true, width: 70 },
-    { key: 'lastLoginAt', label: '最近登录', width: 150 },
+    { key: 'roles', label: '角色', width: 130 },
+    { key: 'online', label: '在线', status: true, width: 80 },
+    { key: 'lastLoginAt', label: '最近登录', width: 160 },
   ],
   detail: { label: '工作统计', path: '/identity/users/:userId/stats' },
-  rowActions: [
-    {
-      key: 'edit',
-      label: '修改',
-      when: '基本信息（姓名/邮箱/电话）以 person 表为唯一来源不可改；此处只改角色（主 + 兼任）/直属上级（留空=不改）',
-      path: '/identity/users/:userId',
-      method: 'PATCH',
-      roles: IDENTITY_MANAGE_ROLES,
-      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
-      rowDefaults: { role: 'primaryRole', concurrentRoles: 'concurrentRoles', managerUserId: 'managerUserId' },
-      rowLabel: [
-        { key: 'userId', label: '用户编号' },
-        { key: 'username', label: '账号' },
-        { key: 'displayName', label: '姓名' },
-      ],
-      fields: [
-        { name: 'role', label: '主角色', type: 'select', options: ROLES, hint: '一人一主角色；选定后兼任候选随之收窄' },
-        {
-          name: 'concurrentRoles',
-          label: '兼任角色',
-          type: 'multiselect',
-          maxSelected: MAX_CONCURRENT_ROLES,
-          optionsFor: (v) => concurrentRoleOptions(v.role),
-          placeholder: '留空 = 不兼任',
-          hint: CONCURRENT_HINT,
-        },
-        { name: 'managerUserId', label: '直属上级用户编号', type: 'number' },
-      ],
-      submitText: '保存修改',
-    },
-    {
-      key: 'status',
-      label: '启停/离职',
-      when: '置为停用状态会立即撤销该账号在途会话',
-      path: '/identity/users/:userId/status',
-      method: 'PATCH',
-      roles: IDENTITY_MANAGE_ROLES,
-      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
-      fields: [{ name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], required: true }],
-      submitText: '保存',
-    },
-    {
-      key: 'duty',
-      label: '设置职能标签',
-      when: '仅系统管理员可写并留痕；清空即撤销',
-      path: '/identity/users/:userId/duty-tag',
-      method: 'PATCH',
-      adminOnly: true, // identity:duty_tag:manage 仅授 system_admin
-      fields: [{ name: 'dutyTag', label: '职能标签', type: 'select', options: DUTY_TAGS, placeholder: '留空 = 撤销', emptyAsNull: true }],
-      submitText: '保存',
-    },
-    {
-      key: 'delegate',
-      label: '登记受托确认人',
-      path: '/identity/users/:userId/delegated-confirmer',
-      method: 'PATCH',
-      adminOnly: true, // identity:delegate:manage 仅授 system_admin
-      fields: [{ name: 'delegatedConfirmerId', label: '受托确认人用户编号', type: 'number', emptyAsNull: true, hint: '须 ≠ 本人；清空即撤销' }],
-      submitText: '保存',
-    },
-    {
-      key: 'delete',
-      label: '删除',
-      method: 'DELETE',
-      path: '/identity/users/:userId',
-      roles: IDENTITY_MANAGE_ROLES,
-      noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
-      danger: true,
-      confirm: '删除为软删（置离职并留痕可审），会立即撤销该账号在途会话。确认删除？',
-      submitText: '删除',
-    },
-  ],
+  rowActions: [ACT_USER_DETAIL, makeEditUserAction('any'), ACT_USER_STATUS, ACT_USER_DELETE],
 };
 
 export const ACT_CREATE_USER: ActionDef = {
@@ -855,58 +906,56 @@ export const ACT_CREATE_USER: ActionDef = {
     { name: 'username', label: '账号', required: true },
     { name: 'displayName', label: '姓名', required: true },
     { name: 'email', label: '邮箱' },
-    { name: 'role', label: '主角色', type: 'select', options: ROLES, hint: '一人一主角色；如需兼任请在下方选' },
-    {
-      name: 'concurrentRoles',
-      label: '兼任角色',
-      type: 'multiselect',
-      maxSelected: MAX_CONCURRENT_ROLES,
-      optionsFor: (v) => concurrentRoleOptions(v.role),
-      placeholder: '留空 = 不兼任',
-      hint: CONCURRENT_HINT,
-    },
+    { name: 'role', label: '角色', type: 'select', options: ROLES, hint: '一人一角色' },
     { name: 'managerUserId', label: '直属上级用户编号', type: 'number' },
   ],
   submitText: '开通',
 };
 
 // ── 人员花名册（只读 person 表，按部门线过滤）+ 添加到系统 ───────────
-const ENROLL_ROLES_HINT = '主角色默认按 person.job 岗位推导并预填，可改；可再兼同线下属角色（最多 2 个）；仅可授予本部门线内角色';
-const ACT_ENROLL_ROW: ActionDef = {
-  key: 'enroll',
-  label: '添加到系统',
-  when: `以 person 为基本信息唯一来源生成账号（username/姓名/邮箱/电话均取自 person），写 icap_user+role；生成一次性临时密码。${ENROLL_ROLES_HINT}`,
-  path: '/identity/persons/:personId/enroll',
-  method: 'POST',
-  rowIdKey: 'personId',
-  roles: IDENTITY_MANAGE_ROLES,
-  noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
-  // 仅未入系统的行显示此按钮（已入系统的在下方“人员列表”管理）
-  rowVisible: (row) => row.enrolled !== true,
-  rowLabel: [
-    { key: 'personId', label: '人员编号' },
-    { key: 'realName', label: '姓名' },
-    { key: 'username', label: '账号' },
-    { key: 'job', label: '岗位' },
-    { key: 'deptName', label: '部门' },
-  ],
-  rowDefaults: { role: 'derivedRole', managerUserId: 'superUserId' },
-  fields: [
-    { name: 'role', label: '主角色', type: 'select', options: ROLES, required: true, hint: '默认取 person.job 推导，可改' },
-    {
-      name: 'concurrentRoles',
-      label: '兼任角色',
-      type: 'multiselect',
-      maxSelected: MAX_CONCURRENT_ROLES,
-      optionsFor: (v) => concurrentRoleOptions(v.role),
-      placeholder: '留空 = 不兼任',
-      hint: CONCURRENT_HINT,
-    },
-    { name: 'managerUserId', label: '直属上级用户编号', type: 'number', hint: '留空=自动取 person.super_id 对应账号（若有）' },
-  ],
-  submitText: '添加到系统',
-  resultTitle: '开通结果（一次性临时密码，仅此次展示）',
-};
+const ENROLL_ROLES_HINT = '一人一角色；默认按人员岗位自动推导并预填，可改；仅可授予本部门线内角色';
+
+/** 添加到系统动作工厂：line=sales 时追加「业务画像」必填项（区域/产品线/语言/资深级/负载上限），与 M6-05 分派候选池联动；market 不含画像项。 */
+export function makeEnrollAction(line: 'marketing' | 'sales'): ActionDef {
+  const profileFields: FieldDef[] =
+    line === 'sales'
+      ? [
+          { name: 'region', label: '负责区域', type: 'select', options: SALES_REGION_OPTS, optionLabels: SALES_REGION_LABELS, required: true, placeholder: '请选择负责区域', hint: '与分派规则的地域匹配' },
+          { name: 'productLines', label: '可承接产品线', type: 'multiselect', options: PRODUCT_LINE_OPTS, optionLabels: PRODUCT_LINE_LABELS, placeholder: '请选择产品线（可多选）', hint: '可多选，供分派规则按产品线匹配；留空=不限' },
+          { name: 'languages', label: '沟通语言', type: 'multiselect', options: LANG_SELECT_OPTS, optionLabels: LANG_SELECT_LABELS, placeholder: '请选择沟通语言（可多选）', hint: '可多选，小语种询盘优先匹配；留空=不限' },
+          { name: 'seniority', label: '资深级', type: 'number', required: true, hint: '1 初级 … 5 资深；同负载下高级优先接高价值询盘' },
+          { name: 'loadCap', label: '私海负载上限', type: 'number', required: true, hint: '活跃询盘数量上限' },
+        ]
+      : [];
+  return {
+    key: 'enroll',
+    label: '添加到系统',
+    when: `以人员档案为基本信息唯一来源生成账号（登录名、姓名、邮箱、电话均取自人员档案）；生成一次性临时密码。${ENROLL_ROLES_HINT}${line === 'sales' ? '销售岗需同步手动填写业务画像（区域/产品线/语言/资深级/负载上限）。' : ''}`,
+    path: '/identity/persons/:personId/enroll',
+    method: 'POST',
+    rowIdKey: 'personId',
+    roles: IDENTITY_MANAGE_ROLES,
+    noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
+    // 已入系统的行仍展示按钮但置为虚键不可点（改到下方“人员列表”维护）
+    rowDisabled: (row) => row.enrolled === true,
+    disabledHint: '该人员已入系统，请在下方人员列表维护',
+    rowLabel: [
+      { key: 'personId', label: '人员编号' },
+      { key: 'realName', label: '姓名' },
+      { key: 'username', label: '账号' },
+      { key: 'job', label: '岗位' },
+      { key: 'deptName', label: '部门' },
+    ],
+    rowDefaults: { role: 'derivedRole', managerUserId: 'superUserId' },
+    fields: [
+      { name: 'role', label: '角色', type: 'select', options: ROLES, required: true, hint: '一人一角色；默认按人员岗位自动推导，可改' },
+      { name: 'managerUserId', label: '直属上级用户编号', type: 'number', hint: '留空=自动取人员档案中直属上级对应的账号（若有）' },
+      ...profileFields,
+    ],
+    submitText: '添加到系统',
+    resultTitle: '开通结果（一次性临时密码，仅此次展示）',
+  };
+}
 
 const PERSON_COLUMNS: ColumnDef[] = [
   { key: 'personId', label: '人员编号', width: 80 },
@@ -926,16 +975,16 @@ const PERSON_COLUMNS: ColumnDef[] = [
   },
 ];
 
-/** 花名册列表工厂：line=marketing/sales，后端按部门线过滤 person。仅“待添加”行有「添加到系统」。 */
+/** 花名册列表工厂：line=marketing/sales，后端按部门线过滤 person。仅“待添加”行有「添加到系统」（销售线附业务画像必填项）。 */
 export function makeListPersons(line: 'marketing' | 'sales'): ListDef {
   return {
     title: line === 'sales' ? '销售部花名册（person 主数据 · 按部门）' : '市场部花名册（person 主数据 · 按部门）',
-    note: '仅显示本部门（含下属组）的人员；基本信息只能从只读 person 表查询，未入系统者可点「添加到系统」生成账号（写入 icap_user/role）。',
+    note: '仅显示本部门（含下属组）的人员；基本信息只能从只读 person 表查询，未入系统者可点「添加到系统」生成账号（写入 icap_user/role' + (line === 'sales' ? '，销售岗同步录入业务画像 assign_profile' : '') + '）。',
     path: '/identity/persons',
     query: { line },
     idKey: 'personId',
     columns: PERSON_COLUMNS,
-    rowActions: [ACT_ENROLL_ROW],
+    rowActions: [makeEnrollAction(line)],
     emptyText: '该部门线内暂无可添加的人员（或均已入系统）',
   };
 }
@@ -945,11 +994,29 @@ export function makeListPersons(line: 'marketing' | 'sales'): ListDef {
  * M5 市场/销售部人员页用本工厂只显示本部门线人员；系统管理/账号页仍用全局 LIST_USERS。
  */
 export function makeListUsers(line: 'marketing' | 'sales'): ListDef {
+  // 角色列去括号；销售线在角色列后插入业务画像列（区域/产品线/语言/资深级/负载上限）。
+  const columns: ColumnDef[] = [];
+  for (const c of LIST_USERS.columns) {
+    columns.push(c.key === 'roles' ? { ...c, label: '角色' } : c);
+    if (c.key === 'roles' && line === 'sales') {
+      columns.push(
+        { key: 'region', label: '负责区域', width: 90 },
+        { key: 'productLines', label: '产品线', width: 150 },
+        { key: 'languages', label: '语言', width: 110 },
+        { key: 'seniority', label: '资深级', width: 70 },
+        { key: 'loadCap', label: '负载上限', width: 80 },
+      );
+    }
+  }
   return {
     ...LIST_USERS,
     title: line === 'sales' ? '销售部人员列表' : '市场部人员列表',
-    note: `仅显示本部门（${line === 'sales' ? '销售' : '市场'}，含下属组）内的账号；角色、职能标签与在线状态。`,
+    note: `仅显示本部门（${line === 'sales' ? '销售' : '市场'}，含下属组）内的账号；角色与在线状态${line === 'sales' ? '，并展示分派用业务画像' : ''}。行内「详情」看全部字段、「修改」维护本系统可改字段（基本信息以只读 person 为准）。`,
+    // M5-01/02 不开放行内「工作统计」入口（工作考评口径不在部门人员页做）；该入口仍保留在 M9-03「权限设置」与 M11-01「应用与身份映射」（两页直接用全局 LIST_USERS）。
+    detail: undefined,
     query: { ...(LIST_USERS.query ?? {}), line },
+    columns,
+    rowActions: [ACT_USER_DETAIL, makeEditUserAction(line), ACT_USER_STATUS, ACT_USER_DELETE],
   };
 }
 
@@ -991,6 +1058,7 @@ export const LIST_CALENDAR: ListDef = {
       method: 'DELETE',
       rowIdKey: 'date',
       danger: true,
+      closeOnSuccess: true, // 删除即终态，成功后直接关窗刷新日历列表
       confirm: '删除后该日不再单独维护，按「每周工作日」规则计时。确认删除？',
       submitText: '删除',
     },
@@ -1002,6 +1070,7 @@ export const ACT_CALENDAR_UPSERT: ActionDef = {
   label: '维护日历日',
   when: '节假日/调休/工作时段：SLA 计时、预警与对账全部依赖此基准',
   path: '/calendar',
+  closeOnSuccess: true, // 后端 service 返回 void（回体只有 {ok:true}）：不关窗就会挂一块空的「执行结果」；日历表刷新即见该日
   fields: [
     { name: 'day', label: '日期', required: true, placeholder: '2026-12-25' },
     { name: 'dayType', label: '日类型', type: 'select', options: DAY_TYPES, required: true },
@@ -1015,7 +1084,7 @@ export const ACT_CALENDAR_UPSERT: ActionDef = {
 };
 
 /**
- * 每周工作日规则（M6-08）：未单独维护的日期按本规则判定工作日 / 休息日与工作时段。
+ * 每周工作日规则（M6-07）：未单独维护的日期按本规则判定工作日 / 休息日与工作时段。
  * 逐日维护的具体日期（节假日 / 调休 / 单日时段）优先；保存即生效（calendar:edit）。
  * 星期序号与后端 week-rule.ts 同源：0=周日 … 6=周六。
  */

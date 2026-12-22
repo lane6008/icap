@@ -1,4 +1,4 @@
-// 跨境摆渡纯逻辑（WP-10 / M8-03）。仅无副作用的状态机/幂等/防环/租约/出境清单校验，
+// 跨境摆渡纯逻辑（WP-10 / M9-02）。仅无副作用的状态机/幂等/防环/租约/出境清单校验，
 // 落库/OSS CRR/HTTPS 回调由 ferry 服务在此之上执行。
 // 关键纪律（PDP A4/A6）：
 //  - task_id + attempt 幂等；去程 tasks/、回程 results·meta·shots/ 前缀不同 → CRR 不复制"复制而来的对象" 天然防环；
@@ -54,7 +54,7 @@ export const FERRY_SCENARIO_PREFIX: Record<FerryScenario, string> = {
 };
 
 /**
- * 配置自测（探测）任务的去程子前缀：M8「测试摆渡」专用，只验证「入队→OSS→领取→回调」链路配置是否通，
+ * 配置自测（探测）任务的去程子前缀：M9「测试摆渡」专用，只验证「入队→OSS→领取→回调」链路配置是否通，
  * **不携带任何待采目标、不产生真实客户数据出境**。仍以 tasks/ 开头，不破坏 FERRY_PREFIXES 防环约定。
  */
 export const FERRY_PROBE_PREFIX = 'tasks/probe/';

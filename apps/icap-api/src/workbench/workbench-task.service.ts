@@ -1,7 +1,8 @@
-// 工作台任务定义服务（M8 系统设置可维护 / 供 M1 三视角工作台读取）。
+// 工作台任务定义服务（M9 系统设置可维护 / 供 M1 三视角工作台读取）。
 // 配置驱动「哪些业务需在工作台被审批 / 操作、由哪些角色处理、处理后跳去哪做啥」，
 // 避免把队列类型 / 展示名 / 处理角色硬编码在 workbench.service。写操作仅 setting:edit（system_admin）。
 // handler_roles 表单以逗号/空格分隔文本录入，落库为 text[]；读取按登录角色求交集命中。
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { appPool } from '@icap/db';
 
@@ -60,18 +61,19 @@ export class WorkbenchTaskService {
     return rows;
   }
 
-  private validate(input: TaskInput, requireCode: boolean): void {
-    if (requireCode && !input.taskCode?.trim()) throw new BadRequestException('task_code 必填');
+  private validate(input: TaskInput, _requireCode: boolean): void {
     if (!input.taskName?.trim()) throw new BadRequestException('业务名称必填');
-    if (!CATEGORIES.includes(String(input.category))) throw new BadRequestException('category 取 approval / operation');
-    if (!SOURCE_KINDS.includes(String(input.sourceKind))) throw new BadRequestException('source_kind 取 approval_node / review_queue');
-    if (!input.sourceRef?.trim()) throw new BadRequestException('来源取值必填（node_kind 或 queue_type）');
+    if (!CATEGORIES.includes(String(input.category))) throw new BadRequestException('请选择正确的业务类别（审批或操作）');
+    if (!SOURCE_KINDS.includes(String(input.sourceKind))) throw new BadRequestException('请选择正确的数据来源（审批节点或人工队列）');
+    if (!input.sourceRef?.trim()) throw new BadRequestException('请选择来源取值（对应的审批节点或队列事项）');
     if (input.sourceKind === 'approval_node' && !['supervisor', 'countersign'].includes(String(input.sourceRef)))
-      throw new BadRequestException('approval_node 来源取值仅 supervisor / countersign');
+      throw new BadRequestException('审批节点的来源取值仅支持「上级审批」或「职能会签」，请重新选择');
   }
 
   async create(input: TaskInput): Promise<Record<string, unknown>> {
     this.validate(input, true);
+    // 业务编码作为库内唯一锚点由系统自动生成，界面不再要求用户手填英文码
+    const code = input.taskCode?.trim() || `wtc_${input.sourceKind === 'review_queue' ? 'q' : 'n'}_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const { rows } = await appPool.query(
       `INSERT INTO workbench_task_config
          (org_id, task_code, task_name, category, source_kind, source_ref, handler_roles,
@@ -81,7 +83,7 @@ export class WorkbenchTaskService {
                  target_route, action_key, action_label, enabled, sort_order, note`,
       [
         ORG_ID,
-        input.taskCode!.trim(),
+        code,
         input.taskName!.trim(),
         input.category,
         input.sourceKind,

@@ -1,0 +1,28 @@
+顶层键: diagram, meta
+diagram 键: elements
+elements 键: editorVersion, comments, callout, watermark, data, todoList, textAutoWrapWidth, showWatermark, title, structure, children, freeChildren, root, theme, id
+elements.title: "ICAP V1.4<br>外贸询盘转化智能平台<br><font style=\"font-size:18px;\">Export Inquiry Conversion Agent Platform</font><br>"
+elements.structure: mind  root: true
+theme(raw): null
+
+== 节点总数（不含 root）与按深度样式样例 ==
+count=143
+
+-- depth 1 --
+{"id":"c1112b1f-e77b-41a8-a111-7ad3b1c846af","title":"系统概要","style":{"background":"rgb(166,174,243)"},"lineStyle":{"randomLineColor":"#DFE8D7"},"callout":[],"extra":[]}
+{"id":"46d58d85-437b-4bf4-af03-b3a70fd1eec9","title":"功能模块","style":{"background":"rgb(166,174,243)"},"lineStyle":{"randomLineColor":"#729B8D"},"callout":[],"extra":[]}
+
+-- depth 2 --
+{"id":"e310fc79-1945-4c38-b8c7-c82de3dc9e2c","title":"定位","style":{"border-radius":"6px","color":"rgb(255, 255, 255)","shape":"radiansRectangle","background":"rgb(99, 171, 247)","text-decoration":"none solid rgb(255, 255, 255)","border-color":"rgb(255, 255, 255)","border-width":"1px","border-style":"none"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"170da5b0-6311-4a97-ab3b-c4f707840863","title":"业务覆盖","style":{"border-radius":"6px","color":"rgb(255, 255, 255)","shape":"radiansRectangle","background":"rgb(99, 171, 247)","text-decoration":"none solid rgb(255, 255, 255)","border-color":"rgb(255, 255, 255)","border-width":"1px","border-style":"none"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"5613f16d-5e4c-478b-8fe2-a60b6859f18d","title":"询盘转化主流程","style":{"border-radius":"6px","color":"rgb(255, 255, 255)","shape":"radiansRectangle","background":"rgb(99, 171, 247)","text-decoration":"none solid rgb(255, 255, 255)","border-color":"rgb(255, 255, 255)","border-width":"1px","border-style":"none"},"lineStyle":{},"callout":[],"extra":[]}
+
+-- depth 3 --
+{"id":"379bb623-023d-4236-bd53-0d0c6b93517c","title":"从询盘处理到销售转化的全业务链","style":{"border-radius":"20px","color":"#000000","shape":"radiansRectangle","background":"rgb(244,193,143)","text-decoration":"none solid rgb(242, 154, 102)","border-color":"rgb(245,185,183)","border-width":"2px","border-style":"solid"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"4597d9ed-8fd2-40ef-b8f3-994e022dfa3d","title":"面向出口业务（工贸一体、跨境电商B2B卖家）","style":{"shape":"radiansRectangle","background":"rgb(244,193,143)"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"0e653069-d46f-4358-98e9-c7c834877ee4","title":"AI辅助 + 数据管理","style":{"shape":"radiansRectangle","background":"rgb(244,193,143)"},"lineStyle":{},"callout":[],"extra":[]}
+
+-- depth 4 --
+{"id":"15a8ec8d-c740-4f3a-a3b2-66a30c62fcab","title":"M1-01-01 待处理询盘：过滤 / 查重 / 分派三队列","style":{"shape":"radiansRectangle","background":"rgb(252,249,234)"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"3160884d-c246-41c7-820e-d3b1c9a9f486","title":"M1-01-02 数据拉取异常：手动重试 / 提交管理员","style":{"shape":"radiansRectangle","background":"rgb(252,249,234)"},"lineStyle":{},"callout":[],"extra":[]}
+{"id":"c93a19d3-e54d-49fb-9a4b-f6710ee20ee7","title":"M1-01-03 预警信息：待处理 / 首响 / 二三次跟进超时","style":{"shape":"radiansRectangle","background":"rgb(252,249,234)"},"lineStyle":{},"callout":[],"extra":[]}

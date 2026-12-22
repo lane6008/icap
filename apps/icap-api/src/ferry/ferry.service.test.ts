@@ -1,6 +1,6 @@
 // WP-10 摆渡 + DB 自检集成测试（真实库；无库跳过）。
 // 覆盖：入队防环/最小化/入审计/幂等、领取租约心跳、结果状态机、DLQ 重放、回调防重放/无密钥、自检九项，
-//       以及 M8-03 通道配置（icap_setting 存储 + 掩码回显 + 敏感项留空不改 + 校验拒收 + 驱动回调策略）与任务全量列表。
+//       以及 M9-02 通道配置（icap_setting 存储 + 掩码回显 + 敏感项留空不改 + 校验拒收 + 驱动回调策略）与任务全量列表。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createHmac } from 'node:crypto';
 import { appPool, ownerPool } from '@icap/db';
@@ -130,7 +130,7 @@ describe.skipIf(!dbReady)('FerryService（真实库）', () => {
   });
 });
 
-// —— 通道配置（M8-03）：用例结束必须恢复库内基线，避免污染其他用例与 live 库 ——
+// —— 通道配置（M9-02）：用例结束必须恢复库内基线，避免污染其他用例与 live 库 ——
 const chan = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   ...DEFAULT_FERRY_CHANNEL,
   cnAccessKeyId: 'LTAI-cn-id',

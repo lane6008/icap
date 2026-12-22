@@ -1,0 +1,10 @@
+INSERT ok person.id=17
+
+--- M5-02 销售部花名册 5 行 ---
+  person=5 张三(zhangsan) job=销售部经理 dept=销售部 => 已入系统 user=2703 roles=sales_manager
+  person=13 刘十(liushi) job=销售主管 dept=销售1组 => 已入系统 user=2711 roles=sales_supervisor
+  person=14 郑十一(zhengshiyi) job=销售业务 dept=销售1组 => 已入系统 user=2712 roles=sales_rep
+  person=15 马十二(mashier) job=销售业务 dept=销售1组 => 已入系统 user=2713 roles=sales_rep
+  person=17 陈十四(chenshisi) job=销售业务 dept=销售1组 => 待添加（未入系统）
+未入系统条数 = 1
+副作用检查：icap_user(17)=0 assign_profile(17)=0（应为 0/0）

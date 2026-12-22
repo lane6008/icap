@@ -8,9 +8,15 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { Alert, Button, Card, Checkbox, Descriptions, Input, InputNumber, Modal, Select, Space, Switch, Table, Tag, Typography, message } from 'antd';
 import { apiGet, apiPost } from '../../api.js';
-import { valueLabel } from './labels.js';
+import { FIELD_VALUE_LABELS, valueLabel } from './labels.js';
 
 const PAYMENT_TYPES = ['tt_100_prepay', 'tt_30_70', 'lc_sight', 'lc_usance', 'dp', 'da', 'oa'];
+// 背调方案逐单选择候选（原 M6-04-01 分渠道方案迁入）：中文标签取自 labels，禁直出字段码。
+const PLAN_OPTIONS = Object.entries(FIELD_VALUE_LABELS.plan ?? {}).map(([value, label]) => ({ value, label }));
+const DS_OPTIONS = Object.entries(FIELD_VALUE_LABELS.dataSources ?? {}).map(([value, label]) => ({ value, label }));
+const REDLINE_OPTIONS = Object.entries(FIELD_VALUE_LABELS.redlineList ?? {}).map(([value, label]) => ({ value, label }));
+/** 逐单选择默认值（与 domain 分渠道默认口径一致：快调 + 注册/工商核验 + 基础名单）。 */
+const PLAN_DEFAULT = { plan: 'quick', dataSources: ['domain_registry', 'business_registration'], redlineList: 'sanction_basic' } as const;
 const CHANNEL_OPTIONS = [
   'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'manual', 'feishu_forward',
 ];
@@ -41,7 +47,7 @@ interface SourceOption {
 }
 
 /**
- * 人工补充取证网址（「其他数据源」表单）：只随本次报告留痕，不登记为 M8 数据源
+ * 人工补充取证网址（「其他数据源」表单）：只随本次报告留痕，不登记为 M9 数据源
  * （数据源配置权归系统管理员，业务侧只做选择）。下列三个常量是 @icap/domain 的镜像，改口径两边同步。
  */
 const SUPPLEMENT_MAX = 10; // domain SUPPLEMENT_URL_MAX
@@ -82,6 +88,10 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
   const [selected, setSelected] = useState<number[]>([]);
   /** 其他数据源：人工补充的取证网址行（可多行，空行不提交）。 */
   const [supplements, setSupplements] = useState<{ url: string; layer: string | null; region: 'cn' | 'sg' }[]>([]);
+  /** 本次逐单选定的背调方案（快/深调）、取证维度数据源、红线清单（原「分渠道背调方案」小节迁入表单）。 */
+  const [plan, setPlan] = useState<string>(PLAN_DEFAULT.plan);
+  const [dataSources, setDataSources] = useState<string[]>([...PLAN_DEFAULT.dataSources]);
+  const [redlineList, setRedlineList] = useState<string>(PLAN_DEFAULT.redlineList);
   const [inquiryId, setInquiryId] = useState<number | undefined>(undefined);
   const [customerId, setCustomerId] = useState<number | undefined>(undefined);
   const [channel, setChannel] = useState<string | undefined>(undefined);
@@ -103,6 +113,9 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
     setIsNewCustomer(true);
     setSelected([]);
     setSupplements([]);
+    setPlan(PLAN_DEFAULT.plan);
+    setDataSources([...PLAN_DEFAULT.dataSources]);
+    setRedlineList(PLAN_DEFAULT.redlineList);
     setReport(null);
     setSummary(null);
     setRetrying(null);
@@ -129,6 +142,9 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
         channel,
         paymentType,
         isNewCustomer,
+        plan,
+        dataSources,
+        redlineList,
         sourceIds: overrideSourceIds ?? selected,
         supplements: supplements
           .filter((s) => s.url.trim().length > 0)
@@ -249,6 +265,54 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
         </div>
       </Card>
 
+      <Card size="small" title="本次背调方案（逐单选择）" style={{ marginBottom: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              背调方案
+            </Typography.Text>
+            <Select
+              size="small"
+              style={{ width: '100%' }}
+              value={plan}
+              onChange={(v) => setPlan(v)}
+              options={PLAN_OPTIONS}
+            />
+          </div>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              红线清单
+            </Typography.Text>
+            <Select
+              size="small"
+              style={{ width: '100%' }}
+              value={redlineList}
+              onChange={(v) => setRedlineList(v)}
+              options={REDLINE_OPTIONS}
+            />
+          </div>
+          <div>
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              背调数据源（取证维度，至少选一项）
+            </Typography.Text>
+            <Select
+              mode="multiple"
+              size="small"
+              style={{ width: '100%' }}
+              placeholder="至少选一项"
+              maxTagCount="responsive"
+              optionFilterProp="label"
+              value={dataSources}
+              onChange={(v) => setDataSources(v)}
+              options={DS_OPTIONS}
+            />
+          </div>
+        </div>
+        <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+          方案/数据源/红线清单逐单生效：快/深调决定本次取证深度，数据源为所选采集源承担取证维度，红线清单决定本次纳入筛查的名单范围（基础名单不含高风险国家项）。
+        </Typography.Text>
+      </Card>
+
       <Card
         size="small"
         title={`选择背调数据源（已选 ${selected.length} 个）`}
@@ -359,7 +423,7 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
       </Card>
 
       {summary ? (
-        <Card size="small" title="Agent 汇总报告" style={{ marginBottom: 12 }}>
+        <Card size="small" title="智能背调汇总报告" style={{ marginBottom: 12 }}>
           <Descriptions size="small" column={4} styles={{ label: { fontSize: 12 } }}>
             <Descriptions.Item label="报告编号">{String(summary.id)}</Descriptions.Item>
             <Descriptions.Item label="风险灯">
@@ -367,6 +431,14 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
             </Descriptions.Item>
             <Descriptions.Item label="红线">{summary.redline ? <Tag color="error">命中</Tag> : <Tag>未命中</Tag>}</Descriptions.Item>
             <Descriptions.Item label="方案">{valueLabel('scheme', summary.scheme)}</Descriptions.Item>
+            <Descriptions.Item label="红线清单">
+              {summary.redlineList ? valueLabel('redlineList', summary.redlineList) : '—'}
+            </Descriptions.Item>
+            <Descriptions.Item label="背调数据源" span={2}>
+              {Array.isArray(summary.dataSources) && summary.dataSources.length > 0
+                ? (summary.dataSources as unknown[]).map((d) => valueLabel('dataSources', d)).join('、')
+                : '—'}
+            </Descriptions.Item>
             <Descriptions.Item label="审核状态">{valueLabel('review_status', summary.reviewStatus)}</Descriptions.Item>
             <Descriptions.Item label="名单覆盖">{valueLabel('coverage', (summary.screening as Record<string, unknown> | undefined)?.coverage)}</Descriptions.Item>
             <Descriptions.Item label="耗时">{String(summary.durationMs ?? '—')} ms</Descriptions.Item>

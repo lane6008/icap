@@ -1,0 +1,3421 @@
+{
+ "generatedAt": "2026-12-22T15:14:54.090Z",
+ "roles": [
+  {
+   "code": "owner",
+   "name": "老板/股东",
+   "is_system": true,
+   "description": "全局视角与授权，赢单代确认人来源",
+   "users": "1"
+  },
+  {
+   "code": "gm",
+   "name": "总经理",
+   "is_system": true,
+   "description": "全局经营视角、最高业务审批、敏感操作",
+   "users": "1"
+  },
+  {
+   "code": "system_admin",
+   "name": "系统管理员",
+   "is_system": true,
+   "description": "系统设置/角色权限/职责标签/Agent 策略，不含业务私海内容",
+   "users": "3"
+  },
+  {
+   "code": "ops_specialist",
+   "name": "运营专员",
+   "is_system": true,
+   "description": "知识维护/数据导入/渠道配置执行",
+   "users": "6"
+  },
+  {
+   "code": "ops_supervisor",
+   "name": "运营主管",
+   "is_system": true,
+   "description": "知识验证/规则校准/审核",
+   "users": "2"
+  },
+  {
+   "code": "marketing_manager",
+   "name": "市场经理",
+   "is_system": true,
+   "description": "询盘合格/分派/渠道与规则",
+   "users": "16"
+  },
+  {
+   "code": "sales_rep",
+   "name": "销售专员",
+   "is_system": true,
+   "description": "自私海跟进、首响、报价、赢单发起",
+   "users": "18"
+  },
+  {
+   "code": "sales_supervisor",
+   "name": "销售主管",
+   "is_system": true,
+   "description": "团队范围、折扣审批、首响兜底",
+   "users": "1"
+  },
+  {
+   "code": "sales_manager",
+   "name": "销售经理",
+   "is_system": true,
+   "description": "部门范围审批与看板",
+   "users": "3"
+  }
+ ],
+ "roleCodes": [
+  "owner",
+  "gm",
+  "system_admin",
+  "ops_specialist",
+  "ops_supervisor",
+  "marketing_manager",
+  "sales_rep",
+  "sales_supervisor",
+  "sales_manager"
+ ],
+ "capTable": [
+  {
+   "capability": "advisory:decide",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "advisory:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "agent_policy:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "analytics:refresh",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "analytics:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "禁:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "assign:execute",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "audit:export",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "audit:view",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "background:view",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "calendar:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "calendar:view",
+   "owner": "",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "channel:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "channel:plan",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "circuit_breaker:engage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "collection:retry",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "compliance:manage",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "禁:self",
+   "sales_supervisor": "禁:department",
+   "sales_manager": "禁:department"
+  },
+  {
+   "capability": "consent:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": ""
+  },
+  {
+   "capability": "countersign:decide",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "customer:blacklist",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:company",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "customer:import",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:company",
+   "sales_supervisor": "允:company",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "customer:merge",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "customer:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "dashboard:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "data:import",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "dbcheck:view",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "delegation:manage",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "delegation:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "diligence:review",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "diligence:run",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "diligence:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "draft:approve",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": ""
+  },
+  {
+   "capability": "draft:approve_commit",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "draft:create",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "draft:send",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "draft:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "duty_tag:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "escalation:create",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "external_data:import",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "external_data:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "feishu:bind",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "ferry:callback",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "ferry:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "funnel:advance",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "funnel:reconcile",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "guardrail:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "禁:company",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "guardrail:scan",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:company",
+   "sales_supervisor": "允:company",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "identity:stats:view",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "identity:user:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "identity:user:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:company",
+   "sales_supervisor": "允:company",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "inquiry:assign",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "inquiry:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "inquiry:ingest",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "inquiry:qualify",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "inquiry:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "knowledge:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "knowledge:submit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:company",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "knowledge:verify",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "knowledge:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:company",
+   "sales_supervisor": "允:company",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "message:send",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "notify:log:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "notify:send",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "ownership:claim",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "ownership:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "password:reset",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:department",
+   "sales_rep": "禁:self",
+   "sales_supervisor": "",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "publicsea:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "quotation:approve",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "quotation:create",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": ""
+  },
+  {
+   "capability": "quotation:submit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "quotation:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "review:approve",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "review:handle",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "risk_gate:edit",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "禁:company",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "risk_gate:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "role:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "rule:approve",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "rule:edit",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "rule:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": "允:company"
+  },
+  {
+   "capability": "sample:manage",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "sample:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  },
+  {
+   "capability": "setting:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "snapshot:rollback",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "source:health",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "user:edit",
+   "owner": "",
+   "gm": "",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "",
+   "sales_supervisor": "",
+   "sales_manager": ""
+  },
+  {
+   "capability": "won:confirm",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "",
+   "ops_supervisor": "",
+   "marketing_manager": "",
+   "sales_rep": "禁:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": ""
+  },
+  {
+   "capability": "workbench:view",
+   "owner": "允:company",
+   "gm": "允:company",
+   "system_admin": "允:company",
+   "ops_specialist": "允:company",
+   "ops_supervisor": "允:company",
+   "marketing_manager": "允:company",
+   "sales_rep": "允:self",
+   "sales_supervisor": "允:team",
+   "sales_manager": "允:department"
+  }
+ ],
+ "pages": [
+  {
+   "code": "M1-01",
+   "title": "市场工作台",
+   "key": "today-marketing",
+   "module": "M1",
+   "route": "/app/M1/today-marketing",
+   "features": "M1-01-01 M1-01-02 M1-01-03 M1-01-04 M1-01-05 M1-01-06 M1-01-07 M1-01-08 M1-01-09",
+   "featureCount": 9,
+   "featureList": [
+    {
+     "code": "M1-01-01",
+     "title": "顶部统计卡（今日待办计数）",
+     "status": "ready",
+     "idx": 2907
+    },
+    {
+     "code": "M1-01-02",
+     "title": "待处理队列（过滤 / 查重 / 分派）",
+     "status": "ready",
+     "idx": 2980
+    },
+    {
+     "code": "M1-01-03",
+     "title": "今日新增询盘线索（含手动刷新采集）",
+     "status": "ready",
+     "idx": 3059
+    },
+    {
+     "code": "M1-01-04",
+     "title": "下属提交待我处理",
+     "status": "ready",
+     "idx": 3136
+    },
+    {
+     "code": "M1-01-05",
+     "title": "预警信息（即将超时 / 已超时）",
+     "status": "ready",
+     "idx": 3204
+    },
+    {
+     "code": "M1-01-06",
+     "title": "提交上级：一线→运营主管→市场部经理",
+     "status": "ready",
+     "idx": 3280
+    },
+    {
+     "code": "M1-01-07",
+     "title": "智能预警建议（采纳 / 忽略留痕）",
+     "status": "ready",
+     "idx": 3358
+    },
+    {
+     "code": "M1-01-08",
+     "title": "数据/事件异常（手动重试 / 提交系统管理员）",
+     "status": "ready",
+     "idx": 3435
+    },
+    {
+     "code": "M1-01-09",
+     "title": "本线规则（当前生效，全量）",
+     "status": "ready",
+     "idx": 3518
+    }
+   ]
+  },
+  {
+   "code": "M1-02",
+   "title": "销售工作台",
+   "key": "today-sales",
+   "module": "M1",
+   "route": "/app/M1/today-sales",
+   "features": "M1-02-01 M1-02-02 M1-02-03 M1-02-04 M1-02-05 M1-02-06 M1-02-07 M1-02-08 M1-02-09 M1-02-10",
+   "featureCount": 10,
+   "featureList": [
+    {
+     "code": "M1-02-01",
+     "title": "顶部统计卡（今日待办计数）",
+     "status": "ready",
+     "idx": 4015
+    },
+    {
+     "code": "M1-02-02",
+     "title": "我的询盘队列（待处理 / 今日新增 / 公海可认领切换）",
+     "status": "ready",
+     "idx": 4088
+    },
+    {
+     "code": "M1-02-03",
+     "title": "待处理询盘：本人及下属跟进队列",
+     "status": "ready",
+     "idx": 4176
+    },
+    {
+     "code": "M1-02-04",
+     "title": "公海询盘单（行内认领）",
+     "status": "ready",
+     "idx": 4251
+    },
+    {
+     "code": "M1-02-05",
+     "title": "下属提交待我处理与待审核队列",
+     "status": "ready",
+     "idx": 4322
+    },
+    {
+     "code": "M1-02-06",
+     "title": "提交上级 / 背调·出站异常提交系统管理员",
+     "status": "ready",
+     "idx": 4396
+    },
+    {
+     "code": "M1-02-07",
+     "title": "预警信息（首响 / 跟进 / 阶段停滞超时）",
+     "status": "ready",
+     "idx": 4477
+    },
+    {
+     "code": "M1-02-08",
+     "title": "智能预警建议（采纳 / 忽略留痕）",
+     "status": "ready",
+     "idx": 4559
+    },
+    {
+     "code": "M1-02-09",
+     "title": "数据/事件异常（手动重试 / 提交系统管理员）",
+     "status": "ready",
+     "idx": 4636
+    },
+    {
+     "code": "M1-02-10",
+     "title": "本线规则（当前生效，全量）",
+     "status": "ready",
+     "idx": 4719
+    }
+   ]
+  },
+  {
+   "code": "M1-03",
+   "title": "系统管理工作台",
+   "key": "today-admin",
+   "module": "M1",
+   "route": "/app/M1/today-admin",
+   "features": "M1-03-01 M1-03-02 M1-03-03 M1-03-04 M1-03-05 M1-03-06 M1-03-07",
+   "featureCount": 7,
+   "featureList": [
+    {
+     "code": "M1-03-01",
+     "title": "顶部统计卡（系统运行计数）",
+     "status": "ready",
+     "idx": 5195
+    },
+    {
+     "code": "M1-03-02",
+     "title": "部门提交待处理（升级工单）",
+     "status": "ready",
+     "idx": 5268
+    },
+    {
+     "code": "M1-03-03",
+     "title": "预警信息（即将超时 / 已超时）",
+     "status": "ready",
+     "idx": 5341
+    },
+    {
+     "code": "M1-03-04",
+     "title": "智能预警建议（运营级待确认卡，采纳 / 忽略留痕）",
+     "status": "ready",
+     "idx": 5417
+    },
+    {
+     "code": "M1-03-05",
+     "title": "数据/事件异常（采集 / 出站失败、通道告警）",
+     "status": "ready",
+     "idx": 5502
+    },
+    {
+     "code": "M1-03-06",
+     "title": "规则提示（系统运行相关）",
+     "status": "ready",
+     "idx": 5585
+    },
+    {
+     "code": "M1-03-07",
+     "title": "跨境摆渡运维（死信与异常任务处置）",
+     "status": "ready",
+     "idx": 5657
+    }
+   ]
+  },
+  {
+   "code": "M2-01",
+   "title": "有效询盘列表",
+   "key": "list",
+   "module": "M2",
+   "route": "/app/M2/list",
+   "features": "M2-01-01 M2-01-02 M2-01-03 M2-01-04 M2-01-05 M2-01-06 M2-01-07",
+   "featureCount": 7,
+   "featureList": [
+    {
+     "code": "M2-01-01",
+     "title": "有效询盘列表（过三道关后 · 当前状态列）",
+     "status": "ready",
+     "idx": 6122
+    },
+    {
+     "code": "M2-01-02",
+     "title": "行内改判 / 询盘详情 / 事件时间轴",
+     "status": "ready",
+     "idx": 6203
+    },
+    {
+     "code": "M2-01-03",
+     "title": "漏斗对账修复（投影 vs 事件回放）",
+     "status": "ready",
+     "idx": 6282
+    },
+    {
+     "code": "M2-01-04",
+     "title": "8 级漏斗跟踪与预警",
+     "status": "ready",
+     "idx": 6360
+    },
+    {
+     "code": "M2-01-05",
+     "title": "分级人工复核闭环",
+     "status": "ready",
+     "idx": 6430
+    },
+    {
+     "code": "M2-01-06",
+     "title": "联系方式验证状态",
+     "status": "ready",
+     "idx": 6498
+    },
+    {
+     "code": "M2-01-07",
+     "title": "新客户画像与询盘结构化",
+     "status": "ready",
+     "idx": 6566
+    }
+   ]
+  },
+  {
+   "code": "M2-02",
+   "title": "采集台账",
+   "key": "ledger",
+   "module": "M2",
+   "route": "/app/M2/ledger",
+   "features": "M2-02-01 M2-02-02 M2-02-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M2-02-01",
+     "title": "手动新增询盘（过三道关）",
+     "status": "ready",
+     "idx": 6854
+    },
+    {
+     "code": "M2-02-02",
+     "title": "主动拉取渠道",
+     "status": "ready",
+     "idx": 6926
+    },
+    {
+     "code": "M2-02-03",
+     "title": "采集台账列表（原始主要字段 + 三道关结果 · 行内改判 / 详情）",
+     "status": "ready",
+     "idx": 6992
+    }
+   ]
+  },
+  {
+   "code": "M2-03",
+   "title": "采集数据源",
+   "key": "sources",
+   "module": "M2",
+   "route": "/app/M2/sources",
+   "features": "M2-03-01 M2-03-02 M2-03-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M2-03-01",
+     "title": "手动全量拉取",
+     "status": "ready",
+     "idx": 7337
+    },
+    {
+     "code": "M2-03-02",
+     "title": "手动选择渠道拉取",
+     "status": "ready",
+     "idx": 7403
+    },
+    {
+     "code": "M2-03-03",
+     "title": "采集数据源列表（行内圆形启停 / 手动拉取 / 测试摆渡）",
+     "status": "ready",
+     "idx": 7471
+    }
+   ]
+  },
+  {
+   "code": "M3-01",
+   "title": "转化漏斗",
+   "key": "diligence",
+   "module": "M3",
+   "route": "/app/M3/diligence",
+   "features": "M3-01-01 M3-01-02 M3-01-03 M3-01-04 M3-01-05 M3-01-06",
+   "featureCount": 6,
+   "featureList": [
+    {
+     "code": "M3-01-01",
+     "title": "询盘线索列表（本人权限范围，含公海）",
+     "status": "ready",
+     "idx": 8092
+    },
+    {
+     "code": "M3-01-02",
+     "title": "行内认领（已派单虚化）",
+     "status": "ready",
+     "idx": 8170
+    },
+    {
+     "code": "M3-01-03",
+     "title": "行内退单 / 回收到公海（理由必填留痕）",
+     "status": "ready",
+     "idx": 8241
+    },
+    {
+     "code": "M3-01-04",
+     "title": "行内改派（跳「分派」页弹改派表单）",
+     "status": "ready",
+     "idx": 8321
+    },
+    {
+     "code": "M3-01-05",
+     "title": "行内事件时间轴与询盘详情",
+     "status": "ready",
+     "idx": 8398
+    },
+    {
+     "code": "M3-01-06",
+     "title": "各阶段入口跳转（背调 / 跟进 / 报价 / 寄样 / 赢单）",
+     "status": "ready",
+     "idx": 8470
+    }
+   ]
+  },
+  {
+   "code": "M3-02",
+   "title": "分派",
+   "key": "assign-sea",
+   "module": "M3",
+   "route": "/app/M3/assign-sea",
+   "features": "M3-02-01 M3-02-02 M3-02-03 M3-02-04 M3-02-05",
+   "featureCount": 5,
+   "featureList": [
+    {
+     "code": "M3-02-01",
+     "title": "按询盘编号分派",
+     "status": "ready",
+     "idx": 8955
+    },
+    {
+     "code": "M3-02-02",
+     "title": "按询盘编号改派",
+     "status": "ready",
+     "idx": 9022
+    },
+    {
+     "code": "M3-02-03",
+     "title": "按询盘编号回收到公海",
+     "status": "ready",
+     "idx": 9089
+    },
+    {
+     "code": "M3-02-04",
+     "title": "执行回收扫描",
+     "status": "ready",
+     "idx": 9159
+    },
+    {
+     "code": "M3-02-05",
+     "title": "询盘线索公海列表（详情 / 事件时间轴 / 认领与分派）",
+     "status": "ready",
+     "idx": 9225
+    }
+   ]
+  },
+  {
+   "code": "M3-03",
+   "title": "背调",
+   "key": "diligence-detail",
+   "module": "M3",
+   "route": "/app/M3/diligence-detail",
+   "features": "M3-03-01 M3-03-02 M3-03-03 M3-03-04 M3-03-05",
+   "featureCount": 5,
+   "featureList": [
+    {
+     "code": "M3-03-01",
+     "title": "本条线索背调状态与报告回显（灯色 / 红线 / 证据链）",
+     "status": "ready",
+     "idx": 9994
+    },
+    {
+     "code": "M3-03-02",
+     "title": "发起背调（选数据源 → 取证 → 生成报告，失败渠道单独重试）",
+     "status": "ready",
+     "idx": 10082
+    },
+    {
+     "code": "M3-03-03",
+     "title": "改判（通过 / 不通过 / 提交上级审核 / 红线人工放行，理由必填留痕）",
+     "status": "ready",
+     "idx": 10173
+    },
+    {
+     "code": "M3-03-04",
+     "title": "背调方案逐单选择（快/深调 · 数据源 · 红线清单 · 补充目标网址）",
+     "status": "ready",
+     "idx": 10270
+    },
+    {
+     "code": "M3-03-05",
+     "title": "已背调的询盘线索列表（详情 / 报告 / 改判 / 重新背调）",
+     "status": "ready",
+     "idx": 10366
+    }
+   ]
+  },
+  {
+   "code": "M3-04",
+   "title": "跟单",
+   "key": "followup",
+   "module": "M3",
+   "route": "/app/M3/followup",
+   "features": "M3-04-01 M3-04-02 M3-04-03 M3-04-04 M3-04-05 M3-04-06 M3-04-07 M3-04-08 M3-04-09 M3-04-10",
+   "featureCount": 10,
+   "featureList": [
+    {
+     "code": "M3-04-01",
+     "title": "首响（AI 草稿-审核发送）",
+     "status": "ready",
+     "idx": 11027
+    },
+    {
+     "code": "M3-04-02",
+     "title": "二次跟进（AI 草稿-审核发送）",
+     "status": "ready",
+     "idx": 11101
+    },
+    {
+     "code": "M3-04-03",
+     "title": "三次跟进（AI 草稿-审核发送）",
+     "status": "ready",
+     "idx": 11177
+    },
+    {
+     "code": "M3-04-04",
+     "title": "跟进标准流程引擎（72小时 / 1周 / 2周 / 1月）",
+     "status": "planned",
+     "idx": 11253
+    },
+    {
+     "code": "M3-04-05",
+     "title": "通道合规与防封号（SPF/DKIM/DMARC）",
+     "status": "ready",
+     "idx": 11344
+    },
+    {
+     "code": "M3-04-06",
+     "title": "沟通质检",
+     "status": "planned",
+     "idx": 11428
+    },
+    {
+     "code": "M3-04-07",
+     "title": "待跟进询盘列表（可否主动触达列 · 行级判定与原因）",
+     "status": "ready",
+     "idx": 11494
+    },
+    {
+     "code": "M3-04-08",
+     "title": "待审定草稿（主管审定与授权发送 · 发件账号核对）",
+     "status": "ready",
+     "idx": 11580
+    },
+    {
+     "code": "M3-04-09",
+     "title": "自动回执 / 通道许可 / 发件白名单例外",
+     "status": "ready",
+     "idx": 11665
+    },
+    {
+     "code": "M3-04-10",
+     "title": "触达门自动回显与发送前服务端硬拦",
+     "status": "ready",
+     "idx": 11746
+    }
+   ]
+  },
+  {
+   "code": "M3-05",
+   "title": "报价",
+   "key": "quotation",
+   "module": "M3",
+   "route": "/app/M3/quotation",
+   "features": "M3-05-01 M3-05-02 M3-05-03 M3-05-04 M3-05-05 M3-05-06 M3-05-07",
+   "featureCount": 7,
+   "featureList": [
+    {
+     "code": "M3-05-01",
+     "title": "待报价询盘列表（待出单 / 待会签 · 新建 / 修改 / 取消 / 会签决定）",
+     "status": "ready",
+     "idx": 12072
+    },
+    {
+     "code": "M3-05-02",
+     "title": "已报价询盘列表（报价单 / 重新报价 / 会签决定）",
+     "status": "ready",
+     "idx": 12172
+    },
+    {
+     "code": "M3-05-03",
+     "title": "报价单查询与操作（提交 / 批准 / 驳回 / 另起新版本 / 成本链脱敏）",
+     "status": "ready",
+     "idx": 12258
+    },
+    {
+     "code": "M3-05-04",
+     "title": "结构化报价单（要素校验 / 版本链 / 核价脱敏）",
+     "status": "ready",
+     "idx": 12356
+    },
+    {
+     "code": "M3-05-05",
+     "title": "成本构成与税则校验（一期成本链）",
+     "status": "ready",
+     "idx": 12441
+    },
+    {
+     "code": "M3-05-06",
+     "title": "审批流（折扣 / 金额 / 付款风险三维门禁）",
+     "status": "ready",
+     "idx": 12517
+    },
+    {
+     "code": "M3-05-07",
+     "title": "会签节点（财务必签 · 非标加签产品）",
+     "status": "ready",
+     "idx": 12600
+    }
+   ]
+  },
+  {
+   "code": "M3-06",
+   "title": "寄样",
+   "key": "sample",
+   "module": "M3",
+   "route": "/app/M3/sample",
+   "features": "M3-06-01 M3-06-02 M3-06-03 M3-06-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M3-06-01",
+     "title": "样品登记（寄样说明 + 寄样凭证上传）",
+     "status": "ready",
+     "idx": 12896
+    },
+    {
+     "code": "M3-06-02",
+     "title": "寄样记录列表（按登记时间倒序 · 查看凭证）",
+     "status": "ready",
+     "idx": 12975
+    },
+    {
+     "code": "M3-06-03",
+     "title": "样品费用政策矩阵",
+     "status": "planned",
+     "idx": 13057
+    },
+    {
+     "code": "M3-06-04",
+     "title": "样品物流跟踪",
+     "status": "planned",
+     "idx": 13127
+    }
+   ]
+  },
+  {
+   "code": "M3-07",
+   "title": "赢单",
+   "key": "won",
+   "module": "M3",
+   "route": "/app/M3/won",
+   "features": "M3-07-01 M3-07-02 M3-07-03 M3-07-04 M3-07-05",
+   "featureCount": 5,
+   "featureList": [
+    {
+     "code": "M3-07-01",
+     "title": "可赢单询盘列表（PI修改 / 确认赢单 / 标记丢单 / 推进回退 / 事件时间轴）",
+     "status": "ready",
+     "idx": 13576
+    },
+    {
+     "code": "M3-07-02",
+     "title": "赢单门禁（凭证齐备 · 严格上级确认）",
+     "status": "ready",
+     "idx": 13678
+    },
+    {
+     "code": "M3-07-03",
+     "title": "丢单（原因码 · 主管复核 · 可唤醒）",
+     "status": "ready",
+     "idx": 13757
+    },
+    {
+     "code": "M3-07-04",
+     "title": "PI 制作与会签（Agent 初稿 · 归属人提交 · M6-10 PI会签）",
+     "status": "ready",
+     "idx": 13837
+    },
+    {
+     "code": "M3-07-05",
+     "title": "赢单率 / 停滞预警",
+     "status": "planned",
+     "idx": 13936
+    }
+   ]
+  },
+  {
+   "code": "M4-01",
+   "title": "经营总览",
+   "key": "overview",
+   "module": "M4",
+   "route": "/app/M4/overview",
+   "features": "M4-01-01 M4-01-02 M4-01-03 M4-01-04 M4-01-05 M4-01-06 M4-01-07",
+   "featureCount": 7,
+   "featureList": [
+    {
+     "code": "M4-01-01",
+     "title": "统计周期筛选",
+     "status": "ready",
+     "idx": 14556
+    },
+    {
+     "code": "M4-01-02",
+     "title": "KPI 指标卡",
+     "status": "ready",
+     "idx": 14622
+    },
+    {
+     "code": "M4-01-03",
+     "title": "漏斗周趋势与存量分布",
+     "status": "ready",
+     "idx": 14689
+    },
+    {
+     "code": "M4-01-04",
+     "title": "询盘分级 / 渠道 / 目的国分布",
+     "status": "ready",
+     "idx": 14759
+    },
+    {
+     "code": "M4-01-05",
+     "title": "客户价值分层与 RFM 散点",
+     "status": "ready",
+     "idx": 14836
+    },
+    {
+     "code": "M4-01-06",
+     "title": "市场媒体投放 ROI 分析",
+     "status": "ready",
+     "idx": 14910
+    },
+    {
+     "code": "M4-01-07",
+     "title": "核心指标一览表",
+     "status": "ready",
+     "idx": 14983
+    }
+   ]
+  },
+  {
+   "code": "M4-02",
+   "title": "漏斗统计",
+   "key": "funnel",
+   "module": "M4",
+   "route": "/app/M4/funnel",
+   "features": "M4-02-01 M4-02-02 M4-02-03 M4-02-04 M4-02-05 M4-02-06 M4-02-07 M4-02-08",
+   "featureCount": 8,
+   "featureList": [
+    {
+     "code": "M4-02-01",
+     "title": "统计周期筛选",
+     "status": "ready",
+     "idx": 15286
+    },
+    {
+     "code": "M4-02-02",
+     "title": "存量 vs 期内进入流量",
+     "status": "ready",
+     "idx": 15352
+    },
+    {
+     "code": "M4-02-03",
+     "title": "漏斗存量图（S1→S8）",
+     "status": "ready",
+     "idx": 15424
+    },
+    {
+     "code": "M4-02-04",
+     "title": "阶段转化率 / 累计到达",
+     "status": "ready",
+     "idx": 15496
+    },
+    {
+     "code": "M4-02-05",
+     "title": "每日按阶段进入量",
+     "status": "ready",
+     "idx": 15568
+    },
+    {
+     "code": "M4-02-06",
+     "title": "流失原因分布",
+     "status": "ready",
+     "idx": 15636
+    },
+    {
+     "code": "M4-02-07",
+     "title": "漏斗健康度雷达",
+     "status": "ready",
+     "idx": 15702
+    },
+    {
+     "code": "M4-02-08",
+     "title": "阶段明细表",
+     "status": "ready",
+     "idx": 15769
+    }
+   ]
+  },
+  {
+   "code": "M4-03",
+   "title": "运营统计",
+   "key": "operations",
+   "module": "M4",
+   "route": "/app/M4/operations",
+   "features": "M4-03-01 M4-03-02 M4-03-03 M4-03-04 M4-03-05 M4-03-06 M4-03-07 M4-03-08 M4-03-09 M4-03-10 M4-03-11 M4-03-12",
+   "featureCount": 12,
+   "featureList": [
+    {
+     "code": "M4-03-01",
+     "title": "统计周期筛选",
+     "status": "ready",
+     "idx": 16149
+    },
+    {
+     "code": "M4-03-02",
+     "title": "KPI 指标卡",
+     "status": "ready",
+     "idx": 16215
+    },
+    {
+     "code": "M4-03-03",
+     "title": "渠道线索量 vs 有效率",
+     "status": "ready",
+     "idx": 16282
+    },
+    {
+     "code": "M4-03-04",
+     "title": "三道关判定分布与拦截类别",
+     "status": "ready",
+     "idx": 16354
+    },
+    {
+     "code": "M4-03-05",
+     "title": "查重合并率",
+     "status": "ready",
+     "idx": 16426
+    },
+    {
+     "code": "M4-03-06",
+     "title": "采集源健康与接入方式",
+     "status": "ready",
+     "idx": 16491
+    },
+    {
+     "code": "M4-03-07",
+     "title": "每日采集入库趋势",
+     "status": "ready",
+     "idx": 16561
+    },
+    {
+     "code": "M4-03-08",
+     "title": "归属来源结构",
+     "status": "ready",
+     "idx": 16629
+    },
+    {
+     "code": "M4-03-09",
+     "title": "待办队列分布与优先级",
+     "status": "ready",
+     "idx": 16695
+    },
+    {
+     "code": "M4-03-10",
+     "title": "市场媒体投放 ROI 分析",
+     "status": "ready",
+     "idx": 16765
+    },
+    {
+     "code": "M4-03-11",
+     "title": "渠道运营明细",
+     "status": "ready",
+     "idx": 16838
+    },
+    {
+     "code": "M4-03-12",
+     "title": "投影对账差异明细",
+     "status": "ready",
+     "idx": 16904
+    }
+   ]
+  },
+  {
+   "code": "M4-04",
+   "title": "销售统计",
+   "key": "sales",
+   "module": "M4",
+   "route": "/app/M4/sales",
+   "features": "M4-04-01 M4-04-02 M4-04-03 M4-04-04 M4-04-05 M4-04-06 M4-04-07 M4-04-08 M4-04-09 M4-04-10 M4-04-11 M4-04-12 M4-04-13",
+   "featureCount": 13,
+   "featureList": [
+    {
+     "code": "M4-04-01",
+     "title": "统计周期筛选",
+     "status": "ready",
+     "idx": 17272
+    },
+    {
+     "code": "M4-04-02",
+     "title": "KPI 指标卡（首响达标 / 跟进覆盖 / 赢单率）",
+     "status": "ready",
+     "idx": 17338
+    },
+    {
+     "code": "M4-04-03",
+     "title": "人员多维雷达",
+     "status": "ready",
+     "idx": 17424
+    },
+    {
+     "code": "M4-04-04",
+     "title": "人员赢单率排行",
+     "status": "ready",
+     "idx": 17490
+    },
+    {
+     "code": "M4-04-05",
+     "title": "持有量 vs 负载上限",
+     "status": "ready",
+     "idx": 17557
+    },
+    {
+     "code": "M4-04-06",
+     "title": "首响工作小时分布",
+     "status": "ready",
+     "idx": 17628
+    },
+    {
+     "code": "M4-04-07",
+     "title": "成交周期趋势",
+     "status": "ready",
+     "idx": 17696
+    },
+    {
+     "code": "M4-04-08",
+     "title": "报价金额分箱与报价状态",
+     "status": "ready",
+     "idx": 17762
+    },
+    {
+     "code": "M4-04-09",
+     "title": "审批档结构与 Incoterm 结构",
+     "status": "ready",
+     "idx": 17833
+    },
+    {
+     "code": "M4-04-10",
+     "title": "背调灯色与背调方案",
+     "status": "ready",
+     "idx": 17911
+    },
+    {
+     "code": "M4-04-11",
+     "title": "报价审批时效明细",
+     "status": "ready",
+     "idx": 17980
+    },
+    {
+     "code": "M4-04-12",
+     "title": "成交周期 / 报价金额明细",
+     "status": "ready",
+     "idx": 18048
+    },
+    {
+     "code": "M4-04-13",
+     "title": "人员明细表",
+     "status": "ready",
+     "idx": 18121
+    }
+   ]
+  },
+  {
+   "code": "M4-05",
+   "title": "市场洞察",
+   "key": "insight",
+   "module": "M4",
+   "route": "/app/M4/insight",
+   "features": "M4-05-01 M4-05-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M4-05-01",
+     "title": "市场洞察（智能体）",
+     "status": "planned",
+     "idx": 18373
+    },
+    {
+     "code": "M4-05-02",
+     "title": "自动经营报告",
+     "status": "planned",
+     "idx": 18444
+    }
+   ]
+  },
+  {
+   "code": "M4-06",
+   "title": "经营预警与建议",
+   "key": "advisory",
+   "module": "M4",
+   "route": "/app/M4/advisory",
+   "features": "M4-06-01 M4-06-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M4-06-01",
+     "title": "立即扫描生成建议卡",
+     "status": "ready",
+     "idx": 18749
+    },
+    {
+     "code": "M4-06-02",
+     "title": "经营预警建议卡列表（确认采纳 / 忽略留痕）",
+     "status": "ready",
+     "idx": 18818
+    }
+   ]
+  },
+  {
+   "code": "M4-07",
+   "title": "资料导入",
+   "key": "external-import",
+   "module": "M4",
+   "route": "/app/M4/external-import",
+   "features": "M4-07-01 M4-07-02 M4-07-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M4-07-01",
+     "title": "导入统计（已导入资料 / 表格数据集 / 外部数据总行数 / 文档资料）",
+     "status": "ready",
+     "idx": 19212
+    },
+    {
+     "code": "M4-07-02",
+     "title": "导入外部资料（6 类资料 · 表格自动解析行列 / 文档原件归档）",
+     "status": "ready",
+     "idx": 19308
+    },
+    {
+     "code": "M4-07-03",
+     "title": "导入的外部资料列表（筛选 / 查看数据 / 详情，仅供 BI 调用）",
+     "status": "ready",
+     "idx": 19401
+    }
+   ]
+  },
+  {
+   "code": "M5-01",
+   "title": "市场部人员",
+   "key": "marketing-staff",
+   "module": "M5",
+   "route": "/app/M5/marketing-staff",
+   "features": "M5-01-01 M5-01-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M5-01-01",
+     "title": "市场部花名册（person 主数据 · 行内添加到系统）",
+     "status": "ready",
+     "idx": 19939
+    },
+    {
+     "code": "M5-01-02",
+     "title": "市场部人员列表（角色 / 在线状态 / 修改 / 启停 / 删除）",
+     "status": "ready",
+     "idx": 20027
+    }
+   ]
+  },
+  {
+   "code": "M5-02",
+   "title": "销售部人员",
+   "key": "sales-staff",
+   "module": "M5",
+   "route": "/app/M5/sales-staff",
+   "features": "M5-02-01 M5-02-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M5-02-01",
+     "title": "销售部花名册（person 主数据 · 行内添加到系统）",
+     "status": "ready",
+     "idx": 20445
+    },
+    {
+     "code": "M5-02-02",
+     "title": "销售部人员列表（角色 / 在线状态 / 分派画像 / 修改 / 启停 / 删除）",
+     "status": "ready",
+     "idx": 20533
+    }
+   ]
+  },
+  {
+   "code": "M5-03",
+   "title": "客户信息",
+   "key": "customers",
+   "module": "M5",
+   "route": "/app/M5/customers",
+   "features": "M5-03-01 M5-03-02 M5-03-03 M5-03-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M5-03-01",
+     "title": "新增客户",
+     "status": "ready",
+     "idx": 21012
+    },
+    {
+     "code": "M5-03-02",
+     "title": "批量导入客户（Excel/CSV/vCard 过查重 + 错误报告）",
+     "status": "ready",
+     "idx": 21076
+    },
+    {
+     "code": "M5-03-03",
+     "title": "客户主数据列表（修改 / 拉黑 / 合并 / 删除 / 360° 数据）",
+     "status": "ready",
+     "idx": 21170
+    },
+    {
+     "code": "M5-03-04",
+     "title": "客户入册闸门（背调通过才进台账）",
+     "status": "ready",
+     "idx": 21266
+    }
+   ]
+  },
+  {
+   "code": "M6-01",
+   "title": "采集过滤规则",
+   "key": "collection",
+   "module": "M6",
+   "route": "/app/M6/collection",
+   "features": "M6-01-01 M6-01-02 M6-01-03 M6-01-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M6-01-01",
+     "title": "采集过滤阈值（四类特征，可配置）",
+     "status": "ready",
+     "idx": 21990
+    },
+    {
+     "code": "M6-01-02",
+     "title": "销售地区 · 剔除与目标国家（两级选取）",
+     "status": "ready",
+     "idx": 22066
+    },
+    {
+     "code": "M6-01-03",
+     "title": "客户黑名单 · 拉黑客户过滤（硬口径，名单在 M5-03 维护）",
+     "status": "ready",
+     "idx": 22146
+    },
+    {
+     "code": "M6-01-04",
+     "title": "合规强制项（只读，不可关闭）",
+     "status": "ready",
+     "idx": 22238
+    }
+   ]
+  },
+  {
+   "code": "M6-02",
+   "title": "查重归一规则",
+   "key": "dedup",
+   "module": "M6",
+   "route": "/app/M6/dedup",
+   "features": "M6-02-01 M6-02-02 M6-02-03 M6-02-04 M6-02-05",
+   "featureCount": 5,
+   "featureList": [
+    {
+     "code": "M6-02-01",
+     "title": "比对时间窗（可配置）",
+     "status": "ready",
+     "idx": 22609
+    },
+    {
+     "code": "M6-02-02",
+     "title": "合并判定阈值（可配置）",
+     "status": "ready",
+     "idx": 22679
+    },
+    {
+     "code": "M6-02-03",
+     "title": "强键权重（可配置）",
+     "status": "ready",
+     "idx": 22750
+    },
+    {
+     "code": "M6-02-04",
+     "title": "同单判定（可配置）",
+     "status": "ready",
+     "idx": 22819
+    },
+    {
+     "code": "M6-02-05",
+     "title": "判定纪律（只读）",
+     "status": "ready",
+     "idx": 22888
+    }
+   ]
+  },
+  {
+   "code": "M6-03",
+   "title": "线索等级规则",
+   "key": "lead-level",
+   "module": "M6",
+   "route": "/app/M6/lead-level",
+   "features": "M6-03-01 M6-03-02 M6-03-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M6-03-01",
+     "title": "五维打分权重（可配置）",
+     "status": "ready",
+     "idx": 23336
+    },
+    {
+     "code": "M6-03-02",
+     "title": "ABCD 等级标准（可配置）",
+     "status": "ready",
+     "idx": 23407
+    },
+    {
+     "code": "M6-03-03",
+     "title": "判定纪律（只读）",
+     "status": "ready",
+     "idx": 23481
+    }
+   ]
+  },
+  {
+   "code": "M6-04",
+   "title": "背调规则",
+   "key": "diligence-rule",
+   "module": "M6",
+   "route": "/app/M6/diligence-rule",
+   "features": "M6-04-01 M6-04-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M6-04-01",
+     "title": "通过与不通过判定规则（灯色阈值可配置）",
+     "status": "ready",
+     "idx": 23937
+    },
+    {
+     "code": "M6-04-02",
+     "title": "判定纪律（只读）",
+     "status": "ready",
+     "idx": 24016
+    }
+   ]
+  },
+  {
+   "code": "M6-05",
+   "title": "分派规则",
+   "key": "assign-rule",
+   "module": "M6",
+   "route": "/app/M6/assign-rule",
+   "features": "M6-05-01 M6-05-02 M6-05-03 M6-05-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M6-05-01",
+     "title": "认领上限与回收提醒（可配置）",
+     "status": "ready",
+     "idx": 24494
+    },
+    {
+     "code": "M6-05-02",
+     "title": "公海保护期（可配置）",
+     "status": "ready",
+     "idx": 24568
+    },
+    {
+     "code": "M6-05-03",
+     "title": "定向规则（区域/产品线/语种/渠道→固定人或组 + 资深组别门槛，可配置）",
+     "status": "ready",
+     "idx": 24638
+    },
+    {
+     "code": "M6-05-04",
+     "title": "判定纪律（只读）",
+     "status": "ready",
+     "idx": 24735
+    }
+   ]
+  },
+  {
+   "code": "M6-06",
+   "title": "超时规则",
+   "key": "sla-rule",
+   "module": "M6",
+   "route": "/app/M6/sla-rule",
+   "features": "M6-06-01 M6-06-02 M6-06-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M6-06-01",
+     "title": "SLA 截止试算（按工作日历口径）",
+     "status": "ready",
+     "idx": 25073
+    },
+    {
+     "code": "M6-06-02",
+     "title": "漏斗阶段与跟进环节超时阈值（行内修改）",
+     "status": "ready",
+     "idx": 25150
+    },
+    {
+     "code": "M6-06-03",
+     "title": "工作日历（SLA 唯一计时基准，只读引用）",
+     "status": "ready",
+     "idx": 25229
+    }
+   ]
+  },
+  {
+   "code": "M6-07",
+   "title": "工作日历",
+   "key": "calendar",
+   "module": "M6",
+   "route": "/app/M6/calendar",
+   "features": "M6-07-01 M6-07-02 M6-07-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M6-07-01",
+     "title": "每周工作日与上下班时间设置",
+     "status": "ready",
+     "idx": 25586
+    },
+    {
+     "code": "M6-07-02",
+     "title": "日历日维护（节假日 / 调休 / 单日时段）",
+     "status": "ready",
+     "idx": 25659
+    },
+    {
+     "code": "M6-07-03",
+     "title": "工作日历列表（具体日期优先于每周规则 · 行内删除）",
+     "status": "ready",
+     "idx": 25741
+    }
+   ]
+  },
+  {
+   "code": "M6-08",
+   "title": "风控设置",
+   "key": "risk",
+   "module": "M6",
+   "route": "/app/M6/risk",
+   "features": "M6-08-01 M6-08-02 M6-08-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M6-08-01",
+     "title": "风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）",
+     "status": "ready",
+     "idx": 26122
+    },
+    {
+     "code": "M6-08-02",
+     "title": "阈值变更审批（修改 / 审批通过 / 驳回，不得自审）",
+     "status": "ready",
+     "idx": 26213
+    },
+    {
+     "code": "M6-08-03",
+     "title": "动作授权试算（行内）",
+     "status": "ready",
+     "idx": 26300
+    }
+   ]
+  },
+  {
+   "code": "M6-09",
+   "title": "境外审核规则",
+   "key": "agent-rule",
+   "module": "M6",
+   "route": "/app/M6/agent-rule",
+   "features": "M6-09-01 M6-09-02 M6-09-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M6-09-01",
+     "title": "提交规则变更申请",
+     "status": "ready",
+     "idx": 26641
+    },
+    {
+     "code": "M6-09-02",
+     "title": "境外 Agent 审核规则（当前生效，只读）",
+     "status": "ready",
+     "idx": 26709
+    },
+    {
+     "code": "M6-09-03",
+     "title": "规则变更申请列表（审核 / 会签）",
+     "status": "ready",
+     "idx": 26791
+    }
+   ]
+  },
+  {
+   "code": "M6-10",
+   "title": "审批与委托规则",
+   "key": "approval-delegation",
+   "module": "M6",
+   "route": "/app/M6/approval-delegation",
+   "features": "M6-10-01 M6-10-02 M6-10-03 M6-10-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M6-10-01",
+     "title": "添加审批事项",
+     "status": "ready",
+     "idx": 27453
+    },
+    {
+     "code": "M6-10-02",
+     "title": "添加会签（候选来自 M9-11 会签人登记）",
+     "status": "ready",
+     "idx": 27519
+    },
+    {
+     "code": "M6-10-03",
+     "title": "添加委托事项",
+     "status": "ready",
+     "idx": 27601
+    },
+    {
+     "code": "M6-10-04",
+     "title": "审批与委托事项列表（按 审批 → 会签 → 委托 排列 · 行内详情 / 修改）",
+     "status": "ready",
+     "idx": 27667
+    }
+   ]
+  },
+  {
+   "code": "M7-01",
+   "title": "知识条目",
+   "key": "entries",
+   "module": "M7",
+   "route": "/app/M7/entries",
+   "features": "M7-01-01 M7-01-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M7-01-01",
+     "title": "新建知识条目",
+     "status": "ready",
+     "idx": 28082
+    },
+    {
+     "code": "M7-01-02",
+     "title": "知识条目列表（查看附件 / 修订 / 验证 / 查看条目）",
+     "status": "ready",
+     "idx": 28148
+    }
+   ]
+  },
+  {
+   "code": "M7-02",
+   "title": "证据分级验证",
+   "key": "evidence",
+   "module": "M7",
+   "route": "/app/M7/evidence",
+   "features": "M7-02-01 M7-02-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M7-02-01",
+     "title": "待验证队列（按提交时间升序）",
+     "status": "ready",
+     "idx": 28432
+    },
+    {
+     "code": "M7-02-02",
+     "title": "行内验证与查看条目",
+     "status": "ready",
+     "idx": 28506
+    }
+   ]
+  },
+  {
+   "code": "M7-03",
+   "title": "知识检索",
+   "key": "rag",
+   "module": "M7",
+   "route": "/app/M7/rag",
+   "features": "M7-03-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M7-03-01",
+     "title": "知识检索服务（一期）",
+     "status": "ready",
+     "idx": 28748
+    }
+   ]
+  },
+  {
+   "code": "M7-04",
+   "title": "维护与时效",
+   "key": "maintenance",
+   "module": "M7",
+   "route": "/app/M7/maintenance",
+   "features": "M7-04-01 M7-04-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M7-04-01",
+     "title": "时效与版本列表（到期失效 / 版本链）",
+     "status": "ready",
+     "idx": 29006
+    },
+    {
+     "code": "M7-04-02",
+     "title": "条目修订与验证（含查看附件）",
+     "status": "ready",
+     "idx": 29085
+    }
+   ]
+  },
+  {
+   "code": "M8-01",
+   "title": "首响 SLA 倒计时",
+   "key": "first-response",
+   "module": "M8",
+   "route": "/app/M8/first-response",
+   "features": "M8-01-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-01-01",
+     "title": "首响 SLA 倒计时",
+     "status": "ready",
+     "idx": 29585
+    }
+   ]
+  },
+  {
+   "code": "M8-02",
+   "title": "赢单凭证清单",
+   "key": "won-checklist",
+   "module": "M8",
+   "route": "/app/M8/won-checklist",
+   "features": "M8-02-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-02-01",
+     "title": "赢单凭证清单",
+     "status": "ready",
+     "idx": 29894
+    }
+   ]
+  },
+  {
+   "code": "M8-03",
+   "title": "报价版本对比",
+   "key": "quotation-diff",
+   "module": "M8",
+   "route": "/app/M8/quotation-diff",
+   "features": "M8-03-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-03-01",
+     "title": "报价版本对比",
+     "status": "ready",
+     "idx": 30204
+    }
+   ]
+  },
+  {
+   "code": "M8-04",
+   "title": "交期试算表",
+   "key": "lead-time",
+   "module": "M8",
+   "route": "/app/M8/lead-time",
+   "features": "M8-04-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-04-01",
+     "title": "交期试算表",
+     "status": "ready",
+     "idx": 30512
+    }
+   ]
+  },
+  {
+   "code": "M8-05",
+   "title": "CBM 与柜型估算",
+   "key": "container",
+   "module": "M8",
+   "route": "/app/M8/container",
+   "features": "M8-05-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-05-01",
+     "title": "CBM 与柜型估算",
+     "status": "ready",
+     "idx": 30811
+    }
+   ]
+  },
+  {
+   "code": "M8-06",
+   "title": "入站注入安全检测",
+   "key": "inbound-scan",
+   "module": "M8",
+   "route": "/app/M8/inbound-scan",
+   "features": "M8-06-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-06-01",
+     "title": "入站注入安全检测",
+     "status": "ready",
+     "idx": 31149
+    }
+   ]
+  },
+  {
+   "code": "M8-07",
+   "title": "出境数据防泄漏扫描",
+   "key": "outbound-scan",
+   "module": "M8",
+   "route": "/app/M8/outbound-scan",
+   "features": "M8-07-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-07-01",
+     "title": "出境数据防泄漏扫描",
+     "status": "ready",
+     "idx": 31475
+    }
+   ]
+  },
+  {
+   "code": "M8-08",
+   "title": "客户当地时间与作息",
+   "key": "local-time",
+   "module": "M8",
+   "route": "/app/M8/local-time",
+   "features": "M8-08-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-08-01",
+     "title": "客户当地时间与作息",
+     "status": "planned",
+     "idx": 31713
+    }
+   ]
+  },
+  {
+   "code": "M8-09",
+   "title": "贸易术语换算",
+   "key": "incoterms",
+   "module": "M8",
+   "route": "/app/M8/incoterms",
+   "features": "M8-09-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-09-01",
+     "title": "贸易术语换算（只换算不核价）",
+     "status": "planned",
+     "idx": 31945
+    }
+   ]
+  },
+  {
+   "code": "M8-10",
+   "title": "毛利反推",
+   "key": "margin",
+   "module": "M8",
+   "route": "/app/M8/margin",
+   "features": "M8-10-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M8-10-01",
+     "title": "毛利反推（标注成本快照时间戳）",
+     "status": "planned",
+     "idx": 32183
+    }
+   ]
+  },
+  {
+   "code": "M9-01",
+   "title": "数据源配置",
+   "key": "sources",
+   "module": "M9",
+   "route": "/app/M9/sources",
+   "features": "M9-01-01 M9-01-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M9-01-01",
+     "title": "新增数据源",
+     "status": "ready",
+     "idx": 32702
+    },
+    {
+     "code": "M9-01-02",
+     "title": "采集数据源列表（修改配置 / 手动拉取 / 测试摆渡 / 更新健康度）",
+     "status": "ready",
+     "idx": 32767
+    }
+   ]
+  },
+  {
+   "code": "M9-02",
+   "title": "数据摆渡设置",
+   "key": "ferry",
+   "module": "M9",
+   "route": "/app/M9/ferry",
+   "features": "M9-02-01 M9-02-02 M9-02-03 M9-02-04 M9-02-05",
+   "featureCount": 5,
+   "featureList": [
+    {
+     "code": "M9-02-01",
+     "title": "摆渡任务统计（待处理 / 执行中 / 已成功 / 失败 / 死信）",
+     "status": "ready",
+     "idx": 33155
+    },
+    {
+     "code": "M9-02-02",
+     "title": "测试摆渡（通道自测）",
+     "status": "ready",
+     "idx": 33248
+    },
+    {
+     "code": "M9-02-03",
+     "title": "摆渡通道配置（广州 ⇄ 新加坡 · 行内修改）",
+     "status": "ready",
+     "idx": 33318
+    },
+    {
+     "code": "M9-02-04",
+     "title": "摆渡任务台账（只读观测）",
+     "status": "ready",
+     "idx": 33401
+    },
+    {
+     "code": "M9-02-05",
+     "title": "死信队列（DLQ · 行内重放）",
+     "status": "ready",
+     "idx": 33473
+    }
+   ]
+  },
+  {
+   "code": "M9-03",
+   "title": "权限设置",
+   "key": "permission",
+   "module": "M9",
+   "route": "/app/M9/permission",
+   "features": "M9-03-01 M9-03-02 M9-03-03 M9-03-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M9-03-01",
+     "title": "菜单与页面（可见 / 可操作）",
+     "status": "ready",
+     "idx": 33807
+    },
+    {
+     "code": "M9-03-02",
+     "title": "后端能力点（可操作）",
+     "status": "ready",
+     "idx": 33882
+    },
+    {
+     "code": "M9-03-03",
+     "title": "菜单与页面 × 角色矩阵",
+     "status": "ready",
+     "idx": 33952
+    },
+    {
+     "code": "M9-03-04",
+     "title": "后端能力点 × 角色矩阵",
+     "status": "ready",
+     "idx": 34024
+    }
+   ]
+  },
+  {
+   "code": "M9-04",
+   "title": "工作台任务定义",
+   "key": "workbench-task",
+   "module": "M9",
+   "route": "/app/M9/workbench-task",
+   "features": "M9-04-01 M9-04-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M9-04-01",
+     "title": "新增任务定义",
+     "status": "ready",
+     "idx": 34335
+    },
+    {
+     "code": "M9-04-02",
+     "title": "工作台任务定义列表（编辑 / 删除 / 启停）",
+     "status": "ready",
+     "idx": 34401
+    }
+   ]
+  },
+  {
+   "code": "M9-05",
+   "title": "安全护栏",
+   "key": "guardrail",
+   "module": "M9",
+   "route": "/app/M9/guardrail",
+   "features": "M9-05-01 M9-05-02 M9-05-03 M9-05-04 M9-05-05 M9-05-06",
+   "featureCount": 6,
+   "featureList": [
+    {
+     "code": "M9-05-01",
+     "title": "新增动作策略",
+     "status": "ready",
+     "idx": 34743
+    },
+    {
+     "code": "M9-05-02",
+     "title": "批量动作留快照",
+     "status": "ready",
+     "idx": 34809
+    },
+    {
+     "code": "M9-05-03",
+     "title": "一键熔断 / 解除",
+     "status": "ready",
+     "idx": 34876
+    },
+    {
+     "code": "M9-05-04",
+     "title": "动作策略列表（行内修改）",
+     "status": "ready",
+     "idx": 34945
+    },
+    {
+     "code": "M9-05-05",
+     "title": "批量动作快照（审批放行 / 整轮回滚）",
+     "status": "ready",
+     "idx": 35017
+    },
+    {
+     "code": "M9-05-06",
+     "title": "护栏审计留痕",
+     "status": "ready",
+     "idx": 35096
+    }
+   ]
+  },
+  {
+   "code": "M9-06",
+   "title": "数据库自检",
+   "key": "dbcheck",
+   "module": "M9",
+   "route": "/app/M9/dbcheck",
+   "features": "M9-06-01 M9-06-02 M9-06-03 M9-06-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M9-06-01",
+     "title": "自检结果统计（检查项 / 通过 / 告警 / 失败）",
+     "status": "ready",
+     "idx": 35479
+    },
+    {
+     "code": "M9-06-02",
+     "title": "导出自检报告",
+     "status": "ready",
+     "idx": 35565
+    },
+    {
+     "code": "M9-06-03",
+     "title": "自检项明细（结论 / 明细 / 处理入口 / 指标）",
+     "status": "ready",
+     "idx": 35631
+    },
+    {
+     "code": "M9-06-04",
+     "title": "仅失败 / 告警项",
+     "status": "ready",
+     "idx": 35717
+    }
+   ]
+  },
+  {
+   "code": "M9-07",
+   "title": "跨境合规门禁",
+   "key": "compliance",
+   "module": "M9",
+   "route": "/app/M9/compliance",
+   "features": "M9-07-01 M9-07-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M9-07-01",
+     "title": "跨境门禁三要素（行内联签回写）",
+     "status": "ready",
+     "idx": 36106
+    },
+    {
+     "code": "M9-07-02",
+     "title": "出境字段最小化清单",
+     "status": "ready",
+     "idx": 36181
+    }
+   ]
+  },
+  {
+   "code": "M9-08",
+   "title": "角色化跳转首页",
+   "key": "home-jump",
+   "module": "M9",
+   "route": "/app/M9/home-jump",
+   "features": "M9-08-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M9-08-01",
+     "title": "登录成功按角色跳转对应首页（可逐角色配置）",
+     "status": "ready",
+     "idx": 36484
+    }
+   ]
+  },
+  {
+   "code": "M9-09",
+   "title": "登录防护与会话",
+   "key": "session",
+   "module": "M9",
+   "route": "/app/M9/session",
+   "features": "M9-09-01 M9-09-02 M9-09-03 M9-09-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M9-09-01",
+     "title": "在线判定窗口设置",
+     "status": "ready",
+     "idx": 36795
+    },
+    {
+     "code": "M9-09-02",
+     "title": "会话心跳（刷新在线状态）",
+     "status": "ready",
+     "idx": 36863
+    },
+    {
+     "code": "M9-09-03",
+     "title": "下发验证码（二期）",
+     "status": "planned",
+     "idx": 36935
+    },
+    {
+     "code": "M9-09-04",
+     "title": "校验验证码（二期）",
+     "status": "planned",
+     "idx": 37006
+    }
+   ]
+  },
+  {
+   "code": "M9-10",
+   "title": "模型选择配置",
+   "key": "model-selection",
+   "module": "M9",
+   "route": "/app/M9/model-selection",
+   "features": "M9-10-01 M9-10-02 M9-10-03",
+   "featureCount": 3,
+   "featureList": [
+    {
+     "code": "M9-10-01",
+     "title": "业务 Agent → 大模型选择列表（12 类）",
+     "status": "ready",
+     "idx": 37415
+    },
+    {
+     "code": "M9-10-02",
+     "title": "模型参数配置（提供商 / 模型名 / 采样参数 / 降级备选 / 启停）",
+     "status": "ready",
+     "idx": 37499
+    },
+    {
+     "code": "M9-10-03",
+     "title": "API Key 掩码维护（留空即不改，未配置回落全局 LLM 配置）",
+     "status": "ready",
+     "idx": 37595
+    }
+   ]
+  },
+  {
+   "code": "M9-11",
+   "title": "会签人登记",
+   "key": "signers",
+   "module": "M9",
+   "route": "/app/M9/signers",
+   "features": "M9-11-01 M9-11-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M9-11-01",
+     "title": "新增会签人（从 person 表选择）",
+     "status": "ready",
+     "idx": 38018
+    },
+    {
+     "code": "M9-11-02",
+     "title": "会签人登记列表（修改 / 删除 · 同步显示台账授权）",
+     "status": "ready",
+     "idx": 38097
+    }
+   ]
+  },
+  {
+   "code": "M10-01",
+   "title": "修改登录名",
+   "key": "username",
+   "module": "M10",
+   "route": "/app/M10/username",
+   "features": "M10-01-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M10-01-01",
+     "title": "修改登录名（本人自助，校验当前密码）",
+     "status": "ready",
+     "idx": 38523
+    }
+   ]
+  },
+  {
+   "code": "M10-02",
+   "title": "密码修改",
+   "key": "change-password",
+   "module": "M10",
+   "route": "/app/M10/change-password",
+   "features": "M10-02-01 M10-02-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M10-02-01",
+     "title": "密码修改表单（旧密码 + 两次新密码 + 弱口令提示）",
+     "status": "ready",
+     "idx": 38806
+    },
+    {
+     "code": "M10-02-02",
+     "title": "改后旧会话全部失效并飞书私聊通知本人",
+     "status": "ready",
+     "idx": 38894
+    }
+   ]
+  },
+  {
+   "code": "M11-01",
+   "title": "应用与身份映射",
+   "key": "identity",
+   "module": "M11",
+   "route": "/app/M11/identity",
+   "features": "M11-01-01 M11-01-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M11-01-01",
+     "title": "绑定 / 解除飞书账号",
+     "status": "ready",
+     "idx": 39383
+    },
+    {
+     "code": "M11-01-02",
+     "title": "人员列表（角色与在线状态 · 详情 / 修改 / 启停 / 删除 / 工作统计）",
+     "status": "ready",
+     "idx": 39455
+    }
+   ]
+  },
+  {
+   "code": "M11-02",
+   "title": "出站通知",
+   "key": "notify",
+   "module": "M11",
+   "route": "/app/M11/notify",
+   "features": "M11-02-01 M11-02-02 M11-02-03 M11-02-04",
+   "featureCount": 4,
+   "featureList": [
+    {
+     "code": "M11-02-01",
+     "title": "私聊通知",
+     "status": "ready",
+     "idx": 39813
+    },
+    {
+     "code": "M11-02-02",
+     "title": "群机器人通知",
+     "status": "ready",
+     "idx": 39878
+    },
+    {
+     "code": "M11-02-03",
+     "title": "登记入站事件",
+     "status": "ready",
+     "idx": 39945
+    },
+    {
+     "code": "M11-02-04",
+     "title": "飞书事件留痕列表（仅摘要 + 回链）",
+     "status": "ready",
+     "idx": 40012
+    }
+   ]
+  },
+  {
+   "code": "M11-03",
+   "title": "临时密码直发",
+   "key": "temp-password",
+   "module": "M11",
+   "route": "/app/M11/temp-password",
+   "features": "M11-03-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M11-03-01",
+     "title": "临时密码直发（管理员/上级重置）",
+     "status": "ready",
+     "idx": 40422
+    }
+   ]
+  },
+  {
+   "code": "M11-04",
+   "title": "扫码登录",
+   "key": "oauth",
+   "module": "M11",
+   "route": "/app/M11/oauth",
+   "features": "M11-04-01",
+   "featureCount": 1,
+   "featureList": [
+    {
+     "code": "M11-04-01",
+     "title": "扫码 / 免登登录（统一身份，二期）",
+     "status": "planned",
+     "idx": 40655
+    }
+   ]
+  }
+ ],
+ "moduleNames": {
+  "M1": "今日工作台",
+  "M2": "市场询盘",
+  "M3": "销售转化",
+  "M4": "经营看板",
+  "M5": "信息管理",
+  "M6": "规则设置",
+  "M7": "知识库",
+  "M8": "外贸工具箱",
+  "M9": "系统设置",
+  "M10": "账户与安全",
+  "M11": "飞书集成"
+ },
+ "tableModule": {
+  "advisory": "M4-06",
+  "agent_audit_event": "M9-05（横切审计）",
+  "agent_model_config": "M9-10",
+  "agent_policy": "M9-05 / M6-08",
+  "agent_review_log": "M6-09",
+  "approval_item": "M6-10",
+  "approval_node": "M3-05",
+  "assign_profile": "M6-05",
+  "assign_rule": "M6-05",
+  "background_report": "M3-01 / M3-03",
+  "collection_source": "M2-03 / M9-01",
+  "compliance_gate": "M9-07",
+  "compliance_rule": "M6-01 / M6-04",
+  "consent_record": "M3-04",
+  "contact": "M5-03",
+  "customer": "M5-03",
+  "data_snapshot": "M9-05",
+  "department": "M5（人事只读）",
+  "event_delegation": "M6-10",
+  "external_bi_dataset": "M4-07",
+  "feishu_event": "M11",
+  "ferry_task": "M9-02",
+  "funnel_event": "M2-01-05 / M3",
+  "icap_password_history": "M10-02",
+  "icap_password_reset": "M11-03",
+  "icap_role": "M9-03",
+  "icap_role_permission": "M9-03",
+  "icap_role_permission_default": "M9-03",
+  "icap_schema_migrations": "横切（元数据）",
+  "icap_session": "M9-09",
+  "icap_setting": "M9",
+  "icap_user": "M5 / M10",
+  "icap_user_closure": "M9-03（范围展开）",
+  "icap_user_role": "M9-03",
+  "icap_verify_challenge": "M9-09",
+  "inquiry": "M2-01",
+  "inquiry_draft": "M3-04",
+  "inquiry_raw": "M2-02",
+  "knowledge_entry": "M7-01",
+  "knowledge_reference": "M7-03",
+  "knowledge_verification": "M7-02",
+  "outbox_event": "横切（一致性）",
+  "ownership": "M3-02",
+  "person": "M5（人事只读）",
+  "pi_countersign_node": "M3-07",
+  "pi_record": "M3-07",
+  "quotation": "M3-05",
+  "quotation_signer": "M9-11",
+  "review_queue": "M1 / M4-06",
+  "risk_gate_config": "M6-08",
+  "rule_change_request": "M6（规则治理）",
+  "sample_record": "M3-06",
+  "send_exception": "M6-10（已退役归档）",
+  "sg_review_staging": "M6-09",
+  "work_calendar": "M6-07",
+  "workbench_task_config": "M9-04",
+  "won_pi_record": "M3-07"
+ },
+ "matviews": [
+  {
+   "name": "mv_funnel_stage",
+   "comment": "漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟",
+   "col": "org_id",
+   "ord": 1,
+   "type": "integer",
+   "col_comment": "组织隔离键，恒为 1（唯一索引支撑 REFRESH CONCURRENTLY）"
+  },
+  {
+   "name": "mv_funnel_stage",
+   "comment": "漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟",
+   "col": "stage",
+   "ord": 2,
+   "type": "character varying(6)",
+   "col_comment": "漏斗阶段 S1…S8 / lost（取自 inquiry.funnel_stage 投影列）"
+  },
+  {
+   "name": "mv_funnel_stage",
+   "comment": "漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟",
+   "col": "stock",
+   "ord": 3,
+   "type": "integer",
+   "col_comment": "该阶段当前存量询盘数（仅统计未软删记录）"
+  },
+  {
+   "name": "mv_funnel_stage",
+   "comment": "漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟",
+   "col": "first_at",
+   "ord": 4,
+   "type": "timestamp with time zone",
+   "col_comment": "该阶段最早一条询盘的入库时间（created_at 取最小值）"
+  },
+  {
+   "name": "mv_funnel_stage",
+   "comment": "漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage 聚合，看板刷新延迟不超过 5 分钟",
+   "col": "last_entered_at",
+   "ord": 5,
+   "type": "timestamp with time zone",
+   "col_comment": "最近一次进入该阶段的时间（stage_entered_at 取最大值）"
+  }
+ ],
+ "valueDomains": [
+  {
+   "col": "inquiry.funnel_stage",
+   "vals": "S1..S8 / lost",
+   "label": "漏斗阶段：S1 询盘采集、S2 询盘审核、S3 线索分派、S4 背调、S5 商机跟进、S6 报价、S7 寄样、S8 赢单、lost 丢单（终态）"
+  },
+  {
+   "col": "inquiry.funnel_sub_stage",
+   "vals": "S5-1 / S5-2 / S5-3",
+   "label": "S5 商机跟进子阶段：首响 / 二次跟进 / 三次跟进（仅 S5 承载）"
+  },
+  {
+   "col": "inquiry.status",
+   "vals": "active / review / rejected",
+   "label": "询盘处理态：有效 / 待人工复核 / 已拒绝（废单可申诉）"
+  },
+  {
+   "col": "inquiry.level",
+   "vals": "A / B / C / D",
+   "label": "ABCD 分级（五维打分结果，A 最高）"
+  },
+  {
+   "col": "inquiry.channel",
+   "vals": "alibaba / card / email / feishu_forward / globalsources / linkedin / manual / mic / website / whatsapp",
+   "label": "来源渠道：国际站 / 展会名片 / 邮件 / 飞书转发 / 环球资源 / LinkedIn / 手动录入 / 中国制造网 / 官网表单 / WhatsApp"
+  },
+  {
+   "col": "background_report.review_status",
+   "vals": "pending / escalated / approved / rejected / overridden",
+   "label": "背调人工审核状态：进行中 / 待上级判定 / 确认可开发 / 不可开发 / 人工改判放行"
+  },
+  {
+   "col": "background_report.light",
+   "vals": "green / yellow / red",
+   "label": "背调三色判定：可开发 / 存疑 / 红线（红线拦截触达并挂起首响计时）"
+  },
+  {
+   "col": "inquiry_draft.kind",
+   "vals": "first_response / followup",
+   "label": "草稿类型：首响 / 跟进"
+  },
+  {
+   "col": "inquiry_draft.tier",
+   "vals": "normal / commit",
+   "label": "草稿承诺等级：普通 / 承诺类（后者须主管及以上审定）"
+  },
+  {
+   "col": "quotation.status",
+   "vals": "draft / submitted / approved / rejected / superseded",
+   "label": "报价单状态：草稿 / 已提交 / 已批准 / 已驳回 / 被新版取代"
+  },
+  {
+   "col": "approval_node.kind",
+   "vals": "supervisor / countersign",
+   "label": "审批节点类型：业务上级审批 / 职能会签"
+  },
+  {
+   "col": "ferry_task.status",
+   "vals": "pending / running / success / failed / dead",
+   "label": "摆渡任务状态：待领取 / 执行中 / 成功 / 失败（可重试）/ 死信"
+  },
+  {
+   "col": "ferry_task.direction",
+   "vals": "outbound / inbound",
+   "label": "摆渡方向：出境去程 / 进境回程"
+  },
+  {
+   "col": "agent_policy.effect",
+   "vals": "allow / ask / deny",
+   "label": "Agent 动作授权三态：允许 / 转人工 / 禁止（硬规则不可降级）"
+  },
+  {
+   "col": "icap_role_permission.effect",
+   "vals": "allow / deny",
+   "label": "权限效果：授予 / 禁止（deny 优先且不可覆盖）"
+  },
+  {
+   "col": "icap_role_permission.scope",
+   "vals": "self / team / department / company",
+   "label": "数据范围四档：本人 / 团队 / 部门 / 全公司"
+  },
+  {
+   "col": "review_queue.kind",
+   "vals": "filter / dedup / assign / reject_appeal / level_fix / low_confidence_triage / 等",
+   "label": "统一人工处理队列类型（对应 M1 待办与 M4-06 建议）"
+  },
+  {
+   "col": "workbench_task_config.category",
+   "vals": "approval / operation",
+   "label": "工作台待办类别：审批 / 操作"
+  },
+  {
+   "col": "knowledge_entry.evidence_level",
+   "vals": "verified / supported / anecdotal / unverified",
+   "label": "知识证据等级（仅 verified 可被 AI 引用）"
+  },
+  {
+   "col": "compliance_gate.lawful_basis",
+   "vals": "security_assessment / standard_contract / certification",
+   "label": "数据出境法定路径三选一"
+  }
+ ]
+}

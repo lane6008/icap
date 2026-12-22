@@ -245,7 +245,7 @@ describe.skipIf(!dbReady)('WorkbenchService（真实库）', () => {
     expect(mgr.zones.ruleHints.some((h) => h.link === '/app/M6/collection')).toBe(true);
     const sales = await svc.today('sales', { userId: PERSON, roles: ['sales_manager'] });
     expect(sales.zones.ruleHints.map((h) => h.key)).toEqual(
-      expect.arrayContaining(['protection', 'send_perm', 'diligence_channel']),
+      expect.arrayContaining(['protection', 'delegation', 'diligence_channel']),
     );
   });
 });

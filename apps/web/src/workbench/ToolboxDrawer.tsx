@@ -1,4 +1,4 @@
-// WP-18 外贸工具箱（M11-01-01…05 只读计算 + M11-01-07/08 文本安全检测）——结果展示，不写业务库。
+// WP-18 外贸工具箱（M8-01-01…05 只读计算 + M8-06-01/08 文本安全检测）——结果展示，不写业务库。
 // 后端 /api/toolbox/*（沿用所属单据 capability；两个扫描端点用 guardrail:scan，业务人员可用）。
 // 纪律：缺参数/待核价 → pending_param/pending_pricing 出提示而非数字；倒计时与 libs/sla 同源。
 import { useMutation } from '@tanstack/react-query';
@@ -306,7 +306,7 @@ const DLP_CATEGORY_LABEL: Record<string, string> = { pii: '个人信息', creden
 /** 单次检测文本上限（与后端 /toolbox/*-scan 入参校验同口径）。 */
 const SCAN_TEXT_MAX = 10000;
 
-/** 入站注入安全检测（M11-01-07）：高危拒绝进入 AI 上下文，中危清洗后放行。 */
+/** 入站注入安全检测（M8-06-01）：高危拒绝进入 AI 上下文，中危清洗后放行。 */
 function InboundScanTab() {
   const [text, setText] = useState('');
   const m = useMutation({ mutationFn: () => post<InboundScanResult>('inbound-scan', { text }) });
@@ -352,7 +352,7 @@ function InboundScanTab() {
   );
 }
 
-/** 出境数据防泄漏扫描（M11-01-08）：凭据 / 成本拦截，个人信息脱敏后放行。 */
+/** 出境数据防泄漏扫描（M8-07-01）：凭据 / 成本拦截，个人信息脱敏后放行。 */
 function OutboundScanTab() {
   const [text, setText] = useState('');
   const m = useMutation({ mutationFn: () => post<OutboundScanResult>('outbound-scan', { text }) });
@@ -417,7 +417,7 @@ export function ToolboxTabs() {
 }
 
 /**
- * 单工具面板（M11 二级菜单按工具逐项进入）：tool 与后端 /toolbox/* 端点段同名。
+ * 单工具面板（M8 二级菜单按工具逐项进入）：tool 与后端 /toolbox/* 端点段同名。
  * 未识别的 tool 回落全部页签（不出现空白页）。
  */
 export function ToolboxTool({ tool }: { tool: string }) {

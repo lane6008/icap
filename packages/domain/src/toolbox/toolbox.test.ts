@@ -1,4 +1,4 @@
-// 外贸工具箱纯函数单测（WP-18 / M1-04-01…05）。
+// 外贸工具箱纯函数单测（WP-18 / M8-01-01…05）。
 // 关键门禁：倒计时与 libs/sla 一致（跨周末/节假日）；缺参数/快照 → pending_param/pending_pricing 而非数字；
 //   赢单 Checklist = 权威 chk_won_gate（同函数恒一致）。
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ const SH = 'Asia/Shanghai';
 const fbSh: Calendar = { days: [], defaultTz: SH }; // 回落：周一至周五 09:00–18:00
 const iso = (s: string): Date => new Date(s);
 
-describe('M1-04-01 首响 SLA 倒计时', () => {
+describe('M8-01-01 首响 SLA 倒计时', () => {
   it('缺锚点 → pending_param（不臆造 dueAt）', () => {
     const r = firstResponseCountdown({ level: 'A', anchor: null, now: iso('2026-01-05T10:00:00+08:00'), calendar: fbSh });
     expect(r.status).toBe('pending_param');
@@ -62,7 +62,7 @@ describe('M1-04-01 首响 SLA 倒计时', () => {
   });
 });
 
-describe('M1-04-02 赢单凭证 Checklist = 权威 chk_won_gate', () => {
+describe('M8-02-01 赢单凭证 Checklist = 权威 chk_won_gate', () => {
   it('全凭证完成 → passed，items 与清单项数一致', () => {
     const ev = Object.fromEntries(WON_GATE_ITEMS.map((i) => [i.key, true]));
     const r = evaluateWonGate(ev);
@@ -81,7 +81,7 @@ describe('M1-04-02 赢单凭证 Checklist = 权威 chk_won_gate', () => {
   });
 });
 
-describe('M1-04-03 报价版本 Diff', () => {
+describe('M8-03-01 报价版本 Diff', () => {
   const base: QuotationVersionView = { version: 1, currency: 'USD', unitPrice: 10, quantity: 100, totalPrice: 1000, incoterm: 'FOB', paymentTerms: '30% T/T', validityDays: 30, pendingPricing: false };
   it('逐字段变更，价格方向 up', () => {
     const next: QuotationVersionView = { ...base, version: 2, totalPrice: 1200, incoterm: 'CIF' };
@@ -102,7 +102,7 @@ describe('M1-04-03 报价版本 Diff', () => {
   });
 });
 
-describe('M1-04-04 交期试算', () => {
+describe('M8-04-01 交期试算', () => {
   it('缺生产/运输周期 → pending_param（不出日期）', () => {
     const r = estimateLeadTime({ orderDate: iso('2026-01-05T00:00:00+08:00'), productionDays: null, transitDays: null });
     expect(r.status).toBe('pending_param');
@@ -118,7 +118,7 @@ describe('M1-04-04 交期试算', () => {
   });
 });
 
-describe('M1-04-05 CBM 与柜型估算', () => {
+describe('M8-05-01 CBM 与柜型估算', () => {
   it('缺体积/毛重 → pending_param（不出柜数）', () => {
     const r = estimateContainer({ lengthCm: 60, widthCm: 50, heightCm: null, quantity: 100, grossKg: null });
     expect(r.status).toBe('pending_param');

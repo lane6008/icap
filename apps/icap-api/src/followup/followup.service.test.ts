@@ -1,6 +1,7 @@
 // WP-12 首响/发件门控集成测试（真实库；无库跳过）。
 // 覆盖：草稿生成待审、100% 人工审定、承诺类强制主管审定 + 仅引用已验证、越权发件拦截、
-//   未确认可开发不触达、通道合规拦截（无许可）、白名单例外放行、自动回执不计首响 + 发件账号留痕、发送成功留痕。
+//   未确认可开发不触达、通道合规拦截（无许可）、发件授权委托（M6-10 approval_item send.override 委托行）放行、
+//   自动回执不计首响 + 发件账号留痕、发送成功留痕。
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { appPool, ownerPool } from '@icap/db';
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
@@ -16,7 +17,7 @@ const RUN = `wp12-${Date.now()}`;
 const RUN_START = new Date();
 const OWNER = 5001; // 归属销售
 const WRONG = 5002; // 越权发件人
-const SUP = 5003; // 销售主管（承诺审定/例外审批）
+const SUP = 5003; // 销售主管（承诺审定/发件授权委托的委托人）
 const OTHER = 5099; // 他人归属
 let dbReady = false;
 // 本组用例不选背调数据源，摆渡依赖仅占位（首响门控只读报告结论）。
@@ -95,6 +96,13 @@ async function purge() {
     await c.query(`DELETE FROM knowledge_reference WHERE org_id=1 AND context_type='inquiry' AND context_id = ANY($1::bigint[])`, [inqIds]);
     await c.query(`DELETE FROM consent_record WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
     await c.query(`DELETE FROM send_exception WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
+    // 0063 后发送门禁读 event_delegation（matter='send_auth'），本次插的委托一并清掉（历史用例残留）
+    await c.query(`DELETE FROM event_delegation WHERE org_id=1 AND matter='send_auth' AND ref_type='customer' AND ref_id = ANY($1::bigint[])`, [custIds]);
+    // 0071 唯一定义入口后读源切 approval_item（send.override 委托行），按本次客户范围清掉插的委托
+    await c.query(
+      `DELETE FROM approval_item WHERE org_id=1 AND kind='delegation' AND ref_type='customer' AND ref_id = ANY($1::bigint[]) AND note='followup.test 越归属委托'`,
+      [custIds],
+    );
     await c.query(`DELETE FROM background_report WHERE org_id=1 AND customer_id = ANY($1::bigint[])`, [custIds]);
     await c.query(`DELETE FROM ownership WHERE org_id=1 AND entity_type='customer' AND entity_id = ANY($1::bigint[])`, [custIds]);
     await c.query(`DELETE FROM inquiry WHERE org_id=1 AND id = ANY($1::bigint[])`, [inqIds]);
@@ -215,11 +223,19 @@ describe.skipIf(!dbReady)('FollowupService（真实库）', () => {
     expect(rows[0]?.funnel_stage).toBe('S5');
   });
 
-  it('白名单例外（主管审批）放行越归属发送', async () => {
+  it('发件授权委托（委托人审批留痕）放行越归属发送', async () => {
     const d = await svc.createDraft({ inquiryId: inqCross, actorUserId: WRONG });
     await trackDraft(d.id);
     await svc.review(d.id, 'approved', '审定', WRONG, ['sales_rep']);
-    await svc.grantException(custCross, WRONG, SUP, { reason: '原归属休假，临时代理' });
+    // 直插 M6-10 台账委托行（0071 唯一定义入口）而不走 ApprovalService：测试账号 5002/5003 不是真实 icap_user，
+    //   #loadExceptions 的 COALESCE(du.person_id, d.delegatee_id) 回落 delegatee_id，与旧表存 person.id 等价。
+    const { rows: tgt } = await appPool.query(`SELECT id FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL LIMIT 1`);
+    expect(tgt.length).toBe(1); // 内置行缺失说明 0071 未应用
+    await appPool.query(
+      `INSERT INTO approval_item (org_id, kind, name, target_item_id, delegator_id, delegatee_id, reason, enabled, builtin, note, ref_type, ref_id)
+       VALUES (1,'delegation','越归属发件例外审批',$1,$2,$3,'原归属休假，临时代理',TRUE,FALSE,'followup.test 越归属委托','customer',$4)`,
+      [Number(tgt[0].id), SUP, WRONG, custCross],
+    );
     const res = await svc.send(d.id, WRONG, ['sales_rep']);
     expect(res.sent).toBe(true);
   });

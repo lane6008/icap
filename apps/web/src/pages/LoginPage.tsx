@@ -1,5 +1,5 @@
-// 登录页（M9-01）：账号密码登录 + 登录页自助密码找回（临时密码经飞书私聊直发本人）；
-// 首登强制改密、角色化跳转首页（已归 M8-10）。
+// 登录页（M10 账户与安全的入口页，不占二级菜单号）：账号密码登录 + 登录页自助密码找回（临时密码经飞书私聊直发本人，见 M11-03）；
+// 首登强制改密、角色化跳转首页（已归 M9-08）。
 import { Alert, Button, Form, Input, Modal, Typography } from 'antd';
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
@@ -27,8 +27,8 @@ const ROLE_HOME: Record<string, string> = {
 const ROLE_PRIORITY = ['owner', 'gm', 'system_admin', 'sales_manager', 'sales_supervisor', 'sales_rep', 'marketing_manager', 'ops_supervisor', 'ops_specialist'];
 
 /**
- * 角色化跳转首页（M8-10）：owner/gm→BI 看板；system_admin→admin工作台；市场线→市场工作台；销售线→销售工作台。
- * routes 为服务端下发的在线覆盖（M8「角色化跳转首页」页维护，含缺省补全）；未拿到时回落本文件内置默认。
+ * 角色化跳转首页（M9-08）：owner/gm→BI 看板；system_admin→admin工作台；市场线→市场工作台；销售线→销售工作台。
+ * routes 为服务端下发的在线覆盖（M9「角色化跳转首页」页维护，含缺省补全）；未拿到时回落本文件内置默认。
  */
 export function homeRouteFor(user: SessionUser, routes?: Record<string, string> | null): string {
   const roles = user.roles ?? [];

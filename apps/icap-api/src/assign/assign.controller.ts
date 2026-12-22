@@ -7,7 +7,8 @@
 // - POST /assign/release/:id     释放回公海（ownership:manage）
 // - POST /assign/return/:id      退单：已派单线索退回公海（待分派），阶段一并回 S3 线索分派；理由必填并留痕（ownership:manage）
 // - GET  /assign/public          公海列表（publicsea:manage 或 inquiry:view）
-// - POST /assign/recycle-sweep   回收扫描（ownership:manage；生产随 BullMQ 定时，本包提供入口）
+// - POST /assign/recycle-sweep   回收扫描（ownership:manage；生产随 BullMQ 定时，本包提供入口；台账「公海回收确认」启用时只落确认待办不释放）
+// - POST /assign/recycle-confirm/:id  回收确认（ownership:manage；recycle=确认回收 / keep=保留并重算保护期）
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { PermissionGuard } from '../auth/permission.guard.js';
@@ -55,7 +56,7 @@ export class AssignController {
     // ownership.owner_person_id 存 person 编号，与 icap_user.id 不同源；认领人即归属人，须先换算
     const personId = await this.assign.personIdOf(user.userId);
     if (personId == null) {
-      throw new BadRequestException('当前账号未关联人员主数据（person），无法认领');
+      throw new BadRequestException('当前账号未关联人员档案，无法认领');
     }
     return this.assign.claim(Number(id), personId, user.roles ?? [], user.userId);
   }
@@ -103,7 +104,21 @@ export class AssignController {
 
   @Post('recycle-sweep')
   @RequireCapability('ownership:manage')
-  async sweep(): Promise<{ recycled: number; reminded: number }> {
+  async sweep(): Promise<{ recycled: number; reminded: number; pendingConfirm: number }> {
     return this.assign.runRecycleSweep();
+  }
+
+  /**
+   * 回收确认（M6-10 台账 sea.recycle_confirm 环节结论）：recycle=确认回收、keep=保留（重算保护期）；
+   * 同时闭环 recycle_confirm 待办并留痕（ownership:manage）。
+   */
+  @Post('recycle-confirm/:id')
+  @RequireCapability('ownership:manage')
+  async recycleConfirm(
+    @Param('id') id: string,
+    @Body() body: { decision: 'recycle' | 'keep'; reason?: string },
+    @Req() req: AuthedReq,
+  ): Promise<{ customerId: number; decision: string; sea: string; protectionEnd: string | null }> {
+    return this.assign.confirmRecycle(Number(id), body?.decision, req.user?.userId ?? null, body?.reason);
   }
 }

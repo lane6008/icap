@@ -139,9 +139,9 @@ lines.push(`\n=== method 判定存疑（path 前有嵌套对象）：${suspiciou
 for (const s of suspicious) lines.push(`${s.method} ${s.path}   ← ${s.file}`);
 lines.push(`\n=== 后端有、前端未使用（仅参考，非 404）：${unused.length} ===`);
 for (const r of unused) lines.push(`${r.method} ${r.path}   ← ${r.file}`);
-// M9/M10 专项：account.ts 全部声明逐条列出命中情况
+// M10/M11 专项：account.ts 全部声明逐条列出命中情况
 const m910 = specs.filter((s) => s.file === 'account.ts');
-lines.push(`\n=== M9/M10（account.ts）逐条核对：${m910.length} 条 ===`);
+lines.push(`\n=== M10/M11（account.ts）逐条核对：${m910.length} 条 ===`);
 for (const s of m910) {
   const ok = routes.some((r) => hit(s, r));
   lines.push(`${ok ? 'OK  ' : 'MISS'} ${s.method} ${s.path}`);

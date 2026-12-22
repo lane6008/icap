@@ -25,7 +25,7 @@ export interface QueueLike {
   target?: { to: string; act?: string; label: string; focus?: number | string; fill?: Record<string, number> } | null;
 }
 
-/** 三道关人工复核类（低置信 / 查重 / 要素缺失 / 废单申诉 / 等级修正）：唯一处理入口是台账「改判」。 */
+/** 三道关人工复核类（低置信 / 查重 / 要素缺失 / 废单申诉 / 非目标国 / 等级修正）：唯一处理入口是台账「改判」。 */
 const LEDGER_ADJUDICATE: Omit<QueueTarget, 'focus'> = { to: '/app/M2/ledger', act: 'adjudicate', label: '去改判' };
 
 export function queueTarget(q: QueueLike): QueueTarget | null {
@@ -49,6 +49,7 @@ function builtinTarget(q: QueueLike): QueueTarget | null {
     case 'dedup_review':
     case 'missing_elements':
     case 'reject_appeal':
+    case 'region_review':
     case 'level_fix':
       return { ...LEDGER_ADJUDICATE, focus: ref };
     case 'assign_pending':
@@ -73,13 +74,14 @@ function builtinTarget(q: QueueLike): QueueTarget | null {
       // 报价页已取消页面级动作区：create 是「待报价询盘」行内操作，靠询盘编号定位行后直接开单
       return { to: '/app/M3/quotation', act: 'create', label: '去报价', focus: ref };
     case 'stage_S7':
-      return { to: '/app/M3/won', act: 'won', label: '去赢单', fill: { inquiryId: ref } };
+      // 确认赢单已收口到「可赢单询盘」行内操作（won）：靠询盘编号定位行后直接开单（S7已寄样在 wonReady 集内）
+      return { to: '/app/M3/won', act: 'won', label: '去赢单', focus: ref };
     case 'countersign':
       // 会签决定同样是行内操作：ref_id = 报价单编号（列表行携带 quotation_id），据此定位到挂有待决会签节点的询盘行
       return { to: '/app/M3/quotation', act: 'decide', label: '去会签', focus: ref };
     case 'pia_task':
       // 联签是「跨境门禁三要素」列表的行操作：三行同源（门禁只有一条记录），定位首行即可带出三要素当前值预填。
-      return { to: '/app/M8/compliance', act: 'attest', label: '去联签', focus: 'pia' };
+      return { to: '/app/M9/compliance', act: 'attest', label: '去联签', focus: 'pia' };
     case 'recycle_confirm':
       return { to: '/app/M3/assign-sea', act: 'recycle-sweep', label: '去回收' };
     case 'today_new':

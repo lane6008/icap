@@ -1,4 +1,4 @@
-// Gemini 联网搜索配置弹窗（M8-01 背调新增数据源「修改配置」）。
+// Gemini 联网搜索配置弹窗（M9-01 背调新增数据源「修改配置」）。
 // 后端权威口径：packages/domain/src/collection/gemini.ts（DEFAULT_GEMINI_SEARCH / validateGeminiConfig / GEMINI_QUERY_ANGLES）；
 // 前端不依赖 @icap/domain，故此处镜像同一份枚举，改动须与 domain 同步。
 // 敏感项 apiKey：接口不回显（listSources 记 secretsSet），提交留空即沿用库中原值。
@@ -11,15 +11,15 @@ import { apiPatch } from '../../api.js';
 // 与 domain GEMINI_MODELS / GEMINI_LANGUAGES / DEFAULT_GEMINI_ENDPOINT 对齐
 const GEMINI_MODELS = ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'];
 const GEMINI_LANGUAGES = [
-  { value: 'en', label: '英文 en' },
-  { value: 'zh', label: '中文 zh' },
-  { value: 'es', label: '西语 es' },
-  { value: 'ru', label: '俄语 ru' },
-  { value: 'pt', label: '葡语 pt' },
-  { value: 'ja', label: '日语 ja' },
-  { value: 'de', label: '德语 de' },
-  { value: 'fr', label: '法语 fr' },
-  { value: 'ar', label: '阿语 ar' },
+  { value: 'en', label: '英语' },
+  { value: 'zh', label: '中文' },
+  { value: 'es', label: '西班牙语' },
+  { value: 'ru', label: '俄语' },
+  { value: 'pt', label: '葡萄牙语' },
+  { value: 'ja', label: '日语' },
+  { value: 'de', label: '德语' },
+  { value: 'fr', label: '法语' },
+  { value: 'ar', label: '阿拉伯语' },
 ];
 const DEFAULT_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 // 8 个检索角度 → 各自补证的证据层（背调报告 8 层证据链一一对应；只读展示，说明「选这个源能补到哪几层」）

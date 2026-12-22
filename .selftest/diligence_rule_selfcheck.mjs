@@ -1,4 +1,4 @@
-// M6-03 背调规则页改造实测：前端改走 DiligenceRulesPanel（GET /compliance/rules 回显 + POST /compliance/rules/diligence 整体保存）。
+// M6-04 背调规则页改造实测：前端改走 DiligenceRulesPanel（GET /compliance/rules 回显 + POST /compliance/rules/diligence 整体保存）。
 // 覆盖：① GET 回显默认分渠道方案；② 修改方案/数据源/红线保存无告警且逐项生效；③ 空表拒绝清空既有规则；
 // ④ DB 落库与审计留痕；⑤ 还原初始配置（含无行时删除）。临时数据自建自删，不影响业务数据。
 import { createRequire } from 'node:module';

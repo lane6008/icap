@@ -1,6 +1,6 @@
-// 跨境摆渡控制面（WP-10 / M8-03）。权威状态落广州 ICAP_pg（ferry_task）；
+// 跨境摆渡控制面（WP-10 / M9-02）。权威状态落广州 ICAP_pg（ferry_task）；
 // OSS CRR（去程 tasks/ → 新加坡；回程 results·meta·shots/ → 广州）+ HTTPS 回调（mTLS+HMAC+IP 白名单+限流）。
-// 本阶段：通道口径落 icap_setting(key='ferry.channel')（M8-03 配置页），真实 OSS/MNS 资源到位前只登记不放行真实数据出境（dataOrigin=sample）；回调可内网桩。绝不静默放行 PII / 复制回环。
+// 本阶段：通道口径落 icap_setting(key='ferry.channel')（M9-02 配置页），真实 OSS/MNS 资源到位前只登记不放行真实数据出境（dataOrigin=sample）；回调可内网桩。绝不静默放行 PII / 复制回环。
 import { BadRequestException, ForbiddenException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
@@ -266,7 +266,7 @@ export class FerryService {
   }
 
   /**
-   * 配置自测摆渡（M8-03「测试摆渡」）：管理员把通道配好后验证「入队 → OSS 去程 → worker 领取 → 回调回程」口径是否跑通，
+   * 配置自测摆渡（M9-02「测试摆渡」）：管理员把通道配好后验证「入队 → OSS 去程 → worker 领取 → 回调回程」口径是否跑通，
    * 不是业务采集入口。三步：① 通道硬口径校验（不过即拒并回显原因，避免对着错配置白测）；
    * ② 目标必须是已启用的境外（region='sg'）源；③ 入队一条 `tasks/probe/` 去程探测任务。
    * 自测任务**强制 dataOrigin='sample' 且出境清单为空** → 不会把真实客户数据送出境外（也不受跨境上线门禁阻断）。
@@ -474,7 +474,7 @@ export class FerryService {
   }
 
   /**
-   * 摆渡任务全量列表（M8-03 管理面）：可按状态/方向/任务编号（模糊）过滤，附租约过期与出境条数派生列。
+   * 摆渡任务全量列表（M9-02 管理面）：可按状态/方向/任务编号（模糊）过滤，附租约过期与出境条数派生列。
    * 权威状态永远在广州主库 ferry_task，本接口只读不改进状态。
    */
   async listTasks(
@@ -536,7 +536,7 @@ export class FerryService {
   }
 
   /**
-   * 保存摆渡通道配置（M8-03）：先校验硬口径→与库中原值合并（敏感项留空即不改）→再校验合并结果
+   * 保存摆渡通道配置（M9-02）：先校验硬口径→与库中原值合并（敏感项留空即不改）→再校验合并结果
    * →upsert icap_setting(key='ferry.channel')→全程入审计（只记变更字段名与己录入状态，不落任何明文密钥）。
    */
   async saveChannel(input: Record<string, unknown>, actorUserId: number): Promise<Record<string, unknown>> {

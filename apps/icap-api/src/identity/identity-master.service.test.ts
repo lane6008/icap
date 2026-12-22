@@ -1,8 +1,8 @@
 // WP-09 人员/客户主数据集成测试（真实库；无库跳过）。
-// 覆盖：账号开通/在线心跳/duty_tag 仅 admin 且留痕/工作统计；客户导入查重 + 错误报告 + 合并仲裁。
+// 覆盖：账号开通/在线心跳/受托确认人/工作统计；客户导入查重 + 错误报告 + 合并仲裁。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appPool, ownerPool } from '@icap/db';
-import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { IdentityAdminService } from './identity-admin.service.js';
 import { CustomerService } from '../customer/customer.service.js';
 
@@ -100,32 +100,81 @@ describe.skipIf(!dbReady)('IdentityAdminService（真实库）', () => {
     expect(me?.online).toBe(true);
   });
 
-  it('duty_tag：仅 system_admin 可写并留痕；非 admin 拒绝；非法值拒绝', async () => {
-    const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u1`]);
-    const uid = Number(rows[0].id);
-    // 非 admin → 403（在触库前拦截）
-    await expect(identity.setDutyTag(uid, 'finance', { userId: 999, roles: ['sales_rep'] })).rejects.toBeInstanceOf(ForbiddenException);
-    // admin 授予合法值
-    const r = await identity.setDutyTag(uid, 'finance', { userId: 999, roles: ['system_admin'] });
-    expect(r.dutyTag).toBe('finance');
-    const { rows: check } = await appPool.query(`SELECT duty_tag FROM icap_user WHERE org_id=1 AND id=$1`, [uid]);
-    expect(check[0].duty_tag).toBe('finance');
-    // 非法值 → 400（admin）
-    await expect(identity.setDutyTag(uid, 'hr' as never, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
-  });
-
-  it('受托确认人：≠本人拒绝；admin 登记成功', async () => {
-    const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u1`]);
-    const uid = Number(rows[0].id);
-    await expect(identity.setDelegatedConfirmer(uid, uid, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
-    const r = await identity.setDelegatedConfirmer(uid, null, { userId: 999, roles: ['system_admin'] });
-    expect(r.delegateId).toBeNull();
-  });
-
   it('工作统计：聚合对象返回', async () => {
     const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u1`]);
     const stats = await identity.workStats(Number(rows[0].id));
     expect(stats).toHaveProperty('owned');
+  });
+
+  it('人员详情（全部字段）：五区块齐全且不返回密码散列；未入人事档案的区块降级为提示', async () => {
+    const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u1`]);
+    const uid = Number(rows[0].id);
+    const detail = await identity.userDetail(uid, { userId: 999, roles: ['system_admin'] });
+    expect(Object.keys(detail)).toEqual(['账号', '角色与层级', '花名册基本信息（只读 person，不可在本系统修改）', '业务分派画像（assign_profile，M6-05 分派候选池）', '登录与安全']);
+    expect(JSON.stringify(detail)).not.toContain('password_hash');
+    const acct = detail.账号 as Record<string, unknown>;
+    expect(acct.user_id).toBe(uid);
+    expect(acct.username).toBe(`${RUN}-u1`);
+    expect((detail.角色与层级 as Record<string, unknown>).role).toBe('sales_rep');
+    // 手动开通的账号无 person_id：花名册/画像区块以提示串占位，不编造空对象
+    expect(typeof detail['花名册基本信息（只读 person，不可在本系统修改）']).toBe('string');
+    expect(typeof detail['业务分派画像（assign_profile，M6-05 分派候选池）']).toBe('string');
+  });
+
+  it('人员详情：越部门线查看 → 403（销售经理看市场部人员）', async () => {
+    const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u2`]);
+    await expect(
+      identity.userDetail(Number(rows[0].id), { userId: 999, roles: ['sales_manager'] }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('业务分派画像：无人事档案的账号不可维护；已有画像的账号按现值回写后字段不变', async () => {
+    const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=1 AND username=$1`, [`${RUN}-u1`]);
+    const uid = Number(rows[0].id);
+    await expect(
+      identity.updateUser(uid, { region: 'US' }, { userId: 999, roles: ['system_admin'] }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    // 取一个已入系统且在分派候选池内的真实账号，整包回写当前值（upsert 全链路走通且不脏数据）
+    const { rows: owned } = await appPool.query(
+      `SELECT u.id, u.person_id, ap.region, ap.seniority, ap.load_cap FROM icap_user u
+         JOIN assign_profile ap ON ap.org_id=u.org_id AND ap.person_id=u.person_id AND ap.deleted_at IS NULL
+        WHERE u.org_id=1 AND u.deleted_at IS NULL AND u.person_id IS NOT NULL ORDER BY u.id LIMIT 1`,
+    );
+    if (!owned.length) return;
+    const target = owned[0];
+    const r = await identity.updateUser(Number(target.id), { region: target.region, seniority: Number(target.seniority), loadCap: Number(target.load_cap) }, { userId: 999, roles: ['system_admin'] });
+    expect(r.ok).toBe(true);
+    const { rows: after } = await appPool.query(
+      `SELECT ap.region, ap.seniority, ap.load_cap, u.display_name FROM assign_profile ap
+         JOIN icap_user u ON u.org_id=ap.org_id AND u.person_id=ap.person_id AND u.deleted_at IS NULL
+        WHERE ap.org_id=1 AND ap.person_id=$1 AND ap.deleted_at IS NULL`,
+      [Number(target.person_id)],
+    );
+    expect(after[0].region).toBe(target.region);
+    expect(Number(after[0].seniority)).toBe(Number(target.seniority));
+    // 画像正文不得被主档 UPDATE 波及（display_name 未传即不改）
+    expect(after[0].display_name).toBeTruthy();
+    // 非法值：资深级越界 / 负载非正 / 清空区域
+    await expect(identity.updateUser(Number(target.id), { seniority: 9 }, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(identity.updateUser(Number(target.id), { loadCap: 0 }, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(identity.updateUser(Number(target.id), { region: '  ' }, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('受托确认人已收口委托台账（M6-10）：身份页同名字段忽略，派生快照列不变', async () => {
+    const { rows } = await appPool.query(
+      `SELECT id, delegated_confirmer_id FROM icap_user WHERE org_id=1 AND username=$1`,
+      [`${RUN}-u1`],
+    );
+    const uid = Number(rows[0].id);
+    const before = rows[0].delegated_confirmer_id == null ? null : Number(rows[0].delegated_confirmer_id);
+    // 旧前端/旧脚本仍可能回传该字段：不得报错，也不得越权改动 event_delegation 的派生快照
+    const body = { status: 'active', delegatedConfirmerId: before === 1 ? 2 : 1 } as unknown as Parameters<typeof identity.updateUser>[1];
+    const r = await identity.updateUser(uid, body, { userId: 999, roles: ['system_admin'] });
+    expect(r.ok).toBe(true);
+    const { rows: after } = await appPool.query(`SELECT delegated_confirmer_id FROM icap_user WHERE org_id=1 AND id=$1`, [uid]);
+    const nowVal = after[0].delegated_confirmer_id == null ? null : Number(after[0].delegated_confirmer_id);
+    expect(nowVal).toBe(before);
   });
 });
 

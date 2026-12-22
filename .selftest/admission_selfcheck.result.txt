@@ -1,0 +1,23 @@
+登录 OK：admin=2941，改判人 liushi=2953
+PASS  默认列表 HTTP 200  —— status=200
+PASS  默认列表全部已入册  —— rows=9
+PASS  pending 列表全部未入册  —— rows=5
+PASS  all 列表 = 已入册 + 未入册  —— all=14 admitted=9 pending=5
+PASS  演示基线确有未入册线索可演示闸门  —— pending=5
+PASS  列表下发 admitted_source 列
+样本：报告 1164 / 询盘 5950 / 客户 3099（Pacific Showcase Pty Ltd）状态 pending
+PASS  改判前该客户在待背调确认队列
+PASS  改判「通过」成功  —— status=201 {"reviewStatus":"approved","statusLabel":"已背调","admittedCustomerId":3099}
+PASS  改判响应回传 admittedCustomerId  —— admittedCustomerId=3099
+PASS  入册后不再出现在待背调确认队列
+PASS  入册后进入 M5-03 默认台账
+PASS  详情显示入册方式=背调通过（diligence）  —— admitted_source=diligence
+PASS  详情入册人=改判操作人  —— admitted_by=2953
+PASS  详情入册时间已写入
+PASS  改判「不通过」不入册（默认台账仍无该行）  —— customer=3104 Delta Merchandising SA
+PASS  人工新增返回 customerId  —— status=201
+PASS  人工新增即出现在默认台账（manual 入册）  —— rows=1
+PASS  人工新增入册方式=manual 且记操作人  —— source=manual by=2941
+PASS  重跑 demo_seed 恢复基线（入册列族与自建行已回滚）  —— total=14 admitted=9 leftover=0
+
+合计：PASS 19 / FAIL 0

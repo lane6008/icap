@@ -1,4 +1,4 @@
-// M4/funnel 漏斗统计（M4-01）：8 级存量/流量对比 + 阶段转化率&累计到达 + 每日进入趋势 + 流失分布 + 健康度雷达 + 明细表 + 原始 JSON。
+// M4/funnel 漏斗统计（M4-02）：8 级存量/流量对比 + 阶段转化率&累计到达 + 每日进入趋势 + 流失分布 + 健康度雷达 + 明细表 + 原始 JSON。
 // 数据全部来自 /analytics/funnel（口径已在 @icap/domain 算好），前端仅渲染；停留时长/对账类无返回源不画。
 import { useMemo } from 'react';
 import { Alert, Col, Collapse, Row, Typography } from 'antd';
@@ -117,19 +117,19 @@ export function BiFunnelPage() {
       <PeriodBar />
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={16}>
-          <ChartCard title="存量 vs 期内进入流量" note="各阶段当前存量与统计期进入流量对比（mv_funnel_stage + funnel_event，PRD M4-01）" option={compareOption} loading={q.isLoading} height={300} />
+          <ChartCard title="存量 vs 期内进入流量" note="各阶段当前存量与统计期进入流量对比（mv_funnel_stage + funnel_event）" option={compareOption} loading={q.isLoading} height={300} />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="漏斗存量图" note="S1→S8 存量递减形态" option={funnelStock} loading={q.isLoading} height={300} />
         </Col>
         <Col xs={24} md={12} xl={12}>
-          <ChartCard title="阶段转化率 / 累计到达" note="流量法阶段转化率（柱）+ 相对 S1 累计到达率（线，PRD M4-01）" option={convOption} loading={q.isLoading} height={300} empty="暂无样本（统计期内无进入流量）" />
+          <ChartCard title="阶段转化率 / 累计到达" note="流量法阶段转化率（柱）+ 相对 S1 累计到达率（线）" option={convOption} loading={q.isLoading} height={300} empty="暂无样本（统计期内无进入流量）" />
         </Col>
         <Col xs={24} xl={12}>
-          <ChartCard title="每日按阶段进入量" note="funnel_event 每日进入各阶段堆叠面积（真实跨度，PRD M4-01）" option={dailyOption} loading={q.isLoading} height={300} empty="暂无样本（时间轴内无阶段事件）" />
+          <ChartCard title="每日按阶段进入量" note="funnel_event 每日进入各阶段堆叠面积（真实跨度）" option={dailyOption} loading={q.isLoading} height={300} empty="暂无样本（时间轴内无阶段事件）" />
         </Col>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="流失原因分布" note="to_stage=lost 事件按原因码归类（PRD M3-05-02）" option={lostOption} loading={q.isLoading} height={280} empty="统计期内无丢单事件" />
+          <ChartCard title="流失原因分布" note="to_stage=lost 事件按原因码归类" option={lostOption} loading={q.isLoading} height={280} empty="统计期内无丢单事件" />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="漏斗健康度雷达" note="各阶段转化率归一 0–100 展示均衡度" option={healthRadar} loading={q.isLoading} height={280} empty="暂无转化率样本" />

@@ -1,20 +1,18 @@
-// 报价审批流纯逻辑（WP-13 / M3-03-03、M3-03-07、PRD 3.2/3.3 会签口径）。
+// 报价审批流纯逻辑（WP-13 / M3-05-03、M3-05-05、PRD 3.2/3.3 会签口径）。
 // 档位：折扣 ≤5% 自决 / 5–10% 主管 / >10% 或 ≥USD 50k 或 高/极高付款风险 → 经理+gm；多档取最严。
-// 自决=免提审但必须留痕：命中自决阈值时系统自动生成已批记录（approver=self、reason），下游仍按记录校验。
+// 自决=免上级但必须留痕：命中自决阈值时系统自动生成上级已批记录（approver=self、reason）。
 // 非自决档：审批人须为提交人严格上级且 ≠ 提交人（杜绝同级/自确认）。
-// 会签节点（财务/法务/技术）由 duty_tag 指派处理人、不新增角色、只有否决/放行权。纯确定性、可 100% 单测。
-
-import { type DutyTag } from '../identity/duty.js';
+// 会签节点（财务/产品）按产品类型驱动、由 quotation_signer 指派处理人、不新增角色、只有否决/放行权。纯确定性、可 100% 单测。
 
 export type ApprovalTier = 'self' | 'supervisor' | 'manager_gm';
+export type SignerFunction = 'finance' | 'product';
+export type ProductType = 'standard' | 'non_standard';
 export type QuotStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'voided';
 export type ApprovalNodeStatus = 'pending' | 'approved' | 'rejected';
 
-// 阈值（闭区间判定后严格小于：≤5% 走自决、>5% 走上级）
-export const DISCOUNT_SELF_MAX = 0.05; // 折扣率 ≤5% → 自决
-export const DISCOUNT_SUP_MAX = 0.1; // 5%<折扣≤10% → 主管；>10% → 经理+gm
-export const AMOUNT_GM_MIN_USD = 50000; // ≥USD50k → 经理+gm
-export const HIGH_RISK_PAYMENT: readonly string[] = ['high', 'extreme']; // 高/极高付款风险 → 经理+gm
+// 档位阈值（M6-10 唯一定义入口改造，迁移 0071）：下列常量为代码默认值（台账 rules 列为 NULL 时回退），
+// 内置行 quotation.tier 的 rules 可在 M6-10 页修改，执行点实时传入 resolveApprovalTier(input, rules)。
+// 审批人合法性纪律（approverValid 铁律）不受台账控制，恒定在代码。
 
 const TIER_WIDTH: Record<ApprovalTier, number> = { self: 0, supervisor: 1, manager_gm: 2 };
 
@@ -25,16 +23,40 @@ export interface ApprovalInput {
   taxInclusive?: boolean; // DDP/DAP/DPU 含目的国税费 → 升一档（至少主管）
 }
 
-/** 各维度分别定档后取最严。 */
-export function resolveApprovalTier(input: ApprovalInput): ApprovalTier {
+// —— 档位可配参数（与 approval_item.rules jsonb / 迁移 0071 内置行同形）——
+export interface QuotTierRules {
+  discountSelfMax: number; // 折扣率 ≤ 此值 → 自决
+  discountSupervisorMax: number; // 此值<折扣≤ 上限 → 主管；超上限 → 经理+gm
+  amountGmMinUsd: number; // ≥ 此金额 → 经理+gm
+  highRiskPayments: string[]; // 命中列表的付款风险 → 经理+gm
+  taxInclusiveUplift: boolean; // DDP/DAP/DPU 含目的国税费 → 升一档（至少主管）
+}
+
+/** 代码默认阈值（闭区间判定后严格小于：≤5% 走自决、>5% 走上级）。 */
+export const DEFAULT_QUOT_TIER_RULES: QuotTierRules = {
+  discountSelfMax: 0.05, // 折扣率 ≤5% → 自决
+  discountSupervisorMax: 0.1, // 5%<折扣≤10% → 主管；>10% → 经理+gm
+  amountGmMinUsd: 50000, // ≥USD50k → 经理+gm
+  highRiskPayments: ['high', 'extreme'], // 高/极高付款风险 → 经理+gm
+  taxInclusiveUplift: true,
+};
+
+/** 旧常量名保留为默认值别名（既有引用/单测不破坏）。 */
+export const DISCOUNT_SELF_MAX = DEFAULT_QUOT_TIER_RULES.discountSelfMax;
+export const DISCOUNT_SUP_MAX = DEFAULT_QUOT_TIER_RULES.discountSupervisorMax;
+export const AMOUNT_GM_MIN_USD = DEFAULT_QUOT_TIER_RULES.amountGmMinUsd;
+export const HIGH_RISK_PAYMENT: readonly string[] = DEFAULT_QUOT_TIER_RULES.highRiskPayments;
+
+/** 各维度分别定档后取最严；rules 缺省＝代码默认（台账未配参数时的回退）。 */
+export function resolveApprovalTier(input: ApprovalInput, rules: QuotTierRules = DEFAULT_QUOT_TIER_RULES): ApprovalTier {
   const tiers: ApprovalTier[] = [];
   const d = input.discountRate;
-  if (d > DISCOUNT_SUP_MAX) tiers.push('manager_gm');
-  else if (d > DISCOUNT_SELF_MAX) tiers.push('supervisor');
+  if (d > rules.discountSupervisorMax) tiers.push('manager_gm');
+  else if (d > rules.discountSelfMax) tiers.push('supervisor');
   else tiers.push('self');
-  if (input.amountUsd >= AMOUNT_GM_MIN_USD) tiers.push('manager_gm');
-  if (input.paymentRisk != null && HIGH_RISK_PAYMENT.includes(input.paymentRisk)) tiers.push('manager_gm');
-  if (input.taxInclusive) tiers.push('supervisor');
+  if (input.amountUsd >= rules.amountGmMinUsd) tiers.push('manager_gm');
+  if (input.paymentRisk != null && rules.highRiskPayments.includes(input.paymentRisk)) tiers.push('manager_gm');
+  if (input.taxInclusive && rules.taxInclusiveUplift) tiers.push('supervisor');
   return tiers.reduce<ApprovalTier>((acc, t) => (TIER_WIDTH[t] > TIER_WIDTH[acc] ? t : acc), 'self');
 }
 
@@ -91,39 +113,29 @@ export function approverValid(input: ApproverCheckInput): ApproverCheckResult {
   return { ok: true, selfDecision: false, reason: '严格上级审批' };
 }
 
-// —— 会签节点要求（不新增角色，duty_tag 派单）——
+// —— 会签节点要求（不新增角色，quotation_signer 派单）——
 export interface CountersignNeed {
-  tag: DutyTag;
+  tag: SignerFunction;
   required: boolean;
   reason: string;
 }
 
 /**
- * 需哪些职能会签：含成本链/税则口径确认→finance；条款合规（认证声明/出口管制/反倾销命中）→legal+tech。
- * P1：finance/legal 为首批；tech 会签随 P2（此处仅反倾销命中场景预留）。
+ * 需哪些职能会签（按产品类型）：财务对所有报价必签（核价/退税/关税口径确认）；
+ * 非标产品在财务之外追加产品会签（评估设计方案与核算成本）。标准品不需产品会签。
  */
-export function requiredCountersigns(input: {
-  hasCostChain: boolean;
-  taxInclusive: boolean;
-  antiDumpHit: boolean;
-  hasCertClaim: boolean;
-  exportControlled: boolean;
-}): CountersignNeed[] {
-  const needs: CountersignNeed[] = [];
-  needs.push({
-    tag: 'finance',
-    required: input.hasCostChain || input.taxInclusive,
-    reason: input.hasCostChain || input.taxInclusive ? '成本/退税/关税口径确认 → 财务会签' : '无成本/税费口径，免财务会签',
-  });
-  needs.push({
-    tag: 'legal',
-    required: input.antiDumpHit || input.hasCertClaim || input.exportControlled,
-    reason: input.antiDumpHit || input.hasCertClaim || input.exportControlled ? '认证声明/出口管制/反倾销命中 → 法务会签' : '无合规条款，免法务会签',
-  });
-  needs.push({
-    tag: 'tech',
-    required: input.antiDumpHit || input.exportControlled,
-    reason: input.antiDumpHit || input.exportControlled ? '反倾销/出口管制 → 技术会签' : '无技术条款，免技术会签',
-  });
-  return needs;
+export function requiredCountersigns(input: { productType: ProductType }): CountersignNeed[] {
+  const nonStandard = input.productType === 'non_standard';
+  return [
+    {
+      tag: 'finance',
+      required: true,
+      reason: '财务主管为必签环节（核价/退税/关税口径确认）',
+    },
+    {
+      tag: 'product',
+      required: nonStandard,
+      reason: nonStandard ? '非标（定制）产品 → 产品经理/产品部经理加签（评估设计方案与核算成本）' : '标准产品，免产品会签',
+    },
+  ];
 }

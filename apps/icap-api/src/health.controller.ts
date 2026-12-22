@@ -3,7 +3,7 @@ import { appPool } from '@icap/db/client';
 
 @Controller()
 export class HealthController {
-  // DB 自检：不可用明确报错，绝不静默回退无身份模式（M8-07 / WP-01 验收）
+  // DB 自检：不可用明确报错，绝不静默回退无身份模式（M9-06 / WP-01 验收）
   @Get('health')
   async health() {
     let db = 'unknown';

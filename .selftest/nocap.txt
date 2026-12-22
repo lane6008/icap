@@ -1,0 +1,16 @@
+﻿- POST /auth/login  → login
+- POST /auth/logout  → logout
+- GET /auth/me  → me
+- POST /auth/change-password  → changePassword
+- POST /auth/change-username  → changeUsername
+- POST /auth/forgot-password  → forgotPassword
+- POST /feishu/verify/issue  → issue
+- POST /feishu/verify/verify  → verify
+- GET /health  → health
+- POST /identity/heartbeat  → heartbeat
+- GET /identity/home-routes  → listHomeRoutes
+- GET /identity/home-routes/options  → homeRouteOptions
+- POST /ingest/webhook/:channel  → webhook
+- POST /sg-intake/inquiry  → inquiry
+- POST /sg-intake/diligence  → diligence
+- POST /calendar/deadline  → deadline

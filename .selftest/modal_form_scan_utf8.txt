@@ -1,0 +1,190 @@
+=== SUMMARY ===
+action.confirm: 3
+action.disabledHint: 1
+action.label: 1
+action.when: 13
+custom.attr: 51
+field.hint: 11
+field.json_type: 9
+field.option_nonhan: 1
+field.option_shown: 45
+field.placeholder: 12
+
+=== DETAIL ===
+
+## action.confirm (3)
+- M3/diligence:lists[0].rowActions[1] [弹窗] :: confirm => 退单/回收后该线索回到公海（待分派）可被他人认领，阶段回退到 S3 线索分派，理由写入事件时间轴留痕。确认？
+- M3/quotation:lists[0].rowActions[2] [弹窗] :: confirm => 取消后该报价单作废、未决会签节点撤销；符合条件时询盘退回前一状态（S6→S5）。确认？
+- M4/advisory:lists[0].rowActions[0] [弹窗] :: confirm => 经营级卡为全公司趋势/结构预警，采纳仅确认知悉并留痕（不针对单个询盘改派/回收/入队）。如需落地评审，请在对应 BI / 规则页推进。此操作留痕不可撤，请确认证据充分。
+
+## action.disabledHint (1)
+- M3/diligence:lists[0].rowActions[1] [弹窗] :: disabledHint => S8 已成交 / 已丢单为终态，不可退单/回收
+
+## action.label (1)
+- M6/sla-rule:actions[0] [弹窗] :: label => SLA 截止试算
+
+## action.when (13)
+- M3/diligence:lists[0].rowActions[1] [弹窗] :: when => 已派单线索退回公海（待分派），阶段一并回 S3 线索分派；理由必填并写入事件时间轴留痕（主动退单；被动回收走「分派」页回收扫描）
+- M3/quotation:lists[0].rowActions[2] [弹窗] :: when => 作废该报价单并撤销其未决会签节点；若该询盘已进入 S6 已报价且无其它已批准报价单，一并退回 S5 线索跟进
+- M3/won:lists[0].rowActions[0] [自定义弹窗:pi-studio] :: when => 打开专业 PI 与大货单制作工作台：AI 初稿（含明细行与大货生产要素），归属人可保存草稿、下载标准 Word/Excel 文档或审核提交会签
+- M3/won:lists[1].rowActions[0] [自定义弹窗:pi-studio] :: when => 打开专业 PI 与大货单制作工作台：AI 初稿（含明细行与大货生产要素），归属人可保存草稿、下载标准 Word/Excel 文档或审核提交会签
+- M5/customers:actions[1] [弹窗] :: when => Excel/CSV/vCard 解析后统一行结构提交；逐行过查重并返回错误报告
+- M6/calendar:actions[1] [弹窗] :: when => 节假日/调休/工作时段：SLA 计时、预警与对账全部依赖此基准
+- M9/sources:lists[0].rowActions[2] [自定义弹窗:email-config] :: when => 企业邮箱统一按 IMAP + 密码/授权码 连接；在弹框内可添加/删除多个邮箱账号，并设置自动采集间隔、每次拉取条数、收件文件夹与连接超时（密码为敏感项，保存后不回显，留空即不改）；LinkedIn 等邮箱代收渠道的登记情况在本弹框只读展示
+- M9/sources:lists[0].rowActions[3] [自定义弹窗:facebook-config] :: when => Facebook 主页私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个主页（应用密钥、回调校验令牌、主页访问令牌为敏感项，保存后不回显，留空即不改）
+- M9/sources:lists[0].rowActions[4] [自定义弹窗:instagram-config] :: when => Instagram 商务私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个 Instagram 专业账号（应用密钥、回调校验令牌、访问令牌为敏感项，保存后不回显，留空即不改）
+- M9/sources:lists[0].rowActions[5] [自定义弹窗:linkedin-config] :: when => LinkedIn 站内沟通按「采集方式」四选一：消息通知邮件转发（推荐，只登记通知邮箱与识别条件，由企业邮箱源代拉）/ 官方线索同步 / 第三方消息接口 / 浏览器自动化（应用密钥、邮箱密码、访问令牌为敏感项，保存后不回显，留空即不改）
+- M9/sources:lists[0].rowActions[6] [自定义弹窗:whatsapp-config] :: when => WhatsApp 商业平台云接口配置：Meta 应用凭据 + WhatsApp 商业账号 + 实时回调接收（唯一入站通道）+ 客服窗口/媒体下载 + 号码池；可添加/删除多个号码（应用密钥、访问令牌、回调校验令牌为敏感项，保存后不回显，留空即不改）
+- M9/sources:lists[0].rowActions[8] [自定义弹窗:gemini-config] :: when => Gemini 联网检索参数：模型 / 接口地址 / 接口密钥 / 联网检索接地 / 超时 / 最大输出 / 语种，并在此维护业务场景
+- M11/identity:actions[0] [弹窗] :: when => 飞书用户标识与 ICAP 账号一一对应；留空即解除绑定
+
+## custom.attr (51)
+- pages/bi/ExternalImportPage.tsx:350 <Form.Item> :: extra => 支持 .xlsx / .csv（首行须为列名，最多 5000 行；.xls 请先另存为 .xlsx）或 .pdf / .doc / .docx / 图片文档，单个不超过 5MB。
+- pages/ops/EmailConfigModal.tsx:302 <Input> :: placeholder => sales@icap.demo
+- pages/ops/EmailConfigModal.tsx:319 <Input> :: placeholder => imap.exmail.qq.com
+- pages/ops/EmailConfigModal.tsx:331 <Input> :: placeholder => INBOX
+- pages/ops/EmailConfigModal.tsx:337 <Input> :: placeholder => smtp.exmail.qq.com
+- pages/ops/FacebookConfigModal.tsx:255 <Input> :: placeholder => 如 Facebook 主页私信
+- pages/ops/FacebookConfigModal.tsx:269 <Card> :: title => Meta 应用（实时回调与主动拉取共用）
+- pages/ops/FacebookConfigModal.tsx:275 <Input> :: placeholder => Meta 开发者后台应用编号
+- pages/ops/FacebookConfigModal.tsx:315 <Input> :: placeholder => https://your-domain/api/ingest/webhook/facebook
+- pages/ops/FacebookConfigModal.tsx:420 <Input> :: placeholder => 如 2026-12-01T00:00:00Z
+- pages/ops/FacebookConfigModal.tsx:450 <Input> :: placeholder => 如 ICAP 官方主页
+- pages/ops/GeminiConfigModal.tsx:158 <Input> :: placeholder => Gemini 联网搜索
+- pages/ops/InstagramConfigModal.tsx:275 <Input> :: placeholder => 如 Instagram 商务私信
+- pages/ops/InstagramConfigModal.tsx:289 <Card> :: title => Meta 应用（可与 Facebook 渠道共用同一应用）
+- pages/ops/InstagramConfigModal.tsx:295 <Input> :: placeholder => Meta 开发者后台应用编号
+- pages/ops/InstagramConfigModal.tsx:351 <Input> :: placeholder => https://your-domain/api/ingest/webhook/instagram
+- pages/ops/InstagramConfigModal.tsx:459 <Input> :: placeholder => 如 2026-12-01T00:00:00Z
+- pages/ops/InstagramConfigModal.tsx:465 <Card> :: title => Instagram 专业账号列表（一个数据源可采集多个账号）
+- pages/ops/InstagramConfigModal.tsx:495 <Input> :: placeholder => 如 ICAP 官方 IG
+- pages/ops/LinkedinConfigModal.tsx:462 <Input> :: placeholder => 如 LinkedIn 站内沟通
+- pages/ops/LinkedinConfigModal.tsx:495 <Card> :: title => 通知邮件识别条件（命中即改归 LinkedIn，由企业邮箱源入库前应用）
+- pages/ops/LinkedinConfigModal.tsx:501 <Input> :: placeholder => linkedin.com
+- pages/ops/LinkedinConfigModal.tsx:510 <Select> :: placeholder => 英文邮件标题关键词，如 sent you a message（发来新消息）
+- pages/ops/LinkedinConfigModal.tsx:525 <Input> :: placeholder => 可留空，如 linkedin.com/messages
+- pages/ops/LinkedinConfigModal.tsx:541 <Card> :: title => 接收 LinkedIn 通知邮件的邮箱（登记用，可多个；拉取由企业邮箱源统一执行）
+- pages/ops/LinkedinConfigModal.tsx:562 <Input> :: placeholder => 如 销售 LinkedIn 账号
+- pages/ops/LinkedinConfigModal.tsx:568 <Input> :: placeholder => sales@icap.demo
+- pages/ops/LinkedinConfigModal.tsx:632 <Card> :: title => LinkedIn 应用（OAuth 2.0）
+- pages/ops/LinkedinConfigModal.tsx:638 <Input> :: placeholder => 填写 LinkedIn 应用的客户端编号
+- pages/ops/LinkedinConfigModal.tsx:654 <Input> :: placeholder => https://your-domain/api/linkedin/callback
+- pages/ops/LinkedinConfigModal.tsx:717 <Input> :: placeholder => https://your-domain/api/ingest/webhook/linkedin
+- pages/ops/LinkedinConfigModal.tsx:768 <Input> :: placeholder => urn:li:sponsoredAccount:520866471 或 urn:li:organization:5622087
+- pages/ops/LinkedinConfigModal.tsx:779 <Input> :: placeholder => 如 ICAP 广告账号
+- pages/ops/LinkedinConfigModal.tsx:785 <Input> :: placeholder => 2027-01-15T00:00:00Z
+- pages/ops/LinkedinConfigModal.tsx:857 <Input> :: placeholder => https://api.unipile.com/api/v1
+- pages/ops/LinkedinConfigModal.tsx:875 <Card> :: title => 要采集的 LinkedIn 账号（可多个）
+- pages/ops/LinkedinConfigModal.tsx:893 <Input> :: placeholder => 如 Unipile 平台分配的账号编号
+- pages/ops/LinkedinConfigModal.tsx:899 <Input> :: placeholder => 如 ICAP 销售 A
+- pages/ops/LinkedinConfigModal.tsx:950 <Input> :: placeholder => https://www.linkedin.com/company/icap-demo
+- pages/ops/LinkedinConfigModal.tsx:956 <Input> :: placeholder => /data/linkedin-profile
+- pages/ops/LinkedinConfigModal.tsx:1014 <Input> :: placeholder => 如 2026-12-01T00:00:00Z
+- pages/ops/WhatsAppConfigModal.tsx:348 <Input> :: placeholder => 如 WhatsApp 商务号
+- pages/ops/WhatsAppConfigModal.tsx:362 <Card> :: title => Meta 应用与 WhatsApp 商业账号
+- pages/ops/WhatsAppConfigModal.tsx:368 <Input> :: placeholder => Meta 开发者后台应用编号
+- pages/ops/WhatsAppConfigModal.tsx:384 <Input> :: placeholder => 如 1055300111660806（Meta 后台 WhatsApp 接口设置页）
+- pages/ops/WhatsAppConfigModal.tsx:406 <Input> :: placeholder => 2026-12-11T12:00:00Z
+- pages/ops/WhatsAppConfigModal.tsx:438 <Input> :: placeholder => https://your-domain/api/ingest/webhook/whatsapp
+- pages/ops/WhatsAppConfigModal.tsx:549 <Input> :: placeholder => 请按 Meta 后台模板命名空间原样填写
+- pages/ops/WhatsAppConfigModal.tsx:601 <Input> :: placeholder => 如 2026-12-01T00:00:00Z
+- pages/ops/WhatsAppConfigModal.tsx:607 <Card> :: title => WhatsApp 号码列表（号码池轮换 · 一个数据源可挂多个号码）
+- pages/ops/WhatsAppConfigModal.tsx:644 <Input> :: placeholder => 如 ICAP Packaging
+
+## field.hint (11)
+- M2/list:actions[0] [弹窗] 字段 limit :: hint => 按事件时间倒序取前 N 条差异
+- M2/list:lists[0].rowActions[0] [弹窗] 字段 to :: hint => 本弹框是「人工判断 → 改判」：点「确认改判」后该单审核方式变「改判」并记录审核人（此时本项必选）；自己无法判定请点「提交上级审核」——此时本项可不选，不改当前结论与等级，只落待处理队列；挂起等人工判断由 Agent 在判定不了时自动转人工，无需人工发起
+- M2/ledger:lists[0].rowActions[0] [弹窗] 字段 to :: hint => 本弹框是「人工判断 → 改判」：提交后该单审核方式变「改判」并记录审核人；挂起等人工判断由 Agent 在判定不了时自动转人工（自动落人工判断队列），无需人工发起
+- M3/sample:actions[0] [弹窗] 字段 voucher :: hint => 支持图片（PNG / JPEG / WEBP / GIF）与 PDF，单个不超过 5MB；可先不传，后续补登记
+- M3/won:lists[0].rowActions[1] [弹窗] 字段 pi :: hint => 必传：销售合同 / PI（图片 PNG / JPEG / WEBP / GIF 或 PDF，单个 ≤5MB）；可先点下方「归档当前 PI 并校验」预归档并刷新门禁，直接点「确认赢单」也会一并归档
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage :: hint => 目标阶段选「S5 商机跟进」时必填：首响 / 二次跟进 / 三次跟进（环节间只能相邻推进）；其余阶段留空
+- M6/calendar:actions[0] [弹窗] 字段 workStart :: hint => 格式 HH:mm，如 09:00
+- M6/calendar:actions[0] [弹窗] 字段 workEnd :: hint => 格式 HH:mm，须晚于上班时刻
+- M6/calendar:actions[0] [弹窗] 字段 tz :: hint => 时区名，如 Asia/Shanghai
+- M7/entries:actions[0] [弹窗] 字段 attachment :: hint => 可选：上传图片 / 音频 / 视频 / PDF，单个 ≤10MB；随条目一同归档，可在行内「查看附件」预览下载
+- M9/sources:lists[0].rowActions[0] [弹窗] 字段 scenarios :: hint => 背调采集场景仅允许单次手动发起（在 M3 背调页选源），不会被定时调度自动采集
+
+## field.json_type (9)
+- M3/quotation:lists[0].rowActions[0] [弹窗] 字段 elements :: json_type => mode=fields placeholder=(默认) default=null
+- M3/quotation:lists[0].rowActions[1] [弹窗] 字段 elements :: json_type => mode=fields placeholder=(默认) default=null
+- M3/quotation:lists[1].rowActions[1] [弹窗] 字段 elements :: json_type => mode=fields placeholder=(默认) default=null
+- M3/quotation:lists[2].rowActions[3] [弹窗] 字段 elements :: json_type => mode=fields placeholder=(默认) default=null
+- M5/customers:actions[1] [弹窗] 字段 rows :: json_type => mode=rows placeholder=(默认) default=null
+- M5/customers:lists[0].rowActions[0] [弹窗] 字段 socialLinks :: json_type => mode=fields placeholder=(默认) default=null
+- M7/entries:actions[0] [弹窗] 字段 fields :: json_type => mode=kv placeholder=(默认) default=null
+- M9/guardrail:actions[1] [弹窗] 字段 refs :: json_type => mode=tags placeholder=输入编号后按回车添加，可添加多个 default=null
+- M9/guardrail:actions[1] [弹窗] 字段 payload :: json_type => mode=kv placeholder=(默认) default=null
+
+## field.option_nonhan (1)
+- M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms :: paypal => PayPal
+
+## field.option_shown (45)
+- M2/list:lists[0].rowActions[0] [弹窗] 字段 level :: B => B 级
+- M2/ledger:actions[1] [弹窗] 字段 channel :: mic => 中国制造网(MIC)
+- M2/ledger:actions[1] [弹窗] 字段 channel :: whatsapp => WhatsApp 商务号
+- M2/ledger:actions[1] [弹窗] 字段 channel :: facebook => Facebook 私信
+- M2/ledger:actions[1] [弹窗] 字段 channel :: instagram => Instagram 私信
+- M2/ledger:actions[1] [弹窗] 字段 channel :: linkedin => LinkedIn 私信
+- M3/won:lists[0].rowActions[1] [弹窗] 字段 toStage :: S8 => S8 赢单
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S1 => S1 询盘采集
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S2 => S2 询盘审核
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S3 => S3 线索分派
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S4 => S4 背调
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S5 => S5 商机跟进
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S6 => S6 报价
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S7 => S7 寄样
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage :: S8 => S8 赢单
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage :: S5-1 => S5-1 首响
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage :: S5-2 => S5-2 二次跟进
+- M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage :: S5-3 => S5-3 三次跟进
+- M5/customers:actions[0] [弹窗] 字段 level :: B => B 级
+- M5/customers:actions[0] [弹窗] 字段 sourceChannel :: mic => 中国制造网(MIC)
+- M5/customers:actions[0] [弹窗] 字段 sourceChannel :: whatsapp => WhatsApp 商务号
+- M5/customers:actions[0] [弹窗] 字段 sourceChannel :: facebook => Facebook 私信
+- M5/customers:actions[0] [弹窗] 字段 sourceChannel :: instagram => Instagram 私信
+- M5/customers:actions[0] [弹窗] 字段 sourceChannel :: linkedin => LinkedIn 私信
+- M5/customers:actions[1] [弹窗] 字段 sourceChannel :: mic => 中国制造网(MIC)
+- M5/customers:actions[1] [弹窗] 字段 sourceChannel :: whatsapp => WhatsApp 商务号
+- M5/customers:actions[1] [弹窗] 字段 sourceChannel :: facebook => Facebook 私信
+- M5/customers:actions[1] [弹窗] 字段 sourceChannel :: instagram => Instagram 私信
+- M5/customers:actions[1] [弹窗] 字段 sourceChannel :: linkedin => LinkedIn 私信
+- M5/customers:lists[0].rowActions[0] [弹窗] 字段 level :: B => B 级
+- M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms :: paypal => PayPal
+- M9/sources:actions[0] [弹窗] 字段 channelType :: mic => 中国制造网(MIC)
+- M9/sources:actions[0] [弹窗] 字段 channelType :: whatsapp => WhatsApp 商务号
+- M9/sources:actions[0] [弹窗] 字段 channelType :: facebook => Facebook 私信
+- M9/sources:actions[0] [弹窗] 字段 channelType :: instagram => Instagram 私信
+- M9/sources:actions[0] [弹窗] 字段 channelType :: linkedin => LinkedIn 私信
+- M9/sources:actions[0] [弹窗] 字段 channelType :: gemini_search => Gemini 联网搜索
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 inquiryTypes :: tm => TM 咨询
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 inquiryTypes :: rfq => RFQ 报价请求
+- M9/workbench-task:actions[0] [弹窗] 字段 targetRoute :: /app/M8/first-response => 外贸工具箱 · 首响 SLA 倒计时
+- M9/workbench-task:actions[0] [弹窗] 字段 targetRoute :: /app/M8/container => 外贸工具箱 · CBM 与柜型估算
+- M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute :: /app/M8/first-response => 外贸工具箱 · 首响 SLA 倒计时
+- M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute :: /app/M8/container => 外贸工具箱 · CBM 与柜型估算
+- M11/notify:actions[0] [弹窗] 字段 link :: /app/M8/first-response => 外贸工具箱 · 首响 SLA 倒计时
+- M11/notify:actions[0] [弹窗] 字段 link :: /app/M8/container => 外贸工具箱 · CBM 与柜型估算
+
+## field.placeholder (12)
+- M3/sample:actions[0] [弹窗] 字段 note :: placeholder => 例：寄 2 套 30ml 玻璃瓶样品，顺丰 SF1234567890
+- M5/customers:actions[0] [弹窗] 字段 sourceDetail :: placeholder => 如 广交会 2026 春季 / 阿里国际站 XX 店铺
+- M5/customers:lists[0].rowActions[0] [弹窗] 字段 sourceDetail :: placeholder => 如 广交会 2026 春季 / 阿里国际站 XX 店铺
+- M6/calendar:actions[0] [弹窗] 字段 tz :: placeholder => Asia/Shanghai
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 tokenExpireAt :: placeholder => 2026-12-11T12:00:00Z
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 scope :: placeholder => 如 en.read,rfq.read
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 apiEndpoint :: placeholder => https://api.alibaba.com/...
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 apiMethod :: placeholder => 如 alibaba.enquiry.list
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 sinceCursor :: placeholder => 如 2026-12-11T00:00:00Z 或平台游标值
+- M9/sources:lists[0].rowActions[1] [弹窗] 字段 site :: placeholder => 如 www.alibaba.com
+- M9/model-selection:lists[0].rowActions[0] [弹窗] 字段 model :: placeholder => 如 qwen-max
+- M10/username:forms[0] [弹窗] 字段 newUsername :: placeholder => 如 zhangsan01
+
+## optionsFrom 动态候选（共 8 处）
+- M3/assign-sea:actions[1] [弹窗] 字段 toPersonId :: GET /assign/candidates labelKey=label sampleLabel="undefined（负载 0）" filter=
+- M6/approval-delegation:actions[0] [弹窗] 字段 enforcerKey :: GET /approval/enforcer-candidates labelKey=label sampleLabel="" filter=(row, values) => Boolean(values.kind) && row.kind === values.kind
+- M6/approval-delegation:actions[2] [弹窗] 字段 targetItemId :: GET /approval/options labelKey=label sampleLabel="" filter=
+- M6/approval-delegation:actions[2] [弹窗] 字段 delegatorId :: GET /system/signers/user-options labelKey=label sampleLabel="" filter=
+- M6/approval-delegation:actions[2] [弹窗] 字段 delegateeId :: GET /system/signers/user-options labelKey=label sampleLabel="" filter=
+- M9/ferry:actions[0] [弹窗] 字段 sourceId :: GET /ingest/sources labelKey=label sampleLabel="code_label（无）" filter=(r) => r.region === 'sg' && r.enabled !== false
+- M9/model-selection:lists[0].rowActions[0] [弹窗] 字段 provider :: GET /system/models/options labelKey=label sampleLabel="" filter=
+- M9/home-jump:lists[0].rowActions[0] [弹窗] 字段 route :: GET /identity/home-routes/options labelKey=label sampleLabel="" filter=

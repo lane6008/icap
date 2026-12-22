@@ -1,10 +1,10 @@
-// 采集入库端点（WP-04 / M2-01-01、M2-02、M2-03、M2-04、M8-01）。
+// 采集入库端点（WP-04 / M2-01-01 采集、M2-02 台账、M2-03 采集数据源、M9-01 数据源配置）。
 // - POST /ingest/webhook/:channel  机器入站（官网 Webhook）：共享令牌校验（完整 HMAC/IP 白名单见 WP-14）。
 // - POST /ingest/manual            手动新增（过同一入库流水线；三道关在 WP-05 强制，不绕过）。
 // - POST /ingest/pull/:channel     主动拉取一个渠道（定时采集入口）。
 // - 数据源配置与健康度：GET/POST /ingest/sources、POST /ingest/sources/:id/health。
 // - 采集计划（业务口）：PATCH /ingest/sources/:id/plan 与批量 PATCH /ingest/sources/plan（channel:plan，仅 启用 / 业务场景 / 自动采集间隔）。
-// - 台账只读：GET /ingest/raw（M2-03，不可改）。
+// - 台账只读：GET /ingest/raw（M2-02，不可改）。
 import {
   BadRequestException,
   Body,
@@ -99,7 +99,7 @@ export class IngestController {
     return this.ingest.pullChannel(channel as Channel, sourceId ? Number(sourceId) : null);
   }
 
-  // —— 数据源配置（M2-04 / M8-01）——
+  // —— 数据源配置（M2-03 / M9-01）——
   // ?scenario=inquiry_collect|background_check 可按业务场景过滤（不传=全量）。
   @Get('sources')
   @UseGuards(PermissionGuard)
@@ -174,7 +174,7 @@ export class IngestController {
     return res;
   }
 
-  // —— 修改数据源配置（M8-01，运维口）：仅更新传入字段，渠道类型不可改 ——
+  // —— 修改数据源配置（M9-01，运维口）：仅更新传入字段，渠道类型不可改 ——
   // 采集计划三字段（启用 / 业务场景 / 自动采集间隔）属业务口 channel:plan：
   // 仅持 channel:edit 的调用方不得借本端点改计划，防越权（同时持有 channel:plan 者不受限）。
   @Patch('sources/:id')
@@ -266,7 +266,7 @@ export class IngestController {
     return this.ingest.ingestCards(Number(body.sourceId), Array.isArray(body.cards) ? body.cards : []);
   }
 
-  // —— 采集台账（M2-03）：原始件仅追加留痕，只读；带出三道关后的状态，可操作但不可删除 ——
+  // —— 采集台账（M2-02）：原始件仅追加留痕，只读；带出三道关后的状态，可操作但不可删除 ——
   @Get('raw')
   @UseGuards(PermissionGuard)
   @RequireCapability('inquiry:view')

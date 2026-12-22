@@ -1,4 +1,4 @@
-// M6-04/05 分派与公私海规则：校验回落 + 生命周期阈值注入。
+// M6-05 分派与公私海规则：校验回落 + 生命周期阈值注入。
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ASSIGN_RULE, normalizeAssignRule, validateAssignRule } from './assign-rule.js';
 import { claimReleaseAt, computeProtectionEnd, evaluateRecycle, reminderAt } from './lifecycle.js';

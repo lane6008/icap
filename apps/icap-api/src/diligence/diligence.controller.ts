@@ -67,7 +67,7 @@ export class DiligenceController {
     @Param('id') id: string,
     @Body() body: { to: ReviewStatus; reason?: string },
     @Req() req: AuthedReq,
-  ): Promise<{ reviewStatus: ReviewStatus; statusLabel: string; escalation?: { queueId: number; assignedRole: string; dueAt: string | null } }> {
+  ): Promise<{ reviewStatus: ReviewStatus; statusLabel: string; admittedCustomerId: number | null; escalation?: { queueId: number; assignedRole: string; dueAt: string | null } }> {
     return this.diligence.review(Number(id), body.to, body.reason, req.user!.userId, req.user?.roles ?? []);
   }
 }

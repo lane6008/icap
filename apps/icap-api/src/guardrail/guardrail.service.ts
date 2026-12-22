@@ -1,10 +1,12 @@
-// 风控闸门 + 安全护栏编排（WP-14 / M8-05/06）。
+// 风控闸门 + 安全护栏编排（WP-14 / M6-08/06）。
 // 四道防线落地：事前识别（入站注入清洗 + DLP）、事中拦截（执行前三态授权 + 熔断，硬规则不可降级）、
 //   事后恢复（批量阈值审批 + 软删除留快照 + 整轮回滚）、全程留痕（agent_audit_event 仅追加，traceId 回放）。
 // 判定口径全部下沉 @icap/domain security/*；本服务串联策略加载 + 配置"保存前跑通才生效" + 审计。
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
+import { ApprovalRegistryService } from '../approval/approval-registry.service.js';
+import { FeishuService } from '../feishu/feishu.service.js';
 import {
   approveSnapshot,
   allowIntoContext,
@@ -72,6 +74,11 @@ export interface ActionInput {
 @Injectable()
 export class GuardrailService {
   private readonly logger = new Logger('guardrail');
+
+  constructor(
+    @Optional() private readonly registry?: ApprovalRegistryService,
+    @Optional() private readonly feishu?: FeishuService,
+  ) {}
 
   // —— 事前识别：入站注入 + 出口 DLP ——
   /**
@@ -215,7 +222,7 @@ export class GuardrailService {
     return rows[0];
   }
 
-  // —— 闸门项目清单 + 变更审批（M8-05 列表 + 操作）——
+  // —— 闸门项目清单 + 变更审批（M6-08 列表 + 操作）——
   // 纪律：阈值只能经「申请 → 审批（不得自审）→ 跑测试集全通过才生效」变更；整包直存接口已从控制器撤下。
   /** 逐项列出闸门阈值（项目 / 阈值 / 状态），供列表页逐行操作。 */
   async listRiskGateItems(): Promise<Array<Record<string, unknown>>> {
@@ -274,6 +281,20 @@ export class GuardrailService {
     if (dupRow) {
       throw new ConflictException({ code: 'ITEM_CHANGE_PENDING', message: `该项目已有待审批变更（#${Number(dupRow.id)}），请先审批或驳回` });
     }
+    // M6-10 台账：risk_gate.change 停用 → 跳过审批环节，变更跑测试集后直接生效（申请行仍落库留痕 + 告警）
+    if (this.registry && (await this.registry.actionFor('risk_gate.change')) === 'skip') {
+      const ins = await appPool.query<{ id: number }>(
+        `INSERT INTO rule_change_request (org_id, rule_code, proposed_config, reason, status, requested_by)
+         VALUES ($1,$2,$3::jsonb,$4,'pending_review',$5) RETURNING id`,
+        [ORG_ID, RISK_GATE_RULE_CODE, JSON.stringify({ item: def.key, value: coerced.value }), reason, actorUserId],
+      );
+      const reqId = Number(ins.rows[0]?.id ?? 0);
+      this.logger.warn(
+        JSON.stringify({ event: 'registry_gate_skipped', enforcerKey: 'risk_gate.change', requestId: reqId, item: def.key, note: '台账已停用「风控闸门阈值变更审批」，本次变更跳过审批直接生效（告警留痕）' }),
+      );
+      await this.#applyRiskGateItem(def.key, coerced.value, actorUserId, reqId, '台账停用·跳过审批直接生效');
+      return { id: reqId, status: 'approved' };
+    }
     const { rows } = await appPool.query<{ id: number; status: string }>(
       `INSERT INTO rule_change_request (org_id, rule_code, proposed_config, reason, status, requested_by)
        VALUES ($1,$2,$3::jsonb,$4,'pending_review',$5) RETURNING id, status`,
@@ -282,6 +303,17 @@ export class GuardrailService {
     await this.#audit(actorUserId, 'risk_gate_change_propose', 'ask', { item: def.key, tool: 'risk_gate' });
     const created = rows[0];
     if (!created) throw new Error('变更申请写入失败');
+    if (this.feishu) {
+      const reqId = Number(created.id);
+      const capIds = await this.feishu.findUsersByCapability('risk_gate:edit', { excludeUserIds: [actorUserId] });
+      const delegIds = await this.feishu.findDelegateeUserIds('risk_gate.change', { excludeUserIds: [actorUserId] });
+      await this.feishu.notifyApprovalBatch([...new Set([...capIds, ...delegIds])].map((userId) => ({ userId })), {
+        title: '风控阈值审批提醒：您有新的闸门阈值变更待审批',
+        body: `风控阈值变更申请 #${reqId} 已提交待审批（申请人除外，禁止自审），变更理由：${reason}，请及时审批或驳回。`,
+        link: '/app/M6/risk',
+        traceId: `aq_rg_${reqId}`,
+      });
+    }
     return { id: Number(created.id), status: created.status };
   }
 
@@ -296,9 +328,21 @@ export class GuardrailService {
     }
     const def = findRiskGateItem(req.item);
     if (!def) throw new BadRequestException({ code: 'RISK_GATE_ITEM_UNKNOWN', message: `未知闸门项目 ${req.item}` });
+    const r = await this.#applyRiskGateItem(def.key, req.value, actorUserId, id, '审批通过');
+    return { status: 'approved', ...r };
+  }
+
+  /** 应用单项阈值变更（审批通过 / 台账停用直接生效共用）：合并新值 → 校验 → 跑测试集；全通过才激活。 */
+  async #applyRiskGateItem(
+    itemKey: string,
+    value: RiskGateItemValue,
+    actorUserId: number,
+    requestId: number | null,
+    reviewNote: string,
+  ): Promise<{ version: number; activated: boolean; warnings: string[]; suite: { passed: number; total: number; allPassed: boolean } }> {
     const row = await this.#readRiskGateRow();
     const current = validateRiskGateConfig(row?.config ?? {}).effective;
-    const validation = validateRiskGateConfig(applyRiskGateItem(current, def.key, req.value));
+    const validation = validateRiskGateConfig(applyRiskGateItem(current, itemKey, value));
     const suite = runGateTestSuite(validation.effective);
     const activated = suite.allPassed;
     const version = await tx(async (q) => {
@@ -315,17 +359,19 @@ export class GuardrailService {
       const appliedRow = applied.rows[0];
       if (!appliedRow) throw new Error('闸门配置写入失败');
       const ver = Number(appliedRow.version);
-      await q(
-        `UPDATE rule_change_request
-            SET status='approved', reviewed_by=$3, reviewed_at=now(), review_note='审批通过', applied_version=$4, updated_at=now()
-          WHERE org_id=$1 AND id=$2`,
-        [ORG_ID, id, actorUserId, ver],
-      );
+      if (requestId != null) {
+        await q(
+          `UPDATE rule_change_request
+              SET status='approved', reviewed_by=$3, reviewed_at=now(), review_note=$5, applied_version=$4, updated_at=now()
+            WHERE org_id=$1 AND id=$2`,
+          [ORG_ID, requestId, actorUserId, ver, reviewNote],
+        );
+      }
       return ver;
     });
-    await this.#audit(actorUserId, 'risk_gate_change_approve', activated ? 'allow' : 'ask', { id, item: def.key, activated, warnings: validation.warnings, tool: 'risk_gate' });
-    this.logger.log(JSON.stringify({ event: 'risk_gate_change_approve', id, item: def.key, activated, passed: suite.passed, total: suite.total }));
-    return { status: 'approved', version, activated, warnings: validation.warnings, suite: { passed: suite.passed, total: suite.total, allPassed: suite.allPassed } };
+    await this.#audit(actorUserId, 'risk_gate_change_approve', activated ? 'allow' : 'ask', { id: requestId, item: itemKey, activated, warnings: validation.warnings, tool: 'risk_gate' });
+    this.logger.log(JSON.stringify({ event: 'risk_gate_change_approve', id: requestId, item: itemKey, activated, passed: suite.passed, total: suite.total }));
+    return { version, activated, warnings: validation.warnings, suite: { passed: suite.passed, total: suite.total, allPassed: suite.allPassed } };
   }
 
   /** 审批驳回：变更不生效，配置保持原值。 */
@@ -374,6 +420,16 @@ export class GuardrailService {
       [ORG_ID, input.scope, input.actorType ?? 'user', input.actorId ?? null, input.affectedCount, input.destructive, batch.requiresApproval, status, JSON.stringify(input.refs ?? []), JSON.stringify(input.payload ?? {}), input.traceId ?? randomUUID()],
     );
     await this.#audit(input.actorId ?? 0, 'snapshot_create', batch.requiresApproval ? 'ask' : 'allow', { scope: input.scope, count: input.affectedCount, status, tool: 'snapshot' });
+    if (batch.requiresApproval && this.feishu) {
+      const snapId = Number(rows[0].id);
+      const ids = await this.feishu.findUsersByCapability('snapshot:rollback', { excludeUserIds: input.actorId != null ? [input.actorId] : [] });
+      await this.feishu.notifyApprovalBatch(ids.map((userId) => ({ userId })), {
+        title: '快照审批提醒：有批量操作数据快照待审批',
+        body: `数据快照 #${snapId}（范围 ${input.scope}，影响 ${input.affectedCount} 条${input.destructive ? '，破坏性批量操作' : ''}）超过批量阈值，须审批通过后方可继续，请及时处理。`,
+        link: '/app/M9/guardrail',
+        traceId: `aq_snap_${snapId}`,
+      });
+    }
     return { id: Number(rows[0].id), status, requiresApproval: batch.requiresApproval };
   }
 

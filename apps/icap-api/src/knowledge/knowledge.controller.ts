@@ -11,7 +11,7 @@ import type { Request } from 'express';
 import type { EvidenceTier, KnowledgeType, VerifyAction } from '@icap/domain';
 import { PermissionGuard } from '../auth/permission.guard.js';
 import { RequireCapability } from '../auth/capability.decorator.js';
-import { KnowledgeService, type CreateEntryInput, type SearchResponse } from './knowledge.service.js';
+import { KnowledgeService, type AttachmentView, type CreateEntryInput, type SearchResponse } from './knowledge.service.js';
 
 type AuthedReq = Request & { user?: { userId: number; roles?: string[] } };
 
@@ -48,6 +48,13 @@ export class KnowledgeController {
   @RequireCapability('knowledge:view')
   async get(@Param('id') id: string): Promise<unknown> {
     return this.knowledge.get(Number(id));
+  }
+
+  // 单条附件内容（base64）：详情只回元数据，点具体附件时按索引单独读取（与寄样凭证同口径）。
+  @Get('entries/:id/attachments/:idx')
+  @RequireCapability('knowledge:view')
+  async attachment(@Param('id') id: string, @Param('idx') idx: string): Promise<AttachmentView> {
+    return this.knowledge.getAttachment(Number(id), Number(idx));
   }
 
   @Post('entries/:id/verify')

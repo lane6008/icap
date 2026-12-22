@@ -1,0 +1,27 @@
+PASS | 外部资料列表存在渠道媒体投放明细表（渠道投放与费用分类） | id=6 rowCount=132
+PASS | 表格行列解析完整且原件已落库 | dataKind=table rows=132 fileSize=10427 period=2026-01-01~2026-12-31
+PASS | 详情表头为 12 个中文列（含媒体平台/投放费用/成交金额） | 月份/媒体平台/广告产品/目标市场/展示量/点击量/询盘数/有效询盘数/报价数/赢单数/投放费用(USD)/成交金额(USD)
+PASS | 覆盖 Meta、Google、阿里国际站、LinkedIn 四大投流平台 | Meta,Google,阿里国际站,LinkedIn
+PASS | 可下载标准 xlsx 原件（PK zip 头） | bytes=10427
+PASS | 未登录访问 ROI 接口被拒 | status=401
+PASS | sinceDays=7 KPI 与公式自洽（ROAS/ROI/CPL/有效询盘成本/CAC） | spend=109667 rev=615800 roas=5.62 cpl=49.4
+PASS | sinceDays=7 月度趋势覆盖近 12 个自然月不受窗口截断 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=7 6 阶段漏斗单调不增
+PASS | sinceDays=30 KPI 与公式自洽（ROAS/ROI/CPL/有效询盘成本/CAC） | spend=272509 rev=1542300 roas=5.66 cpl=50.4
+PASS | sinceDays=30 月度趋势覆盖近 12 个自然月不受窗口截断 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=30 6 阶段漏斗单调不增
+PASS | sinceDays=90 KPI 与公式自洽（ROAS/ROI/CPL/有效询盘成本/CAC） | spend=606815 rev=3554600 roas=5.86 cpl=51.6
+PASS | sinceDays=90 月度趋势覆盖近 12 个自然月不受窗口截断 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=90 6 阶段漏斗单调不增
+PASS | sinceDays=365 KPI 与公式自洽（ROAS/ROI/CPL/有效询盘成本/CAC） | spend=1685127 rev=9400000 roas=5.58 cpl=55.4
+PASS | sinceDays=365 月度趋势覆盖近 12 个自然月不受窗口截断 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=365 6 阶段漏斗单调不增
+PASS | 全年四大平台齐全且预算份额合计为 100% | 阿里国际站,Google,Meta,LinkedIn shareSum=1.0000
+PASS | 11 条广告产品线均带中文平台名 platformLabel
+PASS | 产品线 ROAS 高低分化明显（满足四象限展示区分度） | min=2.44 max=7.26
+PASS | 平台筛选 platform=Meta 只聚合 Meta 数据 | byProduct=3
+PASS | 一线角色 sales_rep（zhengshiyi）无 analytics:view 权限访问被拒 403 | status=403
+PASS | M4-01 经营总览与 M4-03 运营统计均已挂载 ROI 分析区
+PASS | ROI 组件无蓝框 Alert type="info" 且图表标题全中文
+PASS | 知识库条目数前后不变（外部投放数据不纳入知识库） | 8 -> 8
+SUMMARY | pass=26 fail=0

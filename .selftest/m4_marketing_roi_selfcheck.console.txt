@@ -1,0 +1,26 @@
+﻿PASS | 澶栭儴璧勬枡鍒楄〃瀛樺湪娓犻亾濯掍綋鎶曟斁鏄庣粏琛紙娓犻亾鎶曟斁涓庤垂鐢ㄥ垎绫伙級 | id=6 rowCount=132
+PASS | 琛ㄦ牸琛屽垪瑙ｆ瀽瀹屾暣涓斿師浠跺凡钀藉簱 | dataKind=table rows=132 fileSize=10427 period=2026-01-01~2026-12-31
+PASS | 璇︽儏琛ㄥご涓?12 涓腑鏂囧垪锛堝惈濯掍綋骞冲彴/鎶曟斁璐圭敤/鎴愪氦閲戦锛?| 鏈堜唤/濯掍綋骞冲彴/骞垮憡浜у搧/鐩爣甯傚満/灞曠ず閲?鐐瑰嚮閲?璇㈢洏鏁?鏈夋晥璇㈢洏鏁?鎶ヤ环鏁?璧㈠崟鏁?鎶曟斁璐圭敤(USD)/鎴愪氦閲戦(USD)
+PASS | 瑕嗙洊 Meta銆丟oogle銆侀樋閲屽浗闄呯珯銆丩inkedIn 鍥涘ぇ鎶曟祦骞冲彴 | Meta,Google,闃块噷鍥介檯绔?LinkedIn
+PASS | 鍙笅杞芥爣鍑?xlsx 鍘熶欢锛圥K zip 澶达級 | bytes=10427
+PASS | 鏈櫥褰曡闂?ROI 鎺ュ彛琚嫆 | status=401
+PASS | sinceDays=7 KPI 涓庡叕寮忚嚜娲斤紙ROAS/ROI/CPL/鏈夋晥璇㈢洏鎴愭湰/CAC锛?| spend=109667 rev=615800 roas=5.62 cpl=49.4
+PASS | sinceDays=7 鏈堝害瓒嬪娍瑕嗙洊杩?12 涓嚜鐒舵湀涓嶅彈绐楀彛鎴柇 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=7 6 闃舵婕忔枟鍗曡皟涓嶅
+PASS | sinceDays=30 KPI 涓庡叕寮忚嚜娲斤紙ROAS/ROI/CPL/鏈夋晥璇㈢洏鎴愭湰/CAC锛?| spend=272509 rev=1542300 roas=5.66 cpl=50.4
+PASS | sinceDays=30 鏈堝害瓒嬪娍瑕嗙洊杩?12 涓嚜鐒舵湀涓嶅彈绐楀彛鎴柇 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=30 6 闃舵婕忔枟鍗曡皟涓嶅
+PASS | sinceDays=90 KPI 涓庡叕寮忚嚜娲斤紙ROAS/ROI/CPL/鏈夋晥璇㈢洏鎴愭湰/CAC锛?| spend=606815 rev=3554600 roas=5.86 cpl=51.6
+PASS | sinceDays=90 鏈堝害瓒嬪娍瑕嗙洊杩?12 涓嚜鐒舵湀涓嶅彈绐楀彛鎴柇 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=90 6 闃舵婕忔枟鍗曡皟涓嶅
+PASS | sinceDays=365 KPI 涓庡叕寮忚嚜娲斤紙ROAS/ROI/CPL/鏈夋晥璇㈢洏鎴愭湰/CAC锛?| spend=1685127 rev=9400000 roas=5.58 cpl=55.4
+PASS | sinceDays=365 鏈堝害瓒嬪娍瑕嗙洊杩?12 涓嚜鐒舵湀涓嶅彈绐楀彛鎴柇 | months=2026-01,2026-02,2026-03,2026-04,2026-05,2026-06,2026-07,2026-08,2026-09,2026-10,2026-11,2026-12
+PASS | sinceDays=365 6 闃舵婕忔枟鍗曡皟涓嶅
+PASS | 鍏ㄥ勾鍥涘ぇ骞冲彴榻愬叏涓旈绠椾唤棰濆悎璁′负 100% | 闃块噷鍥介檯绔?Google,Meta,LinkedIn shareSum=1.0000
+PASS | 11 鏉″箍鍛婁骇鍝佺嚎鍧囧甫涓枃骞冲彴鍚?platformLabel
+PASS | 浜у搧绾?ROAS 楂樹綆鍒嗗寲鏄庢樉锛堟弧瓒冲洓璞￠檺灞曠ず鍖哄垎搴︼級 | min=2.44 max=7.26
+PASS | 骞冲彴绛涢€?platform=Meta 鍙仛鍚?Meta 鏁版嵁 | byProduct=3
+PASS | 涓€绾胯鑹?sales_rep锛坺hengshiyi锛夋棤 analytics:view 鏉冮檺璁块棶琚嫆 403 | status=403
+PASS | M4-01 缁忚惀鎬昏涓?M4-03 杩愯惀缁熻鍧囧凡鎸傝浇 ROI 鍒嗘瀽鍖?PASS | ROI 缁勪欢鏃犺摑妗?Alert type="info" 涓斿浘琛ㄦ爣棰樺叏涓枃
+PASS | 鐭ヨ瘑搴撴潯鐩暟鍓嶅悗涓嶅彉锛堝閮ㄦ姇鏀炬暟鎹笉绾冲叆鐭ヨ瘑搴擄級 | 8 -> 8
+SUMMARY | pass=26 fail=0

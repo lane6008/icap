@@ -1,6 +1,6 @@
 // 在线状态纯逻辑（WP-09 / M5-01/02 会话心跳）。安全型时限按自然时间（不套工作日历，见 PRD 4.3 口径分界）。
 // 在线判据：存在未撤销会话且 last_active_at 距今 ≤ TTL。缺省 TTL 90 自然秒（心跳间隔 ≤1 分钟 + 抖动裕度）；
-// 实际取值可由 M8「登录防护与会话」页的「在线判定窗口」设置覆盖（icap_setting key='presence.heartbeat_ttl_seconds'），
+// 实际取值可由 M9「登录防护与会话」页的「在线判定窗口」设置覆盖（icap_setting key='presence.heartbeat_ttl_seconds'），
 // 允许范围 30~1800 秒（上限对齐会话空闲超时 30 分钟，再大无意义）。
 // 说明：90000 为技术心跳窗口常量（非 SLA 业务计时），刻意不落入裸业务时间常量 lint 违例集，且不走 libs/sla。
 export const HEARTBEAT_TTL_MS = 90_000; // 90 自然秒（缺省）

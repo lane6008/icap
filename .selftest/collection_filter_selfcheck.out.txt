@@ -1,0 +1,31 @@
+0) 现值快照：剔除 [] / 目标 [] / active=true
+--- 1) 剔除国家命中 → rejected（inquiry_raw 仍留痕、不建档）---
+  ✓ 处置=rejected — disposition=rejected level=C
+  ✓ 不建客户 — customerId=null
+  ✓ 回带拦截依据（含「剔除国家」） — ["国别「PT 葡萄牙」命中采集过滤剔除国家，拦截入废单库（可申诉）"]
+--- 2) 显式国家字段（中文名）→ 归一为 ISO 码后命中剔除清单 ---
+  ✓ 处置=rejected — disposition=rejected
+  ✓ 理由含「NG 尼日利亚」中文回显 — ["国别「NG 尼日利亚」命中采集过滤剔除国家，拦截入废单库（可申诉）"]
+--- 3) 目标清单非空、国别不在其中 → review + region_review 队列 ---
+  ✓ 处置=review — disposition=review
+  ✓ 理由含「目标国家清单」 — ["国别「BR 巴西」不在目标国家清单（2 个）内，放行但转人工复核"]
+--- 4) 目标清单清空 → 同一巴西询盘不再因国别转人工 ---
+  ✓ 处置≠review（国别不参与） — disposition=accepted reasons=[]
+--- 5) 剔除清单非空但无国别线索 → 不因国别拦截 ---
+  ✓ 处置≠rejected — disposition=review reasons=["price_fishing存疑（0.70），放行但转人工复核"]
+--- 6) 库内留痕校验 ---
+  ✓ 废单行 status=rejected 且 filter.category=excluded_country — {"status":"rejected","cat":"excluded_country"}
+  ✓ 非目标国入 region_review 队列 — ["region_review"]
+  ✓ inquiry_raw 全部留痕（5/5，被拦截的也留痕）
+  ✓ 显式字段路径同样落废单
+--- 7) 还原采集过滤规则 => 201（剔除 [] / 目标 []）---
+--- 8) 清理自检产生的行（主题前缀 Selfcheck + 本次 id）---
+   DELETE FROM funnel_event WHERE inquiry_id IN (SELECT id FROM… => 5 行
+   DELETE FROM review_queue WHERE ref_type='inquiry' AND (ref_i… => 2 行
+   DELETE FROM sample_record WHERE inquiry_id IN (SELECT id FRO… => 0 行
+   DELETE FROM ownership WHERE (entity_type='inquiry' AND entit… => 1 行
+   DELETE FROM inquiry WHERE raw_id IN (SELECT id FROM inquiry_… => 5 行
+   DELETE FROM contact WHERE email LIKE 'selfcheck-%'… => 3 行
+   DELETE FROM customer WHERE dedup_key LIKE '%selfcheck-%' OR … => 3 行
+   DELETE FROM inquiry_raw WHERE raw_subject LIKE 'Selfcheck%'… => 5 行
+=== 结果：通过 13 / 失败 0 ===

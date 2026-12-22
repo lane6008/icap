@@ -1,0 +1,19 @@
+tables => 49 | {"oid":26583,"name":"advisory","comment":"预警与建议卡（M4-06）：规则扫描生成，人工确认采纳后才执行改派/回收/入队等动作；未采纳不产生任何业务动作","size":"120 kB","est_rows":"5"}
+
+columns => 715 | {"table_name":"advisory","ord":1,"name":"id","type":"bigint","nullable":false,"default_expr":null,"comment":null,"is_serial":false,"is_pk":true}
+
+fks => 35 | {"table_name":"approval_node","name":"approval_node_quotation_id_fkey","definition":"FOREIGN KEY (quotation_id) REFERENCES quotation(id)"}
+
+checks => 98 | {"table_name":"advisory","name":"chk_adv_action","definition":"CHECK (((suggested_action)::text = ANY ((ARRAY['reassign'::character varying, 'recall'::character varying, 'rule_review'::character varying, 'price_review'::character varying, 'followup_prompt'::character varying])::text[])))"}
+
+uniqs => 61 | {"table_name":"advisory","name":"advisory_pkey","definition":"PRIMARY KEY (id)"}
+
+indexes => 155 | {"table_name":"advisory","name":"advisory_pkey","definition":"CREATE UNIQUE INDEX advisory_pkey ON public.advisory USING btree (id)"}
+
+triggers => 37 | {"table_name":"advisory","name":"trg_advisory_updated","definition":"CREATE TRIGGER trg_advisory_updated BEFORE UPDATE ON public.advisory FOR EACH ROW EXECUTE FUNCTION set_updated_at()"}
+
+enums => 0 | null
+
+domains => 0 | null
+
+views => 0 | null

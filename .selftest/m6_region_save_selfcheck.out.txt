@@ -1,0 +1,13 @@
+PASS  admin 登录并取得会话 cookie :: status=200
+PASS  GET /compliance/rules => 200 :: status=200
+原始值：target=[] excluded=[]
+PASS  collectionFilter 不再含 maxRateRps（0066） :: maxRateRps=undefined
+PASS  四类阈值仍在（噪声/套价/货代/钓鱼） :: {"noise":0.6,"phishing":0.7,"priceHunting":0.6,"targetCountries":[],"dataMinimization":true,"freightForwarder":0.6,"excludedCountries":[],"honorPlatformTerms":true,"authorizedAccountsOnly":true}
+PASS  POST 含 BR 的剔除+目标重叠 => 2xx :: 201 {"resolved":{"noise":0.6,"priceHunting":0.6,"freightForwarder":0.6,"phishing":0.7,"authorizedAccountsOnly":true,"honorPlatformTerms":true,"dataMinimization":true,"targetCountries":[],"excludedCountrie
+PASS  BR 被接受为合法国家码（出现在 resolved.excludedCountries） :: ["BR"]
+PASS  剔除优先：BR 不在 resolved.targetCountries 内 :: []
+PASS  读回与提交一致（BR 已生效为剔除项） :: ["BR"]
+PASS  恢复原值 => 2xx :: 201 {"resolved":{"noise":0.6,"priceHunting":0.6,"freightForwarder":0.6,"phishing":0.7,"authorizedAccountsOnly":true,"honorPlatformTerms":true,"dataMinimization":true,"targetCountries":[],"excludedCountrie
+PASS  收尾核对：target/excluded 已回到原值 :: target=[] excluded=[]
+
+== ALL PASS ==

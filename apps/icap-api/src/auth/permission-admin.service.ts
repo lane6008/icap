@@ -1,10 +1,10 @@
-// 权限设置在线配置服务（M8-04）。
+// 权限设置在线配置服务（M9-03）。
 // 两条正交维度，改即生效：
 //  ① 能力授予（可操作）——直接读写 icap_role_permission；后端 PermissionGuard 每请求实时读该表，故改后立即影响接口鉴权。
 //     默认基线冻结在 icap_role_permission_default（迁移 0036 安装时灌入），「恢复默认设置」整体回退。
 //  ② 菜单/页面可见性（可见 + 可操作）——整份生效矩阵以 jsonb 存 icap_setting(key='permission.menu')；
 //     缺省（无该行）= 前端回落代码内置默认（nav/menu.ts）。恢复默认 = 删除该覆盖行。
-// 安全不变量：无论怎么改，system_admin 始终保留 setting:edit 能力与 M8 / M8.permission 页面可见可操作，
+// 安全不变量：无论怎么改，system_admin 始终保留 setting:edit 能力与 M9 / M9.permission 页面可见可操作，
 // 避免管理员把自己锁在权限设置页外而无法「恢复默认」。
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { appPool, tx } from '@icap/db';
@@ -83,13 +83,13 @@ export class PermissionAdminService {
     return v ? (v as MenuMatrix) : null;
   }
 
-  /** 保存菜单可见性覆盖（整份生效矩阵）。强制保留 system_admin 的 M8 / M8.permission。 */
+  /** 保存菜单可见性覆盖（整份生效矩阵）。强制保留 system_admin 的 M9 / M9.permission。 */
   async saveMenu(matrix: MenuMatrix, userId: number): Promise<void> {
     if (!matrix || typeof matrix !== 'object') throw new ForbiddenException({ code: 'VALIDATION', message: '菜单矩阵不合法' });
     const guarded: MenuMatrix = JSON.parse(JSON.stringify(matrix));
     const sa = (guarded['system_admin'] ??= {});
-    sa['M8'] = { visible: true, operable: true };
-    sa['M8.permission'] = { visible: true, operable: true };
+    sa['M9'] = { visible: true, operable: true };
+    sa['M9.permission'] = { visible: true, operable: true };
 
     await appPool.query(
       `INSERT INTO icap_setting (org_id, key, value, updated_by)

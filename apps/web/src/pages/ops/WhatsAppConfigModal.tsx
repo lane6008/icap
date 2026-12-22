@@ -39,14 +39,14 @@ const SUBSCRIBE_FIELDS = [
   'user_settings',
 ];
 const SUBSCRIBE_LABELS: Record<string, string> = {
-  messages: '客户消息（messages）',
-  account_alerts: '账号告警（account_alerts）',
-  account_review_status: '审核状态（account_review_status）',
-  message_template_status_update: '模板审核回执（message_template_status_update）',
-  phone_number_quality_update: '号码质量分变更（phone_number_quality_update）',
-  phone_name_quality_update: '显示名质量变更（phone_name_quality_update）',
-  security_alerts: '安全告警（security_alerts）',
-  user_settings: '账号设置变更（user_settings）',
+  messages: '客户消息',
+  account_alerts: '账号告警',
+  account_review_status: '账号审核状态',
+  message_template_status_update: '模板审核回执',
+  phone_number_quality_update: '号码质量分变更',
+  phone_name_quality_update: '显示名质量变更',
+  security_alerts: '安全告警',
+  user_settings: '账号设置变更',
 };
 // 客服窗口（小时）：窗口内可直接回复自由文本，超出须用已审核模板消息（HSM）。
 const CS_WINDOWS = ['24', '72'];
@@ -222,11 +222,11 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
       return;
     }
     if (numbers.length === 0) {
-      setError('请至少添加一个 WhatsApp 号码（Phone number ID）');
+      setError('请至少添加一个 WhatsApp 号码（需填写号码编号）');
       return;
     }
     if (numbers.some((n) => !n.id.trim())) {
-      setError('每个号码都需填写 Phone number ID（Meta 后台 WhatsApp > API setup 可见）');
+      setError('每个号码都需填写号码编号（可在 Meta 后台 WhatsApp 接口设置页查看）');
       return;
     }
     if (numbers.filter((n) => n.enabled).length === 0) {
@@ -238,7 +238,7 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
       return;
     }
     if (webhookEnabled && !verifyToken.trim() && !secretsSet.includes('verifyToken')) {
-      setError('启用 Webhook 接收需填写 Verify Token（用于 Meta 回调校验，可点「随机生成」）');
+      setError('启用实时回调接收需填写回调校验令牌（用于 Meta 回调校验，可点「随机生成」）');
       return;
     }
     if (subscribeFields.length === 0) {
@@ -335,7 +335,7 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
         WhatsApp Business Platform（Cloud API）客户来信<strong>只能由 Meta Webhook 推送入站</strong>（平台不提供读取收件箱的接口），
         故本渠道以 Webhook 实时接收为主通道；「主动补拉」仅用于回补媒体/消息状态与漏收，需相应接口审批。
-        App Secret / 访问令牌 / Verify Token 为敏感项，保存后不回显，留空即沿用原值。
+        应用密钥、访问令牌、回调校验令牌为敏感项，保存后不回显，留空即沿用原值。
       </Typography.Paragraph>
 
       {/* 基础 */}
@@ -359,38 +359,38 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
       </Card>
 
       {/* Meta 应用 + WABA */}
-      <Card size="small" title="Meta 应用与 WhatsApp 商业账号（WABA）" style={{ marginBottom: 12 }}>
+      <Card size="small" title="Meta 应用与 WhatsApp 商业账号" style={{ marginBottom: 12 }}>
         <div style={grid2}>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              App ID
+              应用编号
             </Typography.Text>
-            <Input value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="Meta for Developers 应用编号" />
+            <Input value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="Meta 开发者后台应用编号" />
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              App Secret
+              应用密钥
             </Typography.Text>
             <Input.Password
               value={appSecret}
               onChange={(e) => setAppSecret(e.target.value)}
-              placeholder={secretsSet.includes('appSecret') ? '••••••  已配置则留空不改' : '用于校验 X-Hub-Signature-256 签名'}
+              placeholder={secretsSet.includes('appSecret') ? '••••••  已配置则留空不改' : '用于校验平台推送请求签名'}
             />
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              WhatsApp 商业账号 ID（WABA ID / business ID）
+              WhatsApp 商业账号编号
             </Typography.Text>
             <Input
               value={businessAccountId}
               onChange={(e) => setBusinessAccountId(e.target.value)}
-              placeholder="如 1055300111660806（Meta 后台 WhatsApp > API setup）"
+              placeholder="如 1055300111660806（Meta 后台 WhatsApp 接口设置页）"
             />
-            {hint('订阅 webhook 与读取模板、洞察数据都在该商业账号主体上进行。')}
+            {hint('订阅实时回调与读取模板、洞察数据都在该商业账号主体上进行。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              访问令牌（System User Access Token）
+              访问令牌（系统用户令牌）
             </Typography.Text>
             <Input.Password
               value={accessToken}
@@ -404,20 +404,20 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
               令牌到期时间（选填）
             </Typography.Text>
             <Input value={tokenExpireAt} onChange={(e) => setTokenExpireAt(e.target.value)} placeholder="2026-12-11T12:00:00Z" />
-            {hint('ISO 时间，用于到期前提醒轮换；系统用户令牌可留空。')}
+            {hint('标准时间格式，用于到期前提醒轮换；系统用户令牌可留空。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              Graph API 版本
+              接口版本号
             </Typography.Text>
             <Input value={graphVersion} onChange={(e) => setGraphVersion(e.target.value)} placeholder={DEFAULT_GRAPH_VERSION} />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
             <Typography.Text type="secondary" style={labelStyle}>
-              Graph API 基础地址
+              接口基础地址
             </Typography.Text>
             <Input value={graphBaseUrl} onChange={(e) => setGraphBaseUrl(e.target.value)} placeholder={DEFAULT_GRAPH_BASE} />
-            {hint('发送走 ' + '{graphBaseUrl}/{版本}/{Phone number ID}/messages' + '；媒体下载走 /{media ID}。')}
+            {hint('系统会按「基础地址 / 版本号 / 号码编号 / messages」拼接发送接口地址，无需手工修改默认配置。')}
           </div>
         </div>
       </Card>
@@ -425,14 +425,14 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
       {/* Webhook 实时接收 */}
       <Card
         size="small"
-        title="Webhook 实时接收（唯一入站通道 · 不参与定时采集）"
+        title="实时回调接收（唯一入站通道 · 不参与定时采集）"
         style={{ marginBottom: 12 }}
         extra={<Switch checked={webhookEnabled} onChange={setWebhookEnabled} checkedChildren="已启用" unCheckedChildren="已停用" />}
       >
         <div style={grid2}>
           <div style={{ gridColumn: '1 / -1' }}>
             <Typography.Text type="secondary" style={labelStyle}>
-              回调地址（Callback URL）*
+              回调地址 *
             </Typography.Text>
             <Space.Compact style={{ width: '100%' }}>
               <Input
@@ -443,11 +443,11 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
               <Button onClick={() => void navigator.clipboard?.writeText(callbackUrl)}>复制</Button>
               <Button onClick={() => setCallbackUrl(currentCallbackUrl())}>当前站点</Button>
             </Space.Compact>
-            {hint('须为公网可访问的 HTTPS 地址，填入 Meta 后台「WhatsApp > Configuration」的 Webhook 回调地址（订阅模式需 HTTPS + 有效证书）。')}
+            {hint('须为公网可访问的安全加密地址，填入 Meta 后台 WhatsApp 配置页的回调地址（需有效安全证书）。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              Verify Token（回调校验令牌）*
+              回调校验令牌 *
             </Typography.Text>
             <Space.Compact style={{ width: '100%' }}>
               <Input.Password
@@ -457,11 +457,11 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
               />
               <Button onClick={() => setVerifyToken(randomToken())}>随机生成</Button>
             </Space.Compact>
-            {hint('Meta 首次 GET 校验（hub.mode / hub.verify_token / hub.challenge）时比对此值；保存后本系统不再回显。')}
+            {hint('Meta 首次发起回调验证请求时比对此令牌；保存后本系统不再回显。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              订阅字段（WABA 对象）
+              订阅事件类型
             </Typography.Text>
             <Select
               mode="multiple"
@@ -470,20 +470,20 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
               onChange={(v) => setSubscribeFields(v as string[])}
               options={SUBSCRIBE_FIELDS.map((f) => ({ label: SUBSCRIBE_LABELS[f] ?? f, value: f }))}
             />
-            {hint('订阅在 Meta 后台对 WABA 生效；只有 messages 会带来客户来信，其余为状态/合规回执。')}
+            {hint('订阅在 Meta 后台对该商业账号生效；只有「消息」会带来客户来信，其余为状态与合规回执。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              校验推送签名（X-Hub-Signature-256）
+              校验推送安全签名
             </Typography.Text>
             <div>
               <Switch checked={verifySignature} onChange={setVerifySignature} />
             </div>
-            {hint('用 App Secret 对请求体 HMAC-SHA256 验签，校验失败拒绝入库。')}
+            {hint('用应用密钥对推送内容做安全哈希验签，校验失败拒绝入库。')}
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              按 wamid 去重（防 Meta 重试重复入库）
+              按消息编号去重（防平台重试重复入库）
             </Typography.Text>
             <div>
               <Switch checked={dedupByWamid} onChange={setDedupByWamid} />
@@ -546,7 +546,7 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
             <Typography.Text type="secondary" style={labelStyle}>
               模板命名空间（选填）
             </Typography.Text>
-            <Input value={templateNamespace} onChange={(e) => setTemplateNamespace(e.target.value)} placeholder="如 1a2b3c4d_whatsapp_namespace" />
+            <Input value={templateNamespace} onChange={(e) => setTemplateNamespace(e.target.value)} placeholder="请按 Meta 后台模板命名空间原样填写" />
             {hint('发模板消息时用；采集侧可留空。')}
           </div>
           <div style={{ gridColumn: '2 / span 2' }}>
@@ -620,10 +620,10 @@ export function WhatsAppConfigModal({ open, source, onClose, onDone }: WhatsAppC
               <div style={grid2}>
                 <div>
                   <Typography.Text type="secondary" style={labelStyle}>
-                    Phone number ID *
+                    号码编号 *
                   </Typography.Text>
                   <Input size="small" value={n.id} onChange={(e) => patch(n.key, { id: e.target.value })} placeholder="如 1055300111660807" />
-                  {hint('号码对象 ID（webhook 的 metadata.phone_number_id 即此值），用作稳定标识。')}
+                  {hint('平台分配的号码对象编号（回调消息里的号码标识即此值），用作稳定标识。')}
                 </div>
                 <div>
                   <Typography.Text type="secondary" style={labelStyle}>

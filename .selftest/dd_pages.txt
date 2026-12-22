@@ -1,0 +1,72 @@
+M1-01 | 市场工作台 | /app/M1/today-marketing | feat=6
+M1-02 | 销售工作台 | /app/M1/today-sales | feat=6
+M1-03 | admin工作台 | /app/M1/today-admin | feat=3
+M2-01 | 有效询盘列表 | /app/M2/list | feat=7
+M2-02 | 采集台账 | /app/M2/ledger | feat=2
+M2-03 | 采集数据源 | /app/M2/sources | feat=1
+M3-01 | 转化漏斗 | /app/M3/diligence | feat=4
+M3-02 | 分派 | /app/M3/assign-sea | feat=2
+M3-03 | 背调 | /app/M3/diligence-detail | feat=1
+M3-04 | 跟单 | /app/M3/followup | feat=6
+M3-05 | 报价 | /app/M3/quotation | feat=5
+M3-06 | 寄样 | /app/M3/sample | feat=3
+M3-07 | 赢单 | /app/M3/won | feat=3
+M4-01 | 经营总览 | /app/M4/overview | feat=1
+M4-02 | 漏斗统计 | /app/M4/funnel | feat=1
+M4-03 | 运营统计 | /app/M4/operations | feat=1
+M4-04 | 销售统计 | /app/M4/sales | feat=1
+M4-05 | 市场洞察 | /app/M4/insight | feat=2
+M4-06 | 预警与建议 | /app/M4/advisory | feat=1
+M5-01 | 市场部人员 | /app/M5/marketing-staff | feat=1
+M5-02 | 销售部人员 | /app/M5/sales-staff | feat=1
+M5-03 | 客户信息 | /app/M5/customers | feat=1
+M6-01 | 采集过滤规则 | /app/M6/collection | feat=1
+M6-02 | 查重归一规则 | /app/M6/dedup | feat=1
+M6-03 | 背调规则 | /app/M6/diligence-rule | feat=1
+M6-04 | 分派规则 | /app/M6/assign-rule | feat=2
+M6-05 | 超时规则 | /app/M6/sla-rule | feat=1
+M6-06 | 发件权限 | /app/M6/send-perm | feat=1
+M6-07 | 工作日历 | /app/M6/calendar | feat=1
+M6-08 | 风控设置 | /app/M6/risk | feat=1
+M6-09 | 境外审核规则 | /app/M6/agent-rule | feat=1
+M7-01 | 知识条目 | /app/M7/entries | feat=1
+M7-02 | 证据分级验证 | /app/M7/evidence | feat=1
+M7-03 | 知识检索 | /app/M7/rag | feat=1
+M7-04 | 维护与时效 | /app/M7/maintenance | feat=1
+M8-01 | 首响 SLA 倒计时 | /app/M8/first-response | feat=1
+M8-02 | 赢单凭证清单 | /app/M8/won-checklist | feat=1
+M8-03 | 报价版本对比 | /app/M8/quotation-diff | feat=1
+M8-04 | 交期试算表 | /app/M8/lead-time | feat=1
+M8-05 | CBM 与柜型估算 | /app/M8/container | feat=1
+M8-06 | 入站注入安全检测 | /app/M8/inbound-scan | feat=1
+M8-07 | 出境数据防泄漏扫描 | /app/M8/outbound-scan | feat=1
+M8-08 | 客户当地时间与作息 | /app/M8/local-time | feat=1
+M8-09 | 贸易术语换算 | /app/M8/incoterms | feat=1
+M8-10 | 毛利反推 | /app/M8/margin | feat=1
+M9-01 | 数据源配置 | /app/M9/sources | feat=1
+M9-02 | 数据摆渡设置 | /app/M9/ferry | feat=1
+M9-03 | 权限设置 | /app/M9/permission | feat=1
+M9-04 | 工作台任务定义 | /app/M9/workbench-task | feat=1
+M9-05 | 安全护栏 | /app/M9/guardrail | feat=1
+M9-06 | 数据库自检 | /app/M9/dbcheck | feat=1
+M9-07 | 跨境合规门禁 | /app/M9/compliance | feat=1
+M9-08 | 角色化跳转首页 | /app/M9/home-jump | feat=1
+M9-09 | 登录防护与会话 | /app/M9/session | feat=1
+M10-01 | 修改登录名 | /app/M10/username | feat=1
+M10-02 | 密码修改 | /app/M10/change-password | feat=1
+M11-01 | 应用与身份映射 | /app/M11/identity | feat=1
+M11-02 | 出站通知 | /app/M11/notify | feat=1
+M11-03 | 临时密码直发 | /app/M11/temp-password | feat=1
+M11-04 | 扫码登录 | /app/M11/oauth | feat=1
+
+M1 今日工作台
+M2 市场询盘
+M3 销售转化
+M4 经营看板
+M5 信息管理
+M6 规则设置
+M7 知识库
+M8 外贸工具箱
+M9 系统设置
+M10 账户与安全
+M11 飞书集成

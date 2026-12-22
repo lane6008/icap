@@ -1,4 +1,4 @@
-// 权限服务（WP-02A / M8-04）：把纯函数 authorize() 接到数据库授予与范围闭包上。
+// 权限服务（WP-02A / M9-03）：把纯函数 authorize() 接到数据库授予与范围闭包上。
 // - getGrants：联 icap_user_role → icap_role_permission，取该用户全部角色的能力并集（含 deny）。
 // - subordinateIds：读 icap_user_closure（ancestor_id=本人 → 其全部下级），闭包过期（>5min）触发重建。
 // - authorize：构造 Requester，委托 @icap/domain 判定式；越范围默认拒绝。

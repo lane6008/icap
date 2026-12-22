@@ -1,6 +1,6 @@
 // 跨境采集 worker（新加坡部署单元）。WP-10 起接入摆渡控制面契约；本轮（2026-12-14）落地境外 Agent 审核流水线。
 // 环境策略：采集渠道用 mock/占位；真实数据出境待 D6/D7 结论前仅脱敏样本联调。
-// 摆渡双通道（M8-03）：
+// 摆渡双通道（M9-02）：
 //  - 批量：领任务 POST /ferry/claim(outbound tasks/) → 采集 → 回结果 POST /ferry/callback(inbound results·meta·shots/)
 //  - 单条实时：HTTPS 回调直传广州 ingress（不等 CRR）
 // 防环：去程 tasks/ 与回程 results/meta/shots/ 前缀不同，CRR 不复制"复制而来的对象"。

@@ -1,0 +1,38 @@
+== deny 明细 ==
+sales_manager ✕ compliance:manage (scope=department)
+sales_rep ✕ analytics:view (scope=self)
+sales_rep ✕ compliance:manage (scope=self)
+sales_rep ✕ guardrail:edit (scope=company)
+sales_rep ✕ password:reset (scope=self)
+sales_rep ✕ risk_gate:edit (scope=company)
+sales_rep ✕ won:confirm (scope=self)
+sales_supervisor ✕ compliance:manage (scope=department)
+
+== icap_role_permission 列 ==
+id bigint | 矩阵行主键
+org_id integer | 组织隔离键，恒为 1
+role_code character varying(32) | 生效角色代码，指向 icap_role(code)
+capability character varying(64) | 能力点标识，形如 inquiry:view、quotation:approve、funnel:reconcile；接口经 RequireCapability 装饰器声明所需能力
+effect character varying(8) | allow 授予 / deny 禁止；deny 跨角色优先，任一角色 deny 即不可用
+scope character varying(16) | 数据范围：self 本人 / team 团队 / department 部门 / company 全公司；实际可及范围还会被 person.class 推导的职级范围进一步收紧
+created_at timestamp with time zone | 创建时间
+updated_at timestamp with time zone | 最近更新时间（触发器自动维护）
+
+== icap_setting 全键 ==
+ferry.channel = {"cnBucket": "icap-cn-primary-data", "cnRegion": "cn-guangzhou", "mnsQueue": "icap-ferry-results", "sgBucket": "icap-sg-
+funnel.stage_timeout = {"rules": {"S5-1": {"warn": {"unit": "work_hours", "value": 2}, "complete": {"unit": "work_days", "value": 1}}}}
+login.guard = {"lockMinutes": 15, "idleTimeoutMin": 30, "maxFailedAttempts": 5, "absoluteTimeoutHours": 12}
+module.numbering = {"rule": "一级 M1..M11 = 左侧导航顺序；二级 M<模块>-<页面>；三级 M<模块>-<页面>-<功能>", "modules": {"M1": "今日工作台", "M2": "市场询盘", "M3": "销售转化", 
+org.default = {"orgId": 1, "timezone": "Asia/Shanghai"}
+password.policy = {"minLength": 10, "rejectDict": true, "tempPasswordLength": 12, "rejectRecentHistory": 5, "tempPasswordTtlHours": 24}
+
+== 用户数 / 角色分布 ==
+gm: 1
+marketing_manager: 3
+ops_specialist: 7
+ops_supervisor: 3
+owner: 1
+sales_manager: 3
+sales_rep: 4
+sales_supervisor: 2
+system_admin: 3

@@ -1,6 +1,5 @@
 // M2 市场询盘：采集入库 → 三道关 → 分级分派 → 台账与数据源。
 import type { ActionDef, ColumnDef, ListDef, PageSpec } from '../../pages/ops/types.js';
-import { valueLabel } from '../../pages/ops/labels.js';
 import {
   ACT_ADJUDICATE_INQUIRY,
   ACT_MANUAL_INQUIRY,
@@ -31,64 +30,69 @@ const M2_INQUIRY_COLUMNS: ColumnDef[] = [
 ];
 
 /**
- * M2-04 数据源选择（业务口）：数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 → 数据源配置」维护；
- * 业务人员在本页只决定「从哪些数据源拉取询盘数据」——是否参与询盘采集 + 自动采集间隔。
- * 写接口走业务口批量 PATCH /ingest/sources/plan（channel:plan），一次可对多个数据源套用同一套设置，
- * 不触碰凭据 / 接入方式 / 区域 / 限流 / 健康度。
+ * M2-03 行内「启 / 停」圆形按钮（业务口）：数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 → 数据源配置」维护；
+ * 业务人员在本页只决定「从哪些数据源拉取询盘数据」—— 原页面级「数据源选择」弹窗已取消，改为行内圆形启停钮（点击即执行）。
+ * 圆钮中间一个字：启用=「启」、浅红底；停用=「停」、浅灰底；钮旁不再另放状态文字。
+ * 写接口走业务口 PATCH /ingest/sources/:id/plan（channel:plan），本行内只提交 enabled，不触碰凭据 / 接入方式 / 区域 / 限流 / 健康度 / 采集间隔。
+ * 生效范围（实测口径）：两个采集调度器（IMAP 直连与境外摆渡）均带 `enabled = true` 过滤→停用后不再定时采集；
+ * 但 `pullChannel` 不校验 enabled→行内「手动拉取」仍可临时补拉一次，文案按此口径写，不夸大。
  */
-const ACT_SELECT_SOURCE: ActionDef = {
-  key: 'select-source',
-  label: '数据源选择',
+const ACT_TOGGLE_SOURCE_ROW: ActionDef = {
+  key: 'togglesource',
+  label: '启用/停用',
   method: 'PATCH',
-  path: '/ingest/sources/plan',
-  when: '配置由系统管理员在「系统设置 → 数据源配置」维护；本页只决定从哪些数据源拉取询盘数据',
-  fields: [
-    {
-      name: 'ids',
-      label: '数据源（可多选）',
-      type: 'multiselect',
-      required: true,
-      optionsFrom: {
-        path: '/ingest/sources?scenario=inquiry_collect',
-        valueKey: 'id',
-        label: (row) =>
-          `${String(row.label ?? '')}（${valueLabel('channel_type', row.channel_type)}｜${row.region === 'sg' ? '新加坡前置区' : '广州本地'}｜${row.enabled ? '已启用' : '已停用'}）`,
-      },
-      hint: '可一次勾选多个数据源，统一套用下方采集设置；只列可参与询盘采集的数据源，背调取证专用源不在此列',
-    },
-    {
-      name: 'enabled',
-      label: '参与询盘采集',
-      type: 'switch',
-      defaultValue: true,
-      hint: '开 = 该数据源参与询盘采集（按下方间隔定时自动拉取，也可手动拉取）；关 = 暂停采集',
-    },
-    {
-      name: 'pullIntervalMin',
-      label: '自动采集间隔时长（分）',
-      type: 'number',
-      placeholder: '留空 = 不改',
-      hint: '定时自动采集的间隔时长；每个数据源单独设置',
-    },
-  ],
-  submitText: '保存采集选择',
-  resultTitle: '数据源采集设置结果',
+  path: '/ingest/sources/:id/plan',
+  direct: true,
+  directControl: 'toggle',
+  toggleOn: (row) => row.enabled !== false,
+  toggleText: (row) => (row.enabled !== false ? '启' : '停'),
+  directBody: (row) => ({ enabled: row.enabled === false }),
+  when: '点「停」停用该源（停用后定时采集不再取该源，行内「手动拉取」仍可临时补拉一次），再点切回「启」恢复采集',
+  resultToast: (_d, row) =>
+    row?.enabled === false
+      ? { type: 'success', text: '已启用：该数据源恢复参与定时采集' }
+      : { type: 'success', text: '已停用：定时采集不再取该源（行内手动拉取不受限）' },
   // channel:plan 只授市场部经理 / 运营主管（另有系统管理员 / gm / owner），运营专员无此能力 → 不出按钮，避免看得到点不动
   roles: ['marketing_manager', 'ops_supervisor'],
 };
 
 /**
- * M2 采集数据源：与 M8-01 同一张列表，但行内不开放「修改配置」与「更新健康度」（配置与健康度属运维口，
- * 由系统管理员在「系统设置 → 数据源配置」维护），只保留手动拉取 / 展会名片采集等运行类操作；
- * 业务口「从哪些数据源拉取」由页面级「数据源选择」决定。
+ * M2-03 页面级「手动拉取」两个按钮（业务口）：都走自定义组件 component='source-pull'（同一弹窗按 action.key 分两种模式），
+ * 内部复用行内既有接口 POST /ingest/pull/:channel_type?sourceId=（inquiry:ingest）逐个拉取已启用且可拉取的数据源，弹框逐源提示拉取结果。
+ * 拉取范围与行内「手动拉取」同口径：展会名片走专用多步采集弹窗、Gemini 为背调取证源，两者不纳入批量拉取。
+ */
+const ACT_PULL_ALL_SOURCES: ActionDef = {
+  key: 'pullall',
+  label: '手动全量拉取',
+  path: '/ingest/pull/:channel_type',
+  component: 'source-pull',
+  when: '对本页已启用且可拉取的数据源各手动拉取一次，完成后弹框逐源提示（拉取成功 / 失败 / 降级、新增询盘线索数）',
+};
+const ACT_PULL_SELECTED_SOURCES: ActionDef = {
+  key: 'pullselect',
+  label: '手动选择渠道拉取',
+  path: '/ingest/pull/:channel_type',
+  component: 'source-pull',
+  when: '在弹框中多选已启用且可拉取的数据源，仅对所选各拉取一次，同样逐源提示拉取结果',
+};
+
+/**
+ * M2 采集数据源：与 M9-01 同一张列表，但行内不开放「修改配置」与「更新健康度」（配置与健康度属运维口，
+ * 由系统管理员在「系统设置 → 数据源配置」维护），只保留行内「启 / 停」圆形按钮与手动拉取 / 展会名片采集等运行类操作；
+ * 业务口「从哪些数据源拉取」由本行内启停钮决定（启停钮同时取代被去掉的「启用」列的读态）。
  * 口径：M2 是询盘采集业务口，只列参与「询盘数据采集」的数据源；背调取证专用源（如 Gemini 联网搜索，
- * scenarios 只有 background_check）不参与询盘采集、不在本页出现，其配置仍在 M8 维护、背调选源在 M3。
+ * scenarios 只有 background_check）不参与询盘采集、不在本页出现，其配置仍在 M9 维护、背调选源在 M3。
  */
 const M2_LIST_SOURCES: ListDef = {
   ...LIST_SOURCES,
   query: { scenario: 'inquiry_collect' },
-  note: '数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 → 数据源配置」维护；本页供业务人员查看各数据源状态，并决定从哪些数据源拉取询盘数据（页面级「数据源选择」：参与采集开关 + 自动采集间隔）。本页只列参与询盘采集的数据源，背调取证专用源（如 Gemini 联网搜索）不在此列。采集不需人工发起：境外源按所设间隔定时自动摆渡，背调取证在 M3 发起时自动联动；行内「手动拉取」可随时补拉一次',
-  rowActions: (LIST_SOURCES.rowActions ?? []).filter((a) => a.label !== '修改配置' && a.label !== '更新健康度'),
+  note: '数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 → 数据源配置」维护；本页供业务人员查看各数据源运行状态，并用行内「启 / 停」圆形按钮直接决定该源是否参与询盘采集。本页只列参与询盘采集的数据源，背调取证专用源（如 Gemini 联网搜索）不在此列；「自动采集间隔时长（分）」列在本页只读展示，修改请到「系统设置 → 数据源配置」。采集不需人工发起：境外源按所设间隔定时自动摆渡，背调取证在 M3 发起时自动联动；行内「手动拉取」可随时补拉一次',
+  // 本页不展示「业务场景」（已按询盘采集场景过滤，恒为一值）与「启用」（已由行内启停圆钮兼顾读态与写口）
+  columns: LIST_SOURCES.columns.filter((c) => c.key !== 'scenario_labels' && c.key !== 'enabled'),
+  rowActions: [
+    ACT_TOGGLE_SOURCE_ROW,
+    ...(LIST_SOURCES.rowActions ?? []).filter((a) => a.label !== '修改配置' && a.label !== '更新健康度'),
+  ],
 };
 
 export const M2_SPECS: Record<string, PageSpec> = {
@@ -115,7 +119,7 @@ export const M2_SPECS: Record<string, PageSpec> = {
     lists: [LIST_LEDGER],
   },
   'M2/sources': {
-    actions: [ACT_SELECT_SOURCE, ACT_PULL_CHANNEL],
+    actions: [ACT_PULL_ALL_SOURCES, ACT_PULL_SELECTED_SOURCES],
     lists: [M2_LIST_SOURCES],
   },
 };

@@ -1,0 +1,28 @@
+PASS 报价含 elements 弹窗数量为 4
+PASS M3/quotation elements 使用 fields 结构化模式
+PASS M3/quotation elements 子项标签全为纯中文（15 项）
+PASS M3/quotation elements 使用 fields 结构化模式
+PASS M3/quotation elements 子项标签全为纯中文（15 项）
+PASS M3/quotation elements 使用 fields 结构化模式
+PASS M3/quotation elements 子项标签全为纯中文（15 项）
+PASS M3/quotation elements 使用 fields 结构化模式
+PASS M3/quotation elements 子项标签全为纯中文（15 项）
+PASS 报价 elements 提交为对象（非 JSON 字符串）且含 15 个英文原键
+PASS 报价提交对象通过领域 15 要素完整性校验
+PASS 报价 elements 兼容字符串形式预填原样透传解析
+PASS 社媒主页字段为 fields 模式且编辑预填 social_links
+PASS 社媒主页全部留空时不提交（不覆盖原值）
+PASS 社媒主页部分填写时提交英文原键对象
+PASS 客户导入使用 rows 行式录入且含中文列名
+PASS 客户导入 rows 提交对象数组且 country 仍为两位国家原码
+PASS 工作台新增任务表单不含 taskCode 手填字段
+PASS 工作台处理页面下拉值为原路由、显示为纯中文名
+PASS 工作台处理角色多选显示中文岗位名
+PASS 工作台提交体保留 targetRoute / sourceRef / handlerRoles 原码且无 taskCode
+PASS 工作台来源取值随来源类型联动且显示中文
+PASS 全部弹框 type=json 字段均已指定结构化模式（0 个裸代码框）
+PASS 详情回显 handler_roles 数组角色码转中文
+PASS 详情回显 target_route 路由字符串转中文页面名
+PASS 详情回显 source_kind / action_key 原码转中文
+PASS 字段名 task_code / source_ref 转中文标签
+SUMMARY: total=27 passed=27 failed=0

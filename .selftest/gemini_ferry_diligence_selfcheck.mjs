@@ -1,11 +1,11 @@
 // Gemini 联网搜索（背调新增数据源）+ 业务场景维度 + 摆渡场景化 端到端自测。
 // 覆盖：
-//  A) M8 数据源列表：gemini_search 行回显、排在末尾、场景列中文、敏感项 apiKey 不回显
+//  A) M9 数据源列表：gemini_search 行回显、排在末尾、场景列中文、敏感项 apiKey 不回显
 //  B) 场景视图：/ingest/sources?scenario= 过滤 与 /ingest/sources/scenario/background_check（不含 config）
 //  C) Gemini 配置硬校验（非法模型/关闭联网检索即拒）+ 留空即不改 + 非敏感项覆盖
 //  D) registerSource upsert：重复登记不丢已录 apiKey、可改场景关联
 //  E) 场景×触发兼容性纯函数：背调采集禁止定时自动
-//  F) 摆渡：系统内部采集入队（scenario/trigger_mode/source_id/prefix）+ 分钟窗幂等 + 场景不匹配即拒 + 境内源不得出境 + M8「测试摆渡」空清单自测任务
+//  F) 摆渡：系统内部采集入队（scenario/trigger_mode/source_id/prefix）+ 分钟窗幂等 + 场景不匹配即拒 + 境内源不得出境 + M9「测试摆渡」空清单自测任务
 //  G) 摆渡列表按业务场景过滤
 //  H) M3 选源发起背调 → Agent 汇总（sources 快照落库、证据层归因、境外源联动入队、失败留痕）
 //  I) 现场还原（自测产物全部清理）
@@ -63,8 +63,8 @@ const GID = Number(g0.id);
 const GCFG0 = JSON.stringify(g0.config ?? {});
 const GSCN0 = g0.scenarios;
 
-// —— A) M8 数据源列表
-console.log('A) M8 采集数据源列表 · Gemini 行与场景列');
+// —— A) M9 数据源列表
+console.log('A) M9 采集数据源列表 · Gemini 行与场景列');
 const listRes = await call('GET', '/ingest/sources');
 const list = listRes.data ?? [];
 const gm = list.find((r) => r.channel_type === 'gemini_search');
@@ -147,7 +147,7 @@ check('去程前缀按场景分道', domain.FERRY_SCENARIO_PREFIX.inquiry_collec
 check('任务编号形如 <场景>.<scope>.<分钟戳>', domain.buildFerryTaskId('inquiry_collect', 7, '202612121330') === 'inquiry_collect.7.202612121330');
 check('背调源渠道方案为深调', domain.resolveDiligencePlan('gemini_search').plan === 'deep');
 
-// —— F) 采集入队硬口径（调度器/背调联动复用同一方法）与 M8-03「测试摆渡」
+// —— F) 采集入队硬口径（调度器/背调联动复用同一方法）与 M9-02「测试摆渡」
 console.log('F) 摆渡入队硬口径 + 测试摆渡（通道自测）');
 const sgSrc = (await appPool.query(`SELECT id, label, scenarios FROM collection_source WHERE region='sg' AND enabled=true AND deleted_at IS NULL AND scenarios @> ARRAY['inquiry_collect']::varchar(32)[] ORDER BY id LIMIT 1`)).rows[0];
 check('存在可测的境外询盘采集源', !!sgSrc, sgSrc?.label);

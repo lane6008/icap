@@ -25,17 +25,17 @@ interface AccountRow {
 // Instagram 可订阅的消息类字段（部分 Messenger 字段 Instagram 不支持，以官方《Instagram webhook fields and permissions》为准）。
 const SUBSCRIBE_FIELDS = ['messages', 'messaging_postbacks', 'messaging_seen', 'message_reactions', 'messaging_referral', 'message_deliveries'];
 const SUBSCRIBE_LABELS: Record<string, string> = {
-  messages: '新消息（messages）',
-  messaging_postbacks: '按钮回执（messaging_postbacks）',
-  messaging_seen: '已读（messaging_seen）',
-  message_reactions: '表情回应（message_reactions）',
-  messaging_referral: '来源引流（messaging_referral）',
-  message_deliveries: '送达回执（message_deliveries）',
+  messages: '新消息',
+  messaging_postbacks: '按钮回执',
+  messaging_seen: '已读',
+  message_reactions: '表情回应',
+  messaging_referral: '来源引流',
+  message_deliveries: '送达回执',
 };
 const AUTH_MODES = ['facebook_login', 'instagram_login'];
 const AUTH_MODE_LABELS: Record<string, string> = {
-  facebook_login: 'Facebook Login for Business（需关联主页）',
-  instagram_login: 'Instagram Login（无需关联主页）',
+  facebook_login: '通过 Facebook 授权登录（需关联主页）',
+  instagram_login: '通过 Instagram 直接授权（无需关联主页）',
 };
 const DEFAULT_GRAPH_VERSION = 'v21.0';
 const DEFAULT_GRAPH_BASE = 'https://graph.facebook.com';
@@ -185,15 +185,15 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
       return;
     }
     if (webhookEnabled && !callbackUrl.trim()) {
-      setError('启用 Webhook 接收需填写回调地址（须为公网可访问的 HTTPS 地址）');
+      setError('启用实时回调接收需填写回调地址（须为公网可访问的安全加密地址）');
       return;
     }
     if (webhookEnabled && !verifyToken.trim() && !secretsSet.includes('verifyToken')) {
-      setError('启用 Webhook 接收需填写 Verify Token（用于 Meta 回调校验，可点「随机生成」）');
+      setError('启用实时回调接收需填写回调校验令牌（用于 Meta 回调校验，可点「随机生成」）');
       return;
     }
     if (pollEnabled && (intervalMin == null || intervalMin <= 0)) {
-      setError('启用 Graph API 自动采集需设置自动采集间隔时长（分）');
+      setError('启用主动拉取自动采集需设置自动采集间隔时长（分）');
       return;
     }
     setBusy(true);
@@ -261,8 +261,8 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
       }
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-        双配口径与 Facebook 一致：Webhook 为主（Meta 主动推送到回调地址，实时入库，不参与定时采集）；Graph API 仅在「自动采集间隔」与「手动拉取」时生效。
-        账号主体是 Instagram 专业账号（Business/Creator）。App Secret / Verify Token / 访问令牌为敏感项，保存后不回显，留空即沿用原值。
+        双配口径与 Facebook 一致：实时回调为主（Meta 主动推送到回调地址，实时入库，不参与定时采集）；主动拉取仅在「自动采集间隔」与「手动拉取」时生效。
+        账号主体是 Instagram 专业账号（商业或创作者账号）。应用密钥、回调校验令牌、访问令牌为敏感项，保存后不回显，留空即沿用原值。
       </Typography.Paragraph>
 
       {/* 基础 */}
@@ -286,22 +286,22 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
       </Card>
 
       {/* Meta 应用 */}
-      <Card size="small" title="Meta 应用（可与 Facebook 渠道共用同一 App）" style={{ marginBottom: 12 }}>
+      <Card size="small" title="Meta 应用（可与 Facebook 渠道共用同一应用）" style={{ marginBottom: 12 }}>
         <div style={grid2}>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              App ID
+              应用编号
             </Typography.Text>
-            <Input value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="Meta for Developers 应用编号" />
+            <Input value={appId} onChange={(e) => setAppId(e.target.value)} placeholder="Meta 开发者后台应用编号" />
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              App Secret
+              应用密钥
             </Typography.Text>
             <Input.Password
               value={appSecret}
               onChange={(e) => setAppSecret(e.target.value)}
-              placeholder={secretsSet.includes('appSecret') ? '••••••  已配置则留空不改' : '用于校验 X-Hub-Signature-256 签名'}
+              placeholder={secretsSet.includes('appSecret') ? '••••••  已配置则留空不改' : '用于校验平台推送安全签名'}
             />
           </div>
           <div style={{ gridColumn: '1 / -1' }}>
@@ -316,19 +316,19 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
             />
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
               {authMode === 'instagram_login'
-                ? 'Instagram Login：使用 Instagram 访问令牌与 IG 账号标识，无需关联 Facebook 主页；主机/令牌/标识与 Facebook Login 不混用（以官方文档为准）。'
-                : 'Facebook Login for Business：使用 Page Access Token 与主页 ID，Instagram 专业账号须关联一个 Facebook 主页。'}
+                ? '通过 Instagram 直接授权：使用 Instagram 访问令牌与账号标识，无需关联 Facebook 主页；接口地址、令牌与标识和 Facebook 授权路径不混用（以官方文档为准）。'
+                : '通过 Facebook 授权登录：使用主页访问令牌与主页编号，Instagram 专业账号须关联一个 Facebook 主页。'}
             </Typography.Text>
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              Graph API 版本
+              接口版本号
             </Typography.Text>
             <Input value={graphVersion} onChange={(e) => setGraphVersion(e.target.value)} placeholder={DEFAULT_GRAPH_VERSION} />
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              Graph API 基础地址
+              接口基础地址
             </Typography.Text>
             <Input value={graphBaseUrl} onChange={(e) => setGraphBaseUrl(e.target.value)} placeholder={DEFAULT_GRAPH_BASE} />
           </div>
@@ -338,14 +338,14 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
       {/* Webhook 被动接收 */}
       <Card
         size="small"
-        title="Webhook 实时接收（被动推送 · 不参与定时采集）"
+        title="实时回调接收（被动推送 · 不参与定时采集）"
         style={{ marginBottom: 12 }}
         extra={<Switch checked={webhookEnabled} onChange={setWebhookEnabled} checkedChildren="已启用" unCheckedChildren="已停用" />}
       >
         <div style={grid2}>
           <div style={{ gridColumn: '1 / -1' }}>
             <Typography.Text type="secondary" style={labelStyle}>
-              回调地址（Callback URL）*
+              回调地址 *
             </Typography.Text>
             <Space.Compact style={{ width: '100%' }}>
               <Input
@@ -357,12 +357,12 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
               <Button onClick={() => setCallbackUrl(currentCallbackUrl())}>当前站点</Button>
             </Space.Compact>
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-              须为公网可访问的 HTTPS 地址，填入 Meta 应用后台的 Instagram Webhooks 配置。
+              须为公网可访问的安全加密地址，填入 Meta 应用后台的 Instagram 回调配置。
             </Typography.Text>
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              Verify Token（回调校验令牌）*
+              回调校验令牌 *
             </Typography.Text>
             <Space.Compact style={{ width: '100%' }}>
               <Input.Password
@@ -388,17 +388,17 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
               options={SUBSCRIBE_FIELDS.map((f) => ({ label: SUBSCRIBE_LABELS[f] ?? f, value: f }))}
             />
             <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-              部分 Messenger 字段 Instagram 不支持，以官方《Instagram webhook fields and permissions》为准。
+              部分 Messenger 事件 Instagram 不支持，以平台官方支持的订阅事件列表为准。
             </Typography.Text>
           </div>
           <div>
             <Typography.Text type="secondary" style={labelStyle}>
-              校验推送签名（X-Hub-Signature-256）
+              校验推送安全签名
             </Typography.Text>
             <div>
               <Switch checked={verifySignature} onChange={setVerifySignature} />
               <Typography.Text type="secondary" style={{ fontSize: 11, marginLeft: 8 }}>
-                用 App Secret 验签，校验失败拒绝入库
+                用应用密钥验签，校验失败拒绝入库
               </Typography.Text>
             </div>
           </div>
@@ -419,7 +419,7 @@ export function InstagramConfigModal({ open, source, onClose, onDone }: Instagra
       {/* Graph API 主动拉取 */}
       <Card
         size="small"
-        title="Graph API 主动拉取（自动采集间隔与手动拉取时生效）"
+        title="平台接口主动拉取（自动采集间隔与手动拉取时生效）"
         style={{ marginBottom: 12 }}
         extra={<Switch checked={pollEnabled} onChange={setPollEnabled} checkedChildren="已启用" unCheckedChildren="已停用" />}
       >

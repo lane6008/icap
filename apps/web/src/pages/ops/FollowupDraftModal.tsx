@@ -291,7 +291,7 @@ export function FollowupDraftModal({
               </>
             ) : null}
             <Typography.Text style={{ fontSize: 13 }}>语种</Typography.Text>
-            <Input size="small" style={{ width: 90 }} value={lang} onChange={(e) => setLang(e.target.value)} placeholder="en / de" />
+            <Input size="small" style={{ width: 90 }} value={lang} onChange={(e) => setLang(e.target.value)} placeholder="如：英文" />
             <Button size="small" loading={loading} onClick={() => void load(kind)}>
               重新生成
             </Button>

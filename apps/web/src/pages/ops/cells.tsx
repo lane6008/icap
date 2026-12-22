@@ -15,12 +15,12 @@ const ORANGE = new Set([
   'pending', 'pending_review', 'degraded', 'review', 'ask', 'warn', 'warning', 'yellow',
   'manual_confirm', 'pending_pricing', 'submitted', 'unverified', 'medium', 'low_medium',
   'in_progress', 'running', 'draft', 'sample_only', 'sample', 'holiday', 'makeup', 'rest',
-  'unprocessed', 'incomplete', 'price_fishing', 'freight',
+  'unprocessed', 'incomplete', 'price_fishing', 'freight', 'outside_target', 'region_review',
 ]);
 const RED = new Set([
   'down', 'dead', 'failed', 'fail', 'rejected', 'denied', 'redline', 'lost', 'voided', 'blocked',
   'extreme', 'disabled', 'resigned', 'breached', 'high', 'error', 'expired', 'withdrawn', 'false',
-  'spam', 'phishing',
+  'spam', 'phishing', 'excluded_country', 'blacklisted',
 ]);
 const BLUE = new Set(['info', 'commit', 'deep', 'quick', 'api', 'imap', 'webhook', 'playwright', 'ai']);
 
@@ -144,7 +144,7 @@ export function renderValue(
       const items: { text: string; raw: string; zh: boolean }[] = [];
       for (const x of v) {
         const s = String(x);
-        const zh = /^[A-Za-z0-9_ ./%+-]{1,24}$/.test(s) ? enumLabel(key, s) : undefined;
+        const zh = labels?.[s] ?? (/^[A-Za-z0-9_ ./%+-]{1,24}$/.test(s) ? enumLabel(key, s) : undefined);
         const text = zh ?? s;
         if (!items.some((it) => it.text === text)) items.push({ text, raw: s, zh: Boolean(zh) });
       }

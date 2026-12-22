@@ -1,4 +1,4 @@
-// 跨境摆渡通道配置弹窗（M8-03「修改配置」，对应 icap_setting(key='ferry.channel')）。
+// 跨境摆渡通道配置弹窗（M9-02「修改配置」，对应 icap_setting(key='ferry.channel')）。
 // 本弹窗只呈现可填参数表单：通道现状（复制规则、防环前缀、回调主机、跨境门禁、就绪缺项）在页面
 // 「摆渡通道」卡片与顶部统计里只读展示，此处不重复，也不写说明性段落。
 // 敏感项 cnAccessKeySecret / sgAccessKeySecret / callbackSecret 保存后不回显，留空即保持库中原值。
@@ -51,28 +51,28 @@ const SECTIONS: SectionSpec[] = [
     fields: [
       { key: 'cnRegion', label: '广州侧地域', placeholder: 'cn-guangzhou' },
       { key: 'sgRegion', label: '新加坡侧地域', placeholder: 'ap-southeast-1' },
-      { key: 'cnBucket', label: '广州侧 Bucket', placeholder: 'icap-cn-primary-data' },
-      { key: 'sgBucket', label: '新加坡侧 Bucket', placeholder: 'icap-sg-collector' },
-      { key: 'cnEndpoint', label: '广州侧 Endpoint', placeholder: 'oss-cn-guangzhou.aliyuncs.com', hint: '只填主机名，不含协议前缀' },
-      { key: 'sgEndpoint', label: '新加坡侧 Endpoint', placeholder: 'oss-ap-southeast-1.aliyuncs.com' },
+      { key: 'cnBucket', label: '广州侧存储桶', placeholder: 'icap-cn-primary-data' },
+      { key: 'sgBucket', label: '新加坡侧存储桶', placeholder: 'icap-sg-collector' },
+      { key: 'cnEndpoint', label: '广州侧访问端点', placeholder: 'oss-cn-guangzhou.aliyuncs.com', hint: '只填主机名，不含协议前缀' },
+      { key: 'sgEndpoint', label: '新加坡侧访问端点', placeholder: 'oss-ap-southeast-1.aliyuncs.com' },
     ],
   },
   {
     title: '访问凭据',
     fields: [
       { key: 'credentialMode', label: '凭据方式', kind: 'select', options: CREDENTIAL_MODES, optionLabels: CREDENTIAL_MODE_LABELS },
-      { key: 'replicationRoleArn', label: '复制角色 ARN', placeholder: 'acs:ram::<uid>:role/oss-replication', hint: 'STS 方式必填' },
-      { key: 'cnAccessKeyId', label: '广州侧 AccessKey ID' },
-      { key: 'cnAccessKeySecret', label: '广州侧 AccessKey Secret', kind: 'secret' },
-      { key: 'sgAccessKeyId', label: '新加坡侧 AccessKey ID' },
-      { key: 'sgAccessKeySecret', label: '新加坡侧 AccessKey Secret', kind: 'secret' },
-      { key: 'sseKmsKeyId', label: '服务端加密 KMS 主密钥 ID', placeholder: '可留空（默认 SSE-OSS）' },
+      { key: 'replicationRoleArn', label: '复制角色资源标识', placeholder: 'acs:ram::<uid>:role/oss-replication', hint: '角色授权方式下必填，按云平台资源标识格式原样填写' },
+      { key: 'cnAccessKeyId', label: '广州侧访问密钥编号' },
+      { key: 'cnAccessKeySecret', label: '广州侧访问密钥密文', kind: 'secret' },
+      { key: 'sgAccessKeyId', label: '新加坡侧访问密钥编号' },
+      { key: 'sgAccessKeySecret', label: '新加坡侧访问密钥密文', kind: 'secret' },
+      { key: 'sseKmsKeyId', label: '服务端加密主密钥编号', placeholder: '可留空（使用存储服务默认加密）' },
     ],
   },
   {
-    title: '跨区域复制规则（CRR，批量通道）',
+    title: '跨区域复制规则（批量通道）',
     fields: [
-      { key: 'crrRuleId', label: '复制规则 ID', placeholder: 'icap-ferry-crr' },
+      { key: 'crrRuleId', label: '复制规则编号', placeholder: 'icap-ferry-crr' },
       { key: 'replicationStatus', label: '规则状态', kind: 'select', options: REPLICATION_STATUSES, optionLabels: REPLICATION_STATUS_LABELS },
       {
         key: 'outboundPrefixes',
@@ -88,26 +88,26 @@ const SECTIONS: SectionSpec[] = [
         placeholder: 'results/\nmeta/\nshots/',
         hint: '须以 results/ | meta/ | shots/ 开头',
       },
-      { key: 'rtcEnabled', label: 'RTCP 实时复制', kind: 'switch' },
+      { key: 'rtcEnabled', label: '实时增量复制', kind: 'switch' },
       { key: 'transferAcceleration', label: '传输加速', kind: 'switch' },
       { key: 'replicateDeletions', label: '复制删除操作', kind: 'switch', hint: '须保持关闭' },
       { key: 'replicateDeleteMarkers', label: '复制删除标记', kind: 'switch', hint: '须保持关闭' },
     ],
   },
   {
-    title: '事件通知与 HTTPS 回调（单条实时通道）',
+    title: '事件通知与安全回调（单条实时通道）',
     fields: [
       { key: 'eventRuleName', label: '事件通知规则名', placeholder: 'icap-ferry-notify' },
-      { key: 'mnsQueue', label: '通知目标队列（MNS）', placeholder: 'icap-ferry-results' },
+      { key: 'mnsQueue', label: '消息通知目标队列', placeholder: 'icap-ferry-results' },
       {
         key: 'callbackUrl',
         label: '回调地址',
         placeholder: 'https://api.example.com/ferry/callback',
-        hint: '须为 https，且以 /ferry/callback 结尾',
+        hint: '须为加密安全链接，且以系统约定的回调路径结尾',
       },
-      { key: 'callbackSecret', label: '回调 HMAC 密钥', kind: 'secret' },
-      { key: 'callbackIpAllowlist', label: '来源 IP 白名单（每行一条）', kind: 'textarea', placeholder: '203.0.113.10\n198.51.100.0/24' },
-      { key: 'callbackMtls', label: '回调双向 TLS（mTLS）', kind: 'switch' },
+      { key: 'callbackSecret', label: '回调签名密钥', kind: 'secret' },
+      { key: 'callbackIpAllowlist', label: '来源地址白名单（每行一条）', kind: 'textarea', placeholder: '203.0.113.10\n198.51.100.0/24' },
+      { key: 'callbackMtls', label: '回调双向证书加密', kind: 'switch' },
       { key: 'replayWindowSec', label: '时间戳防重放窗口（秒）', kind: 'number', suffix: '秒' },
       { key: 'rateLimitPerMin', label: '回调限流（次/分）', kind: 'number', suffix: '次/分' },
     ],
@@ -120,7 +120,7 @@ const SECTIONS: SectionSpec[] = [
       { key: 'retryBackoffBaseSec', label: '重试退避基数（秒）', kind: 'number', suffix: '秒' },
       { key: 'retryBackoffCapSec', label: '重试退避封顶（秒）', kind: 'number', suffix: '秒' },
       { key: 'claimBatchSize', label: '单次领取条数', kind: 'number', suffix: '条' },
-      { key: 'workerConcurrency', label: 'worker 并发数', kind: 'number', suffix: '个' },
+      { key: 'workerConcurrency', label: '工作进程并发数', kind: 'number', suffix: '个' },
       { key: 'dataOrigin', label: '数据来源默认口径', kind: 'select', options: DATA_ORIGINS, optionLabels: DATA_ORIGIN_LABELS },
     ],
   },

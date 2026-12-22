@@ -1,4 +1,4 @@
-// 寄样登记端点（M3-04-01 手动登记部分）。
+// 寄样登记端点（M3-06-01 手动登记部分）。
 // - POST /sample               登记寄样：寄样说明（必填）+ 寄样凭证（图片 / PDF，base64，≤5MB）（sample:manage）
 // - GET  /sample               寄样记录列表（不回传凭证内容）（sample:view）
 // - GET  /sample/:id/voucher   读取单条凭证内容（base64）（sample:view）

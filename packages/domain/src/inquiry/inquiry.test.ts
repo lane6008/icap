@@ -93,5 +93,92 @@ describe('triplegate 三道关', () => {
   it('总决策 rejected（过滤拦截优先）', () => {
     const r = runTripgate({ filter: { phishing: 0.99 }, identify: goodIdentify, dedup: { similarity: 0.2 } }, 'trace-rej');
     expect(r.disposition).toBe('rejected');
+    expect(r.reviewReasons.join()).toContain('phishing'); // 拦截依据回带，供台账/申诉展示
+  });
+
+  // —— M6-01 采集过滤 · 销售地区（剔除→拦截 / 目标清单非空且不符→转人工）——
+  it('命中剔除国家 → 拦截为废单，与噪声分无关', () => {
+    const f = decideFilter({ ...cleanFilter, countries: ['NG'] }, { reject: 0.85, review: 0.5, excludedCountries: ['NG', 'IR'] });
+    expect(f.pass).toBe(false);
+    expect(f.category).toBe('excluded_country');
+    expect(f.countries).toEqual(['NG']);
+    expect(f.reason).toContain('剔除国家');
+  });
+  it('剔除优先于目标：同时在两份清单时按拦截处理', () => {
+    const f = decideFilter({ countries: ['DE'] }, { reject: 0.85, review: 0.5, excludedCountries: ['DE'], targetCountries: ['DE'] });
+    expect(f.category).toBe('excluded_country');
+    expect(f.pass).toBe(false);
+  });
+  it('目标清单为空 → 不做目标判定（仅剔除清单参与）', () => {
+    const f = decideFilter({ ...cleanFilter, countries: ['BR'] }, { reject: 0.85, review: 0.5, excludedCountries: ['NG'], targetCountries: [] });
+    expect(f.category).toBe('clean');
+    expect(f.pass).toBe(true);
+  });
+  it('目标清单非空且国别不在其中 → 放行但标 outside_target', () => {
+    const f = decideFilter({ ...cleanFilter, countries: ['BR'] }, { reject: 0.85, review: 0.5, excludedCountries: [], targetCountries: ['DE', 'FR'] });
+    expect(f.pass).toBe(true);
+    expect(f.category).toBe('outside_target');
+    expect(f.reason).toContain('目标国家清单');
+  });
+  it('判定不出国别 → 既不拦也不转人工（无证据不判定）', () => {
+    const th = { reject: 0.85, review: 0.5, excludedCountries: ['NG'], targetCountries: ['DE'] };
+    expect(decideFilter(cleanFilter, th).category).toBe('clean');
+  });
+  it('总决策：非目标国 → review 且理由入队', () => {
+    const r = runTripgate(
+      {
+        filter: { ...cleanFilter, countries: ['BR'] },
+        identify: goodIdentify,
+        dedup: { similarity: 0.2 },
+        filterThresholds: { reject: 0.85, review: 0.5, targetCountries: ['DE', 'FR'] },
+      },
+      'trace-region',
+    );
+    expect(r.disposition).toBe('review');
+    expect(r.reviewReasons.join()).toContain('目标国家清单');
+  });
+  it('总决策：剔除国优先于存疑噪声，一律 rejected', () => {
+    const r = runTripgate(
+      {
+        filter: { price_fishing: 0.7, countries: ['IR'] },
+        identify: goodIdentify,
+        dedup: { similarity: 0.2 },
+        filterThresholds: { reject: 0.85, review: 0.5, excludedCountries: ['IR'] },
+      },
+      'trace-region-rej',
+    );
+    expect(r.disposition).toBe('rejected');
+    expect(r.gates.filter.category).toBe('excluded_country');
+    expect(r.reviewReasons.join()).toContain('剔除国家');
+  });
+
+  // —— M5-03 客户黑名单→①过滤关硬拦（优先于国别与噪声）——
+  it('命中拉黑客户 → 拦截为废单，带出拉黑原因', () => {
+    const f = decideFilter({ ...cleanFilter, blacklist: { customerId: 7, customerName: 'Acme Glass', reason: '竞对套价' } });
+    expect(f.pass).toBe(false);
+    expect(f.category).toBe('blacklisted');
+    expect(f.confidence).toBe(1);
+    expect(f.reason).toContain('Acme Glass');
+    expect(f.reason).toContain('竞对套价');
+  });
+  it('拉黑优先于剔除国与高危噪声', () => {
+    const f = decideFilter(
+      { phishing: 0.99, countries: ['IR'], blacklist: { customerId: 3 } },
+      { reject: 0.85, review: 0.5, excludedCountries: ['IR'] },
+    );
+    expect(f.category).toBe('blacklisted');
+    expect(f.reason).toContain('编号 3'); // 客户名缺失时回落编号展示
+  });
+  it('blacklist 为 null/缺省 → 不参与判定', () => {
+    expect(decideFilter({ ...cleanFilter, blacklist: null }).category).toBe('clean');
+  });
+  it('总决策：拉黑客户新询盘一律 rejected 且理由回带', () => {
+    const r = runTripgate(
+      { filter: { ...cleanFilter, blacklist: { customerId: 9, customerName: 'Nordic Display AB', reason: '欺诈' } }, identify: goodIdentify, dedup: { similarity: 0.2 } },
+      'trace-blacklist',
+    );
+    expect(r.disposition).toBe('rejected');
+    expect(r.gates.filter.category).toBe('blacklisted');
+    expect(r.reviewReasons.join()).toContain('已拉黑');
   });
 });

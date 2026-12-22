@@ -1,0 +1,28 @@
+PASS GET /approval 200（sales_rep） | rows=18
+PASS GET /approval/options 200（sales_rep） | options=15
+PASS GET /approval 200（sales_supervisor） | rows=18
+PASS GET /approval/options 200（sales_supervisor） | options=15
+PASS GET /approval 200（ops_supervisor） | rows=18
+PASS GET /approval/options 200（ops_supervisor） | options=15
+PASS GET /approval 200（marketing_manager） | rows=18
+PASS GET /approval/options 200（marketing_manager） | options=15
+PASS GET /approval 200（system_admin） | rows=18
+PASS GET /approval/options 200（system_admin） | options=15
+PASS 内置事项 审批≥10 / 会签≥5 | approval=10 countersign=5
+PASS 未设委托的内置审批行委托状态「—」 | —
+PASS sales_rep POST 403 | 无权访问该资源
+PASS sales_supervisor PATCH 403 | 无权访问该资源
+PASS sales_manager 添加事项 201 且初始「—」 | 201 —
+PASS 同类重名 409 | 「自检·临时特批A」在同类型事项里已存在（同类名称唯一），请直接修改现有行
+PASS market_manager 登记委托 201（kind 缺省推断） | 201 自检·临时特批A（委托）
+PASS 事项详情委托状态刷新为「已委托：艾琳」+ 委托清单 1 条 | 已委托：艾琳 n=1
+PASS 自委托 400 | 受托人不得为委托人本人（自委托会绕过分权制衡）
+PASS 有效期早于今天 400 | 有效期早于今天：过期委托无法生效，请填当天或之后
+PASS 同事项同人重复生效委托 409 | 同一事项上已有相同的生效中委托（同一 委托人+受托人 只能一条），请改期或先撤销原委托
+PASS PATCH 事项 chainDesc 驼峰生效 | 主管→经理→GM
+PASS PATCH 委托 reason 生效 | 自检委托：改为长期协作
+PASS PATCH enabled=false 撤销委托 | 已撤销
+PASS 撤销后事项委托状态回「—」 | —
+PASS 四类写审计均落 agent_audit_event | {"approval_delegation_create":1,"approval_delegation_update":3,"approval_item_create":1,"approval_item_update":5}
+PASS 自检数据已清理还原 | residue=0
+ALL_PASS

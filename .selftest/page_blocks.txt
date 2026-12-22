@@ -1,0 +1,285 @@
+### M10/change-password
+  [form] change-password 修改密码
+
+### M10/username
+  [form] change-username 修改登录名
+
+### M11/identity
+  [action] bind 绑定 / 解除飞书账号
+  [list#1] 人员列表 — 角色与在线状态
+      · row detail 详情
+      · row edit 修改
+      · row status 启停/离职
+      · row delete 删除
+      · detail 工作统计
+
+### M11/notify
+  [action] notify-user 私聊通知
+  [action] notify-group 群机器人通知
+  [action] inbound-event 登记入站事件
+  [list#1] 飞书事件留痕 — 仅存摘要 + 回链，不落明文与个人信息
+
+### M11/temp-password
+  [action] reset-password 重置密码并飞书直发
+
+### M2/ledger
+  [action] manual 手动新增询盘
+  [action] pull 主动拉取渠道
+  [list#1] 采集台账 · 原始件与三道关结果 — 只列原始信息主要字段与三道关的最终结果；台账是原始数据（仅追
+      · row adjudicate 改判
+      · detail 详情
+
+### M2/list
+  [action] reconcile 漏斗对账修复
+  [list#1] 有效询盘与待审核判断（过三道关后） — 当前状态列显示结果值（S1已采集 / S2已入库 / S2待
+      · row adjudicate 改判
+      · detail 详情
+      · detail 事件时间轴
+
+### M2/sources
+  [action] pullall 手动全量拉取 (component=source-pull)
+  [action] pullselect 手动选择渠道拉取 (component=source-pull)
+  [list#1] 采集数据源 — 数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 →
+      · row togglesource 启用/停用
+      · row pullrow 手动拉取
+      · row pull-card 手动拉取
+      · row ferry-probe 测试摆渡
+
+### M3/assign-sea
+  [action] assign-by-id 按询盘编号分派
+  [action] reassign-by-id 按询盘编号改派
+  [action] release-by-id 按询盘编号回收到公海
+  [action] recycle-sweep 执行回收扫描
+  [list#1] 询盘线索公海列表 — 仅列公海（待分派）线索：主管在此行内「认领/分派」（智能分派
+      · row timeline 事件时间轴
+      · row assign 认领/分派
+      · detail 询盘详情
+
+### M3/diligence
+  [list#1] 询盘线索列表 — 只列你有权查看的询盘线索，包括公海数据，按每条线索执行各阶段
+      · row claim 认领
+      · row return 退单/回收
+      · row goto-reassign 改派
+      · row timeline 事件时间轴
+      · row goto-diligence 背调
+      · row goto-followup 跟进
+      · row goto-quotation 报价
+      · row goto-sample 寄样
+      · row goto-won 赢单
+      · detail 详情
+
+### M3/quotation
+  [list#1] 待报价询盘 — 一行一询盘：待出单（尚无已批准报价单）与待会签（最新单挂着待
+      · row create 新建报价单
+      · row modify-quot 修改
+      · row cancel-quot 取消
+      · row decide 会签决定
+      · detail 询盘详情
+  [list#2] 已报价询盘 — 一行一询盘：本人有权查看、且已出过报价单（任意版本）的商机，
+      · row view-quot 报价单
+      · row requote 重新报价
+      · row decide 会签决定
+      · detail 询盘详情
+  [list#3] 报价单（按编号查询后操作） — 报价单本身无列表接口：输入报价单编号查询，再执行提交 / 批
+      · row submit 提交审批
+      · row approve 批准
+      · row reject 驳回
+      · row revise 另起新版本
+      · row decide-node 会签决定
+      · detail 成本链（脱敏）
+
+### M3/sample
+  [action] create 登记寄样
+  [list#1] 寄样记录 — 按登记时间倒序；凭证内容不随列表返回，点行内「查看凭证」单独
+      · row voucher 查看凭证
+
+### M3/won
+  [list#1] 可赢单询盘（PI修改 / 赢单 / 丢单操作） — 仅列处于可赢单阶段的询盘（S6已报价 / S7已寄样 / S
+      · row pi-modify PI修改
+      · row won 确认赢单
+      · row lost 标记丢单
+      · row advance 推进/回退阶段
+      · detail 事件时间轴
+  [list#2] PI 制作与会签 — PI 草稿 / 待会签 / 会签通过 / 已否决全程留痕（不
+      · row pi-edit PI修改
+      · row pi-cs-decide 会签决定
+
+### M4/advisory
+  [action] advisory-generate 立即扫描生成建议卡
+  [list#1] 经营预警建议卡 — 待确认优先、置信度降序；面向公司管理层的经营问题预警，点「采
+      · row advisory-adopt 确认采纳
+      · row advisory-dismiss 忽略
+
+### M5/customers
+  [action] create 新增客户
+  [action] import 批量导入客户
+  [list#1] 客户主数据 — 入册闸门=背调通过（改判「确认可开发」或「红线人工放行」）；
+      · row edit 修改
+      · row blacklist 拉黑/解除
+      · row unblacklist 拉黑/解除
+      · row merge 合并到其他客户
+      · row delete 删除
+      · detail 360° 数据
+
+### M5/marketing-staff
+  [list#1] 市场部花名册（person 主数据 · 按部门） — 仅显示本部门（含下属组）的人员；基本信息只能从只读 pers
+      · row enroll 添加到系统
+  [list#2] 市场部人员列表 — 仅显示本部门（市场，含下属组）内的账号；角色与在线状态。行内
+      · row detail 详情
+      · row edit 修改
+      · row status 启停/离职
+      · row delete 删除
+
+### M5/sales-staff
+  [list#1] 销售部花名册（person 主数据 · 按部门） — 仅显示本部门（含下属组）的人员；基本信息只能从只读 pers
+      · row enroll 添加到系统
+  [list#2] 销售部人员列表 — 仅显示本部门（销售，含下属组）内的账号；角色与在线状态，并展
+      · row detail 详情
+      · row edit 修改
+      · row status 启停/离职
+      · row delete 删除
+
+### M6/agent-rule
+  [action] propose-agent-rule 提交规则变更申请
+  [list#1] 境外 Agent 审核规则（当前生效） — 合规强制项不可关闭，置信度下限不得低于 0.5；修改须提交变
+  [list#2] 规则变更申请 — 申请 / 审核 / 会签三方分离；未完成审核 + 会签的变更
+      · row rule-review 审核
+      · row rule-countersign 会签
+
+### M6/approval-delegation
+  [action] approval-add 添加审批事项
+  [action] countersign-auth-add 添加会签 (component=countersign-auth)
+  [action] approval-deleg-add 添加委托事项
+  [list#1] 审批与委托事项列表 — 按 审批 → 会签 → 委托 三段排列（内置事项置顶）；「执
+      · row approval-edit 修改
+      · row approval-deleg-edit 修改
+      · detail 详情
+
+### M6/calendar
+  [action] week-rule 设置每周工作日
+  [action] calendar-upsert 维护日历日
+  [list#1] 工作日历（SLA 唯一计时基准） — 逐日维护的具体日期（节假日 / 调休 / 单日时段）优先于「
+      · row remove 删除
+
+### M6/risk
+  [list#1] 风控闸门阈值 — 修改须提交审批（不得自审）；审批通过后自动跑测试集，全部通过
+      · row risk-gate-edit 修改
+      · row risk-gate-approve 审批通过
+      · row risk-gate-reject 驳回
+      · row authorize-test 动作授权试算
+
+### M6/sla-rule
+  [action] deadline SLA 截止试算
+  [list#1] 漏斗阶段与跟进环节超时阈值 — 规则键＝还没执行的下一步环节（如当前「S5 已二次跟进」按「
+      · row stage-timeout-edit 修改
+  [list#2] 工作日历（SLA 唯一计时基准） — 逐日维护的具体日期（节假日 / 调休 / 单日时段）优先于「
+      · row remove 删除
+
+### M7/entries
+  [action] create-entry 新建知识条目
+  [list#1] 知识条目 — 只展示主要字段与证据分级；完整内容走「查看条目」弹窗
+      · row view-attachments 查看附件
+      · row revise 修订
+      · row verify 验证
+      · detail 查看条目
+
+### M7/evidence
+  [list#1] 待验证队列 — 证据分级为待处理的条目，按提交时间升序
+      · row verify 验证
+      · detail 查看条目
+
+### M7/maintenance
+  [list#1] 时效与版本 — 关注有效期到期与版本链；到期条目不得被承诺类引用
+      · row view-attachments 查看附件
+      · row revise 修订
+      · row verify 验证
+      · detail 查看条目
+
+### M7/rag
+  [action] rag-search 知识检索
+
+### M9/compliance
+  [list#1] 跨境门禁三要素 — 三项齐备才允许真实客户数据出境；任一行点「联签回写」即整体回
+      · row attest 联签回写
+  [list#2] 出境字段最小化清单 — 仅白名单字段可出境；纯个人身份信息一律拒出境、留在广州。
+
+### M9/dbcheck
+  [stats] 检查项 | 通过 | 告警 | 失败
+  [action] export-dbcheck 导出自检报告
+  [list#1] 自检项明细 — 逐项给出 检查项目 / 结论 / 明细 / 处理入口 / 指
+  [list#2] 仅失败 / 告警项 — 只列需要处理的项；全部通过时本列表为空。「处理入口」列给出该
+
+### M9/ferry
+  [stats] 待处理 | 执行中 | 已成功 | 失败 | 死信
+  [action] ferry-probe 测试摆渡
+  [list#1] 摆渡通道（广州 ⇄ 新加坡） — 权威任务状态只存广州主库；本卡片展示已登记的通道口径与就绪度
+      · row edit-ferry-channel 修改配置
+  [list#2] 摆渡任务 — 系统自动下发的任务台账（只读观测，不需人工发起）：询盘采集由
+  [list#3] 死信队列（DLQ） — 仅状态为死信的任务；重放前先确认失败原因
+      · row requeue 重放
+
+### M9/guardrail
+  [action] save-policy 新增动作策略
+  [action] snapshot 批量动作留快照
+  [action] breaker 一键熔断 / 解除
+  [list#1] 动作策略 — 按动作配置 放行 / 需人工确认 / 拒绝；硬规则不可被降级
+      · row edit-policy 修改
+  [list#2] 批量动作快照 — 破坏性批量动作超过批量阈值自动转待审批；审批放行后才落地，已
+      · row snapshot-approve 审批放行
+      · row snapshot-rollback 整轮回滚
+  [list#3] 护栏审计留痕 — 入站 / 出境扫描、动作授权、熔断与快照操作全程留痕；记录留
+
+### M9/home-jump
+  [list#1] 角色 → 登录跳转首页 — 一人多角色（含兼任）时，按 老板 > 总经理 > 系统管理员
+      · row edit-home-route 修改
+
+### M9/model-selection
+  [list#1] 业务 Agent → 大模型选择 — 一行一类 Agent；「已录入」列标明该 Agent 是否已
+      · row edit-agent-model 配置模型
+
+### M9/permission
+  [action] create-user 开通账号
+  [list#1] 人员列表 — 角色与在线状态
+      · row detail 详情
+      · row edit 修改
+      · row status 启停/离职
+      · row delete 删除
+      · detail 工作统计
+
+### M9/session
+  [form] presence-ttl 在线判定窗口设置
+  [action] heartbeat 会话心跳
+  [action] verify-issue 下发验证码 (二期)
+  [action] verify-verify 校验验证码 (二期)
+
+### M9/signers
+  [action] create-signer 新增会签人 (component=signer-registry)
+  [list#1] 会签人登记列表 — 含本页登记人员与 M6-10 同步的授权人员（「来源」列区分
+      · row edit-signer 修改
+      · row remove-signer 删除
+
+### M9/sources
+  [action] register 新增数据源
+  [list#1] 采集数据源 — 渠道配置、采集间隔与健康度；LinkedIn 等仅以通知邮件
+      · row edit 修改配置
+      · row edit-alibaba 修改配置
+      · row edit-email 修改配置
+      · row edit-facebook 修改配置
+      · row edit-instagram 修改配置
+      · row edit-linkedin 修改配置
+      · row edit-whatsapp 修改配置
+      · row edit-card 修改配置
+      · row edit-gemini 修改配置
+      · row pullrow 手动拉取
+      · row pull-card 手动拉取
+      · row ferry-probe 测试摆渡
+      · row health 更新健康度
+
+### M9/workbench-task
+  [action] create-task 新增任务定义
+  [list#1] 工作台任务定义 — 需审批 / 需操作的业务清单；处理角色决定哪些岗位在市场 /
+      · row edit-task 编辑
+      · row remove-task 删除
+
+TOTAL spec keys =
+37

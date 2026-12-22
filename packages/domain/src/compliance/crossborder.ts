@@ -56,12 +56,12 @@ export function requiresLiveGate(origin: string | undefined): boolean {
 }
 
 // —— M6-01 采集过滤与合规规则（可配置，但合规强制项不可被关闭）——
+// 采集节奏不在本规则内：唯一口径是数据源侧 `collection_source.config.pullIntervalMin`（每渠道独立，由 IngestScheduler/FerryScheduler 消费）。
 export interface CollectionFilterRule {
   noise: number; // 噪声特征阈值 0..1
   priceHunting: number; // 套价特征阈值
   freightForwarder: number; // 货代特征阈值
   phishing: number; // 钓鱼特征阈值
-  maxRateRps: number; // 采集频率上限（次/秒）
   authorizedAccountsOnly: boolean; // 仅授权账号采集（合规强制）
   honorPlatformTerms: boolean; // 遵守平台条款（合规强制）
   dataMinimization: boolean; // 数据最小化 + 可删除（合规强制）
@@ -71,15 +71,11 @@ export interface CollectionFilterRule {
   excludedCountries: string[];
 }
 
-// 采集速率合理上限（每秒请求数 req/s），非时间/SLA 常量。
-const MAX_RATE_RPS_CEILING = 1000; // eslint-disable-line icap/no-raw-time-constants
-
 export const DEFAULT_COLLECTION_FILTER: CollectionFilterRule = {
   noise: 0.6,
   priceHunting: 0.6,
   freightForwarder: 0.6,
   phishing: 0.7,
-  maxRateRps: 5,
   authorizedAccountsOnly: true,
   honorPlatformTerms: true,
   dataMinimization: true,
@@ -149,10 +145,6 @@ export function validateCollectionFilterRule(r: Partial<CollectionFilterRule> | 
     priceHunting: ratio(src.priceHunting, DEFAULT_COLLECTION_FILTER.priceHunting, 'priceHunting', warnings),
     freightForwarder: ratio(src.freightForwarder, DEFAULT_COLLECTION_FILTER.freightForwarder, 'freightForwarder', warnings),
     phishing: ratio(src.phishing, DEFAULT_COLLECTION_FILTER.phishing, 'phishing', warnings),
-    maxRateRps:
-      typeof src.maxRateRps === 'number' && !Number.isNaN(src.maxRateRps) && src.maxRateRps > 0 && src.maxRateRps <= MAX_RATE_RPS_CEILING
-        ? src.maxRateRps
-        : (warnings.push(`maxRateRps 越界/缺失，回落默认 ${DEFAULT_COLLECTION_FILTER.maxRateRps}`), DEFAULT_COLLECTION_FILTER.maxRateRps),
     authorizedAccountsOnly: enforceTrue(src.authorizedAccountsOnly, 'authorizedAccountsOnly'),
     honorPlatformTerms: enforceTrue(src.honorPlatformTerms, 'honorPlatformTerms'),
     dataMinimization: enforceTrue(src.dataMinimization, 'dataMinimization'),
@@ -162,7 +154,7 @@ export function validateCollectionFilterRule(r: Partial<CollectionFilterRule> | 
   return { ok: warnings.length === 0, resolved, warnings };
 }
 
-// —— M6-03 渠道背调方案映射（渠道 → 快调/深调 + 数据源组合 + 红线清单）——
+// —— M6-04 渠道背调方案映射（渠道 → 快调/深调 + 数据源组合 + 红线清单）——
 export const DILIGENCE_PLANS = ['quick', 'deep'] as const;
 export type DiligencePlan = (typeof DILIGENCE_PLANS)[number];
 
@@ -177,7 +169,7 @@ export interface ChannelDiligenceRule {
 // 已知渠道集合（对齐 collection_source.channel_type）。gemini_search 为背调专用新增源（不参与询盘采集）。
 export const DILIGENCE_CHANNELS = ['alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'feishu_forward', 'gemini_search'] as const;
 
-// 默认分渠道方案（PRD M3-01-01 / M6-03）：平台=快调（档案+官网），邮件/官网=快调，社媒（facebook/instagram/linkedin）/名片=深调（数据商补结构化）。
+// 默认分渠道方案（PRD M3-01-01 / M6-04）：平台=快调（档案+官网），邮件/官网=快调，社媒（facebook/instagram/linkedin）/名片=深调（数据商补结构化）。
 export const DEFAULT_CHANNEL_DILIGENCE: Record<string, ChannelDiligenceRule> = {
   alibaba: { channel: 'alibaba', plan: 'quick', dataSources: ['platform_buyer_profile', 'website_verify'], trigger: 'on_new_inquiry', redlineList: 'sanction_basic' },
   mic: { channel: 'mic', plan: 'quick', dataSources: ['platform_buyer_profile', 'website_verify'], trigger: 'on_new_inquiry', redlineList: 'sanction_basic' },

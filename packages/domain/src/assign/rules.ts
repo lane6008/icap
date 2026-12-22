@@ -1,4 +1,4 @@
-// 智能分派纯逻辑（WP-06 / M6-04）。
+// 智能分派纯逻辑（WP-06 / M6-05）。
 // 顺序：规则定向（区域/产品线/语言/渠道）→ 轮询/负载均衡 → AI 匹配分兜底 → 无可用则入公海。
 // A 级优先资深销售。本模块为纯函数（不触库、不触时间库），LLM 匹配 Agent 上线后替换 scoreCandidate。
 export type Sea = 'private' | 'public';
@@ -26,12 +26,32 @@ export interface AssignSignals {
 }
 
 export interface DirectedRule {
-  ruleType: 'territory' | 'product' | 'language' | 'channel';
+  ruleType: DirectedRuleType;
   matchKey: string; // 与对应 signal 值相等即命中
   targetPersonId?: number | null; // 固定目标（可选）
   groupTag?: string | null; // 限定候选组（可选）
+  minSeniority?: number | null; // 资深组别门槛（可选）：命中后候选池仅保留 seniority >= 本值（1~5）
   priority: number; // 越小越优先
 }
+
+/** 定向规则维度（与 assign_rule.rule_type 的 DB CHECK 同源）。 */
+export const DIRECTED_RULE_TYPES = ['territory', 'product', 'language', 'channel'] as const;
+export type DirectedRuleType = (typeof DIRECTED_RULE_TYPES)[number];
+
+/** 页面提交的定向规则行（id 缺省＝新增）；字段名与 GET 回显一致，由 api 层负责驼峰映射。 */
+export interface DirectedRuleDraft {
+  id?: number | null;
+  rule_type: string;
+  match_key: string;
+  target_person_id?: number | null;
+  group_tag?: string | null;
+  min_seniority?: number | null;
+  priority?: number | null;
+  enabled?: boolean | null;
+}
+
+/** 单次提交的定向规则行数上限（超出截断并告警，防误传巨表）。 */
+export const MAX_DIRECTED_RULES = 100;
 
 export interface AssignConfig {
   candidates: AssignCandidate[];
@@ -65,7 +85,17 @@ export function eligibleCandidates(candidates: AssignCandidate[]): AssignCandida
   return candidates.filter((c) => (c.enabled ?? true) && c.currentLoad < c.loadCap);
 }
 
-/** 规则定向：取优先级最高且 matchKey 命中信号的规则；固定目标需可分派才生效，否则按组标签缩小候选池。 */
+/** 资深组别门槛：未设门槛即不限；设了则候选须 seniority >= 门槛（固定目标人同样受限）。 */
+function seniorityOk(c: AssignCandidate, rule: DirectedRule): boolean {
+  return rule.minSeniority == null || c.seniority >= rule.minSeniority;
+}
+
+/** 门槛后缀文案（进 reasons，便于时间轴回显为何收窄了候选池）。 */
+function seniorityGate(rule: DirectedRule): string {
+  return rule.minSeniority == null ? '' : `（资深组别 ≥${rule.minSeniority}）`;
+}
+
+/** 规则定向：取优先级最高且 matchKey 命中信号的规则；固定目标需可分派才生效，否则按组标签/资深门槛缩小候选池。 */
 export function matchDirected(
   signals: AssignSignals,
   rules: DirectedRule[],
@@ -76,16 +106,103 @@ export function matchDirected(
     const sv = signalFor(rule, signals);
     if (sv == null || sv === '' || sv !== rule.matchKey) continue;
     if (rule.targetPersonId != null) {
-      const hit = eligible.find((c) => c.personId === rule.targetPersonId);
-      if (hit) return { personId: hit.personId, pool: eligible, rule, reason: `定向${rule.ruleType}=${rule.matchKey}→固定人 ${hit.personId}` };
-      // 固定目标不可用（满载/停用）→ 同组兜底，若无组则回落通用候选
+      const hit = eligible.find((c) => c.personId === rule.targetPersonId && seniorityOk(c, rule));
+      if (hit) {
+        return { personId: hit.personId, pool: eligible, rule, reason: `定向${rule.ruleType}=${rule.matchKey}→固定人 ${hit.personId}${seniorityGate(rule)}` };
+      }
+      // 固定目标不可用（满载/停用/低于资深门槛）→ 同组兜底，若无组则回落通用候选
     }
     if (rule.groupTag) {
-      const pool = eligible.filter((c) => c.groupTags?.includes(rule.groupTag!));
-      if (pool.length > 0) return { personId: null, pool, rule, reason: `定向${rule.ruleType}=${rule.matchKey}→组 ${rule.groupTag}` };
+      const pool = eligible.filter((c) => c.groupTags?.includes(rule.groupTag!) && seniorityOk(c, rule));
+      if (pool.length > 0) return { personId: null, pool, rule, reason: `定向${rule.ruleType}=${rule.matchKey}→组 ${rule.groupTag}${seniorityGate(rule)}` };
+    } else if (rule.minSeniority != null) {
+      // 既不固定人也不限组：只按资深组别门槛收窄候选池
+      const pool = eligible.filter((c) => seniorityOk(c, rule));
+      if (pool.length > 0) {
+        return { personId: null, pool, rule, reason: `定向${rule.ruleType}=${rule.matchKey}→资深组别 ≥${rule.minSeniority}` };
+      }
     }
   }
   return { personId: null, pool: eligible };
+}
+
+/** 归一化任意正整数输入；越界/非法回落 fallback 并记告警。 */
+function intOrNull(v: unknown, min: number, max: number, label: string, warnings: string[], fallback: number | null): number | null {
+  if (v == null || v === '') return null;
+  const n = typeof v === 'number' ? v : Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) {
+    warnings.push(`${label}应为 ${min}~${max} 的整数（收到 ${String(v)}），已按${fallback == null ? '不限' : `默认 ${fallback}`}处理`);
+    return fallback;
+  }
+  return n;
+}
+
+/**
+ * 校验并归一化定向规则整表（M6-05-03 保存入口）：非法行剔除、非法值回落，逐项告警随回体传回页面。
+ * 空数组是合法输入（表示清空全部定向规则，询盘一律走择优/轮询分派）。
+ */
+export function validateDirectedRules(src: unknown): { rows: DirectedRuleDraft[]; warnings: string[] } {
+  const warnings: string[] = [];
+  const input = Array.isArray(src) ? src : [];
+  if (!Array.isArray(src)) {
+    warnings.push('定向规则提交格式非法（应为规则数组），本次未采纳任何行');
+    return { rows: [], warnings };
+  }
+  if (input.length === 0) return { rows: [], warnings };
+  if (input.length > MAX_DIRECTED_RULES) {
+    warnings.push(`定向规则最多 ${MAX_DIRECTED_RULES} 条（本次提交 ${input.length} 条），超出部分已忽略`);
+  }
+  const rows: DirectedRuleDraft[] = [];
+  const seen = new Set<string>();
+  input.slice(0, MAX_DIRECTED_RULES).forEach((raw, i) => {
+    const s = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+    const no = `第 ${i + 1} 条`;
+    const ruleType = String(s.rule_type ?? '').trim();
+    if (!(DIRECTED_RULE_TYPES as readonly string[]).includes(ruleType)) {
+      warnings.push(`${no}规则维度非法（只能按地域/产品线/语种/渠道），该行已剔除`);
+      return;
+    }
+    const matchKey = String(s.match_key ?? '').trim();
+    if (matchKey.length === 0) {
+      warnings.push(`${no}未填命中值，该行已剔除`);
+      return;
+    }
+    if (matchKey.length > 64) {
+      warnings.push(`${no}命中值超过 64 字符，该行已剔除`);
+      return;
+    }
+    const personId = intOrNull(s.target_person_id, 1, Number.MAX_SAFE_INTEGER, `${no}固定目标人`, warnings, null);
+    const groupTagRaw = s.group_tag == null ? '' : String(s.group_tag).trim();
+    if (groupTagRaw.length > 64) {
+      warnings.push(`${no}限定小组超过 64 字符，已忽略该组约束`);
+    }
+    const groupTag = groupTagRaw.length > 0 && groupTagRaw.length <= 64 ? groupTagRaw : null;
+    const minSeniority = intOrNull(s.min_seniority, 1, 5, `${no}资深组别门槛`, warnings, null);
+    const priority = intOrNull(s.priority, 1, 999, `${no}优先级`, warnings, 100) ?? 100;
+    if (personId == null && groupTag == null && minSeniority == null) {
+      warnings.push(`${no}既未指定固定目标也未限定小组、且未设资深组别门槛（等于命中后不做任何收窄），该行已剔除`);
+      return;
+    }
+    const row: DirectedRuleDraft = {
+      id: typeof s.id === 'number' && Number.isInteger(s.id) && s.id > 0 ? s.id : null,
+      rule_type: ruleType,
+      match_key: matchKey,
+      target_person_id: personId,
+      group_tag: groupTag,
+      min_seniority: minSeniority,
+      priority,
+      enabled: s.enabled == null ? true : Boolean(s.enabled),
+    };
+    const dup = `${row.rule_type}|${row.match_key}|${row.target_person_id ?? ''}|${row.group_tag ?? ''}|${row.min_seniority ?? ''}`;
+    if (seen.has(dup)) {
+      warnings.push(`${no}与前面某行完全重复（同维度/命中值/目标/组别/门槛），该行已剔除`);
+      return;
+    }
+    seen.add(dup);
+    rows.push(row);
+  });
+  rows.sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
+  return { rows, warnings };
 }
 
 /** 启发式匹配分（AI 兜底代理）：区域/产品线/语言命中 + A 级资深加成 + 负载余量。返回 0-1 分与理由。 */

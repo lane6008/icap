@@ -1,4 +1,4 @@
-// 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-02-01、M3-02-05、M6-07）。
+// 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-04-01、M3-04-05、发件门控读 M6-10 台账）。
 // 唯一职责：草稿审核状态机、承诺类强制人工审定与知识门控、发件权限（收件客户归属=发件人，
 //   越权执行前拦截）、通道合规聚合（SPF/DKIM/DMARC + 许可 + IP/频率）、回执不计首响、首响达标判定。
 // 判定口径全部下沉此处（可 100% 单测）；承诺知识门控复用 @icap/domain knowledge/evidence。
@@ -137,7 +137,7 @@ export function composeFollowupDraft(input: FollowupDraftInput): { subject: stri
     return { subject: `Last follow-up - ${product}`, body };
   }
 
-  // 渠道自动回执：模板无承诺、不计首响（M3-02-01 / 4.2 口径）
+  // 渠道自动回执：模板无承诺、不计首响（M3-04-01 / 4.2 口径）
   // 注：主题不用「received」（含子串 ce，会被承诺探测误判），改用不含该子串的中性表达。
   return {
     subject: 'Thank you for your inquiry',
@@ -192,11 +192,12 @@ export function effectiveTierOf(ref: KnowledgeRefInput): EvidenceTier {
   return effectiveTier(ref.tier, ref.confidence ?? null);
 }
 
-// —— 发件权限校验（M6-07：收件客户归属=发件人，越权执行前拦截）———
+// —— 发件权限校验（M6-10 台账委托：收件客户归属=发件人，越权执行前拦截）———
 export interface SendAuthContext {
   ownerPersonId: number | null; // 客户/询盘归属权威源（NULL=公海）
   senderUserId: number;
-  exceptions?: { personId: number; approvedBy?: number | null; until?: Date | string | null }[]; // 白名单例外（须主管审批留痕）
+  /** 越归属发件授权（0063 起读 event_delegation matter='send_auth'；旧名「白名单例外」，入参形状不变） */
+  exceptions?: { personId: number; approvedBy?: number | null; until?: Date | string | null }[];
   now?: Date;
 }
 
@@ -215,16 +216,16 @@ export function checkSendAuthorization(ctx: SendAuthContext): SendAuthResult {
     (e) => e.personId === ctx.senderUserId && (e.until == null || new Date(e.until).getTime() > now.getTime()),
   );
   if (ex) {
-    if (ex.approvedBy == null) return { allowed: false, code: 'cross_owner', reason: '白名单例外未经主管审批，拒绝' };
-    return { allowed: true, code: 'whitelist', reason: '白名单例外（已主管审批、未过期），放行并留痕' };
+    if (ex.approvedBy == null) return { allowed: false, code: 'cross_owner', reason: '发件授权委托未填委托人，拒绝' };
+    return { allowed: true, code: 'whitelist', reason: '越归属发件授权（事件委托登记、未过期），放行并留痕' };
   }
   if (ctx.ownerPersonId === null) {
     return { allowed: false, code: 'public_sea', reason: '客户处公海（无归属），不得私自触达，须先认领' };
   }
-  return { allowed: false, code: 'cross_owner', reason: '越权发件：收件客户归属非发件人且无有效白名单例外，拦截并审计' };
+  return { allowed: false, code: 'cross_owner', reason: '越权发件：收件客户归属非发件人且无有效发件授权委托，拦截并审计' };
 }
 
-// —— 通道合规与防封号（M3-02-05）——————————————————————
+// —— 通道合规与防封号（M3-04-05）——————————————————————
 export interface ChannelCompliance {
   spf?: boolean;
   dkim?: boolean;
@@ -250,7 +251,7 @@ export function evaluateChannelCompliance(channel: string, cc: ChannelCompliance
   return { ok: blockers.length === 0, blockers };
 }
 
-// —— 自动回执即时但不计首响（M3-02-01 / 4.2 口径）——————
+// —— 自动回执即时但不计首响（M3-04-01 / 4.2 口径）——————
 /** 渠道自动确认回执（模板、无承诺）即时发送，但不构成正式首响、不计入首响达标指标。 */
 export function countsAsFirstResponse(kind: DraftKind): boolean {
   return kind !== 'receipt';

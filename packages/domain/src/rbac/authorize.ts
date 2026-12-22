@@ -1,4 +1,4 @@
-// 权限判定式（PRD 3.2 / M8-04）—— 纯函数，全系统授权唯一权威。
+// 权限判定式（PRD 3.2 / M9-03）—— 纯函数，全系统授权唯一权威。
 // 判定顺序：能力并集 → 任一 deny 即拒（deny 优先，不可被 allow 覆盖）→
 //           scope 取最宽 allow → 行级范围校验 → 空集默认拒绝。
 export type Capability = string;
@@ -98,7 +98,7 @@ export function authorize(input: AuthorizeInput): AuthorizeResult {
 
 /**
  * 严格上级判定：descendant 必须在 ancestor 的下级闭包内且非本人。
- * 用于赢单验证人 / 会签：不得自确认、不得同级确认（PRD 3.3、M3-03-07）。
+ * 用于赢单验证人 / 会签：不得自确认、不得同级确认（PRD 3.3、M3-05-05）。
  */
 export function isStrictSuperior(ancestor: Requester, descendantId: string): boolean {
   return descendantId !== ancestor.id && ancestor.subordinateIds.has(descendantId);

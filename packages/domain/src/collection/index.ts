@@ -1,4 +1,4 @@
-// 采集域纯逻辑（WP-04 / M2-01-01、M2-03、M2-04、M8-01）。
+// 采集域纯逻辑（WP-04 / M2-01-01、M2-02、M2-03、M9-01）。
 // 只做无副作用的归一与不变量校验，落库/幂等由 ingest 服务在此之上执行。
 // 关键纪律：
 //  - 幂等键 = org + channel + external_ref（渠道原始 ID）；缺 external_ref 不参与幂等（多为手动新增）。
@@ -36,7 +36,7 @@ export function isChannel(v: string): v is Channel {
 }
 
 /**
- * 采集数据源列表（M8-01）展示顺序：按业务主线排（官网/平台直连 → 邮箱 → 社媒 → 人工录入 → 其他平台 → 背调专用源）。
+ * 采集数据源列表（M9-01）展示顺序：按业务主线排（官网/平台直连 → 邮箱 → 社媒 → 人工录入 → 其他平台 → 背调专用源）。
  * 未列出的渠道（含 manual / feishu_forward 及未来新增）一律排到最后，同级再按渠道名。
  */
 export const SOURCE_CHANNEL_ORDER: readonly Channel[] = [

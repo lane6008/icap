@@ -6,6 +6,17 @@
 
 export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'switch' | 'json' | 'password' | 'file';
 
+/** type='json' 时的结构化子字段定义：界面只展示中文标签，提交给后端的仍是原英文键与编码值。 */
+export interface JsonSubFieldDef {
+  key: string;
+  label: string;
+  type?: 'text' | 'number' | 'select' | 'textarea';
+  required?: boolean;
+  placeholder?: string;
+  options?: string[];
+  optionLabels?: Record<string, string>;
+}
+
 /**
  * 下拉候选动态取自一个只读 GET（用于「先选对象再发起动作」这类联动，避免把候选值写死在规格里）。
  * 接口需返回对象数组；候选默认取全部行，可用 filter 缩范围（如只留境外数据源）。
@@ -42,14 +53,22 @@ export interface FieldDef {
    * 仅对 select/multiselect 生效；优先级低于 optionsFrom。选中不在候选内的项由前端就地拦截。
    */
   optionsFor?: (values: Record<string, unknown>) => string[];
+  /** optionsFor 值域不符时的自定义中文报错（缺省用通用提示）。 */
+  optionsForMessage?: string;
   /** multiselect 最多可选个数（超出前端直接拦，如兼任角色 ≤2）。 */
   maxSelected?: number;
+  /** multiselect 清空为空数组时视为「未填写」不提交（用于「留空=不改」类可选覆盖字段）。 */
+  skipEmptyArray?: boolean;
   required?: boolean;
   placeholder?: string;
+  /** type='json' 的结构化录入方式：fields 固定子字段 / kv 键值对 / rows 行式对象数组 / tags 编号标签；缺省 fields。 */
+  jsonMode?: 'fields' | 'kv' | 'rows' | 'tags';
+  /** type='json' 配合 jsonMode='fields' | 'rows' 使用的中文字段子定义（key 仍为提交给后端的原键名）。 */
+  jsonFields?: JsonSubFieldDef[];
   /** 表单下方的一句填写口径（如「仅填 KMS 引用，不填明文密钥」）。 */
   hint?: string;
   defaultValue?: unknown;
-  /** 值为空时仍提交 null（用于「撤销/清空」语义，如清空 duty_tag）。 */
+  /** 值为空时仍提交 null（用于「撤销/清空」语义，如清空受托确认人）。 */
   emptyAsNull?: boolean;
   /**
    * 确认字段：必须与该字段的值完全一致（如「确认新密码」与「新密码」），且**不提交**到后端。
@@ -69,6 +88,14 @@ export interface FieldDef {
   accept?: string;
   /** type='file' 的单文件大小上限（MB，缺省 5）。 */
   maxSizeMB?: number;
+  /**
+   * 字段级可见白名单：不在表内则该字段**既不渲染也不提交**（缺省=能打开本弹窗即可填）。
+   * 与 ActionDef.roles 同口径：system_admin/gm/owner 走全开旁路。用于「受托确认人」这类后端仅授管理员的字段——
+   * 若只靠表单预填回传，部门经理改其他字段会吃 403，故须在字段级收窄。
+   */
+  roles?: string[];
+  /** 字段级仅 system_admin 可见可填，**不受全开旁路影响**（对应后端仅授 system_admin 的能力点，如 identity:delegate:manage）。 */
+  adminOnly?: boolean;
 }
 
 export type HttpMethod = 'POST' | 'PATCH' | 'DELETE';
@@ -104,6 +131,12 @@ export interface ActionDef {
   exportPath?: string;
   /** 提交成功提示（缺省「{label}已执行」；后端响应体带 message 时优先取后端文案）。 */
   successText?: string;
+  /**
+   * 提交成功后自动关闭弹窗（并刷新列表），不内嵌展示「执行结果」区块。
+   * 缺省 false = 弹窗保留、底部展示只读结果（适合 revise / 会签等需回读结果的写操作）。
+   * 适合「取消 / 作废」这类终态、无后续结果要看的操作，避免确认后弹窗仍挂在屏幕上。
+   */
+  closeOnSuccess?: boolean;
   /**
    * 弹窗内的第二个提交按钮（与主提交共用同一表单）：用于「同一表单、两种结论」的操作，
    * 如改判弹框的「确认改判」与「提交上级审核」。给出后弹窗底部渲染 取消 + 主提交 + 本按钮。
@@ -146,6 +179,11 @@ export interface ActionDef {
   /** 以该字段的值作为整个请求体（用于整体替换型接口，如背调规则映射）。 */
   bodyField?: string;
   resultTitle?: string;
+  /**
+   * M3-07「确认赢单」表单内嵌赢单门禁校验面板：打开即自动查询当前询盘门禁，
+   * 支持只读刷新与「归档当前所选 PI 并校验」（调用 /won/checklist），结果仅作核对展示，不据此禁用主提交。
+   */
+  wonGateCheck?: boolean;
   /** 可执行该操作的角色白名单；缺省=可见即可操作。system_admin/gm/owner 始终旁路可见（见 OpsPage canRun）。 */
   roles?: string[];
   /**
@@ -171,20 +209,36 @@ export interface ActionDef {
   disabledHint?: string;
   /**
    * 行内直接执行：点击不弹窗，（可选 Popconfirm 确认后）直接调写接口，
-   * 按 resultToast 反馈成功/失败并刷新列表。用于「手动拉取」这类无参数即触发动作。
+   * 按 resultToast 反馈成功/失败并刷新列表。用于「手动拉取」这类无参数即触发动作，
+   * 也用于「启用 / 停用」这类开关动作（directControl='toggle' + toggleOn/toggleText）。
    */
   direct?: boolean;
-  /** direct 动作的二次确认文案；给出则用 Popconfirm 包裹按钮。 */
+  /** direct 动作的二次确认文案（仅文字按钮形态）；给出则用 Popconfirm 包裹按钮。 */
   confirmText?: string;
+  /**
+   * direct 动作控件形态：'toggle' = 行内圆形启停钮（中间一个字，开=浅红底、关=浅灰底），
+   * 点击即执行（不套二次确认，撤销 = 再点一次），钮旁不再放状态文字；缺省 'button' 为文字按钮。
+   */
+  directControl?: 'button' | 'toggle';
+  /** toggle 形态：本行当前是否处于「开 / 启用」态（决定圆钮配色）。 */
+  toggleOn?: (row: Record<string, unknown>) => boolean;
+  /** toggle 形态：圆钮中间的字（如「启」/「停」）。 */
+  toggleText?: (row: Record<string, unknown>) => string;
   /** direct 动作：拼到 URL 的 query 参数名 → 取值行字段。 */
   directQuery?: Record<string, string>;
-  /** direct 动作成功后据响应体生成提示；缺省则通用「{label}已执行」。 */
-  resultToast?: (data: unknown) => { type: 'success' | 'error' | 'warning'; text: string };
+  /** direct 动作：请求体随行取值（如采集计划开关 `{ enabled: false }`）；缺省为空体。 */
+  directBody?: (row: Record<string, unknown>) => Record<string, unknown>;
+  /** direct 动作成功后据响应体生成提示（row 为操作前的行，可用于判断本次切换方向）；缺省则通用「{label}已执行」。 */
+  resultToast?: (data: unknown, row?: Record<string, unknown>) => { type: 'success' | 'error' | 'warning'; text: string };
   /**
    * 行操作跳转：点击不弹窗、不调接口，直接跳到站内另一个页面（二级菜单页），
    * 并带 `focus=<行字段值>` 深链供目标页定位该行。用于「转化漏斗列表 → 各阶段二级页面操作」。
+   * 额外给 `act=<目标行操作 key>` 时，目标页会按 focus 定位到该行并自动打开该 key 对应的行操作弹窗
+   *（如「报价」跳到报价页并弹开该询盘的「新建报价单」表单）；不给 act 则仅定位不弹窗。
+   * `act` 也可命中目标页的「页面级操作」（非行操作）：此时用 `fill` 携带预填值——`fill` 为
+   * 「目标表单字段名 → 本行字段名」映射，会拼成 `f_<字段名>` 传给目标页自动开弹窗并预填（如「改派」跳到分派页弹开改派表单并带入询盘编号 / 原归属人）。
    */
-  goto?: { path: string; focusKey?: string };
+  goto?: { path: string; focusKey?: string; act?: string; fill?: Record<string, string> };
   /**
    * 行操作只读弹窗：点击打开详情弹窗（GET path，占位符按行字段填充）。
    * 与列表的 detail / details 同源，区别是排在行操作序列里（顺序可控，如「详情 → 认领 → 退单 → 事件时间轴 → …」）。
@@ -205,7 +259,19 @@ export interface ActionDef {
     | 'ferry-config'
     | 'gemini-config'
     | 'risk-gate-item'
-    | 'sample-voucher';
+    | 'sample-voucher'
+    /** M6-10 唯一执行规则定义：按执行点动态渲染结构化触发条件 + 动作枚举的修改弹窗（0072）。 */
+    | 'approval-enforcer'
+    /** M9-11 会签人登记（部门/姓名/飞书账号/系统中会签事项，人员取自 person）。 */
+    | 'signer-registry'
+    /** M6-10 添加会签（候选取自 M9-11 已登记人员池，不分系统内外）。 */
+    | 'countersign-auth'
+    /** M7-01 知识条目多媒体附件查看（图片 / 音视频 / 文档预览与下载）。 */
+    | 'knowledge-attachment'
+    /** M2-03 页面级「手动全量 / 选择渠道」批量拉取：一个组件按 action.key 分 all/select 两模式。 */
+    | 'source-pull'
+    /** M3-07 专业 PI 与大货单制作工作台：明细行编辑 + 大货要素填写 + 同源纸面预览 + Word/Excel 标准文档下载。 */
+    | 'pi-studio';
 }
 
 /** 列表搜索栏一个字段：name=query 参数名；text=模糊包含，select=精确（带下拉候选）。 */
@@ -296,7 +362,7 @@ export interface PageSpec {
   actions?: ActionDef[];
   /**
    * 页面内直接渲染的表单（不出触发按钮、不弹窗）：用于「本人自助」类只有一个表单的页面
-   * （如 M9 修改登录名 / 密码修改）——页面即表单，填完直接提交。与 actions 二选一使用。
+   * （如 M10 修改登录名 / 密码修改）——页面即表单，填完直接提交。与 actions 二选一使用。
    */
   forms?: ActionDef[];
   /**

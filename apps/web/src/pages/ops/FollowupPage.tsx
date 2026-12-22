@@ -4,13 +4,13 @@
 //     （AI 按该询盘所处 S5 环节生成草稿 → 人工可改 → 触达门回显 → 发送）；也可手动输编号查询。
 //  b) 待跟进询盘列表（页面下部主列表）：本人有权查看、下一步落在 S5 三档（首响 / 二次 / 三次跟进）的询盘。
 //  c) 待审定草稿：保留原有的主管审定 / 授权发送入口。
-//  d) 其他操作：自动回执 / 通道许可 / 发件白名单例外。
+//  d) 其他操作：自动回执 / 通道许可；越归属发件授权已收至 M6-10「审批与委托规则」台账（原事件委托页已并入），本页只留跳转入口。
 // 纪律：触达门不再提供手动校验入口（与列表行、草稿弹窗回显重复），只在弹窗自动回显 + 发送时服务端硬拦；
 //   页面一律中文，不直出字段码与英文枚举。
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Card, Input, Space, Table, Tag, Typography, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { apiGet } from '../../api.js';
@@ -61,7 +61,6 @@ const CAP_ROLES: Record<string, string[]> = {
   'draft:create': ['sales_rep', 'sales_supervisor', 'system_admin'],
   'draft:approve': ['sales_rep', 'sales_supervisor', 'system_admin'],
   'draft:send': ['sales_rep', 'sales_supervisor', 'system_admin'],
-  'draft:exception': ['sales_supervisor', 'sales_manager', 'gm', 'system_admin'],
   'consent:manage': ['sales_rep', 'sales_supervisor', 'marketing_manager', 'system_admin'],
 };
 
@@ -147,20 +146,6 @@ const ACT_CONSENT: ActionDef = {
   submitText: '登记',
 };
 
-const ACT_EXCEPTION: ActionDef = {
-  key: 'exception',
-  label: '登记发件白名单例外',
-  when: '越归属发件须主管审批并留痕',
-  path: '/followup/exceptions',
-  fields: [
-    { name: 'customerId', label: '客户编号', type: 'number', required: true },
-    { name: 'personId', label: '被授权人编号', type: 'number', required: true },
-    { name: 'until', label: '有效期至', placeholder: '2026-12-31' },
-    { name: 'reason', label: '理由', type: 'textarea' },
-  ],
-  submitText: '登记例外',
-};
-
 export function FollowupPage({
   readOnly = false,
   userRoles = [],
@@ -169,6 +154,7 @@ export function FollowupPage({
   userRoles?: string[];
 }): ReactElement {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [sp] = useSearchParams();
   const focus = sp.get('focus') ?? '';
   const focusId = Number(focus);
@@ -422,7 +408,7 @@ export function FollowupPage({
         />
       </Card>
 
-      {/* ── d 区：其他操作（回执与许可 / 例外登记）── */}
+      {/* ── d 区：其他操作（回执与许可）+ 发件授权跳转入口 ── */}
       <Card size="small" title="其他操作">
         <Space size={8} wrap>
           <Button size="small" disabled={!can('draft:create')} onClick={() => setModalAction({ action: ACT_RECEIPT, row: targetId != null ? { inquiryId: targetId, channel: targetRow?.channel } : null })}>
@@ -431,13 +417,13 @@ export function FollowupPage({
           <Button size="small" disabled={!can('consent:manage')} onClick={() => setModalAction({ action: ACT_CONSENT })}>
             登记通道许可
           </Button>
-          <Button size="small" disabled={!can('draft:exception')} onClick={() => setModalAction({ action: ACT_EXCEPTION })}>
-            登记发件白名单例外
+          <Button size="small" onClick={() => navigate('/app/M6/approval-delegation')}>
+            登记越归属发件授权
           </Button>
         </Space>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 10, marginBottom: 0 }}>
-          回执即时发送、不经人工审定且不计首响；一个通道可配多个发件账号，弹窗内按已选通道选定身份（留空按清单首个）。通道许可与发件白名单例外是发送前的两项前置授权（缺许可 / 越归属均被硬拦并留痕）。
-          按钮置灰即代表你的角色无该项能力点（与销售主管 / 销售专员的发件权限划分一致）。
+          回执即时发送、不经人工审定且不计首响；一个通道可配多个发件账号，弹窗内按已选通道选定身份（留空按清单首个）。通道许可与越归属发件授权是发送前的两项前置授权（缺许可 / 越归属均被硬拦并留痕）；
+          后者已收至「规则设置 → 审批与委托规则」台账：加一条锚定「越归属发件例外审批」的委托事项，停用即恢复拦截。按钮置灰即代表你的角色无该项能力点。
         </Typography.Paragraph>
       </Card>
 

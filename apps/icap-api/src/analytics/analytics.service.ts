@@ -1,4 +1,4 @@
-// 基础 BI 看板服务（WP-15 / M4-01/02/03、PRD 9.1）。
+// 基础 BI 看板服务（WP-15 / M4-02/02/03、PRD 9.1）。
 // 纪律：不新增第二套"触达/活动"事实表——所有指标从既有事实源派生：
 //   inquiry（分级/漏斗/归属/入库锚点）+ inquiry_draft（首响·跟进发送留痕）+ quotation（报价发送）
 //   + funnel_event（漏斗流量/对账回放）+ mv_funnel_stage（阶段存量派生聚合，非事实表）。
@@ -27,6 +27,8 @@ import {
   ownershipFlowStats,
   loadStats,
   approvalLatencyStats,
+  extractMediaSpendRows,
+  aggregateMarketingRoi,
   currentVsPrev,
   cumulativeReach,
   lostReasonBuckets,
@@ -79,7 +81,7 @@ export class AnalyticsService {
     return { refreshedAt: rows[0].t as string };
   }
 
-  /** M4-01 漏斗：阶段存量（mv_funnel_stage）+ 统计期流量（funnel_event）+ 转化率 + 流失量。 */
+  /** M4-02 漏斗：阶段存量（mv_funnel_stage）+ 统计期流量（funnel_event）+ 转化率 + 流失量。 */
   async funnel(sinceDays = 30): Promise<unknown> {
     const since = windowStart(sinceDays);
     const { rows: mv } = await appPool.query(`SELECT stage, stock FROM mv_funnel_stage WHERE org_id=$1`, [ORG_ID]);
@@ -122,7 +124,7 @@ export class AnalyticsService {
     };
   }
 
-  /** M4-03 / 9.1 销售指标：首响达标率 · 3 次跟进覆盖率 · 赢单率 · 报价→赢单率 · 成交周期（中位+P90）。 */
+  /** M4-04 / 9.1 销售指标：首响达标率 · 3 次跟进覆盖率 · 赢单率 · 报价→赢单率 · 成交周期（中位+P90）。 */
   async sales(sinceDays = 90): Promise<unknown> {
     const since = windowStart(sinceDays);
 
@@ -234,7 +236,7 @@ export class AnalyticsService {
     };
   }
 
-  /** M4-02 每日对账差异看板（投影 vs 事件流回放；只读，不修复）。 */
+  /** M4-03 每日对账差异看板（投影 vs 事件流回放；只读，不修复）。 */
   async recon(limit = 5000): Promise<unknown> {
     const { rows } = await appPool.query(
       `SELECT i.id, i.funnel_stage AS projected, COALESCE(e.to_stage, 'S1') AS replayed
@@ -415,7 +417,40 @@ export class AnalyticsService {
     };
   }
 
-  /** M4-02 运营统计（新增）：渠道线索/有效/拦截 · 三道关 · 采集源健康 · 入库趋势 · 查重合并 · 归属流转 · 待办分布。 */
+  /** M4-01 / M4-03 市场媒体投放 ROI：读取外部资料库「渠道投放与费用」分类表格，不读知识库。 */
+  async marketingRoi(sinceDays = 30, platform?: string): Promise<unknown> {
+    const days = Number.isInteger(sinceDays) && sinceDays > 0 ? Math.min(sinceDays, 3650) : 30;
+    const now = new Date();
+    const since = windowStart(days);
+    const { rows } = await appPool.query(
+      `SELECT id, name, rows FROM external_bi_dataset
+        WHERE org_id=$1 AND category='channel_cost' AND data_kind='table' AND deleted_at IS NULL
+        ORDER BY id ASC`,
+      [ORG_ID],
+    );
+    const records = rows.flatMap((r) =>
+      extractMediaSpendRows(Array.isArray(r.rows) ? (r.rows as Record<string, unknown>[]) : []),
+    );
+    const ym = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const summary = aggregateMarketingRoi(records, {
+      startMonth: ym(since),
+      endMonth: ym(now),
+      platform: platform?.trim() || null,
+      trendMonths: 12,
+    });
+    return {
+      sinceDays: days,
+      ...summary,
+      source: {
+        datasetCount: rows.length,
+        datasetNames: rows.map((r) => String(r.name)),
+        windowStart: since.toISOString().slice(0, 10),
+        windowEnd: now.toISOString().slice(0, 10),
+      },
+    };
+  }
+
+  /** M4-03 运营统计（新增）：渠道线索/有效/拦截 · 三道关 · 采集源健康 · 入库趋势 · 查重合并 · 归属流转 · 待办分布。 */
   async channels(sinceDays = 90): Promise<unknown> {
     const since = windowStart(sinceDays);
     const { rows: raw } = await appPool.query(
@@ -486,7 +521,7 @@ export class AnalyticsService {
     };
   }
 
-  /** M4-03 人员统计（新增）：人均持有/负载/赢单率/报价→赢单/跟进覆盖（未认领不入）。 */
+  /** M4-04 人员统计（新增）：人均持有/负载/赢单率/报价→赢单/跟进覆盖（未认领不入）。 */
   async people(sinceDays = 90): Promise<unknown> {
     const since = windowStart(sinceDays);
     const { rows: inq } = await appPool.query(

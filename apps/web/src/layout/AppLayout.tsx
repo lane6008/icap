@@ -1,5 +1,5 @@
 // 三层布局壳：顶部白条 + 左侧窄图标一级导航 + 二级左栏子导航 + 内容区（Outlet）。
-// 视觉沿用 UI 参考「共享视觉语言」；结构映射思维导图 V1.4 功能模块 M1–M11。
+// 视觉沿用 UI 参考「共享视觉语言」；结构映射思维导图 V2.0 功能模块 M1–M11（编号即 MENU 数组顺序）。
 import {
   BarChartOutlined,
   BookOutlined,
@@ -47,15 +47,22 @@ export function AppLayout() {
   const { user, permMenu, isLoading } = useSession();
   const module = findModule(moduleKey) ?? MENU[0]!;
 
-  // 无模块参数时按角色落地首页（M9-02）。
+  // 无模块参数时按角色落地首页（M9-08）。
   useEffect(() => {
     if (!moduleKey && user) navigate(homeRouteFor(user), { replace: true });
   }, [moduleKey, navigate, user]);
 
+  // 浏览器标签页标题只放「页面名 · 模块名」，不带编号（V2.0b 编号收敛）。
+  // 必须放在任何提前 return 之前（React Hooks 规则）。
+  useEffect(() => {
+    const leaf = module.items.find((i) => i.key === itemKey) ?? module.items[0];
+    document.title = leaf ? `${leaf.title} · ${module.title} · ICAP` : 'ICAP · 外贸询盘转化智能平台';
+  }, [module, itemKey]);
+
   if (isLoading) return null;
   if (!user) return <Navigate to="/login" replace />;
 
-  // 二级/一级导航按「生效权限矩阵」实时判定（M8-04 可在线编辑）：
+  // 二级/一级导航按「生效权限矩阵」实时判定（M9-03 可在线编辑）：
   //  · 覆盖来自 /auth/me.permMenu（icap_setting）；缺省回落 nav/permMatrix 的代码默认（含 system_admin/gm/owner 全开）。
   //  · 可见 = 任一本人角色该格 visible。
   const leafKey = (m: MenuModule, it: MenuLeaf) => `${m.key}.${it.key}`;
@@ -114,9 +121,12 @@ export function AppLayout() {
 
         {/* 二级：左栏子导航 */}
         <aside className="icap-subnav">
-          <div className="eyebrow">{module.eyebrow}</div>
           <div className="sub-title">{module.title}</div>
-          <div className="sub-desc">{module.desc}</div>
+          {/* 一级模块编号只出现在本说明文字开头（全页面仅此处与三级页面说明文字两处带编号） */}
+          <div className="sub-desc">
+            <span className="desc-code">{module.key}</span>
+            {module.desc}
+          </div>
           {items.map((it) => (
             <div
               key={it.key}

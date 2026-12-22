@@ -1,4 +1,4 @@
-// 权限设置控制器（M8-04）：角色 × 功能 双视角矩阵的读写与恢复默认。
+// 权限设置控制器（M9-03）：角色 × 功能 双视角矩阵的读写与恢复默认。
 // 全部端点需 setting:edit（system_admin 恒有，见安全不变量）；GET 供矩阵页与页面加载。
 import { Body, Controller, Get, Post, Put, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';

@@ -35,6 +35,8 @@ import { PermissionService } from '../auth/permissions.js';
 import { StageTimeoutService } from '../rules/stage-timeout.service.js';
 import { DedupRuleService } from '../rules/dedup.service.js';
 import { AssignRuleService } from '../rules/assign.service.js';
+import { ApprovalRegistryService } from '../approval/approval-registry.service.js';
+import { FeishuService } from '../feishu/feishu.service.js';
 import { WorkbenchTaskService } from './workbench-task.service.js';
 import type { Channel } from '@icap/domain';
 
@@ -54,6 +56,7 @@ const QUEUE_TYPE_CN: Record<string, string> = {
   dedup_review: '重复合并复核',
   reject_appeal: '废单申诉',
   low_confidence_triage: '低置信过滤复核',
+  region_review: '非目标国待复核',
   level_fix: '等级修正',
   missing_elements: '关键要素缺失',
 };
@@ -261,7 +264,23 @@ export class WorkbenchService {
     @Optional() private readonly stageTimeout?: StageTimeoutService,
     @Optional() private readonly dedupRules?: DedupRuleService,
     @Optional() private readonly assignRules?: AssignRuleService,
+    @Optional() private readonly registry?: ApprovalRegistryService,
+    @Optional() private readonly feishu?: FeishuService,
   ) {}
+
+  /**
+   * M6-10 台账委托展开（唯一读源）：我作为受托人可代行的委托人账号 + 这些账号持有的角色。
+   * 未注入台账服务或读取失败时返回空集合（工作台保持既有口径，不因台账异常而空白）。
+   */
+  private async delegateScope(actor: Actor): Promise<{ userIds: number[]; roles: string[] }> {
+    if (!this.registry) return { userIds: [], roles: [] };
+    try {
+      return await this.registry.scopeForDelegatee(actor.userId);
+    } catch (err) {
+      this.logger.warn(JSON.stringify({ event: 'registry_delegate_scope_read_failed', message: (err as Error).message }));
+      return { userIds: [], roles: [] };
+    }
+  }
 
   /** 依角色推导默认视角（登录首屏即见本角色队列）；admin工作台仅 system_admin。 */
   static deriveView(roles: string[]): WorkbenchView {
@@ -386,6 +405,7 @@ export class WorkbenchService {
       'dedup_review',
       'missing_elements',
       'reject_appeal',
+      'region_review',
     ]);
     pendingQueue.push(...(await this.configTasks(cal, actor, 'marketing')));
     // 分派兜底：公海无主询盘计入待处理（认领动作在 M5/M6 侧完成）
@@ -509,6 +529,10 @@ export class WorkbenchService {
    */
   private async configTasks(cal: Calendar, actor: Actor, line: 'marketing' | 'sales' | null): Promise<QueueItem[]> {
     const cfg = await this.tasks.loadForRoles(actor.roles);
+    // 委托展开（M6-10 台账）：受托人按委托人的角色 / 指派账号看到同级待办，标题标「受托代行」
+    const scope = await this.delegateScope(actor);
+    const hitRoles = [...new Set([...actor.roles, ...scope.roles])];
+    const hitUsers = [...new Set([actor.userId, ...scope.userIds])];
     const pendingQueue: QueueItem[] = [];
     const reviewTypes: string[] = [];
     const targetByType = new Map<string, QueueTarget>();
@@ -520,23 +544,25 @@ export class WorkbenchService {
       const srcLine = taskLine(String(t.source_kind ?? ''), String(t.source_ref ?? ''));
       if (line !== null && srcLine !== 'both' && srcLine !== line) continue;
       if (t.source_kind === 'approval_node') {
-        // 取待我处理的审批节点：required_role 命中本人角色，或已指派到本人（assignee_user_id）。
+        // 取待我处理的审批节点：required_role 命中本人（或委托人）角色，或已指派到本人（或委托人）。
         const { rows } = await appPool.query(
-          `SELECT an.id, an.quotation_id, an.sla_deadline
+          `SELECT an.id, an.quotation_id, an.sla_deadline, an.required_role, an.assignee_user_id
              FROM approval_node an
             WHERE an.org_id=$1 AND an.status='pending' AND an.node_kind=$3
-              AND (an.required_role = ANY($2::text[]) OR an.assignee_user_id=$4)
+              AND (an.required_role = ANY($2::text[]) OR an.assignee_user_id = ANY($4::bigint[]))
             ORDER BY an.sla_deadline NULLS LAST LIMIT $5`,
-          [ORG_ID, actor.roles, String(t.source_ref), actor.userId, LIMIT],
+          [ORG_ID, hitRoles, String(t.source_ref), hitUsers, LIMIT],
         );
         for (const r of rows) {
           const due = r.sla_deadline ? new Date(r.sla_deadline) : null;
           const remaining = due ? await this.remaining(cal, due) : Infinity;
+          // 仅靠委托关系命中（本人角色/指派都不符）时标注受托代行，避免代批无痕
+          const own = (r.required_role ? actor.roles.includes(String(r.required_role)) : false) || (r.assignee_user_id != null && Number(r.assignee_user_id) === actor.userId);
           pendingQueue.push({
             kind: String(t.task_code),
             refType: 'quotation',
             refId: Number(r.quotation_id),
-            title: `${t.task_name}（${cn(REF_TYPE_CN, 'quotation')} #${r.quotation_id}）`,
+            title: `${t.task_name}（${cn(REF_TYPE_CN, 'quotation')} #${r.quotation_id}）${own ? '' : '（受托代行）'}`,
             dueAt: due ? due.toISOString() : null,
             remainingWorkHours: remaining,
             alert: classifyCountdown(remaining),
@@ -605,28 +631,33 @@ export class WorkbenchService {
   // —— 共享查询 ——
   /**
    * 升级队列（下属提交待我处理）：queue_type ∈ escalate_leader / escalate_admin，
-   * 且 assigned_role 命中本人任一角色或已指派到本人；all=true 取全量（admin工作台督办视角）。
+   * 且 assigned_role 命中本人（或委托人）任一角色、或已指派到本人（或委托人）；all=true 取全量（admin工作台督办视角）。
    */
   private async escalationItems(cal: Calendar, actor: Actor, all = false): Promise<QueueItem[]> {
+    // 委托展开（M6-10 台账 escalation.chain 等）：受托人同样可见委托人应处理的升级事项（assigned_role / assigned_user_id 命中委托人）
+    const scope = await this.delegateScope(actor);
+    const hitRoles = [...new Set([...actor.roles, ...scope.roles])];
+    const hitUsers = [...new Set([actor.userId, ...scope.userIds])];
     const { rows } = await appPool.query(
-      `SELECT r.id, r.queue_type, r.ref_type, r.ref_id, r.priority, r.reason, r.due_at, r.assigned_role,
+      `SELECT r.id, r.queue_type, r.ref_type, r.ref_id, r.priority, r.reason, r.due_at, r.assigned_role, r.assigned_user_id,
               u.display_name AS submitted_by
          FROM review_queue r
          LEFT JOIN icap_user u ON u.org_id = r.org_id AND u.id = r.submitted_by_user_id
         WHERE r.org_id=$1 AND r.closed_at IS NULL AND r.queue_type IN ('escalate_leader','escalate_admin')
-          AND ($2::boolean OR r.assigned_role = ANY($3::text[]) OR r.assigned_user_id = $4)
-        ORDER BY r.due_at NULLS LAST, r.priority LIMIT $5`,
-      [ORG_ID, all, actor.roles, actor.userId, LIMIT],
+          AND ($2::boolean OR r.assigned_role = ANY($3::text[]) OR r.assigned_user_id = ANY($5::bigint[]))
+        ORDER BY r.due_at NULLS LAST, r.priority LIMIT $4`,
+      [ORG_ID, all, hitRoles, LIMIT, hitUsers],
     );
     const out: QueueItem[] = [];
     for (const r of rows) {
       const due = r.due_at ? new Date(r.due_at) : null;
       const remaining = await this.remaining(cal, due);
+      const own = (r.assigned_role ? actor.roles.includes(String(r.assigned_role)) : false) || (r.assigned_user_id != null && Number(r.assigned_user_id) === actor.userId);
       out.push({
         kind: String(r.queue_type),
         refType: String(r.ref_type),
         refId: Number(r.ref_id),
-        title: `${cn(ESCALATE_TYPE_CN, r.queue_type)}（${cn(REF_TYPE_CN, r.ref_type)} #${r.ref_id}）`,
+        title: `${cn(ESCALATE_TYPE_CN, r.queue_type)}（${cn(REF_TYPE_CN, r.ref_type)} #${r.ref_id}）${all || own ? '' : '（受托代行）'}`,
         dueAt: due ? due.toISOString() : null,
         remainingWorkHours: remaining,
         alert: classifyCountdown(remaining),
@@ -834,7 +865,7 @@ export class WorkbenchService {
   /**
    * 规则提示（M1-01-04 / M1-02-04）：本线运营相关规则全量显示。
    * 读 compliance_rule 生效版本 + 各配置表现状，未落库项回落领域默认阈值；
-   * link 仅对可见 M6/M8 的角色下发（一线岗与主管只读展示，不给死链）。
+   * link 仅对可见 M6/M9 的角色下发（一线岗与主管只读展示，不给死链）。
    */
   private async ruleHints(view: WorkbenchView, roles: string[]): Promise<RuleHint[]> {
     const canLink = hasRole(FULL_ACCESS_ROLES, roles) || roles.includes('marketing_manager') || roles.includes('sales_manager');
@@ -860,7 +891,7 @@ export class WorkbenchService {
     const stageSummary = StageTimeoutService.summarize(await this.stageRules());
     // M6-02 查重归一生效规则（未注入/未配置回落领域默认），供市场工作台规则总览展示
     const dedupRule = await this.dedupRules?.rules();
-    // M6-04/05 分派与公私海生效规则（合并页，未注入/未配置回落领域默认）
+    // M6-05 分派与公私海生效规则（合并页，未注入/未配置回落领域默认）
     const assignRule = await this.assignRules?.rules();
     const sla: RuleHint[] = [
       { key: 'first_response', label: '首响时限', value: 'A 级 ≤4 工作小时 / 其余 ≤24 工作小时', link: link('/app/M6/sla-rule') },
@@ -894,7 +925,7 @@ export class WorkbenchService {
       return [
         { key: 'protection', label: '公海保护期', value: assignRule ? `新分配 ${assignRule.protectionNewDays} 天 / 已联系 ${assignRule.protectionContactedDays} 天 / 有商机 ${assignRule.protectionOpportunityDays} 天（自然日）` : '新分配 7 天 / 已联系 30 天 / 有商机 60 天（自然日）', link: link('/app/M6/assign-rule') },
         { key: 'claim_release', label: '领取未首触', value: assignRule ? `${assignRule.claimFirstTouchHours} 自然小时未首触自动释放，回收前 ${assignRule.recycleReminderHours} 小时提醒` : '48 自然小时未首触自动释放，回收前 24 小时提醒', link: link('/app/M6/assign-rule') },
-        { key: 'send_perm', label: '发件权限', value: '收件客户归属须=发件人，越权执行前拦截', link: link('/app/M6/send-perm') },
+        { key: 'delegation', label: '越归属发件授权', value: '收件客户归属须=发件人，越权执行前拦截；例外授权在「审批与委托规则」（M6-10）的委托事项登记，停用即恢复拦截', link: link('/app/M6/approval-delegation') },
         {
           key: 'diligence_channel',
           label: '分渠道背调',
@@ -904,9 +935,9 @@ export class WorkbenchService {
         ...sla,
       ];
     return [
-      { key: 'dlq', label: '摆渡/事件失败', value: 'failed/dead 入待处理任务，DLQ 人工处置', link: link('/app/M8/ferry') },
-      { key: 'agent_policy', label: '智能体护栏', value: `${Number(c.agent_policies ?? 0)} 条生效策略`, link: link('/app/M8/guardrail') },
-      { key: 'risk_gate', label: '风控闸门', value: `${Number(c.risk_gates ?? 0)} 套生效阈值（保存前跑通测试集才生效）`, link: link('/app/M8/risk') },
+      { key: 'dlq', label: '摆渡/事件失败', value: 'failed/dead 入待处理任务，DLQ 人工处置', link: link('/app/M9/ferry') },
+      { key: 'agent_policy', label: '智能体护栏', value: `${Number(c.agent_policies ?? 0)} 条生效策略`, link: link('/app/M9/guardrail') },
+      { key: 'risk_gate', label: '风控闸门', value: `${Number(c.risk_gates ?? 0)} 套生效阈值（保存前跑通测试集才生效）`, link: link('/app/M6/risk') },
       ...sla.slice(0, 2),
     ];
   }
@@ -927,6 +958,12 @@ export class WorkbenchService {
     }
     const reason = String(input.reason ?? '').trim();
     if (!reason) throw new BadRequestException('请填写提交说明');
+    // M6-10 台账（唯一定义入口）：「提交上级升级审批」被停用 → 本环节跳过，不再受理提交上级
+    //   （宁拦不建无人接手的僵尸待办），并出告警留痕。
+    if (this.registry && (await this.registry.actionFor('escalation.chain')) === 'skip') {
+      this.logger.warn(JSON.stringify({ event: 'workbench_escalate_gate_skipped', by: actor.userId, refType, refId, enforcerKey: 'escalation.chain' }));
+      throw new BadRequestException('「提交上级」环节已在审批台账（M6-10）停用，本次不受理提交上级，请按本人权限直接下结论');
+    }
     const isAdmin = input.kind === 'admin';
     const assignedRole = isAdmin ? ESCALATION_ADMIN_ROLE : upperRole(actor.roles);
     if (!assignedRole) throw new BadRequestException('已在审批链顶，无需提交上级');
@@ -966,6 +1003,15 @@ export class WorkbenchService {
        VALUES ($1,$2,$3,$4,3,$5,$6,$7,$8,$9) RETURNING id`,
       [ORG_ID, queueType, refType, refId, assignedRole, assignedUserId, actor.userId, reason, deadline],
     );
+    const queueId = Number(ins[0]?.id ?? 0);
+    // 提交上级 / 异常上报审核 → 飞书提醒当事人（指定承接人/上级角色 + 受托人；排除提交人；命中幂等 dup 不重复发）
+    if (this.feishu && queueId > 0) {
+      await this.feishu.notifyReviewQueueTask(queueId, {
+        title: isAdmin ? '异常上报审核提醒：有系统运行异常上报待您审核处理' : '升级审核提醒：您有新的提交上级事项待审批',
+        enforcerKey: 'escalation.chain',
+        link: isAdmin ? '/app/M1/today-admin' : '/app/M1/today-sales',
+      });
+    }
     this.logger.log(
       JSON.stringify({ event: 'workbench_escalate', queueType, refType, refId, assignedRole, assignedUserId, by: actor.userId }),
     );
@@ -1069,6 +1115,7 @@ const REVIEW_TYPE_LINE: Record<string, 'marketing' | 'sales'> = {
   dedup_review: 'marketing',
   missing_elements: 'marketing',
   reject_appeal: 'marketing',
+  region_review: 'marketing',
   level_fix: 'marketing',
   diligence_review: 'sales',
   draft_review: 'sales',

@@ -1,0 +1,14 @@
+GET /approval (admin): 200 rows= 15
+  sample: 审批 报价分级审批 | deleg_text= — | state= 启用
+GET /approval (sales_rep): 200 rows=15
+GET /approval/options (sales_rep): 200 options=15
+POST /approval (sales_rep): 403 无权访问该资源
+POST /approval (sales_manager add): 201 探针·临时特批A
+GET detail: 200 delegations= []
+options contains new item: true 审批·探针·临时特批A
+POST delegation (kind缺省推断): 201 探针·临时特批A（委托） | deleg_text= 生效中（至 长期）
+item detail after delegation: 200 deleg_text= 已委托：艾琳 delegations= 1
+PATCH item: 200 主管→经理→GM
+PATCH delegation revoke: 200 已撤销
+POST self-delegation: 400 受托人不得为委托人本人（自委托会绕过分权制衡）
+cleanup done

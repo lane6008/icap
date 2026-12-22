@@ -1,4 +1,4 @@
-// 权限矩阵编辑器（M8-04）：角色视角 + 功能视角，双维度（菜单页面可见/可操作 + 后端能力可操作）。
+// 权限矩阵编辑器（M9-03）：角色视角 + 功能视角，双维度（菜单页面可见/可操作 + 后端能力可操作）。
 // 默认=目前已实现的权限定义（菜单来自 nav/permMatrix 的 DEFAULT_MENU，能力来自 icap_role_permission_default 快照）。
 // 保存即写库并实时生效（能力→接口鉴权；菜单→导航）；「恢复默认设置」整体回退并取消全部修改；「放弃修改」丢弃未保存编辑。
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -10,7 +10,7 @@ import { queryClient } from '../queryClient.js';
 import { DEFAULT_MENU, MENU_ITEMS, ROLE_CODES, canOperateItem } from '../nav/permMatrix.js';
 import type { MenuMatrix, PermCell } from '../nav/permMatrix.js';
 import { OpsPage } from './ops/OpsPage.js';
-import { M8_SPECS } from '../nav/specs/system.js';
+import { M9_SPECS } from '../nav/specs/system.js';
 
 interface GrantCell {
   effect: 'allow' | 'deny';
@@ -51,7 +51,7 @@ const DOMAIN_LABELS: Record<string, string> = {
   rule: '业务规则',
   risk_gate: '风险闸门', circuit_breaker: '熔断', snapshot: '快照回滚', audit: '审计', notify: '通知',
   feishu: '飞书集成', calendar: '工作日历', data: '数据导入', channel: '渠道', source: '数据源',
-  collection: '采集', identity: '身份', user: '用户', role: '角色', duty_tag: '职能标签',
+  collection: '采集', identity: '身份', user: '用户', role: '角色',
   setting: '系统设置', dbcheck: '数据库自检', background: '背调', message: '消息', countersign: '会签',
   password: '密码', agent_policy: 'Agent 策略', risk: '风控',
 };
@@ -93,7 +93,7 @@ export function PermissionMatrixPage(): ReactElement {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
 
-  const canEdit = Boolean(user) && canOperateItem(permMenu ?? null, user?.roles ?? [], 'M8.permission');
+  const canEdit = Boolean(user) && canOperateItem(permMenu ?? null, user?.roles ?? [], 'M9.permission');
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -415,7 +415,7 @@ export function PermissionMatrixPage(): ReactElement {
             label: '账号开通与用户列表（沿用原权限设置页）',
             children: (
               <OpsPage
-                spec={M8_SPECS['M8/permission']!}
+                spec={M9_SPECS['M9/permission']!}
                 readOnly={!canEdit}
                 userRoles={user?.roles ?? []}
                 isFullAccess={Boolean(user?.roles?.some((r) => ['system_admin', 'gm', 'owner'].includes(r)))}

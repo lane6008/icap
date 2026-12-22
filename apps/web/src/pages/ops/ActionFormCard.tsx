@@ -1,5 +1,5 @@
 // 页面内表单卡片：把一个 ActionDef 直接渲染在页面上——不出触发按钮、不弹窗，页面即表单。
-// 用于「本人自助」类只有一个表单的页面（如 M9 修改登录名 / 密码修改）：填完直接提交。
+// 用于「本人自助」类只有一个表单的页面（如 M10 修改登录名 / 密码修改）：填完直接提交。
 // 字段渲染、payload 拼装与写接口调用口径与 ActionModal 完全同源（复用其导出函数），仅外壳不同。
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -7,7 +7,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Typography, message } from 'antd';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../api.js';
 import { queryClient } from '../../queryClient.js';
-import { buildOptions, buildPayload, renderField, resolvePath, withQuery, type SelectOption } from './ActionModal.js';
+import { buildOptions, buildPayload, filterFields, renderField, resolvePath, withQuery, type SelectOption } from './ActionModal.js';
 import { errText } from './cells.js';
 import type { ActionDef, OptionsFromDef } from './types.js';
 
@@ -15,17 +15,21 @@ export interface ActionFormCardProps {
   action: ActionDef;
   /** 提交成功后的回调（刷新本页列表等）。 */
   onDone?: () => void;
+  /** 当前登录者角色（供 field.roles / field.adminOnly 做字段级收窄，与弹窗同口径）。 */
+  userRoles?: string[];
+  /** 是否走全开旁路（system_admin/gm/owner）。 */
+  isFullAccess?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-export function ActionFormCard({ action, onDone }: ActionFormCardProps): ReactElement {
+export function ActionFormCard({ action, onDone, userRoles = [], isFullAccess = false }: ActionFormCardProps): ReactElement {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  const fields = action.fields ?? [];
+  const fields = filterFields(action.fields ?? [], userRoles, isFullAccess);
 
   // 联动候选与确认字段（sameAs）需要当前表单值：任一字段变化即重算（与 ActionModal 同口径）
   const formValues = Form.useWatch([], form) as Record<string, unknown> | undefined;
@@ -71,7 +75,7 @@ export function ActionFormCard({ action, onDone }: ActionFormCardProps): ReactEl
     setError(null);
     setDone(null);
     try {
-      const { body, query } = buildPayload(action, values);
+      const { body, query } = buildPayload({ ...action, fields }, values);
       const path = withQuery(resolvePath(action, values, null, action.rowIdKey ?? 'id'), query);
       const method = action.method ?? 'POST';
       const data =

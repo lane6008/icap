@@ -1,14 +1,14 @@
 // 人员主数据 / identity-admin（WP-09 / M5-01/02）。ICAP 自建用户表：账号/角色/业务层级/分派画像/在线状态/工作统计。
-// duty_tag 与 delegated_confirmer 授予仅 system_admin 可写并审计（应用层守卫 + capability）。在线取 icap_session 心跳。
+// 受托确认人授予仅 system_admin 可写并审计（应用层守卫 + capability）。在线取 icap_session 心跳。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { appPool, tx } from '@icap/db';
-import { canManageDutyTag, isValidDutyTag, isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, heartbeatTtlMs, isValidHeartbeatTtlSeconds, normalizeHeartbeatTtlSeconds, HEARTBEAT_TTL_DEFAULT_SECONDS, HEARTBEAT_TTL_MAX_SECONDS, HEARTBEAT_TTL_MIN_SECONDS, HOME_ROUTE_OPTIONS, HOME_ROUTE_PRIORITY, DEFAULT_HOME_ROUTES, isValidHomeRoute, isHomeRouteRole, normalizeHomeRoutes, homeRouteLabel, type DutyTag } from '@icap/domain';
+import { isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, scopeFromClass, heartbeatTtlMs, isValidHeartbeatTtlSeconds, normalizeHeartbeatTtlSeconds, HEARTBEAT_TTL_DEFAULT_SECONDS, HEARTBEAT_TTL_MAX_SECONDS, HEARTBEAT_TTL_MIN_SECONDS, HOME_ROUTE_OPTIONS, HOME_ROUTE_PRIORITY, DEFAULT_HOME_ROUTES, isValidHomeRoute, isHomeRouteRole, normalizeHomeRoutes, homeRouteLabel } from '@icap/domain';
 import { hashPassword, generateTempPassword } from '../auth/password.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
-/** 在线判定窗口（心跳 TTL）设置键：M8-11「登录防护与会话」页维护，缺省（无该行）= 90 秒。 */
+/** 在线判定窗口（心跳 TTL）设置键：M9-09「登录防护与会话」页维护，缺省（无该行）= 90 秒。 */
 const PRESENCE_SETTING_KEY = 'presence.heartbeat_ttl_seconds';
-/** 角色 → 登录跳转首页设置键：M8-10「角色化跳转首页」页维护，缺省（无该行）= 代码默认映射。 */
+/** 角色 → 登录跳转首页设置键：M9-08「角色化跳转首页」页维护，缺省（无该行）= 代码默认映射。 */
 const HOME_ROUTE_SETTING_KEY = 'home.route_by_role';
 
 // 9 角色、部门线、角色层级与兼任规则一律取自 @icap/domain（rbac/roles.ts），此处不再镜像。
@@ -84,6 +84,21 @@ function assertRolesAssignable(roles: string[], allowed: Set<string> | null): st
   return r.roles;
 }
 
+/** 画像多选值归一：数组逐项 trim，或逗号/顿号/空格分隔的文本串拆分为去重非空字符串数组。 */
+function toStrArray(v: unknown): string[] {
+  const raw = Array.isArray(v)
+    ? v.map((x) => String(x))
+    : typeof v === 'string'
+      ? v.split(/[,，、\s]+/)
+      : [];
+  const out: string[] = [];
+  for (const s of raw) {
+    const t = s.trim();
+    if (t && !out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
 export interface PersonRow {
   personId: number;
   username: string | null;
@@ -112,11 +127,19 @@ export interface UserRow {
   primaryRole: string | null;
   /** 兼任角色（roles 去掉主角色后的余项，最多 2 个）。 */
   concurrentRoles: string[];
-  dutyTag: string | null;
   managerUserId: number | null;
   delegatedConfirmerId: number | null;
   lastLoginAt: string | null;
   online: boolean;
+  /** 业务画像（assign_profile）概要；未建画像时为 null / 空数组。 */
+  region: string | null;
+  productLines: string[];
+  languages: string[];
+  seniority: number | null;
+  loadCap: number | null;
+  /** 候选组标签（供 assign_rule.group_tag 圈定候选）与是否参与分派。 */
+  groupTags: string[];
+  profileEnabled: boolean;
 }
 
 /** 人员列表多字段模糊查询口径：文本列 ILIKE 包含匹配，role 走 icap_user_role 存在性匹配。 */
@@ -126,7 +149,6 @@ export interface UserFilter {
   email?: string;
   role?: string;
   status?: string;
-  dutyTag?: string;
   /** 部门线过滤：仅返回角色落在该线（市场/销售）内的账号；缺省=不限（系统管理/账号页用）。 */
   line?: 'marketing' | 'sales' | null;
 }
@@ -135,7 +157,7 @@ export interface UserFilter {
 export class IdentityAdminService {
   private readonly logger = new Logger('identity');
 
-  /** 人员列表 + 在线状态（≤1 分钟，取每用户最近有效会话心跳）；支持账号/姓名/邮箱/角色/状态/职能标签多种模糊查询。 */
+  /** 人员列表 + 在线状态（≤1 分钟，取每用户最近有效会话心跳）；支持账号/姓名/邮箱/角色/状态多种模糊查询。 */
   async listUsers(filter: UserFilter = {}): Promise<UserRow[]> {
     const ttlMs = heartbeatTtlMs(await this.presenceTtlSeconds());
     const conds = ['u.org_id=$1', 'u.deleted_at IS NULL'];
@@ -148,15 +170,17 @@ export class IdentityAdminService {
     if (filter.displayName) push('u.display_name ILIKE ?', `%${filter.displayName}%`);
     if (filter.email) push('u.email ILIKE ?', `%${filter.email}%`);
     if (filter.status) push('u.status = ?', filter.status);
-    if (filter.dutyTag) push('u.duty_tag = ?', filter.dutyTag);
     if (filter.role) push('EXISTS (SELECT 1 FROM icap_user_role ur WHERE ur.org_id=u.org_id AND ur.user_id=u.id AND ur.role_code = ?)', filter.role);
     if (filter.line === 'marketing' || filter.line === 'sales') {
       const deptIds = await deptSubtreeIds(LINE_DEPT_ROOT[filter.line]);
       push('EXISTS (SELECT 1 FROM person pp WHERE pp.id = u.person_id AND pp.dept_id = ANY(?))', deptIds);
     }
     const { rows } = await appPool.query(
-      `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.status, u.duty_tag, u.manager_user_id, u.delegated_confirmer_id, u.last_login_at
-         FROM icap_user u WHERE ${conds.join(' AND ')} ORDER BY u.id`,
+      `SELECT u.id, u.username, u.display_name, u.email, u.phone, u.status, u.manager_user_id, u.delegated_confirmer_id, u.last_login_at,
+              ap.region, ap.product_lines, ap.languages, ap.seniority, ap.load_cap, ap.group_tags, ap.enabled
+         FROM icap_user u
+         LEFT JOIN assign_profile ap ON ap.org_id = u.org_id AND ap.person_id = u.person_id AND ap.deleted_at IS NULL
+        WHERE ${conds.join(' AND ')} ORDER BY u.id`,
       params,
     );
     const { rows: roleRows } = await appPool.query(`SELECT user_id, array_agg(role_code) AS roles FROM icap_user_role WHERE org_id=$1 GROUP BY user_id`, [ORG_ID]);
@@ -180,13 +204,122 @@ export class IdentityAdminService {
         roles,
         primaryRole: roles[0] ?? null,
         concurrentRoles: roles.slice(1),
-        dutyTag: u.duty_tag,
         managerUserId: u.manager_user_id != null ? Number(u.manager_user_id) : null,
         delegatedConfirmerId: u.delegated_confirmer_id != null ? Number(u.delegated_confirmer_id) : null,
         lastLoginAt: u.last_login_at ? new Date(u.last_login_at).toISOString() : null,
         online: isOnline({ lastActiveAt: la ?? null }, ttlMs),
+        region: u.region ?? null,
+        productLines: Array.isArray(u.product_lines) ? (u.product_lines as string[]) : [],
+        languages: Array.isArray(u.languages) ? (u.languages as string[]) : [],
+        seniority: u.seniority != null ? Number(u.seniority) : null,
+        loadCap: u.load_cap != null ? Number(u.load_cap) : null,
+        groupTags: Array.isArray(u.group_tags) ? (u.group_tags as string[]) : [],
+        profileEnabled: u.enabled == null ? true : Boolean(u.enabled),
       };
     });
+  }
+
+  /**
+   * 人员详情（全部字段）：账号 icap_user + 角色层级 + 只读 person 花名册 + 业务分派画像 assign_profile + 登录与安全。
+   * 密码散列（password_hash）属机密列，任何接口均不出库；部门经理仅可看本部门线（市场/销售）内人员，同 updateUser 口径。
+   * 键名按展示口径取 ops/labels.ts 已收录的 snake_case（person.job → job_title、assign_profile.region → assign_region），避免同名字段跨模块歧义。
+   */
+  async userDetail(userId: number, actor: { userId: number; roles: string[] }): Promise<Record<string, unknown>> {
+    const { rows } = await appPool.query(
+      `SELECT u.id, u.org_id, u.person_id, u.username, u.display_name, u.email, u.phone, u.status,
+              u.manager_user_id, mu.display_name AS manager_name,
+              u.delegated_confirmer_id, du.display_name AS delegated_confirmer_name,
+              u.must_change_password, u.failed_attempts, u.locked_until, u.last_login_at, u.pwd_updated_at,
+              u.hash_algo, u.feishu_open_id, u.created_at, u.updated_at, u.deleted_at,
+              (SELECT array_agg(ur.role_code) FROM icap_user_role ur WHERE ur.org_id=u.org_id AND ur.user_id=u.id) AS roles,
+              (SELECT s.last_active_at FROM icap_session s
+                WHERE s.org_id=u.org_id AND s.user_id=u.id AND s.revoked_at IS NULL
+                ORDER BY s.last_active_at DESC LIMIT 1) AS last_active_at,
+              p.real_name AS person_name, p.job AS job_title, p.class AS person_class, p.status AS person_status,
+              d.name AS dept_name, sp.real_name AS super_person_name, su.id AS super_user_id,
+              ap.region AS assign_region, ap.product_lines, ap.languages, ap.seniority, ap.load_cap, ap.group_tags,
+              ap.enabled AS assign_enabled, COALESCE(cl.n, 0)::int AS current_load
+         FROM icap_user u
+         LEFT JOIN icap_user mu ON mu.org_id=u.org_id AND mu.id=u.manager_user_id AND mu.deleted_at IS NULL
+         LEFT JOIN icap_user du ON du.org_id=u.org_id AND du.id=u.delegated_confirmer_id AND du.deleted_at IS NULL
+         LEFT JOIN person p ON p.id = u.person_id
+         LEFT JOIN department d ON d.id = p.dept_id
+         LEFT JOIN person sp ON sp.id = p.super_id
+         LEFT JOIN icap_user su ON su.org_id=$1 AND su.person_id = sp.id AND su.deleted_at IS NULL
+         LEFT JOIN assign_profile ap ON ap.org_id=u.org_id AND ap.person_id = u.person_id AND ap.deleted_at IS NULL
+         LEFT JOIN (
+           SELECT owner_person_id, count(*)::int n FROM ownership
+            WHERE org_id=$1 AND entity_type='customer' AND sea='private' AND deleted_at IS NULL
+            GROUP BY owner_person_id
+         ) cl ON cl.owner_person_id = u.person_id
+        WHERE u.org_id=$1 AND u.id=$2 AND u.deleted_at IS NULL`,
+      [ORG_ID, userId],
+    );
+    if (rows.length === 0) throw new NotFoundException(`user ${userId} 不存在`);
+    const u = rows[0];
+    const roles = sortRoles((u.roles as string[] | null) ?? []);
+    assertManages(actor.roles, roles);
+    const ttlMs = heartbeatTtlMs(await this.presenceTtlSeconds());
+    return {
+      账号: {
+        user_id: Number(u.id),
+        org_id: u.org_id,
+        username: u.username,
+        display_name: u.display_name,
+        email: u.email ?? null,
+        phone: u.phone ?? null,
+        status: u.status,
+        created_at: u.created_at,
+        updated_at: u.updated_at,
+        deleted_at: u.deleted_at,
+      },
+      角色与层级: {
+        role: roles[0] ?? null,
+        concurrent_roles: roles.slice(1),
+        manager_user_id: u.manager_user_id ?? null,
+        manager_name: u.manager_name ?? null,
+        delegated_confirmer_id: u.delegated_confirmer_id ?? null,
+        delegated_confirmer_name: u.delegated_confirmer_name ?? null,
+      },
+      '花名册基本信息（只读 person，不可在本系统修改）':
+        u.person_id == null
+          ? '未关联人事档案（手动开通的账号），无花名册基本信息'
+          : {
+              person_id: Number(u.person_id),
+              person_name: u.person_name ?? null,
+              job_title: u.job_title ?? null,
+              dept_name: u.dept_name ?? null,
+              person_class: u.person_class,
+              rank_scope: scopeFromClass(u.person_class) ?? null,
+              person_status: Number(u.person_status) === 1 ? '在职' : '离职',
+              super_person_name: u.super_person_name ?? null,
+              super_user_id: u.super_user_id ?? null,
+            },
+      '业务分派画像（assign_profile，M6-05 分派候选池）':
+        u.assign_enabled == null
+          ? '未建立画像（不在分派候选池内，可在「修改」表单补录）'
+          : {
+              assign_region: u.assign_region ?? null,
+              product_lines: Array.isArray(u.product_lines) ? (u.product_lines as string[]) : [],
+              languages: Array.isArray(u.languages) ? (u.languages as string[]) : [],
+              seniority: Number(u.seniority),
+              load_cap: Number(u.load_cap),
+              group_tags: Array.isArray(u.group_tags) ? (u.group_tags as string[]) : [],
+              assign_enabled: Boolean(u.assign_enabled),
+              current_load: Number(u.current_load),
+            },
+      登录与安全: {
+        online: isOnline({ lastActiveAt: u.last_active_at ?? null }, ttlMs),
+        last_login_at: u.last_login_at ?? null,
+        last_active_at: u.last_active_at ?? null,
+        pwd_updated_at: u.pwd_updated_at ?? null,
+        must_change_password: Boolean(u.must_change_password),
+        failed_attempts: Number(u.failed_attempts),
+        locked_until: u.locked_until ?? null,
+        hash_algo: u.hash_algo ?? null,
+        feishu_open_id: u.feishu_open_id ?? null,
+      },
+    };
   }
 
   /** 开通账号（临时密码 CSPRNG，首登强制改密）。返回一次性临时密码（仅此次展示，不落日志）。
@@ -231,14 +364,34 @@ export class IdentityAdminService {
   }
 
   /** 修改账号信息（改）：仅更新传入字段；角色非空则整体替换用户角色集合（1 主 + 至多 2 下属兼任）并重建层级闭包。
-   *  部门经理仅可改本部门线内人员，且不得把人员改到本线之外；高层/system_admin 不限。 */
+   *  部门经理仅可改本部门线内人员，且不得把人员改到本线之外；高层/system_admin 不限。
+   *  姓名/邮箱/电话以只读 person 为唯一来源，M5 表单不开放（入参保留，供后续人事回写通道）。
+   *  受托确认人：值未变化时不做权限判定（表单会把当前值预填回来，非管理员只改其他字段不应吃 403）；值有变化则仅 system_admin。
+   *  业务画像：region/productLines/languages/seniority/loadCap/groupTags/assignEnabled 任一给出即按「现值兜底 + 本次覆盖」整包 upsert assign_profile。 */
   async updateUser(
     userId: number,
-    input: { displayName?: string; email?: string; phone?: string; status?: 'active' | 'disabled' | 'resigned'; role?: string; roles?: string[]; concurrentRoles?: string[]; managerUserId?: number | null },
+    input: {
+      displayName?: string;
+      email?: string;
+      phone?: string;
+      status?: 'active' | 'disabled' | 'resigned';
+      role?: string;
+      roles?: string[];
+      concurrentRoles?: string[];
+      managerUserId?: number | null;
+      region?: string;
+      productLines?: string[] | string;
+      languages?: string[] | string;
+      seniority?: number | string;
+      loadCap?: number | string;
+      groupTags?: string[] | string;
+      assignEnabled?: boolean;
+    },
     actor: { userId: number; roles: string[] },
   ): Promise<{ ok: boolean }> {
     const { rows } = await appPool.query(
-      `SELECT u.id, (SELECT array_agg(role_code) FROM icap_user_role ur WHERE ur.org_id=u.org_id AND ur.user_id=u.id) AS roles
+      `SELECT u.id, u.person_id,
+              (SELECT array_agg(role_code) FROM icap_user_role ur WHERE ur.org_id=u.org_id AND ur.user_id=u.id) AS roles
          FROM icap_user u WHERE u.org_id=$1 AND u.id=$2 AND u.deleted_at IS NULL`,
       [ORG_ID, userId],
     );
@@ -249,6 +402,50 @@ export class IdentityAdminService {
     const asked = requestedRoles(input, currentRoles[0] ?? null);
     const grant = asked ? assertRolesAssignable(asked, allowed) : null;
     if (input.status && !['active', 'disabled', 'resigned'].includes(input.status)) throw new BadRequestException(`非法状态：${String(input.status)}`);
+
+    // 受托确认人不再在本接口维护：0063 起 icap_user.delegated_confirmer_id 退化为 event_delegation
+    // （matter='deal_confirm'）的派生快照，登记/撤销一律走 M6-10「审批与委托规则」台账（0071 起），此处传入同名字段将被忽略。
+
+    // 业务（分派）画像：按 person_id 一人一画像，未建的补建（入系统时未填画像的销售岗也可从此补齐）
+    const wantsProfile =
+      input.region !== undefined || input.productLines !== undefined || input.languages !== undefined ||
+      input.seniority !== undefined || input.loadCap !== undefined || input.groupTags !== undefined || input.assignEnabled !== undefined;
+    let profile: {
+      personId: number; region: string | null; productLines: string[]; languages: string[];
+      seniority: number; loadCap: number; groupTags: string[]; enabled: boolean;
+    } | null = null;
+    if (wantsProfile) {
+      if (rows[0].person_id == null) throw new BadRequestException('该账号未关联人事档案，无法维护业务分派画像');
+      const personId = Number(rows[0].person_id);
+      const { rows: cur } = await appPool.query(
+        `SELECT region, product_lines, languages, seniority, load_cap, group_tags, enabled
+           FROM assign_profile WHERE org_id=$1 AND person_id=$2 AND deleted_at IS NULL`,
+        [ORG_ID, personId],
+      );
+      const c = (cur[0] ?? {}) as {
+        region?: string | null; product_lines?: unknown; languages?: unknown; seniority?: number | null;
+        load_cap?: number | null; group_tags?: unknown; enabled?: boolean | null;
+      };
+      const seniority = input.seniority !== undefined ? Number(input.seniority) : Number(c.seniority ?? 3);
+      const loadCap = input.loadCap !== undefined ? Number(input.loadCap) : Number(c.load_cap ?? 50);
+      if (!Number.isInteger(seniority) || seniority < 1 || seniority > 5) throw new BadRequestException({ code: 'PROFILE_SENIORITY_INVALID', message: '资深级需为 1~5 的整数' });
+      if (!Number.isInteger(loadCap) || loadCap <= 0) throw new BadRequestException({ code: 'PROFILE_LOADCAP_INVALID', message: '私海负载上限需为正整数' });
+      const region = input.region !== undefined ? String(input.region).trim() : (c.region ?? null);
+      if (input.region !== undefined && !region) throw new BadRequestException({ code: 'PROFILE_REGION_INVALID', message: '负责区域不可清空；如需保持原值请留空该字段' });
+      // 尚无画像的补录路径：负责区域是分派硬性匹配维度，建画像时必须给值（与「修改」表单 hint 同口径）
+      if (!cur.length && !region) throw new BadRequestException({ code: 'PROFILE_REGION_REQUIRED', message: '该账号尚无分派画像，首次补录需填写负责区域' });
+      profile = {
+        personId,
+        region: region || null,
+        productLines: input.productLines !== undefined ? toStrArray(input.productLines) : toStrArray(c.product_lines ?? []),
+        languages: input.languages !== undefined ? toStrArray(input.languages) : toStrArray(c.languages ?? []),
+        seniority,
+        loadCap,
+        groupTags: input.groupTags !== undefined ? toStrArray(input.groupTags) : toStrArray(c.group_tags ?? []),
+        enabled: input.assignEnabled !== undefined ? input.assignEnabled === true : Boolean(c.enabled ?? true),
+      };
+    }
+
     await tx(async (q) => {
       await q(
         `UPDATE icap_user SET
@@ -267,10 +464,24 @@ export class IdentityAdminService {
           await q(`INSERT INTO icap_user_role (org_id, user_id, role_code) VALUES ($1,$2,$3) ON CONFLICT (org_id, user_id, role_code) DO NOTHING`, [ORG_ID, userId, r]);
         }
       }
+      if (profile) {
+        await q(
+          `INSERT INTO assign_profile (org_id, person_id, region, product_lines, languages, seniority, load_cap, group_tags, enabled)
+           VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8::jsonb,$9)
+           ON CONFLICT (org_id, person_id) WHERE deleted_at IS NULL
+           DO UPDATE SET region=EXCLUDED.region, product_lines=EXCLUDED.product_lines, languages=EXCLUDED.languages,
+                         seniority=EXCLUDED.seniority, load_cap=EXCLUDED.load_cap, group_tags=EXCLUDED.group_tags,
+                         enabled=EXCLUDED.enabled, updated_at=now()`,
+          [
+            ORG_ID, profile.personId, profile.region, JSON.stringify(profile.productLines), JSON.stringify(profile.languages),
+            profile.seniority, profile.loadCap, JSON.stringify(profile.groupTags), profile.enabled,
+          ],
+        );
+      }
     });
     if (grant || input.managerUserId !== undefined) await appPool.query(`SELECT build_user_closure($1)`, [ORG_ID]);
     if (input.status && input.status !== 'active') await appPool.query(`UPDATE icap_session SET revoked_at=now() WHERE org_id=$1 AND user_id=$2 AND revoked_at IS NULL`, [ORG_ID, userId]);
-    this.logger.log(JSON.stringify({ event: 'identity_user_update', userId, roles: grant?.join('+'), status: input.status }));
+    this.logger.log(JSON.stringify({ event: 'identity_user_update', userId, roles: grant?.join('+'), status: input.status, profile: wantsProfile }));
     return { ok: true };
   }
 
@@ -338,7 +549,7 @@ export class IdentityAdminService {
    *  部门经理仅可入本部门线人员并授予本线角色。 */
   async enrollPerson(
     personId: number,
-    input: { role?: string; roles?: string[]; concurrentRoles?: string[]; managerUserId?: number | null },
+    input: { role?: string; roles?: string[]; concurrentRoles?: string[]; managerUserId?: number | null; region?: string; productLines?: string[] | string; languages?: string[] | string; seniority?: number | string; loadCap?: number | string },
     actor: { userId: number; roles: string[] },
   ): Promise<{ userId: number; tempPassword: string }> {
     const { rows } = await appPool.query(`SELECT id, username, real_name, email, phone, job, super_id FROM person WHERE id=$1 AND status=1`, [personId]);
@@ -364,6 +575,20 @@ export class IdentityAdminService {
     const temp = generateTempPassword();
     const { hash, algo } = await hashPassword(temp);
     const email = p.email ?? `${String(p.username).toLowerCase()}@icap.demo`;
+
+    // 销售线入系统必填业务（分派）画像→写 assign_profile（M6-05 分派候选池）；市场/运营线不强制。
+    const isSales = grant.some((r) => (SALES_LINE as string[]).includes(r));
+    let profile: { region: string; productLines: string[]; languages: string[]; seniority: number; loadCap: number } | null = null;
+    if (isSales) {
+      const region = String(input.region ?? '').trim();
+      const seniority = Number(input.seniority);
+      const loadCap = Number(input.loadCap);
+      if (!region) throw new BadRequestException({ code: 'PROFILE_REGION_REQUIRED', message: '销售入系统必须填写负责区域（业务画像）' });
+      if (!Number.isInteger(seniority) || seniority < 1 || seniority > 5) throw new BadRequestException({ code: 'PROFILE_SENIORITY_INVALID', message: '资深级需为 1~5 的整数' });
+      if (!Number.isInteger(loadCap) || loadCap <= 0) throw new BadRequestException({ code: 'PROFILE_LOADCAP_INVALID', message: '私海负载上限需为正整数' });
+      profile = { region, productLines: toStrArray(input.productLines), languages: toStrArray(input.languages), seniority, loadCap };
+    }
+
     const userId = await tx(async (q) => {
       const r = await q(
         `INSERT INTO icap_user (org_id, person_id, username, display_name, email, phone, manager_user_id, password_hash, hash_algo, must_change_password, status)
@@ -372,35 +597,20 @@ export class IdentityAdminService {
       );
       const id = Number(r.rows[0].id);
       for (const rc of grant) await q(`INSERT INTO icap_user_role (org_id, user_id, role_code) VALUES ($1,$2,$3) ON CONFLICT (org_id, user_id, role_code) DO NOTHING`, [ORG_ID, id, rc]);
+      if (profile) {
+        await q(
+          `INSERT INTO assign_profile (org_id, person_id, region, product_lines, languages, seniority, load_cap, enabled)
+           VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,true)
+           ON CONFLICT (org_id, person_id) WHERE deleted_at IS NULL
+           DO UPDATE SET region=EXCLUDED.region, product_lines=EXCLUDED.product_lines, languages=EXCLUDED.languages, seniority=EXCLUDED.seniority, load_cap=EXCLUDED.load_cap, enabled=true, updated_at=now()`,
+          [ORG_ID, personId, profile.region, JSON.stringify(profile.productLines), JSON.stringify(profile.languages), profile.seniority, profile.loadCap],
+        );
+      }
       return id;
     });
     if (managerUserId) await appPool.query(`SELECT build_user_closure($1)`, [ORG_ID]);
     this.logger.log(JSON.stringify({ event: 'identity_person_enroll', personId, userId, roles: grant.join('+'), actorUserId: actor.userId }));
     return { userId, tempPassword: temp };
-  }
-
-  /** 授予/撤销 duty_tag（仅 system_admin；审计留痕；不授予数据可见范围）。 */
-  async setDutyTag(userId: number, tag: DutyTag | null, actor: { userId: number; roles: string[] }): Promise<{ userId: number; dutyTag: string | null }> {
-    if (!canManageDutyTag(actor.roles)) throw new ForbiddenException({ code: 'FORBIDDEN', message: 'duty_tag 仅 system_admin 可维护' });
-    if (tag !== null && !isValidDutyTag(tag)) throw new BadRequestException(`非法 duty_tag：${String(tag)}`);
-    const { rowCount } = await appPool.query(`UPDATE icap_user SET duty_tag=$2, updated_at=now() WHERE org_id=$1 AND id=$3 AND deleted_at IS NULL`, [ORG_ID, tag, userId]);
-    if (!rowCount) throw new NotFoundException(`user ${userId} 不存在`);
-    this.logger.log(JSON.stringify({ event: 'identity_duty_tag', userId, tag, actorUserId: actor.userId }));
-    return { userId, dutyTag: tag };
-  }
-
-  /** 登记受托确认人（仅 owner 需，且 ≠ 本人；仅 system_admin 可写并审计）。 */
-  async setDelegatedConfirmer(userId: number, delegateId: number | null, actor: { userId: number; roles: string[] }): Promise<{ userId: number; delegateId: number | null }> {
-    if (!canManageDutyTag(actor.roles)) throw new ForbiddenException({ code: 'FORBIDDEN', message: '受托确认人仅 system_admin 可登记' });
-    if (delegateId != null) {
-      if (delegateId === userId) throw new BadRequestException('受托确认人不得为本人');
-      const { rows } = await appPool.query(`SELECT id FROM icap_user WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, delegateId]);
-      if (rows.length === 0) throw new NotFoundException(`受托确认人 ${delegateId} 不存在`);
-    }
-    const { rowCount } = await appPool.query(`UPDATE icap_user SET delegated_confirmer_id=$2, updated_at=now() WHERE org_id=$1 AND id=$3 AND deleted_at IS NULL`, [ORG_ID, delegateId, userId]);
-    if (!rowCount) throw new NotFoundException(`user ${userId} 不存在`);
-    this.logger.log(JSON.stringify({ event: 'identity_delegate', userId, delegateId, actorUserId: actor.userId }));
-    return { userId, delegateId };
   }
 
   /** 心跳：bump 本人有效会话 last_active_at（在线状态 ≤1 分钟）。 */
@@ -416,7 +626,7 @@ export class IdentityAdminService {
     return normalizeHeartbeatTtlSeconds(v?.ttlSeconds);
   }
 
-  /** 在线判定窗口配置回显（M8-11）：当前值 + 允许范围 + 是否仍为缺省。 */
+  /** 在线判定窗口配置回显（M9-09）：当前值 + 允许范围 + 是否仍为缺省。 */
   async presenceConfig(): Promise<Record<string, unknown>> {
     const { rows } = await appPool.query(
       `SELECT value, updated_at FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`,
@@ -464,7 +674,7 @@ export class IdentityAdminService {
     return normalizeHomeRoutes(await this.readHomeRoutesRaw());
   }
 
-  /** M8-10 列表：每个角色一行（当前首页 + 是否仍为系统默认），按登录优先级排序。 */
+  /** M9-08 列表：每个角色一行（当前首页 + 是否仍为系统默认），按登录优先级排序。 */
   async listHomeRoutes(): Promise<Record<string, unknown>[]> {
     const raw = await this.readHomeRoutesRaw();
     const routes = normalizeHomeRoutes(raw);

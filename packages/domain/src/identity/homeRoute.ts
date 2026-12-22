@@ -1,7 +1,7 @@
-// 登录落地页（角色 → 首页）纯逻辑（M8-10）。
+// 登录落地页（角色 → 首页）纯逻辑（M9-08）。
 // 口径：9 个角色各配一个落地页；多角色（含兼任）按 HOME_ROUTE_PRIORITY 取靠前角色的首页。
 // 缺省映射与前端 LoginPage.tsx 的 ROLE_HOME 同源；在线覆盖存 icap_setting(key='home.route_by_role')，
-// 由 M8「角色化跳转首页」页维护，且只接受 HOME_ROUTE_OPTIONS 白名单内的落地页（不含规划中页面）。
+// 由 M9「角色化跳转首页」页维护，且只接受 HOME_ROUTE_OPTIONS 白名单内的落地页（不含规划中页面）。
 import { ROLES, isKnownRole, type RoleCode } from '../rbac/roles.js';
 
 export interface HomeRouteOption {
@@ -13,7 +13,7 @@ export interface HomeRouteOption {
 export const HOME_ROUTE_OPTIONS: HomeRouteOption[] = [
   { route: '/app/M1/today-marketing', label: '市场工作台' },
   { route: '/app/M1/today-sales', label: '销售工作台' },
-  { route: '/app/M1/today-admin', label: 'admin工作台' },
+  { route: '/app/M1/today-admin', label: '系统管理工作台' },
   { route: '/app/M4/overview', label: '经营看板 · 经营总览' },
   { route: '/app/M4/funnel', label: '经营看板 · 漏斗统计' },
   { route: '/app/M4/operations', label: '经营看板 · 运营统计' },

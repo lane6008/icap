@@ -4,10 +4,10 @@
 // - POST /toolbox/quotation-diff   {quotationId}          报价版本 Diff（quotation:view）
 // - POST /toolbox/lead-time        {orderDate,...}        交期试算（workbench:view）
 // - POST /toolbox/container        {lengthCm,...}         CBM 与柜型估算（workbench:view）
-// - POST /toolbox/inbound-scan     {text}                 入站注入安全检测（guardrail:scan，2026-12-15 自 M8 安全护栏迁入）
+// - POST /toolbox/inbound-scan     {text}                 入站注入安全检测（guardrail:scan，2026-12-15 自 M9 安全护栏迁入）
 // - POST /toolbox/outbound-scan    {text}                 出境数据防泄漏扫描（guardrail:scan，同上）
 // 注：两个扫描端点只做「贴一段文本的只读检测」并写审计，不读业务数据、不写业务库、不带任何配置权；
-//     策略 / 快照 / 熔断仍属 M8 安全护栏（guardrail:edit，仅系统管理员）。
+//     策略 / 快照 / 熔断仍属 M9 安全护栏（guardrail:edit，仅系统管理员）。
 import { BadRequestException, Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import type { CartonSpec } from '@icap/domain';

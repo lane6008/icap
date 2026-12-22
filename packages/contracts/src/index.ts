@@ -17,7 +17,7 @@ export type Role = (typeof ROLES)[number];
 
 export const roleSchema = z.enum(ROLES);
 
-// 统一错误码（M8 安全/审计与前端提示复用）
+// 统一错误码（M9 安全/审计与前端提示复用）
 export const ERROR_CODES = [
   'UNAUTHENTICATED',
   'FORBIDDEN_SCOPE',

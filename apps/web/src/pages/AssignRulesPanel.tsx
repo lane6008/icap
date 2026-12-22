@@ -1,11 +1,14 @@
-// 分派与公私海规则维护面板（M6-04 + M6-05 合并页）。
-// 读取 GET /rules/assign，保存 PATCH /rules/assign（rule:edit：两部门经理/admin/gm/owner；保存即生效并留审计）。
+// 分派与公私海规则维护面板（M6-05 合并页：智能分派规则 + 询盘公私海规则 + 定向规则）。
+// 读取 GET /rules/assign；阈值保存 PATCH /rules/assign；定向规则保存 PATCH /rules/assign/directed（M6-05-03）。
+// 权限：阈值两节需 rule:edit（两部门经理/admin/gm/owner）；定向规则只开放销售部经理及其上级（gm/owner/系统管理员），
+//       市场部经理进本页时第 03 节只读（后端同口径守护，前端仅控制可编辑控件的渲染）。
 // 口径：数值阈值（认领上限 / 三档保护期 / 首触释放 / 提醒提前量）可手动设置；
-// 判定纪律（分派顺序、撞单禁夺单、成交长期保护）后端恒定执行，界面只读展示；定向规则列表只读（数据在分派执行链路消费）。
-// 排版走 rules/RuleKit：01~02 为可改参数（共用一次保存），03~04 为只读口径。
+// 判定纪律（分派顺序、撞单禁夺单、成交长期保护）后端恒定执行，界面只读展示。
+// 排版走 rules/RuleKit：01~02 为可改参数（共用一次保存），03 定向规则整表维护，04 为只读纪律。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, InputNumber, Table, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { Alert, AutoComplete, Button, InputNumber, Popconfirm, Select, Space, Switch, Table, Typography } from 'antd';
+import type { TableColumnsType } from 'antd';
+import { useEffect, useRef, useState } from 'react';
 import { apiGet, apiPatch } from '../api.js';
 import { FIELD_VALUE_LABELS } from './ops/labels.js';
 import {
@@ -15,6 +18,7 @@ import {
   RuleSaveBar,
   RuleSaveResult,
   RuleSection,
+  RuleSectionSave,
   RuleVersionTags,
   ruleErrText as errText,
 } from './rules/RuleKit.js';
@@ -35,8 +39,31 @@ interface DirectedRuleRow {
   target_person_id: number | null;
   target_name: string | null;
   group_tag: string | null;
+  min_seniority: number | null;
   priority: number;
   enabled: boolean;
+}
+
+/** 可编辑行：新增行 id=null（key 用负数递减负主键，仅本地渲染用）。 */
+interface DirectedDraft extends Omit<DirectedRuleRow, 'id'> {
+  id: number | null;
+  key: number;
+}
+
+/** 提交体（新增行 id 为 null，服务端据此插入；不带 target_name 回显字段）。 */
+type DirectedPayload = Omit<DirectedRuleRow, 'id' | 'target_name'> & { id: number | null };
+
+/** 分派候选（GET /assign/candidates）：供「固定目标」下拉按 person 选人与回显负载。 */
+interface AssignCandidate {
+  person_id: number;
+  real_name: string;
+  seniority: number;
+  load_cap: number;
+  current_load: number;
+  enabled: boolean;
+  region: string | null;
+  product_lines: string[];
+  languages: string[];
 }
 
 interface AssignRuleView {
@@ -80,11 +107,54 @@ const RULE_TYPE_CN = FIELD_VALUE_LABELS.rule_type ?? {};
 const MATCH_KEY_CN = FIELD_VALUE_LABELS.match_key ?? {};
 const GROUP_TAG_CN = FIELD_VALUE_LABELS.group_tag ?? {};
 
-export function AssignRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
+/** 定向规则可写角色（与后端 DIRECTED_RULE_ROLES 同源）：销售部经理及其上级 + 系统管理员。 */
+const DIRECTED_RULE_ROLES = ['sales_manager', 'gm', 'owner', 'system_admin'];
+
+/** 定向规则四个维度（后端 assign_rule.rule_type 的 DB CHECK）。 */
+const DIRECTED_TYPES = ['territory', 'product', 'language', 'channel'];
+
+/** 命中值候选（按维度）：地域与渠道取系统既有枚举，产品线/语种从分派候选画像里汇；均用 AutoComplete 允许填新值。 */
+const TERRITORY_KEYS = ['EMEA', 'NA', 'LATAM', 'APAC', 'CN', 'GLOBAL'];
+const CHANNEL_KEYS = [
+  'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'manual', 'feishu_forward',
+];
+
+/** 提交与服务端行只比业务实字段（忽略 target_name 回显与本地 key）。 */
+function draftKey(r: DirectedRuleRow | DirectedDraft) {
+  return {
+    id: r.id,
+    rule_type: r.rule_type,
+    match_key: r.match_key,
+    target_person_id: r.target_person_id,
+    group_tag: r.group_tag,
+    min_seniority: r.min_seniority,
+    priority: r.priority,
+    enabled: r.enabled,
+  };
+}
+
+/** 命中值中文（优先 match_key 字典，再回退渠道字典）。 */
+function matchLabel(v: string): string {
+  return MATCH_KEY_CN[v] ?? FIELD_VALUE_LABELS.channel?.[v] ?? (v === 'GLOBAL' ? '全球' : v);
+}
+
+export function AssignRulesPanel({ readOnly = false, userRoles = [] }: { readOnly?: boolean; userRoles?: string[] }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['rules-assign'], queryFn: () => apiGet<AssignRuleView>('/rules/assign'), retry: false });
+  // 定向规则要选人，候选池只在有编辑权时拉（避开无权角色的多余请求）。
+  const canEditDirected = !readOnly && userRoles.some((r) => DIRECTED_RULE_ROLES.includes(r));
+  const cands = useQuery({
+    queryKey: ['assign-candidates'],
+    queryFn: () => apiGet<AssignCandidate[]>('/assign/candidates'),
+    enabled: canEditDirected,
+    retry: false,
+  });
 
   const [f, setF] = useState<FormState>(EMPTY_FORM);
+  const [dr, setDr] = useState<DirectedDraft[]>([]);
+  /** 本地是否改过定向规则表：改过则不因别处保存触发的重拉而被覆盖（避免草稿静默丢失）。 */
+  const touched = useRef(false);
+  const seq = useRef(0);
 
   useEffect(() => {
     const r = q.data?.rule;
@@ -105,6 +175,23 @@ export function AssignRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['rules-assign'] }),
   });
 
+  const drMut = useMutation({
+    mutationFn: (rows: DirectedPayload[]) => apiPatch<{ directedRules: DirectedRuleRow[]; warnings: string[] }>('/rules/assign/directed', rows),
+    onSuccess: (res) => {
+      // 以服务端回写为准（非法行已被剔除/回落），同时允许继续编辑
+      touched.current = false;
+      setDr(res.directedRules.map((r) => ({ ...r, key: r.id })));
+      void qc.invalidateQueries({ queryKey: ['rules-assign'] });
+    },
+  });
+
+  // 定向规则表与服务端同步：本地未改动过时跟随回显（保存后补主键也走本处）。
+  useEffect(() => {
+    const rows = q.data?.directedRules;
+    if (!rows || touched.current) return;
+    setDr(rows.map((r) => ({ ...r, key: r.id })));
+  }, [q.data]);
+
   if (q.isLoading) return <Typography.Text type="secondary">加载中…</Typography.Text>;
   if (q.isError || !q.data) return <Alert type="warning" showIcon message={q.error ? errText(q.error) : '数据不可用'} />;
   const view = q.data;
@@ -121,10 +208,209 @@ export function AssignRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
       recycleReminderHours: f.recycleReminderHours as number,
     });
 
+  // ── 定向规则（M6-05-03）整表维护 ────────────────────────────
+  const patch = (key: number, row: Partial<DirectedDraft>) => {
+    touched.current = true;
+    setDr((s) => s.map((r) => (r.key === key ? { ...r, ...row } : r)));
+  };
+  const addDirected = () => {
+    touched.current = true;
+    setDr((s) => [
+      ...s,
+      {
+        key: --seq.current,
+        id: null,
+        rule_type: 'territory',
+        match_key: '',
+        target_person_id: null,
+        target_name: null,
+        group_tag: null,
+        min_seniority: null,
+        priority: 100,
+        enabled: true,
+      },
+    ]);
+  };
+  const dropDirected = (key: number) => {
+    touched.current = true;
+    setDr((s) => s.filter((r) => r.key !== key));
+  };
+  const revertDirected = () => {
+    touched.current = false;
+    setDr((view.directedRules ?? []).map((r) => ({ ...r, key: r.id })));
+  };
+  const saveDirected = () =>
+    drMut.mutate(
+      dr.map((r) => ({
+        id: r.id,
+        rule_type: r.rule_type,
+        match_key: r.match_key,
+        target_person_id: r.target_person_id,
+        group_tag: r.group_tag,
+        min_seniority: r.min_seniority,
+        priority: r.priority,
+        enabled: r.enabled,
+      })),
+    );
+
+  const directedDirty = JSON.stringify(dr.map(draftKey)) !== JSON.stringify((view.directedRules ?? []).map(draftKey));
+  /** 行不完整即拦住保存（命中值必填，且至少给一项收窄条件，避免存下一行“命中了但什么都不做”的噪声规则）。 */
+  const directedIncomplete = dr.some(
+    (r) => String(r.match_key).trim() === '' || (r.target_person_id == null && !r.group_tag && r.min_seniority == null),
+  );
+  /** 命中值候选：地域/渠道用系统枚举，产品线与语种从当前分派候选画像里汇（AutoComplete 仍允许填新值）。 */
+  const matchOptions = (type: string): string[] => {
+    if (type === 'territory') return TERRITORY_KEYS;
+    if (type === 'channel') return CHANNEL_KEYS;
+    const list = (cands.data ?? []).flatMap((c) => (type === 'product' ? c.product_lines ?? [] : c.languages ?? []));
+    return [...new Set(list)];
+  };
+
+  /** 定向规则列：有编辑权时逐格换成控件，否则按中文口径只读渲染。 */
+  const directedCols: TableColumnsType<DirectedDraft> = [
+    {
+      title: '类型',
+      dataIndex: 'rule_type',
+      width: 110,
+      render: (v: string, r) =>
+        canEditDirected ? (
+          <Select
+            size="small"
+            style={{ width: 104 }}
+            value={v}
+            onChange={(nv) => patch(r.key, { rule_type: nv, match_key: matchOptions(nv).includes(r.match_key) ? r.match_key : '' })}
+            options={DIRECTED_TYPES.map((t) => ({ value: t, label: RULE_TYPE_CN[t] ?? t }))}
+          />
+        ) : (
+          (RULE_TYPE_CN[v] ?? v)
+        ),
+    },
+    {
+      title: '命中值',
+      dataIndex: 'match_key',
+      width: 180,
+      render: (v: string, r) =>
+        canEditDirected ? (
+          <AutoComplete
+            size="small"
+            style={{ width: 172 }}
+            value={v}
+            placeholder="必填，如 EMEA / ja / 产品线名"
+            onChange={(nv) => patch(r.key, { match_key: String(nv ?? '') })}
+            options={matchOptions(r.rule_type).map((k) => ({ value: k, label: matchLabel(k) === k ? k : `${matchLabel(k)}（${k}）` }))}
+            filterOption={(inp, opt) => String(opt?.value ?? '').toLowerCase().includes(inp.toLowerCase()) || String(opt?.label ?? '').includes(inp)}
+          />
+        ) : v ? (
+          matchLabel(v)
+        ) : (
+          '—'
+        ),
+    },
+    {
+      title: '固定目标',
+      dataIndex: 'target_person_id',
+      width: 200,
+      render: (v: number | null, r) =>
+        canEditDirected ? (
+          <Select
+            size="small"
+            style={{ width: 192 }}
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            value={v ?? undefined}
+            placeholder={cands.isFetching ? '候选加载中…' : '不固定到人'}
+            onChange={(nv) => patch(r.key, { target_person_id: nv == null ? null : Number(nv), target_name: null })}
+            options={(cands.data ?? []).map((c) => ({
+              value: c.person_id,
+              label: `${c.real_name}（资深级 ${c.seniority} · 负载 ${c.current_load}/${c.load_cap}${c.enabled ? '' : ' · 已停用'}）`,
+            }))}
+          />
+        ) : (
+          (r.target_name ?? '—')
+        ),
+    },
+    {
+      title: '限定小组',
+      dataIndex: 'group_tag',
+      width: 150,
+      render: (v: string | null, r) =>
+        canEditDirected ? (
+          <AutoComplete
+            size="small"
+            style={{ width: 142 }}
+            value={v ?? ''}
+            placeholder="不限组"
+            onChange={(nv) => patch(r.key, { group_tag: String(nv ?? '').trim() === '' ? null : String(nv).trim() })}
+            options={Object.entries(GROUP_TAG_CN).map(([k, label]) => ({ value: k, label: label === k ? k : `${label}（${k}）` }))}
+          />
+        ) : v ? (
+          (GROUP_TAG_CN[v] ?? v)
+        ) : (
+          '不限'
+        ),
+    },
+    {
+      title: '资深组别',
+      dataIndex: 'min_seniority',
+      width: 120,
+      render: (v: number | null, r) =>
+        canEditDirected ? (
+          <Select
+            size="small"
+            style={{ width: 104 }}
+            allowClear
+            placeholder="不限"
+            value={v ?? undefined}
+            onChange={(nv) => patch(r.key, { min_seniority: nv == null ? null : Number(nv) })}
+            options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `≥${n}` }))}
+          />
+        ) : v == null ? (
+          '不限'
+        ) : (
+          `≥${v}`
+        ),
+    },
+    {
+      title: '优先级',
+      dataIndex: 'priority',
+      width: 100,
+      render: (v: number, r) =>
+        canEditDirected ? <InputNumber size="small" min={1} max={999} style={{ width: 88 }} value={v} onChange={(nv) => patch(r.key, { priority: nv ?? 100 })} /> : v,
+    },
+    {
+      title: '状态',
+      dataIndex: 'enabled',
+      width: 90,
+      render: (v: boolean, r) =>
+        canEditDirected ? (
+          <Switch size="small" checked={v} checkedChildren="启用" unCheckedChildren="停用" onChange={(nv) => patch(r.key, { enabled: nv })} />
+        ) : v ? (
+          '启用'
+        ) : (
+          '停用'
+        ),
+    },
+  ];
+  if (canEditDirected) {
+    directedCols.push({
+      title: '操作',
+      key: 'ops',
+      width: 80,
+      render: (_: unknown, r) => (
+        <Popconfirm title="删除该定向规则？" description="保存后该规则从分派链路摘除（行仍软删留痕，可回溯）。" okText="删除" cancelText="取消" onConfirm={() => dropDirected(r.key)}>
+          <Button size="small" type="link" danger>
+            删除
+          </Button>
+        </Popconfirm>
+      ),
+    });
+  }
+
   return (
     <div>
       <RuleSection
-        no="01"
+        no="M6-05-01"
         title="认领上限与回收提醒"
         note="执行入口在「销售转化 → 分派」：本页只改规则口径，回收扫描按本节阈值判定是否释放回公海。"
       >
@@ -139,7 +425,7 @@ export function AssignRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
         </RuleField>
       </RuleSection>
 
-      <RuleSection no="02" title="公海保护期" note="客户进入私海后的锁定期，期内不被超时回收；口径为自然日（PDP D4③），与工作日历无关。">
+      <RuleSection no="M6-05-02" title="公海保护期" note="客户进入私海后的锁定期，期内不被超时回收；口径为自然日（PDP D4③），与工作日历无关。">
         <RuleField label="新分配保护期（天）" hint={`分派/认领入私海的初始锁定期，到期未推进即回收。范围 1~90，默认 ${view.defaults.protectionNewDays} 天。`}>
           <InputNumber min={1} max={90} step={1} style={{ width: 180 }} disabled={readOnly} value={f.protectionNewDays} onChange={(v) => setF((s) => ({ ...s, protectionNewDays: v }))} />
         </RuleField>
@@ -170,29 +456,69 @@ export function AssignRulesPanel({ readOnly = false }: { readOnly?: boolean }) {
         showSave={!readOnly}
       />
 
-      <RuleSection no="03" title="定向规则" mode="readonly" note="按区域 / 产品线 / 语种 / 渠道把询盘定向给固定销售或小组，是分派顺序的第一环；优先级数字越小越先命中。">
-        <Table<DirectedRuleRow>
+      <RuleSection
+        no="M6-05-03"
+        title="定向规则"
+        mode={canEditDirected ? 'edit' : 'readonly'}
+        note="按区域 / 产品线 / 语种 / 渠道把询盘定向给固定销售或小组，是分派顺序的第一环；优先级数字越小越先命中。行内还可设「资深组别」门槛（资深级 1 初级 … 5 资深，留空为不限）：命中后只在资深级达标的销售里选（固定目标本人不达标时同样失效，改走组内兜底）。"
+        extra={
+          canEditDirected ? (
+            <Space size={8}>
+              <Button size="small" onClick={addDirected}>
+                新增一条
+              </Button>
+              {directedDirty ? (
+                <Button size="small" onClick={revertDirected}>
+                  放弃修改
+                </Button>
+              ) : null}
+              <RuleSectionSave text="保存定向规则" onSave={saveDirected} pending={drMut.isPending} disabled={directedIncomplete || !directedDirty} />
+            </Space>
+          ) : null
+        }
+      >
+        <Table<DirectedDraft>
           size="small"
-          rowKey={(r) => r.id}
-          dataSource={view.directedRules}
+          rowKey={(r) => r.key}
+          dataSource={dr}
           pagination={false}
-          scroll={{ x: 700 }}
-          locale={{ emptyText: '暂无启用的定向规则（全部询盘走择优/轮询分派）' }}
-          columns={[
-            { title: '类型', dataIndex: 'rule_type', width: 110, render: (v: string) => RULE_TYPE_CN[v] ?? v },
-            { title: '命中值', dataIndex: 'match_key', width: 150, render: (v: string) => MATCH_KEY_CN[v] ?? (v === 'GLOBAL' ? '全球' : v) },
-            { title: '固定目标', dataIndex: 'target_name', width: 130, render: (v: string | null) => v ?? '—' },
-            { title: '限定小组', dataIndex: 'group_tag', width: 120, render: (v: string | null) => (v ? GROUP_TAG_CN[v] ?? v : '—') },
-            { title: '优先级', dataIndex: 'priority', width: 90 },
-          ]}
+          scroll={{ x: 'max-content' }}
+          locale={{
+            emptyText: canEditDirected ? '暂无定向规则（全部询盘走择优/轮询分派），点右上角「新增一条」开始配置' : '暂无定向规则（全部询盘走择优/轮询分派）',
+          }}
+          columns={directedCols}
         />
+        {canEditDirected && directedDirty ? (
+          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+            本次列表即最终生效规则：删除的行保存后从分派链路摘除（软删留痕），下一次分派即按新规则命中。
+          </Typography.Text>
+        ) : null}
+        {canEditDirected && directedIncomplete ? (
+          <Typography.Text type="warning" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+            存在未填完整的规则行：命中值必填，且固定目标 / 限定小组 / 资深组别至少给一项。
+          </Typography.Text>
+        ) : null}
+        {canEditDirected ? null : (
+          <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block', marginTop: 8 }}>
+            定向规则由销售部经理及其上级（总经理 / 老板 / 系统管理员）维护，当前角色对本小节只读。
+          </Typography.Text>
+        )}
+        {drMut.isError ? <Alert style={{ marginTop: 12 }} type="error" showIcon message={errText(drMut.error)} /> : null}
+        {drMut.isSuccess && !directedDirty ? (
+          <RuleSaveResult
+            warnings={drMut.data.warnings}
+            summary={`已保存 ${drMut.data.directedRules.length} 条定向规则（启用 ${drMut.data.directedRules.filter((r) => r.enabled).length} 条）。`}
+          />
+        ) : null}
       </RuleSection>
 
-      <RuleSection no="04" title="判定纪律" mode="readonly" note="防「抢单纠纷」「在谈单被误回收」，不随本页配置变化。">
+      <RuleSection no="M6-05-04" title="判定纪律" mode="readonly" note="防「抢单纠纷」「在谈单被误回收」，不随本页配置变化。">
         <RuleDiscipline items={DISCIPLINE_ITEMS} />
       </RuleSection>
 
-      <RuleFooterNote>本页保存需「业务规则编辑」权限；保存后立即生效，规则版本 +1 并留存审计。</RuleFooterNote>
+      <RuleFooterNote>
+        本页保存需「业务规则编辑」权限（01~02 节两部门经理皆可，03 节定向规则仅销售部经理及其上级可改）；保存后立即生效，规则版本 +1 并留存审计。
+      </RuleFooterNote>
     </div>
   );
 }

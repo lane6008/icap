@@ -1,5 +1,5 @@
 // 背调「其他数据源 · 补充取证网址」自测（API 层）：
-//   归一（去重/非法中文原因/条数上限）/ 报告快照留痕（channel=supplement、id=0）/ 不新增 M8 数据源
+//   归一（去重/非法中文原因/条数上限）/ 报告快照留痕（channel=supplement、id=0）/ 不新增 M9 数据源
 //   / 证据链来源追加 / 出境分流（境外随已勾选境外源下发、境内仅登记）/ 无境外源时只登记不下发。
 // 输出请落盘：node diligence_supplement_selfcheck.mjs > diligence_supplement_selfcheck.out.txt 2>&1
 // 跑完请重跑 demo_seed 恢复演示基线（本脚本会新增 background_report / ferry_task 行）。
@@ -67,7 +67,7 @@ const check = (name, ok, detail) => {
   log(`   [${ok ? 'OK' : 'XX'}] ${name}${detail ? ` :: ${detail}` : ''}`);
 };
 
-// ---------- 0) 基线：M8 数据源行数 + 可用境外背调源 + 目标询盘 ----------
+// ---------- 0) 基线：M9 数据源行数 + 可用境外背调源 + 目标询盘 ----------
 log('== 0) 基线 ==');
 const srcCountBefore = (await ownerPool.query(`SELECT count(*)::int AS n FROM collection_source WHERE org_id=1`)).rows[0].n;
 log('   collection_source 行数 =', srcCountBefore);
@@ -167,8 +167,8 @@ check('未提及层不被污染', !String(evJudicial?.source ?? '').includes('ht
 
 // ---------- 3) 越界检查：不新增数据源 ----------
 const srcCountAfter = (await ownerPool.query(`SELECT count(*)::int AS n FROM collection_source WHERE org_id=1`)).rows[0].n;
-log('\n== 3) M8 数据源行数 =', srcCountAfter, '（前值', srcCountBefore, '） ==');
-check('补充网址不登记为 M8 数据源', srcCountAfter === srcCountBefore);
+log('\n== 3) M9 数据源行数 =', srcCountAfter, '（前值', srcCountBefore, '） ==');
+check('补充网址不登记为 M9 数据源', srcCountAfter === srcCountBefore);
 
 // ---------- 4) 无境外源：境外补充网址只登记不下发 ----------
 log('\n== 4) POST /diligence/run（不勾选任何数据源 + 1 条境外补充网址） ==');

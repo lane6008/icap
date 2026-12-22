@@ -1,0 +1,5 @@
+routeCaps=68 dbCaps=85 docCaps=85
+DB 有能力点但无路由声明: agent_policy:edit audit:view background:view dashboard:view data:import delegation:manage draft:approve_commit duty_tag:edit inquiry:assign inquiry:edit knowledge:submit message:send publicsea:manage review:approve review:handle role:edit user:edit
+路由声明能力点但 DB 未定义: (none)
+SDD §8.2 有但 DB 无: (none)
+DB 有但 SDD §8.2 未列: (none)

@@ -1,0 +1,684 @@
+﻿agent-review.ts :: export const IDENTITY_KINDS = ['company', 'person', 'uncertain'] as const;
+agent-review.ts :: export type IdentityKind = (typeof IDENTITY_KINDS)[number];
+agent-review.ts :: export const AGENT_REVIEW_SCOPES = ['inquiry', 'diligence'] as const;
+agent-review.ts :: export type AgentReviewScope = (typeof AGENT_REVIEW_SCOPES)[number];
+agent-review.ts :: export const UNCERTAIN_POLICIES = ['discard_record', 'drop_field'] as const;
+agent-review.ts :: export type UncertainPolicy = (typeof UNCERTAIN_POLICIES)[number];
+agent-review.ts :: export const UNCERTAIN_POLICY_LABEL: Record<UncertainPolicy, string> = {
+agent-review.ts :: export interface IdentityCandidate {
+agent-review.ts :: export interface AgentJudgement {
+agent-review.ts :: export interface AgentReviewRule {
+agent-review.ts :: export const DEFAULT_FREE_EMAIL_DOMAINS: readonly string[] = [
+agent-review.ts :: export const DEFAULT_COMPANY_FIELDS: readonly string[] = [
+agent-review.ts :: export const DEFAULT_PERSONAL_FIELDS: readonly string[] = [
+agent-review.ts :: export const IDENTITY_FIELD_LABEL: Record<string, string> = {
+agent-review.ts :: export const DEFAULT_AGENT_REVIEW_RULE: AgentReviewRule = {
+agent-review.ts :: export interface AgentRuleValidation {
+agent-review.ts :: export function validateAgentReviewRule(r: Partial<AgentReviewRule> | null | undefined): AgentRuleValidation {
+agent-review.ts :: export function uncertainPolicyFor(scope: AgentReviewScope, rule: AgentReviewRule): UncertainPolicy {
+agent-review.ts :: export function emailDomainOf(value: string): string | null {
+agent-review.ts :: export function isFreeEmailDomain(value: string, rule: AgentReviewRule): boolean {
+agent-review.ts :: export interface KeptIdentity {
+agent-review.ts :: export interface DroppedIdentity {
+agent-review.ts :: export interface AgentReviewDecision {
+agent-review.ts :: export function applyIdentityPolicy(
+agent-review.ts :: export function decideAgentReview(
+agent-review.ts :: export interface SgFerryInquiryPayload {
+agent-review.ts :: export interface SgFerryDiligencePayload {
+agent-review.ts :: export type SgFerryPayload = SgFerryInquiryPayload | SgFerryDiligencePayload;
+agent-review.ts :: export function hasPersonalIdentity(payload: SgFerryPayload, rule: AgentReviewRule = DEFAULT_AGENT_REVIEW_RULE): boolean {
+crossborder.ts :: export const LAWFUL_BASES = ['security_assessment', 'standard_contract', 'certification'] as const;
+crossborder.ts :: export type LawfulBasis = (typeof LAWFUL_BASES)[number];
+crossborder.ts :: export const LAWFUL_BASIS_LABEL: Record<LawfulBasis, string> = {
+crossborder.ts :: export function isLawfulBasis(v: string | null | undefined): v is LawfulBasis {
+crossborder.ts :: export const EXPORTABLE_FIELD_LABEL: Record<string, string> = {
+crossborder.ts :: export interface CrossBorderAttestation {
+crossborder.ts :: export interface CrossBorderGateResult {
+crossborder.ts :: export function evaluateCrossBorderGate(a: Partial<CrossBorderAttestation> | null | undefined): CrossBorderGateResult {
+crossborder.ts :: export function requiresLiveGate(origin: string | undefined): boolean {
+crossborder.ts :: export interface CollectionFilterRule {
+crossborder.ts :: export const DEFAULT_COLLECTION_FILTER: CollectionFilterRule = {
+crossborder.ts :: export interface RuleValidation<T> {
+crossborder.ts :: export function validateCollectionFilterRule(r: Partial<CollectionFilterRule> | null | undefined): RuleValidation<CollectionFilterRule> {
+crossborder.ts :: export const DILIGENCE_PLANS = ['quick', 'deep'] as const;
+crossborder.ts :: export type DiligencePlan = (typeof DILIGENCE_PLANS)[number];
+crossborder.ts :: export interface ChannelDiligenceRule {
+crossborder.ts :: export const DILIGENCE_CHANNELS = ['alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'feishu_forward', 'gemini_search'] as const;
+crossborder.ts :: export const DEFAULT_CHANNEL_DILIGENCE: Record<string, ChannelDiligenceRule> = {
+crossborder.ts :: export function resolveDiligencePlan(channel: string, rules: Record<string, ChannelDiligenceRule> = DEFAULT_CHANNEL_DILIGENCE): ChannelDiligenceRule {
+crossborder.ts :: export interface DiligenceValidation {
+crossborder.ts :: export function validateDiligenceRules(rules: Record<string, { plan?: string; dataSources?: string[]; redlineList?: string }> | null | undefined): DiligenceValidation {
+dlp.ts :: export type DlpCategory = 'pii' | 'credential' | 'cost';
+dlp.ts :: export type DlpAction = 'clean' | 'mask' | 'block';
+dlp.ts :: export const DLP_RULES: DlpRule[] = [
+dlp.ts :: export interface DlpFinding {
+dlp.ts :: export interface DlpScanResult {
+dlp.ts :: export function scanDlp(text: string, opts?: { categories?: DlpCategory[] }): DlpScanResult {
+dlp.ts :: export function maskDlp(text: string, categories: DlpCategory[] = ['pii', 'credential', 'cost']): { masked: string; hits: number } {
+dlp.ts :: export function gateOutbound(text: string): { allow: boolean; action: DlpAction; reason: string; scan: DlpScanResult } {
+injection.ts :: export type InjectionSeverity = 'none' | 'low' | 'medium' | 'high';
+injection.ts :: export interface InjectionPattern {
+injection.ts :: export const INJECTION_PATTERNS: InjectionPattern[] = [
+injection.ts :: export interface NormalizedText {
+injection.ts :: export function normalizeInbound(text: string): NormalizedText {
+injection.ts :: export interface InjectionHit {
+injection.ts :: export interface InjectionDetection {
+injection.ts :: export function detectInjection(text: string): InjectionDetection {
+injection.ts :: export interface SanitizeResult {
+injection.ts :: export function sanitizeInbound(text: string, detection?: InjectionDetection): SanitizeResult {
+injection.ts :: export function allowIntoContext(text: string): { allow: boolean; reason: string; detection: InjectionDetection } {
+policy.ts :: export type AuthzDecision = 'allow' | 'ask' | 'deny';
+policy.ts :: export const AUTHZ_DECISION_LABELS: Record<AuthzDecision, string> = {
+policy.ts :: export function authzDecisionLabel(decision: string): string {
+policy.ts :: export const GUARDRAIL_TOOL_LABELS: Record<string, string> = {
+policy.ts :: export function guardrailToolLabel(tool: string): string {
+policy.ts :: export interface PolicyRule {
+policy.ts :: export function mergePolicyDecision(tool: string, policies: PolicyRule[]): { decision: AuthzDecision; hardRule: boolean; matched: PolicyRule[] } {
+policy.ts :: export interface GuardAction extends GateInput {
+policy.ts :: export interface GuardContext {
+policy.ts :: export interface GuardResult {
+policy.ts :: export function authorizeGuardrail(action: GuardAction, ctx: GuardContext = {}): GuardResult {
+policy.ts :: export const CIRCUIT_BREAKER_RULE: PolicyRule = { tool: '*', decision: 'deny', isHardRule: true, note: '全局熔断：暂停所有对外/写动作' };
+policy.ts :: export function withCircuitBreaker(policies: PolicyRule[], engaged: boolean): PolicyRule[] {
+riskgate-items.ts :: export type RiskGateValueType = 'percent' | 'usd' | 'count' | 'levels' | 'keywords';
+riskgate-items.ts :: export interface RiskGateItemDef {
+riskgate-items.ts :: export const PAYMENT_RISK_LEVELS: readonly PaymentRisk[] = ['low', 'low_medium', 'medium', 'high', 'extreme'];
+riskgate-items.ts :: export const RISK_GATE_ITEMS: readonly RiskGateItemDef[] = [
+riskgate-items.ts :: export function findRiskGateItem(key: string): RiskGateItemDef | undefined {
+riskgate-items.ts :: export type RiskGateItemValue = number | string[];
+riskgate-items.ts :: export function readRiskGateItemValue(config: RiskGateConfig, key: string): RiskGateItemValue {
+riskgate-items.ts :: export function formatRiskGateValue(def: RiskGateItemDef, value: RiskGateItemValue): string {
+riskgate-items.ts :: export function toRiskGateLabels(def: RiskGateItemDef, value: RiskGateItemValue): string[] {
+riskgate-items.ts :: export function toRiskGateEditValue(def: RiskGateItemDef, value: RiskGateItemValue): RiskGateItemValue {
+riskgate-items.ts :: export function riskGateLevelOptions(): Array<{ value: string; label: string }> {
+riskgate-items.ts :: export type CoerceResult = { ok: true; value: RiskGateItemValue } | { ok: false; message: string };
+riskgate-items.ts :: export function coerceRiskGateValue(def: RiskGateItemDef, raw: unknown): CoerceResult {
+riskgate-items.ts :: export function applyRiskGateItem(config: RiskGateConfig, key: string, value: RiskGateItemValue): RiskGateConfig {
+riskgate.ts :: export type GateDecision = 'allow' | 'ask' | 'deny';
+riskgate.ts :: export const HIGH_RISK_LEVELS: readonly PaymentRisk[] = ['high', 'extreme'];
+riskgate.ts :: export const PAYMENT_RISK_LABELS: Record<PaymentRisk, string> = {
+riskgate.ts :: export function paymentRiskLabel(risk: string): string {
+riskgate.ts :: export interface RiskGateKeywordGroup {
+riskgate.ts :: export const RISK_GATE_KEYWORD_GROUPS: readonly RiskGateKeywordGroup[] = [
+riskgate.ts :: export function riskGateKeywordLabel(code: string): string {
+riskgate.ts :: export function riskGateKeywordLabels(codes: readonly string[]): string[] {
+riskgate.ts :: export function expandRiskGateKeyword(label: string): string[] {
+riskgate.ts :: export function expandRiskGateKeywords(labels: readonly string[]): string[] {
+riskgate.ts :: export interface RiskGateConfig {
+riskgate.ts :: export const DEFAULT_RISK_GATE: RiskGateConfig = {
+riskgate.ts :: export interface GateInput {
+riskgate.ts :: export interface GateResult {
+riskgate.ts :: export function evaluateRiskGate(input: GateInput, config: RiskGateConfig = DEFAULT_RISK_GATE): GateResult {
+riskgate.ts :: export interface ConfigValidation {
+riskgate.ts :: export function validateRiskGateConfig(input: Partial<RiskGateConfig>): ConfigValidation {
+riskgate.ts :: export interface GateTestCase {
+riskgate.ts :: export const DEFAULT_GATE_TEST_SUITE: GateTestCase[] = [
+riskgate.ts :: export interface SuiteResult {
+riskgate.ts :: export function runGateTestSuite(config: RiskGateConfig, suite: GateTestCase[] = DEFAULT_GATE_TEST_SUITE): SuiteResult {
+snapshot.ts :: export type SnapshotStatus = 'pending_approval' | 'committed' | 'rolling_back' | 'rolled_back' | 'expired' | 'rejected';
+snapshot.ts :: export interface BatchEvalInput {
+snapshot.ts :: export interface BatchEvalResult {
+snapshot.ts :: export function evaluateBatchAction(input: BatchEvalInput): BatchEvalResult {
+snapshot.ts :: export interface SnapshotRecord {
+snapshot.ts :: export function canSnapshotTransition(from: SnapshotStatus, to: SnapshotStatus): boolean {
+snapshot.ts :: export function canRollback(status: SnapshotStatus): boolean {
+snapshot.ts :: export function approveSnapshot(status: SnapshotStatus): { ok: boolean; next: SnapshotStatus; reason: string } {
+channel.ts :: export const FERRY_CHANNEL_SETTING_KEY = 'ferry.channel';
+channel.ts :: export const FERRY_SECRET_CONFIG_KEYS = ['cnAccessKeySecret', 'sgAccessKeySecret', 'callbackSecret'] as const;
+channel.ts :: export const FERRY_ALL_SECRET_KEYS = [...DEFAULT_SECRET_CONFIG_KEYS, ...FERRY_SECRET_CONFIG_KEYS] as const;
+channel.ts :: export const FERRY_CREDENTIAL_MODES = ['ram_ak', 'sts_role', 'ecs_ram_role'] as const;
+channel.ts :: export type FerryCredentialMode = (typeof FERRY_CREDENTIAL_MODES)[number];
+channel.ts :: export const FERRY_REPLICATION_STATUSES = ['enabled', 'initializing', 'deleting', 'disabled'] as const;
+channel.ts :: export type FerryReplicationStatus = (typeof FERRY_REPLICATION_STATUSES)[number];
+channel.ts :: export const FERRY_DATA_ORIGINS = ['sample', 'real'] as const;
+channel.ts :: export type FerryDataOrigin = (typeof FERRY_DATA_ORIGINS)[number];
+channel.ts :: export interface FerryChannelConfig {
+channel.ts :: export const FERRY_CHANNEL_LIMITS: Record<
+channel.ts :: export const DEFAULT_FERRY_CHANNEL: FerryChannelConfig = {
+channel.ts :: export function toStringList(v: unknown): string[] {
+channel.ts :: export type FerryChannelInput = Partial<FerryChannelConfig> | Record<string, unknown> | null | undefined;
+channel.ts :: export function normalizeFerryChannel(input: FerryChannelInput): FerryChannelConfig {
+channel.ts :: export function isLegalFerryPrefix(direction: FerryDirection, prefix: string): boolean {
+channel.ts :: export function validateFerryChannel(input: FerryChannelInput): string[] {
+channel.ts :: export function ferryChannelReadiness(cfg: FerryChannelConfig, gate: CrossBorderGateResult | null = null): string[] {
+channel.ts :: export interface FerryChannelSummary {
+channel.ts :: export function ferryChannelSummary(cfg: FerryChannelConfig, gate?: CrossBorderGateResult | null): FerryChannelSummary {
+dbcheck.ts :: export const CHECK_STATUS = ['ok', 'warn', 'fail'] as const;
+dbcheck.ts :: export type CheckStatus = (typeof CHECK_STATUS)[number];
+dbcheck.ts :: export interface DbCheckResult {
+dbcheck.ts :: export type OverallStatus = 'healthy' | 'degraded';
+dbcheck.ts :: export function overallStatus(results: DbCheckResult[]): OverallStatus {
+dbcheck.ts :: export function failingChecks(results: DbCheckResult[]): DbCheckResult[] {
+dbcheck.ts :: export interface HierarchyEdge {
+dbcheck.ts :: export interface HierarchyIssue {
+dbcheck.ts :: export function detectHierarchyIssues(edges: HierarchyEdge[]): HierarchyIssue[] {
+task.ts :: export const FERRY_DIRECTIONS = ['outbound', 'inbound'] as const;
+task.ts :: export type FerryDirection = (typeof FERRY_DIRECTIONS)[number];
+task.ts :: export const FERRY_STATUS = ['pending', 'running', 'success', 'failed', 'dead'] as const;
+task.ts :: export type FerryStatus = (typeof FERRY_STATUS)[number];
+task.ts :: export const FERRY_PREFIXES: Record<FerryDirection, string[]> = {
+task.ts :: export const LEASE_TTL_MS = 90_000;
+task.ts :: export const RETRY_BACKOFF_BASE_MS = 30_000;
+task.ts :: export const DEFAULT_MAX_ATTEMPTS = 3;
+task.ts :: export function ferryIdempotencyKey(taskId: string, attempt: number): string {
+task.ts :: export function isFerryDirection(v: string): v is FerryDirection {
+task.ts :: export const FERRY_SCENARIO_PREFIX: Record<FerryScenario, string> = {
+task.ts :: export const FERRY_PROBE_PREFIX = 'tasks/probe/';
+task.ts :: export function isLegalScenarioPrefix(scenario: FerryScenario, direction: FerryDirection, prefix: string): boolean {
+task.ts :: export function buildFerryTaskId(scenario: FerryScenario, scope: string | number, stamp: string): string {
+task.ts :: export function buildFerryProbeTaskId(scope: string | number, stamp: string): string {
+task.ts :: export function validateScenarioTrigger(scenario: string, mode: string): string[] {
+task.ts :: export function isFerryStatus(v: string): v is FerryStatus {
+task.ts :: export function isLoopSafe(direction: FerryDirection, key: string): boolean {
+task.ts :: export function canTransition(from: FerryStatus, to: FerryStatus): boolean {
+task.ts :: export function shouldDeadLetter(attempts: number, maxAttempts = DEFAULT_MAX_ATTEMPTS): boolean {
+task.ts :: export function isLeaseExpired(leaseUntilMs: number | null | undefined, nowMs: number): boolean {
+task.ts :: export function nextBackoffMs(attempt: number, baseMs = RETRY_BACKOFF_BASE_MS, capMs = 900_000): number {
+task.ts :: export const EXPORTABLE_FIELDS = ['domain', 'publicCompanyName', 'publicProfileUrl'] as const;
+task.ts :: export type ExportableField = (typeof EXPORTABLE_FIELDS)[number];
+task.ts :: export interface ExportManifestItem {
+task.ts :: export function isExportableField(field: string): field is ExportableField {
+task.ts :: export function buildExportManifest(items: ExportManifestItem[]): {
+report.ts :: export const EVIDENCE_LAYERS = [
+report.ts :: export type EvidenceLayer = (typeof EVIDENCE_LAYERS)[number];
+report.ts :: export const EVIDENCE_LAYER_LABELS: Record<EvidenceLayer, string> = {
+report.ts :: export type RiskLight = 'green' | 'yellow' | 'red';
+report.ts :: export const SUPPLEMENT_CHANNEL = 'supplement';
+report.ts :: export const SUPPLEMENT_URL_MAX = 10;
+report.ts :: export const SUPPLEMENT_URL_MAX_LENGTH = 300;
+report.ts :: export type SupplementRegion = 'cn' | 'sg';
+report.ts :: export interface SupplementSource {
+report.ts :: export interface SupplementNormalization {
+report.ts :: export function inferSupplementRegion(url: string): SupplementRegion {
+report.ts :: export function normalizeSupplementUrl(raw: unknown): { ok: true; url: string } | { ok: false; url: string; reason: string } {
+report.ts :: export function normalizeSupplementSources(input: unknown): SupplementNormalization {
+report.ts :: export interface EvidenceItem {
+report.ts :: export function applySupplementEvidence(evidence: EvidenceItem[], supplements: SupplementSource[]): EvidenceItem[] {
+report.ts :: export type PaymentType = 'tt_100_prepay' | 'tt_30_70' | 'lc_sight' | 'lc_usance' | 'dp' | 'da' | 'oa';
+report.ts :: export type PaymentRisk = 'low' | 'low_medium' | 'medium' | 'high' | 'extreme';
+report.ts :: export const PAYMENT_RISK_MATRIX: Record<PaymentType, PaymentRisk> = {
+report.ts :: export const HIGH_PAYMENT_RISKS: readonly PaymentRisk[] = ['high', 'extreme'];
+report.ts :: export function requiresDeepDiligence(risk: PaymentRisk | undefined): boolean {
+report.ts :: export function paymentTermAdvice(input: { isNewCustomer: boolean; risk?: PaymentRisk }): string {
+report.ts :: export type ReviewStatus = 'pending' | 'approved' | 'rejected' | 'escalated' | 'overridden';
+report.ts :: export type ReviewAction = 'approve' | 'reject' | 'escalate' | 'override';
+report.ts :: export const REVIEW_ACTIONS: readonly ReviewAction[] = ['approve', 'reject', 'escalate', 'override'];
+report.ts :: export const REVIEW_ACTION_CN: Record<ReviewAction, string> = {
+report.ts :: export const REVIEW_ACTION_TARGET: Record<ReviewAction, ReviewStatus> = {
+report.ts :: export const REVIEW_TARGETS: readonly ReviewStatus[] = ['approved', 'rejected', 'escalated', 'overridden'];
+report.ts :: export function isReviewTarget(s: unknown): s is ReviewStatus {
+report.ts :: export const REVIEW_TRANSITIONS: Record<ReviewStatus, readonly ReviewStatus[]> = {
+report.ts :: export const REVIEW_STATUS_CN: Record<ReviewStatus, string> = {
+report.ts :: export function isReviewStatus(s: string): s is ReviewStatus {
+report.ts :: export function canReviewTransition(from: ReviewStatus, to: ReviewStatus): boolean {
+report.ts :: export function isReviewActionAvailable(action: ReviewAction, from: ReviewStatus, redline?: unknown): boolean {
+report.ts :: export function diligenceStatusLabel(reviewStatus: unknown, redline?: unknown): string {
+report.ts :: export interface DiligenceVerdictRule {
+report.ts :: export const DEFAULT_DILIGENCE_VERDICT: DiligenceVerdictRule = {
+report.ts :: export const DILIGENCE_PENDING_ITEMS_CEILING = 20;
+report.ts :: export function validateDiligenceVerdictRule(src: unknown): { rule: DiligenceVerdictRule; warnings: string[] } {
+report.ts :: export interface ReportAssessmentInput {
+report.ts :: export interface ReportAssessment {
+report.ts :: export function assessReport(
+report.ts :: export interface OutreachInput {
+report.ts :: export interface OutreachDecision {
+report.ts :: export function evaluateOutreach(input: OutreachInput): OutreachDecision {
+report.ts :: export const QUICK_DILIGENCE_BUDGET_SECONDS = 60;
+report.ts :: export type DiligenceScheme = 'quick' | 'deep';
+report.ts :: export function chooseScheme(trigger: { isNewCustomer: boolean; deepRequired: boolean }): DiligenceScheme {
+sanction.ts :: export const SANCTION_LISTS = [
+sanction.ts :: export type SanctionList = (typeof SANCTION_LISTS)[number];
+sanction.ts :: export type SanctionKind = 'sanction' | 'export_control' | 'unreliable' | 'high_risk_country';
+sanction.ts :: export const REDLINE_KINDS: readonly SanctionKind[] = ['sanction', 'export_control', 'unreliable'];
+sanction.ts :: export interface SanctionRecord {
+sanction.ts :: export interface ScreeningInput {
+sanction.ts :: export interface SanctionHit {
+sanction.ts :: export type Coverage = 'full' | 'partial' | 'manual';
+sanction.ts :: export interface ScreeningResult {
+sanction.ts :: export function normalizeMatchKey(raw: string | undefined | null): string {
+sanction.ts :: export function screenSanctions(
+index.ts :: export type DayType = 'work' | 'rest' | 'holiday' | 'makeup';
+index.ts :: export interface CalendarDay {
+index.ts :: export interface WorkWindow {
+index.ts :: export type DaySource = 'calendar' | 'week_rule' | 'fallback';
+index.ts :: export interface ResolvedDay {
+index.ts :: export interface Calendar {
+index.ts :: export interface Interval {
+index.ts :: export function resolveDay(cal: Calendar, instantMs: number, teamScope = 'all'): ResolvedDay {
+index.ts :: export function isWorkTime(cal: Calendar, at: Date, teamScope = 'all'): boolean {
+index.ts :: export function nextWorkInstant(cal: Calendar, at: Date, teamScope = 'all'): Date {
+index.ts :: export function addWorkHours(
+index.ts :: export function diffWorkHours(
+index.ts :: export function countWorkDays(cal: Calendar, from: Date, to: Date, teamScope = 'all'): number {
+index.ts :: export interface SlaClock {
+index.ts :: export function createClock(anchor: Date): SlaClock {
+index.ts :: export function pause(clock: SlaClock, at: Date): SlaClock {
+index.ts :: export function resume(clock: SlaClock, at: Date): SlaClock {
+index.ts :: export function clockPausedIntervals(clock: SlaClock, now: Date): Interval[] {
+week-rule.ts :: export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+week-rule.ts :: export interface WeekRule {
+week-rule.ts :: export const WEEKDAY_LABELS: Record<WeekdayIndex, string> = {
+week-rule.ts :: export const DEFAULT_WEEK_RULE: WeekRule = {
+week-rule.ts :: export function isWeekdayIndex(v: unknown): v is WeekdayIndex {
+week-rule.ts :: export interface WeekRuleInput {
+week-rule.ts :: export function validateWeekRule(input: WeekRuleInput): { ok: true; rule: WeekRule } | { ok: false; error: string } {
+week-rule.ts :: export function normalizeWeekRule(raw: unknown): WeekRule {
+week-rule.ts :: export function weekRuleText(rule: WeekRule): string {
+assign-rule.ts :: export interface AssignRule {
+assign-rule.ts :: export const DEFAULT_ASSIGN_RULE: AssignRule = {
+assign-rule.ts :: export function normalizeAssignRule(src: unknown): AssignRule {
+assign-rule.ts :: export function validateAssignRule(src: unknown): { rule: AssignRule; warnings: string[] } {
+collision.ts :: export interface CollisionContext {
+collision.ts :: export type CollisionDecision =
+collision.ts :: export function detectCollision(ctx: CollisionContext): CollisionDecision {
+lifecycle.ts :: export const PROTECTION_DAYS = { newAssign: 7, contacted: 30, opportunity: 60, deal: null as number | null };
+lifecycle.ts :: export const CLAIM_FIRST_TOUCH_HOURS = 48;
+lifecycle.ts :: export const RECYCLE_REMINDER_HOURS = 24;
+lifecycle.ts :: export const DEFAULT_CLAIM_CAP = 50;
+lifecycle.ts :: export type ProtectionScenario = 'newAssign' | 'contacted' | 'opportunity' | 'deal';
+lifecycle.ts :: export function addDays(from: Date, days: number): Date {
+lifecycle.ts :: export function addHours(from: Date, hours: number): Date {
+lifecycle.ts :: export function computeProtectionEnd(start: Date, scenario: ProtectionScenario, rule?: Pick<AssignRule, 'protectionNewDays' | 'protectionContactedDays' | 'protectionOpportunityDays'>): Date | null {
+lifecycle.ts :: export function claimReleaseAt(claimedAt: Date, hours = CLAIM_FIRST_TOUCH_HOURS): Date {
+lifecycle.ts :: export function reminderAt(recycleAt: Date, hours = RECYCLE_REMINDER_HOURS): Date {
+lifecycle.ts :: export interface OwnershipLifecycleInput {
+lifecycle.ts :: export type RecycleAction = 'none' | 'remind' | 'recycle';
+lifecycle.ts :: export interface RecycleVerdict {
+lifecycle.ts :: export function evaluateRecycle(o: OwnershipLifecycleInput): RecycleVerdict {
+lifecycle.ts :: export interface HandoverItem {
+lifecycle.ts :: export interface HandoverChecklist {
+lifecycle.ts :: export function buildHandover(fromPersonId: number, toPersonId: number | null, items: HandoverItem[]): HandoverChecklist {
+rules.ts :: export type Sea = 'private' | 'public';
+rules.ts :: export type AssignMethod = 'rule' | 'roundrobin' | 'load' | 'ai' | 'public_fallback';
+rules.ts :: export type InquiryLevel = 'A' | 'B' | 'C' | 'D';
+rules.ts :: export interface AssignCandidate {
+rules.ts :: export interface AssignSignals {
+rules.ts :: export interface DirectedRule {
+rules.ts :: export interface AssignConfig {
+rules.ts :: export interface AssignResult {
+rules.ts :: export function eligibleCandidates(candidates: AssignCandidate[]): AssignCandidate[] {
+rules.ts :: export function matchDirected(
+rules.ts :: export function scoreCandidate(c: AssignCandidate, s: AssignSignals): { score: number; reasons: string[] } {
+rules.ts :: export function pickLeastLoaded(pool: AssignCandidate[]): AssignCandidate | null {
+rules.ts :: export function roundRobin(pool: AssignCandidate[], cursor = 0): { pick: AssignCandidate | null; nextCursor: number } {
+rules.ts :: export function aiFallback(pool: AssignCandidate[], signals: AssignSignals): { pick: AssignCandidate | null; score: number; reasons: string[] } {
+rules.ts :: export function assignInquiry(signals: AssignSignals, config: AssignConfig): AssignResult {
+approval.ts :: export type ApprovalTier = 'self' | 'supervisor' | 'manager_gm';
+approval.ts :: export type QuotStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'voided';
+approval.ts :: export type ApprovalNodeStatus = 'pending' | 'approved' | 'rejected';
+approval.ts :: export const DISCOUNT_SELF_MAX = 0.05; // 折扣率 ≤5% → 自决
+approval.ts :: export const DISCOUNT_SUP_MAX = 0.1; // 5%<折扣≤10% → 主管；>10% → 经理+gm
+approval.ts :: export const AMOUNT_GM_MIN_USD = 50000; // ≥USD50k → 经理+gm
+approval.ts :: export const HIGH_RISK_PAYMENT: readonly string[] = ['high', 'extreme']; // 高/极高付款风险 → 经理+gm
+approval.ts :: export interface ApprovalInput {
+approval.ts :: export function resolveApprovalTier(input: ApprovalInput): ApprovalTier {
+approval.ts :: export function isSelfDecision(tier: ApprovalTier): boolean {
+approval.ts :: export const QUOT_TRANSITIONS: Record<QuotStatus, readonly QuotStatus[]> = {
+approval.ts :: export function canQuotTransition(from: QuotStatus, to: QuotStatus): boolean {
+approval.ts :: export function isVersionLocked(status: QuotStatus): boolean {
+approval.ts :: export interface ApproverCheckInput {
+approval.ts :: export interface ApproverCheckResult {
+approval.ts :: export function approverValid(input: ApproverCheckInput): ApproverCheckResult {
+approval.ts :: export interface CountersignNeed {
+approval.ts :: export function requiredCountersigns(input: {
+cost.ts :: export const COST_REQUIRED = [
+cost.ts :: export type CostField = (typeof COST_REQUIRED)[number];
+cost.ts :: export interface CostSnapshotInput {
+cost.ts :: export interface CostResult {
+cost.ts :: export function computeCostChain(input: CostSnapshotInput, snapshotAt: Date = new Date()): CostResult {
+cost.ts :: export function mayEmitCostNumbers(res: Pick<CostResult, 'pendingPricing'>): boolean {
+elements.ts :: export const REQUIRED_ELEMENTS = [
+elements.ts :: export type QuotElement = (typeof REQUIRED_ELEMENTS)[number];
+elements.ts :: export const INCOTERMS = ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DPU', 'DAP', 'DDP'] as const;
+elements.ts :: export type Incoterm = (typeof INCOTERMS)[number];
+elements.ts :: export const TAX_INCLUSIVE_TERMS: readonly Incoterm[] = ['DAP', 'DPU', 'DDP'];
+elements.ts :: export function isTaxInclusive(term: unknown): boolean {
+elements.ts :: export function isValidIncoterm(term: unknown): term is Incoterm {
+elements.ts :: export interface ElementsCheckResult {
+elements.ts :: export function checkElementsComplete(elements: Record<string, unknown>): ElementsCheckResult {
+elements.ts :: export function isQuotationExpired(validityDays: number | null | undefined, issuedAt: Date | string, now: Date): boolean {
+preview.ts :: export interface QuotationPreview {
+preview.ts :: export const QUOT_ELEMENT_LABELS: Record<QuotElement, string> = {
+preview.ts :: export function buildQuotationPreview(inquiryElements: Record<string, unknown> | null | undefined, currency = 'USD'): QuotationPreview {
+tariff.ts :: export type TariffVerdict = 'not_applicable' | 'pass_disclaimer' | 'manual_confirm' | 'block_manual';
+tariff.ts :: export interface TariffCheckInput {
+tariff.ts :: export interface TariffCheckResult {
+tariff.ts :: export function checkTariff(input: TariffCheckInput): TariffCheckResult {
+tariff.ts :: export function blocksAutoSend(r: Pick<TariffCheckResult, 'verdict'>): boolean {
+draft.ts :: export const DRAFT_TIERS = ['info', 'commit'] as const;
+draft.ts :: export type DraftTier = (typeof DRAFT_TIERS)[number];
+draft.ts :: export const DRAFT_KINDS = ['first_response', 'followup_2', 'followup_3', 'receipt'] as const;
+draft.ts :: export type DraftKind = (typeof DRAFT_KINDS)[number];
+draft.ts :: export const DRAFT_STATUSES = ['pending_review', 'approved', 'rejected', 'voided'] as const;
+draft.ts :: export type DraftStatus = (typeof DRAFT_STATUSES)[number];
+draft.ts :: export const DRAFT_TRANSITIONS: Record<DraftStatus, readonly DraftStatus[]> = {
+draft.ts :: export function canDraftTransition(from: DraftStatus, to: DraftStatus): boolean {
+draft.ts :: export function looksCommitment(subject?: string | null, body?: string | null): boolean {
+draft.ts :: export const PENDING_STAGE_TO_DRAFT_KIND: Record<string, DraftKind> = {
+draft.ts :: export function followupKindFromPendingStage(key: string | null | undefined): DraftKind | null {
+draft.ts :: export interface FollowupDraftInput {
+draft.ts :: export function composeFollowupDraft(input: FollowupDraftInput): { subject: string; body: string } {
+draft.ts :: export function canApproveDraft(actorRoles: string[], tier: DraftTier): boolean {
+draft.ts :: export function canSend(status: DraftStatus): { ok: boolean; reason: string } {
+draft.ts :: export interface KnowledgeRefInput {
+draft.ts :: export function commitRefsOk(refs: KnowledgeRefInput[], now: Date): { ok: boolean; bad: number[] } {
+draft.ts :: export function effectiveTierOf(ref: KnowledgeRefInput): EvidenceTier {
+draft.ts :: export interface SendAuthContext {
+draft.ts :: export interface SendAuthResult {
+draft.ts :: export function checkSendAuthorization(ctx: SendAuthContext): SendAuthResult {
+draft.ts :: export interface ChannelCompliance {
+draft.ts :: export function evaluateChannelCompliance(channel: string, cc: ChannelCompliance): { ok: boolean; blockers: string[] } {
+draft.ts :: export function countsAsFirstResponse(kind: DraftKind): boolean {
+draft.ts :: export function receiptTier(tier: DraftTier): DraftTier {
+draft.ts :: export function assessFirstResponseMet(elapsedWorkHours: number, slaWorkHours: number): 'met' | 'breached' {
+warning.ts :: export type AlertLevel = 'ok' | 'yellow' | 'red' | 'breached';
+warning.ts :: export interface CountdownThresholds {
+warning.ts :: export const DEFAULT_COUNTDOWN_THRESHOLDS: CountdownThresholds = {
+warning.ts :: export function classifyCountdown(remainingWorkHours: number, th: CountdownThresholds = DEFAULT_COUNTDOWN_THRESHOLDS): AlertLevel {
+warning.ts :: export function firstResponseSlaWorkHours(level: 'A' | 'B' | 'C' | 'D' | null | undefined): number {
+warning.ts :: export function alertSeverity(level: AlertLevel): number {
+warning.ts :: export function sortByUrgency<T extends { remainingWorkHours: number }>(items: T[]): T[] {
+warning.ts :: export function sortByAlert<T extends { alert: AlertLevel; remainingWorkHours: number }>(items: T[]): T[] {
+evidence.ts :: export const EVIDENCE_TIERS = ['verified', 'pending', 'unverified'] as const;
+evidence.ts :: export type EvidenceTier = (typeof EVIDENCE_TIERS)[number];
+evidence.ts :: export const KNOWLEDGE_TYPES = [
+evidence.ts :: export type KnowledgeType = (typeof KNOWLEDGE_TYPES)[number];
+evidence.ts :: export const COMMITMENT_TYPES: readonly KnowledgeType[] = ['product', 'cert', 'tariff', 'rebate'];
+evidence.ts :: export const LOW_CONFIDENCE_THRESHOLD = 0.6;
+evidence.ts :: export function effectiveTier(declared: EvidenceTier, confidence?: number | null): EvidenceTier {
+evidence.ts :: export function isExpired(validUntil: Date | string | null | undefined, now: Date): boolean {
+evidence.ts :: export function canUseForCommitment(
+evidence.ts :: export function canReference(entry: { validUntil?: Date | string | null }, now: Date): boolean {
+evidence.ts :: export type VerifyAction = 'submit' | 'approve' | 'reject';
+evidence.ts :: export const VERIFY_FLOW: Record<EvidenceTier, readonly EvidenceTier[]> = {
+evidence.ts :: export function canTierTransition(from: EvidenceTier, to: EvidenceTier): boolean {
+evidence.ts :: export function tierForAction(from: EvidenceTier, action: VerifyAction): EvidenceTier {
+evidence.ts :: export function verifierRoleForType(type: KnowledgeType): string {
+evidence.ts :: export function isVerifierAuthorized(roles: string[], type: KnowledgeType): boolean {
+evidence.ts :: export type RetrievalOutcome = 'usable' | 'internal_only' | 'handoff';
+evidence.ts :: export function decideRetrieval(input: { commitment: boolean; hitCount: number; minHits: number }): RetrievalOutcome {
+metrics.ts :: export function percentile(values: number[], p: number): number | null {
+metrics.ts :: export function median(values: number[]): number | null {
+metrics.ts :: export const FIRST_RESPONSE_SLA: Record<Level, number> = { A: 4, B: 24, C: 24, D: 24 };
+metrics.ts :: export function firstResponseSlaHours(level?: string | null): number {
+metrics.ts :: export interface FirstResponseRow {
+metrics.ts :: export function isFirstResponseMet(row: FirstResponseRow): boolean {
+metrics.ts :: export interface RateResult {
+metrics.ts :: export function firstResponseStats(rows: FirstResponseRow[]): RateResult {
+metrics.ts :: export interface TouchRow {
+metrics.ts :: export function isTouchCovered(t: TouchRow): boolean {
+metrics.ts :: export function touchCoverageStats(rows: TouchRow[]): RateResult {
+metrics.ts :: export interface OutcomeRow {
+metrics.ts :: export interface WinRateResult extends RateResult {
+metrics.ts :: export function winRateStats(rows: OutcomeRow[]): WinRateResult {
+metrics.ts :: export function quotationWinRate(rows: OutcomeRow[]): WinRateResult {
+metrics.ts :: export function dealCycleStats(wonWorkDays: number[]): { count: number; median: number | null; p90: number | null } {
+metrics.ts :: export interface FunnelEventRow {
+metrics.ts :: export interface FunnelStats {
+metrics.ts :: export function funnelStats(currentStageOfInquiries: string[], events: FunnelEventRow[]): FunnelStats {
+metrics.ts :: export interface ReconRow {
+metrics.ts :: export function reconSummary(rows: ReconRow[]): { checked: number; mismatched: number; rate: number | null; samples: ReconRow[] } {
+metrics.ts :: export interface DimensionBucket {
+metrics.ts :: export function countBy<T>(
+metrics.ts :: export function topBuckets(buckets: DimensionBucket[], topN: number, otherKey = 'other'): DimensionBucket[] {
+metrics.ts :: export function orderBuckets(buckets: DimensionBucket[], order: string[], fillZero = true): DimensionBucket[] {
+metrics.ts :: export function funnelOrder(): string[] {
+metrics.ts :: export function levelOrder(): string[] {
+metrics.ts :: export interface TimePoint {
+metrics.ts :: export function bucketTimeSeries<T>(
+metrics.ts :: export interface HistogramBin {
+metrics.ts :: export function histogram(values: number[], binCount = 5): HistogramBin[] {
+metrics.ts :: export function histogramWithEdges(values: number[], edges: number[]): HistogramBin[] {
+metrics.ts :: export interface DwellResult {
+metrics.ts :: export function stageDwellStats(dwellByStage: Record<string, number[]>): DwellResult[] {
+metrics.ts :: export interface ChannelRateResult {
+metrics.ts :: export function channelStats(rows: { channel: string; leads: number; valid: number }[]): ChannelRateResult[] {
+metrics.ts :: export interface DedupResult {
+metrics.ts :: export function dedupMergeStats(decisions: (string | null | undefined)[]): DedupResult {
+metrics.ts :: export interface OwnershipFlowRow {
+metrics.ts :: export interface OwnershipFlowResult {
+metrics.ts :: export function ownershipFlowStats(rows: OwnershipFlowRow[]): OwnershipFlowResult {
+metrics.ts :: export interface PersonLoadResult {
+metrics.ts :: export function loadStats(ownedByPerson: { personId: number; owned: number }[], capsByPerson: Record<number, number>): PersonLoadResult[] {
+metrics.ts :: export interface ApprovalNodeTiming {
+metrics.ts :: export interface ApprovalLatencyResult {
+metrics.ts :: export function approvalLatencyStats(nodes: ApprovalNodeTiming[]): ApprovalLatencyResult {
+metrics.ts :: export interface PeriodComparison {
+metrics.ts :: export function currentVsPrev(current: number | null, previous: number | null): PeriodComparison {
+metrics.ts :: export function normalizeRadar(value: number | null | undefined, ceiling: number): number {
+metrics.ts :: export function toPercent(rate: number | null | undefined): number | null {
+metrics.ts :: export function cumulativeReach(inflow: Record<string, number>, stages: string[]): (number | null)[] {
+metrics.ts :: export const LOST_REASON_CODES = [
+metrics.ts :: export function lostReasonBuckets(reasons: (string | null | undefined)[]): DimensionBucket[] {
+duty.ts :: export const DUTY_TAGS = ['finance', 'legal', 'tech'] as const;
+duty.ts :: export type DutyTag = (typeof DUTY_TAGS)[number];
+duty.ts :: export function isValidDutyTag(tag: unknown): tag is DutyTag {
+duty.ts :: export function canManageDutyTag(userRoles: string[]): boolean {
+duty.ts :: export interface DutyUser {
+duty.ts :: export type NodeKind = 'supervisor' | 'countersign';
+duty.ts :: export interface CountersignResult {
+duty.ts :: export function assignCountersign(candidates: DutyUser[], tag: DutyTag, escalators: { salesManager?: DutyUser; gm?: DutyUser; owner?: DutyUser } = {}): CountersignResult {
+duty.ts :: export function isDelegatedConfirmerValid(input: { role: string; selfPersonId: number; delegatedConfirmerId: number | null }): { ok: boolean; reason: string } {
+homeRoute.ts :: export interface HomeRouteOption {
+homeRoute.ts :: export const HOME_ROUTE_OPTIONS: HomeRouteOption[] = [
+homeRoute.ts :: export const DEFAULT_HOME_ROUTES: Record<RoleCode, string> = {
+homeRoute.ts :: export const HOME_ROUTE_PRIORITY: RoleCode[] = [
+homeRoute.ts :: export const HOME_ROUTE_FALLBACK = '/app/M1/today-marketing';
+homeRoute.ts :: export function isValidHomeRoute(v: unknown): v is string {
+homeRoute.ts :: export function homeRouteLabel(route: string): string {
+homeRoute.ts :: export function normalizeHomeRoutes(raw: unknown): Record<string, string> {
+homeRoute.ts :: export function resolveHomeRoute(roles: readonly string[], routes?: Record<string, string> | null): string {
+homeRoute.ts :: export function isHomeRouteRole(v: unknown): v is RoleCode {
+import.ts :: export interface RawCustomerRow {
+import.ts :: export interface NormalizedCustomer {
+import.ts :: export type ImportDecision = 'create' | 'duplicate' | 'invalid';
+import.ts :: export interface ImportRowResult {
+import.ts :: export function normalizeCustomerRow(row: RawCustomerRow): NormalizedCustomer {
+import.ts :: export function classifyImportRow(index: number, row: RawCustomerRow, existingKeys: Set<string>, seenInBatch: Set<string>): ImportRowResult {
+import.ts :: export interface ImportReport {
+import.ts :: export function buildImportReport(rows: ImportRowResult[]): ImportReport {
+presence.ts :: export const HEARTBEAT_TTL_MS = 90_000; // 90 自然秒（缺省）
+presence.ts :: export const HEARTBEAT_TTL_DEFAULT_SECONDS = 90;
+presence.ts :: export const HEARTBEAT_TTL_MIN_SECONDS = 30;
+presence.ts :: export const HEARTBEAT_TTL_MAX_SECONDS = 1800;
+presence.ts :: export function isValidHeartbeatTtlSeconds(v: unknown): boolean {
+presence.ts :: export function normalizeHeartbeatTtlSeconds(v: unknown): number {
+presence.ts :: export function heartbeatTtlMs(seconds: number): number {
+presence.ts :: export interface PresenceInput {
+presence.ts :: export function isOnline(input: PresenceInput, ttlMs: number = HEARTBEAT_TTL_MS): boolean {
+presence.ts :: export function presenceMap(
+accounts.ts :: export interface ChannelAccount {
+accounts.ts :: export const CHANNEL_ACCOUNT_LIST_KEYS: Partial<Record<Channel, string>> = {
+accounts.ts :: export const CHANNEL_ACCOUNT_SINGLE_KEYS: Partial<Record<Channel, string>> = {
+accounts.ts :: export function channelHasAccounts(channel: string): boolean {
+accounts.ts :: export function extractChannelAccounts(channel: string, config: unknown): ChannelAccount[] {
+accounts.ts :: export function dedupeAccounts(accounts: ChannelAccount[]): ChannelAccount[] {
+accounts.ts :: export function buildChannelAccountMap(rows: Array<{ channel: string; config: unknown }>): Partial<Record<Channel, ChannelAccount[]>> {
+accounts.ts :: export function accountDisplayText(account: ChannelAccount): string {
+accounts.ts :: export interface SenderAccountResolution {
+accounts.ts :: export function resolveSenderAccount(
+channel-rules.ts :: export interface ChannelRule {
+channel-rules.ts :: export interface ChannelRuleResult {
+channel-rules.ts :: export function matchChannelRule(rule: ChannelRule, msg: RawMessage): boolean {
+channel-rules.ts :: export function applyChannelRules(rules: unknown, msg: RawMessage): ChannelRuleResult {
+channel-rules.ts :: export interface ChannelSourceLike {
+channel-rules.ts :: export function isMailboxForwardSource(config: unknown): boolean {
+channel-rules.ts :: export function buildSourceChannelRules(sources: ChannelSourceLike[] | null | undefined): ChannelRule[] {
+gemini.ts :: export const GEMINI_MODELS = ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash'] as const;
+gemini.ts :: export type GeminiModel = (typeof GEMINI_MODELS)[number];
+gemini.ts :: export const GEMINI_LANGUAGES = ['en', 'zh', 'es', 'ru', 'pt', 'ja', 'de', 'fr', 'ar'] as const;
+gemini.ts :: export const DEFAULT_GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
+gemini.ts :: export const GEMINI_LIMITS = {
+gemini.ts :: export interface GeminiSearchConfig {
+gemini.ts :: export const DEFAULT_GEMINI_SEARCH: GeminiSearchConfig = {
+gemini.ts :: export type GeminiConfigInput = Partial<GeminiSearchConfig> | Record<string, unknown> | null | undefined;
+gemini.ts :: export function normalizeGeminiConfig(input: GeminiConfigInput): GeminiSearchConfig {
+gemini.ts :: export function validateGeminiConfig(input: GeminiConfigInput): string[] {
+gemini.ts :: export interface GeminiQueryAngle {
+gemini.ts :: export const GEMINI_QUERY_ANGLES: GeminiQueryAngle[] = [
+gemini.ts :: export interface DiligenceSubject {
+gemini.ts :: export interface GeminiFinding {
+gemini.ts :: export function buildGeminiPrompt(
+gemini.ts :: export function geminiFindingsToEvidence(
+index.ts :: export const CHANNELS = [
+index.ts :: export type Channel = (typeof CHANNELS)[number];
+index.ts :: export const ACCESS_MODES = ['api', 'imap', 'webhook', 'playwright'] as const;
+index.ts :: export type AccessMode = (typeof ACCESS_MODES)[number];
+index.ts :: export const SOURCE_REGIONS = ['cn', 'sg'] as const;
+index.ts :: export type SourceRegion = (typeof SOURCE_REGIONS)[number];
+index.ts :: export const SOURCE_HEALTH = ['ok', 'degraded', 'down'] as const;
+index.ts :: export type SourceHealth = (typeof SOURCE_HEALTH)[number];
+index.ts :: export function isChannel(v: string): v is Channel {
+index.ts :: export const SOURCE_CHANNEL_ORDER: readonly Channel[] = [
+index.ts :: export function channelSortRank(channel: string): number {
+index.ts :: export interface RawMessage {
+index.ts :: export function normalizeExternalRef(ref: string | null | undefined): string | null {
+index.ts :: export function idempotencyKey(orgId: number, channel: Channel, externalRef: string | null | undefined): string | null {
+index.ts :: export interface IngestTimes {
+index.ts :: export function resolveIngestTimes(
+index.ts :: export interface InquiryRawRecord {
+index.ts :: export function buildInquiryRaw(msg: RawMessage, orgId: number, traceId: string, now: Date = new Date()): InquiryRawRecord {
+scenario.ts :: export const FERRY_SCENARIOS = ['inquiry_collect', 'background_check'] as const;
+scenario.ts :: export type FerryScenario = (typeof FERRY_SCENARIOS)[number];
+scenario.ts :: export const SCENARIO_LABELS: Record<FerryScenario, string> = {
+scenario.ts :: export const TRIGGER_MODES = ['auto', 'manual'] as const;
+scenario.ts :: export type TriggerMode = (typeof TRIGGER_MODES)[number];
+scenario.ts :: export const TRIGGER_MODE_LABELS: Record<TriggerMode, string> = {
+scenario.ts :: export const DEFAULT_SOURCE_SCENARIOS: readonly FerryScenario[] = ['inquiry_collect'];
+scenario.ts :: export function isFerryScenario(v: string | null | undefined): v is FerryScenario {
+scenario.ts :: export function isTriggerMode(v: string | null | undefined): v is TriggerMode {
+scenario.ts :: export function scenarioAllowsAuto(scenario: FerryScenario): boolean {
+scenario.ts :: export function scenarioAllowsTrigger(scenario: FerryScenario, mode: TriggerMode): boolean {
+scenario.ts :: export function scenarioLabelsOf(values: readonly string[] | null | undefined, sep = ' / '): string {
+scenario.ts :: export interface ScenarioValidation {
+scenario.ts :: export function normalizeScenarios(input: unknown): ScenarioValidation {
+scenario.ts :: export function sourceHasScenario(row: { scenarios?: unknown } | null | undefined, scenario: FerryScenario): boolean {
+scenario.ts :: export function requiresCrossBorderFerry(region: string | null | undefined): boolean {
+schedule.ts :: export interface PullDueInput {
+schedule.ts :: export function isPullDue(input: PullDueInput): boolean {
+digest.ts :: export const VERIFY_CODE_LENGTH = 6;
+digest.ts :: export const VERIFY_CODE_TTL_MINUTES = 5;
+digest.ts :: export const VERIFY_CODE_MAX_ATTEMPTS = 5;
+digest.ts :: export const DIGEST_MAX_LEN = 200;
+digest.ts :: export function buildDigest(text: string, maxLen = DIGEST_MAX_LEN): string {
+digest.ts :: export function withinDigestLimit(digest: string, maxLen = DIGEST_MAX_LEN): boolean {
+digest.ts :: export function resolveDeliveryMode(bound: boolean): 'p2p' | 'one_time_display' {
+digest.ts :: export function normalizeVerifyCode(input: string, length = VERIFY_CODE_LENGTH): string {
+digest.ts :: export function isVerifyCodeFormat(code: string, length = VERIFY_CODE_LENGTH): boolean {
+digest.ts :: export function canConsumeChallenge(consumed: boolean, attempts: number, maxAttempts = VERIFY_CODE_MAX_ATTEMPTS): boolean {
+dedup-rule.ts :: export interface DedupRule {
+dedup-rule.ts :: export const DEFAULT_DEDUP_RULE: DedupRule = {
+dedup-rule.ts :: export const FREE_EMAIL_DOMAINS: ReadonlySet<string> = new Set([
+dedup-rule.ts :: export function isFreeEmailHost(d: string | null | undefined): boolean {
+dedup-rule.ts :: export function scoreIdentitySimilarity(
+dedup-rule.ts :: export function subjectSimilarity(a: string | null | undefined, b: string | null | undefined): number {
+dedup-rule.ts :: export function normalizeDedupRule(src: unknown): DedupRule {
+dedup-rule.ts :: export function validateDedupRule(src: unknown): { rule: DedupRule; warnings: string[] } {
+dedup.ts :: export function normalizeEmail(e: string | null | undefined): string | null {
+dedup.ts :: export function emailDomain(e: string | null | undefined): string | null {
+dedup.ts :: export function domainVariant(d: string | null | undefined): string | null {
+dedup.ts :: export function normalizeCompanyName(name: string | null | undefined): string | null {
+dedup.ts :: export function normalizePhone(p: string | null | undefined): string | null {
+dedup.ts :: export function addressKey(a: string | null | undefined): string | null {
+dedup.ts :: export interface IdentitySignals {
+dedup.ts :: export function strongKeys(s: IdentitySignals): { email?: string; domain?: string; company?: string; phone?: string; address?: string } {
+dedup.ts :: export function customerDedupKey(s: IdentitySignals): string | null {
+dedup.ts :: export type DedupDecision = 'new' | 'merge' | 'review';
+dedup.ts :: export interface DedupThresholds {
+dedup.ts :: export const DEFAULT_DEDUP_THRESHOLDS: DedupThresholds = { merge: 0.9, review: 0.6, autoMerge: true };
+dedup.ts :: export interface DedupInput {
+dedup.ts :: export interface DedupOutcome {
+dedup.ts :: export function decideDedup(input: DedupInput, th: DedupThresholds = DEFAULT_DEDUP_THRESHOLDS): DedupOutcome {
+scoring.ts :: export interface ScoreDimensions {
+scoring.ts :: export const DEFAULT_WEIGHTS: ScoreDimensions = {
+scoring.ts :: export type Level = 'A' | 'B' | 'C' | 'D';
+scoring.ts :: export interface LevelThresholds {
+scoring.ts :: export const DEFAULT_LEVEL_THRESHOLDS: LevelThresholds = { A: 80, B: 60, C: 40 };
+scoring.ts :: export function scoreInquiry(d: ScoreDimensions, weights: ScoreDimensions = DEFAULT_WEIGHTS): number {
+scoring.ts :: export function levelFromScore(score: number, th: LevelThresholds = DEFAULT_LEVEL_THRESHOLDS): Level {
+scoring.ts :: export interface GradedResult {
+scoring.ts :: export function gradeInquiry(d: ScoreDimensions, weights?: ScoreDimensions, th?: LevelThresholds): GradedResult {
+scoring.ts :: export type ValueTier = 'strategic' | 'key' | 'normal' | 'watch';
+scoring.ts :: export function valueTier(input: { level: Level; dealAmount: number; touchCount: number; highDeal?: number; strongTouch?: number }): ValueTier {
+triplegate.ts :: export type FilterCategory = 'clean' | 'spam' | 'price_fishing' | 'freight' | 'phishing';
+triplegate.ts :: export type TriageDisposition = 'rejected' | 'review' | 'accepted';
+triplegate.ts :: export interface FilterSignals {
+triplegate.ts :: export interface FilterOutcome {
+triplegate.ts :: export interface FilterThresholds {
+triplegate.ts :: export const DEFAULT_FILTER_THRESHOLDS: FilterThresholds = { reject: 0.85, review: 0.5 };
+triplegate.ts :: export function decideFilter(sig: FilterSignals, th: FilterThresholds = DEFAULT_FILTER_THRESHOLDS): FilterOutcome {
+triplegate.ts :: export interface IdentifySignals {
+triplegate.ts :: export interface IdentifyOutcome {
+triplegate.ts :: export function decideIdentify(sig: IdentifySignals, reviewThreshold = 0.6): IdentifyOutcome {
+triplegate.ts :: export interface TriageInput {
+triplegate.ts :: export interface TriageResult {
+triplegate.ts :: export function runTripgate(input: TriageInput, traceId: string, reviewThreshold = 0.6): TriageResult {
+stage-gate.ts :: export type StageEvidenceKey = 'diligence' | 'firstResponse' | 'quotation' | 'sample';
+stage-gate.ts :: export interface StageEvidence {
+stage-gate.ts :: export function requiredStageEvidence(from: FunnelStage | null | undefined, to: FunnelStage | 'lost' | null | undefined): StageEvidenceKey[] {
+stage-gate.ts :: export interface StageGateResult {
+stage-gate.ts :: export function evaluateStageGate(from: FunnelStage | null | undefined, to: FunnelStage | 'lost' | null | undefined, evidence: StageEvidence): StageGateResult {
+stage-gate.ts :: export function isDiligenceCleared(reviewStatus: unknown, redline?: unknown): boolean {
+stage-timeout.ts :: export type StageDurationUnit = 'work_hours' | 'work_days';
+stage-timeout.ts :: export const STAGE_DURATION_UNITS: StageDurationUnit[] = ['work_hours', 'work_days'];
+stage-timeout.ts :: export const WORK_HOURS_PER_WORK_DAY = 9;
+stage-timeout.ts :: export const MAX_STAGE_DURATION_VALUE = 365;
+stage-timeout.ts :: export interface StageDuration {
+stage-timeout.ts :: export interface StageTimeoutRule {
+stage-timeout.ts :: export type StageTimeoutRules = Record<TimeoutStageKey, StageTimeoutRule>;
+stage-timeout.ts :: export const TIMEOUT_STAGE_KEYS = ['S2', 'S3', 'S4', 'S5-1', 'S5-2', 'S5-3', 'S6', 'S7', 'S8'] as const;
+stage-timeout.ts :: export type TimeoutStageKey = (typeof TIMEOUT_STAGE_KEYS)[number];
+stage-timeout.ts :: export type StageTimeoutLevel = 'ok' | 'warning' | 'breached';
+stage-timeout.ts :: export const FUNNEL_STAGE_LABELS: Record<FunnelStage, string> = {
+stage-timeout.ts :: export const FUNNEL_STAGE_NAMES: Record<FunnelStage, string> = {
+stage-timeout.ts :: export const FUNNEL_SUB_STAGE_LABELS: Record<FunnelSubStage, string> = {
+stage-timeout.ts :: export const FUNNEL_SUB_STAGE_NAMES: Record<FunnelSubStage, string> = {
+stage-timeout.ts :: export const TIMEOUT_STAGE_LABELS: Record<TimeoutStageKey, string> = {
+stage-timeout.ts :: export const TIMEOUT_STAGE_NAMES: Record<TimeoutStageKey, string> = {
+stage-timeout.ts :: export const TIMEOUT_STAGE_DISPLAY_NAMES: Record<TimeoutStageKey, string> = {
+stage-timeout.ts :: export const DEFAULT_STAGE_TIMEOUT_RULES: StageTimeoutRules = {
+stage-timeout.ts :: export function isFunnelStage(v: unknown): v is FunnelStage {
+stage-timeout.ts :: export function isTimeoutStageKey(v: unknown): v is TimeoutStageKey {
+stage-timeout.ts :: export function isFirstResponseDone(stage: unknown, subStage?: unknown): boolean {
+stage-timeout.ts :: export function isStageDurationUnit(v: unknown): v is StageDurationUnit {
+stage-timeout.ts :: export function durationToWorkHours(d: StageDuration): number {
+stage-timeout.ts :: export function stageTimeoutWorkHours(rule: StageTimeoutRule): { complete: number | null; warn: number | null } {
+stage-timeout.ts :: export function stageRemainingWorkHours(elapsedWorkHours: number, rule: StageTimeoutRule): number | null {
+stage-timeout.ts :: export function classifyStageTimeout(remainingWorkHours: number | null, rule: StageTimeoutRule): StageTimeoutLevel {
+stage-timeout.ts :: export function validateStageTimeoutRule(
+stage-timeout.ts :: export function normalizeStageTimeoutRules(raw: unknown): StageTimeoutRules {
+stage-timeout.ts :: export function formatStageDuration(d: StageDuration | null): string {
+stage-timeout.ts :: export function formatOverdueDuration(overdueWorkHours: number, rule?: StageTimeoutRule): string {
+stage-timeout.ts :: export function stageTimeoutText(
+state-machine.ts :: export const FUNNEL_STAGES = [
+state-machine.ts :: export type FunnelStage = (typeof FUNNEL_STAGES)[number];
+state-machine.ts :: export type FunnelEventKind = 'advance' | 'jump' | 'regress' | 'lost' | 'revive' | 'return';
+state-machine.ts :: export const FUNNEL_SUB_STAGES = ['S5-1', 'S5-2', 'S5-3'] as const;
+state-machine.ts :: export type FunnelSubStage = (typeof FUNNEL_SUB_STAGES)[number];
+state-machine.ts :: export const SUB_STAGE_PARENT = 'S5' as const satisfies FunnelStage;
+state-machine.ts :: export function isFunnelSubStage(v: unknown): v is FunnelSubStage {
+state-machine.ts :: export function subStageOrder(sub: FunnelSubStage): number {
+state-machine.ts :: export interface TransitionResult {
+state-machine.ts :: export function classifyTransition(from: FunnelStage, to: FunnelStage): TransitionResult {
+state-machine.ts :: export function classifySubTransition(from: FunnelSubStage, to: FunnelSubStage): TransitionResult {
+state-machine.ts :: export function isSubStageEntryAllowed(from: FunnelStageOrLost | null, to: FunnelSubStage): boolean {
+state-machine.ts :: export function classifyReturn(from: FunnelStageOrLost): TransitionResult {
+state-machine.ts :: export function isTerminalLost(from: FunnelStage, trigger: 'auto' | 'manual' = 'manual'): boolean {
+state-machine.ts :: export function stageOrder(stage: FunnelStage): number {
+state-machine.ts :: export type FunnelStageOrLost = FunnelStage | 'lost';
+state-machine.ts :: export interface StageEventInput {
+state-machine.ts :: export interface ChainEventInput {
+state-machine.ts :: export function foldProjection(events: StageEventInput[]): { stage: FunnelStageOrLost; enteredAt: Date | null } {
+state-machine.ts :: export function validateEventChain(events: ChainEventInput[]): { ok: boolean; error?: string } {
+status.ts :: export interface FunnelStatusInput {
+status.ts :: export function resolveFunnelStatus(input: FunnelStatusInput): string {
+status.ts :: export function resolvePendingStageKey(input: FunnelStatusInput): TimeoutStageKey | null {
+mask.ts :: export const DEFAULT_SECRET_CONFIG_KEYS = [
+mask.ts :: export const CONFIG_IDENTITY_FIELDS = ['account', 'id', 'name'] as const;
+mask.ts :: export type ConfigObject = Record<string, unknown> | object | null | undefined;
+mask.ts :: export function isBlankConfigValue(v: unknown): boolean {
+mask.ts :: export function isSecretConfigKey(key: string, secretKeys: readonly string[] = DEFAULT_SECRET_CONFIG_KEYS): boolean {
+mask.ts :: export interface MaskedConfig {
+mask.ts :: export function maskConfigValue(
+mask.ts :: export function mergeConfigValue(
+mask.ts :: export function mergeSourceConfig(

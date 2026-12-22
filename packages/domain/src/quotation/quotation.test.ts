@@ -16,7 +16,6 @@ import {
   isVersionLocked,
   approverValid,
   requiredCountersigns,
-  assignCountersign,
 } from '../index.js';
 
 const FULL_ELEMENTS: Record<string, unknown> = {
@@ -201,18 +200,12 @@ describe('quotation/approval', () => {
     expect(isVersionLocked('approved')).toBe(true);
     expect(isVersionLocked('draft')).toBe(false);
   });
-  it('会签要求：成本链→finance；反倾销命中→legal+tech', () => {
-    const n = requiredCountersigns({ hasCostChain: true, taxInclusive: false, antiDumpHit: true, hasCertClaim: false, exportControlled: false });
-    expect(n.find((x) => x.tag === 'finance')?.required).toBe(true);
-    expect(n.find((x) => x.tag === 'legal')?.required).toBe(true);
-    expect(n.find((x) => x.tag === 'tech')?.required).toBe(true);
-  });
-  it('会签派单：有 duty_tag 命中不升级；无人升级 sales_manager 并告警', () => {
-    const hit = assignCountersign([{ personId: 21, roles: ['sales_rep'], dutyTag: 'finance' }], 'finance');
-    expect(hit.assigneePersonIds).toEqual([21]);
-    expect(hit.escalated).toBe(false);
-    const esc = assignCountersign([{ personId: 22, roles: ['sales_rep'], dutyTag: 'legal' }], 'finance', { salesManager: { personId: 30, roles: ['sales_manager'], dutyTag: null } });
-    expect(esc.escalated).toBe(true);
-    expect(esc.assigneePersonIds).toEqual([30]);
+  it('会签要求：标准品仅财务必签；非标追加产品', () => {
+    const std = requiredCountersigns({ productType: 'standard' });
+    expect(std.find((x) => x.tag === 'finance')?.required).toBe(true);
+    expect(std.find((x) => x.tag === 'product')?.required).toBe(false);
+    const nonStd = requiredCountersigns({ productType: 'non_standard' });
+    expect(nonStd.find((x) => x.tag === 'finance')?.required).toBe(true);
+    expect(nonStd.find((x) => x.tag === 'product')?.required).toBe(true);
   });
 });

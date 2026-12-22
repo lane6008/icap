@@ -47,11 +47,11 @@ describe('evaluateCrossBorderGate（上线门禁）', () => {
 
 describe('validateCollectionFilterRule（M6-01）', () => {
   it('合法配置 → ok、原值保留', () => {
-    const v = validateCollectionFilterRule({ noise: 0.5, priceHunting: 0.7, freightForwarder: 0.4, phishing: 0.8, maxRateRps: 10 });
+    const v = validateCollectionFilterRule({ noise: 0.5, priceHunting: 0.7, freightForwarder: 0.4, phishing: 0.8 });
     expect(v.ok).toBe(true);
     expect(v.warnings).toHaveLength(0);
     expect(v.resolved.noise).toBe(0.5);
-    expect(v.resolved.maxRateRps).toBe(10);
+    expect(v.resolved.priceHunting).toBe(0.7);
   });
 
   it('阈值越界 → 回落默认 + 告警', () => {
@@ -71,7 +71,7 @@ describe('validateCollectionFilterRule（M6-01）', () => {
   });
 });
 
-describe('分渠道背调规则（M6-03）', () => {
+describe('分渠道背调规则（M6-04）', () => {
   it('已知渠道命中默认方案', () => {
     const r = resolveDiligencePlan('alibaba');
     expect(r.plan).toBe('quick');

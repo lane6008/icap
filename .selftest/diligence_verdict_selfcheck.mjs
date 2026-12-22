@@ -1,4 +1,4 @@
-// 背调「通过与不通过判定规则」（M6-03）自测（API + DB 端到端）：
+// 背调「通过与不通过判定规则」（M6-04）自测（API + DB 端到端）：
 //   回显形状 / 保存生效 / 非法回落 / 落库与审计 / 判定规则被背调执行链路真实消费（含覆盖不全强制拦绿灯）。
 // 输出请落盘：node diligence_verdict_selfcheck.mjs > diligence_verdict_selfcheck.out.txt 2>&1
 // 自建数据全部清理（compliance_rule 还原基线、删除本次 background_report / review_queue / agent_audit_event 行）。

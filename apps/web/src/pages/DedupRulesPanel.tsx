@@ -128,7 +128,7 @@ export function DedupRulesPanel() {
 
   return (
     <div>
-      <RuleSection no="01" title="比对时间窗" note="查重只比对时间窗内的历史数据：窗口越短越不易误并老客户档案，越长越易识别跨月复购。">
+      <RuleSection no="M6-02-01" title="比对时间窗" note="查重只比对时间窗内的历史数据：窗口越短越不易误并老客户档案，越长越易识别跨月复购。">
         <RuleField label="客户比对窗口（天）" hint={`判「是否同一客户」时只与最近 N 天有往来的客户比对强键。范围 1~365，默认 ${view.defaults.customerWindowDays} 天。`}>
           <InputNumber min={1} max={365} step={1} style={{ width: 180 }} value={f.customerWindowDays} onChange={(v) => setF((s) => ({ ...s, customerWindowDays: v }))} />
         </RuleField>
@@ -137,7 +137,7 @@ export function DedupRulesPanel() {
         </RuleField>
       </RuleSection>
 
-      <RuleSection no="02" title="合并判定阈值" note="相似度 = 命中强键权重 ÷ 双方都具备的可比强键权重（0~1）：达合并线判同一客户，介于仲裁线与合并线之间判疑似重复。">
+      <RuleSection no="M6-02-02" title="合并判定阈值" note="相似度 = 命中强键权重 ÷ 双方都具备的可比强键权重（0~1）：达合并线判同一客户，介于仲裁线与合并线之间判疑似重复。">
         <RuleField label="自动合并线（0.5~1）" hint={`相似度 ≥ 本值即判同一客户并自动合并；调高更保守。默认 ${view.defaults.mergeThreshold}。`}>
           <InputNumber min={0.5} max={1} step={0.05} style={{ width: 180 }} value={f.mergeThreshold} onChange={(v) => setF((s) => ({ ...s, mergeThreshold: v }))} />
         </RuleField>
@@ -152,7 +152,7 @@ export function DedupRulesPanel() {
         </RuleField>
       </RuleSection>
 
-      <RuleSection no="03" title="强键权重" note="各维度取 0~1，只影响双方都具备该维度时的计分比例；四项不可全为 0（后端会回落默认权重）。">
+      <RuleSection no="M6-02-03" title="强键权重" note="各维度取 0~1，只影响双方都具备该维度时的计分比例；四项不可全为 0（后端会回落默认权重）。">
         <RuleField label="邮箱权重" hint={`最强客户身份键，归一后完全一致才计分。默认 ${view.defaults.weights.email}。`}>
           <InputNumber min={0} max={1} step={0.05} style={{ width: 180 }} value={f.wEmail} onChange={(v) => setF((s) => ({ ...s, wEmail: v }))} />
         </RuleField>
@@ -167,7 +167,7 @@ export function DedupRulesPanel() {
         </RuleField>
       </RuleSection>
 
-      <RuleSection no="04" title="同单判定" note="同一客户可能同时询多单：按主题文本近似度判断是否算「同一单业务」。">
+      <RuleSection no="M6-02-04" title="同单判定" note="同一客户可能同时询多单：按主题文本近似度判断是否算「同一单业务」。">
         <RuleField
           label="主题相似度下限（0~1）"
           hint={`同单窗口内主题相似度 ≥ 本值即归并入既有询盘；调低更易判同单，调高只接受几乎相同主题。默认 ${view.defaults.subjectMinSimilarity}。`}
@@ -194,7 +194,7 @@ export function DedupRulesPanel() {
         }
       />
 
-      <RuleSection no="05" title="判定纪律" mode="readonly" note="防「同内容不同客户误并」「免费邮箱误判」「抢单纠纷」，不随本页配置变化。">
+      <RuleSection no="M6-02-05" title="判定纪律" mode="readonly" note="防「同内容不同客户误并」「免费邮箱误判」「抢单纠纷」，不随本页配置变化。">
         <RuleDiscipline items={DISCIPLINE_ITEMS} />
       </RuleSection>
 

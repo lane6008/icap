@@ -1,4 +1,4 @@
-// 跨境摆渡端点（WP-10 / M8-03）。管理面（system_admin）：入队/DLQ/重放/统计；worker 面：领取/心跳/回调（本阶段内网桩，P2 换 mTLS 服务身份）。
+// 跨境摆渡端点（WP-10 / M9-02）。管理面（system_admin）：入队/DLQ/重放/统计；worker 面：领取/心跳/回调（本阶段内网桩，P2 换 mTLS 服务身份）。
 // - POST /ferry/enqueue          入队（ferry:manage，防环 + 出境清单入审计）；低层接口，仅供服务端内部与联调使用，界面不再提供人工入队按钮
 // - POST /ferry/probe/:sourceId  测试摆渡（ferry:manage）：先校通道硬口径，再入队一条 tasks/probe/ 样本探测任务（不携带任何客户数据）
 // - POST /ferry/collect/:sourceId 按数据源发起一次场景化采集摆渡（ferry:manage）：只给定时调度器与背调联动服务端内部复用，不再作为人工入口（人工只提供「测试摆渡」）

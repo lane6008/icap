@@ -1,4 +1,4 @@
-// 采集入库服务（WP-04 / M2-01-01、M2-03、M2-04、M8-01）。
+// 采集入库服务（WP-04 / M2-01-01、M2-02、M2-03、M9-01）。
 // - 适配器归一 → buildInquiryRaw → inquiry_raw 幂等入库（仅追加，异常重试不重复）。
 // - 数据源（collection_source）登记/健康度：拉取失败显式降级 degraded（绝不静默谎报 ok）。
 // - SLA 锚点用有效询盘入库时刻（inquiry.created_at，WP-05）；本层只留痕 received_at/fetched_at。
@@ -202,7 +202,7 @@ export class IngestService implements OnModuleInit {
     }
   }
 
-  // —— 数据源配置（M2-04 / M8-01）——
+  // —— 数据源配置（M2-03 / M9-01）——
   // 排序口径：按 domain 的 SOURCE_CHANNEL_ORDER 业务主线（官网/平台直连 → 邮箱 → 社媒 → 人工录入 → 其他平台），
   // 未列出的渠道落最后；SQL 侧仍按 channel_type,label 取一个稳定基序，同渠道多行时按名称接着排。
   async listSources(opts: { scenario?: string } = {}): Promise<unknown[]> {
@@ -241,7 +241,7 @@ export class IngestService implements OnModuleInit {
   }
 
   /**
-   * 按业务场景取可用数据源（M3 背调选源 / M8 摆渡自动采集扫描）：只给列表需要的扁平字段，
+   * 按业务场景取可用数据源（M3 背调选源 / M9 摆渡自动采集扫描）：只给列表需要的扁平字段，
    * 不含 config（凭据一律不出接口）。场景过滤走 collection_source.scenarios。
    */
   async listScenarioSources(scenario: FerryScenario, opts: { enabledOnly?: boolean } = {}): Promise<unknown[]> {
@@ -354,7 +354,7 @@ export class IngestService implements OnModuleInit {
     if (res.rowCount === 0) throw new NotFoundException(`数据源不存在: ${id}`);
   }
 
-  // 修改数据源配置（M8-01）：仅更新传入字段；渠道类型不可改（改渠道=删旧增新）；updated_at 由触发器维护。
+  // 修改数据源配置（M9-01）：仅更新传入字段；渠道类型不可改（改渠道=删旧增新）；updated_at 由触发器维护。
   async updateSource(
     id: number,
     input: {
@@ -446,7 +446,7 @@ export class IngestService implements OnModuleInit {
     return { ok: skipped.length === 0, updated, skipped, warnings };
   }
 
-  // —— 台账查询（M2-03）：原始件仅追加不可改删，但需带出「三道关后的状态」——
+  // —— 台账查询（M2-02）：原始件仅追加不可改删，但需带出「三道关后的状态」——
   // 三关结论的权威落点是 inquiry.triage（inquiry_raw 的 triage_* 列因仅追加约束不回填），
   //   故按 inquiry.raw_id 反查关联询盘，并带出未关闭的人工复核队列项。
   // gate_state：unprocessed=尚未过三道关 / passed=已入有效询盘 / review=转人工复核 / rejected=废单（可申诉）。

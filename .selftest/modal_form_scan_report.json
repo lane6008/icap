@@ -1,0 +1,944 @@
+{
+  "items": [
+    {
+      "cat": "field.hint",
+      "where": "M2/list:actions[0] [弹窗] 字段 limit",
+      "field": "hint",
+      "val": "按事件时间倒序取前 N 条差异"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M2/list:lists[0].rowActions[0] [弹窗] 字段 to",
+      "field": "hint",
+      "val": "本弹框是「人工判断 → 改判」：点「确认改判」后该单审核方式变「改判」并记录审核人（此时本项必选）；自己无法判定请点「提交上级审核」——此时本项可不选，不改当前结论与等级，只落待处理队列；挂起等人工判断由 Agent 在判定不了时自动转人工，无需人工发起"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/list:lists[0].rowActions[0] [弹窗] 字段 level",
+      "field": "B",
+      "val": "B 级"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/ledger:actions[1] [弹窗] 字段 channel",
+      "field": "mic",
+      "val": "中国制造网(MIC)"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/ledger:actions[1] [弹窗] 字段 channel",
+      "field": "whatsapp",
+      "val": "WhatsApp 商务号"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/ledger:actions[1] [弹窗] 字段 channel",
+      "field": "facebook",
+      "val": "Facebook 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/ledger:actions[1] [弹窗] 字段 channel",
+      "field": "instagram",
+      "val": "Instagram 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M2/ledger:actions[1] [弹窗] 字段 channel",
+      "field": "linkedin",
+      "val": "LinkedIn 私信"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M2/ledger:lists[0].rowActions[0] [弹窗] 字段 to",
+      "field": "hint",
+      "val": "本弹框是「人工判断 → 改判」：提交后该单审核方式变「改判」并记录审核人；挂起等人工判断由 Agent 在判定不了时自动转人工（自动落人工判断队列），无需人工发起"
+    },
+    {
+      "cat": "action.confirm",
+      "where": "M3/diligence:lists[0].rowActions[1] [弹窗]",
+      "field": "confirm",
+      "val": "退单/回收后该线索回到公海（待分派）可被他人认领，阶段回退到 S3 线索分派，理由写入事件时间轴留痕。确认？"
+    },
+    {
+      "cat": "action.when",
+      "where": "M3/diligence:lists[0].rowActions[1] [弹窗]",
+      "field": "when",
+      "val": "已派单线索退回公海（待分派），阶段一并回 S3 线索分派；理由必填并写入事件时间轴留痕（主动退单；被动回收走「分派」页回收扫描）"
+    },
+    {
+      "cat": "action.disabledHint",
+      "where": "M3/diligence:lists[0].rowActions[1] [弹窗]",
+      "field": "disabledHint",
+      "val": "S8 已成交 / 已丢单为终态，不可退单/回收"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M3/quotation:lists[0].rowActions[0] [弹窗] 字段 elements",
+      "field": "json_type",
+      "val": "mode=fields placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M3/quotation:lists[0].rowActions[1] [弹窗] 字段 elements",
+      "field": "json_type",
+      "val": "mode=fields placeholder=(默认) default=null"
+    },
+    {
+      "cat": "action.confirm",
+      "where": "M3/quotation:lists[0].rowActions[2] [弹窗]",
+      "field": "confirm",
+      "val": "取消后该报价单作废、未决会签节点撤销；符合条件时询盘退回前一状态（S6→S5）。确认？"
+    },
+    {
+      "cat": "action.when",
+      "where": "M3/quotation:lists[0].rowActions[2] [弹窗]",
+      "field": "when",
+      "val": "作废该报价单并撤销其未决会签节点；若该询盘已进入 S6 已报价且无其它已批准报价单，一并退回 S5 线索跟进"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M3/quotation:lists[1].rowActions[1] [弹窗] 字段 elements",
+      "field": "json_type",
+      "val": "mode=fields placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M3/quotation:lists[2].rowActions[3] [弹窗] 字段 elements",
+      "field": "json_type",
+      "val": "mode=fields placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M3/sample:actions[0] [弹窗] 字段 note",
+      "field": "placeholder",
+      "val": "例：寄 2 套 30ml 玻璃瓶样品，顺丰 SF1234567890"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M3/sample:actions[0] [弹窗] 字段 voucher",
+      "field": "hint",
+      "val": "支持图片（PNG / JPEG / WEBP / GIF）与 PDF，单个不超过 5MB；可先不传，后续补登记"
+    },
+    {
+      "cat": "action.when",
+      "where": "M3/won:lists[0].rowActions[0] [自定义弹窗:pi-studio]",
+      "field": "when",
+      "val": "打开专业 PI 与大货单制作工作台：AI 初稿（含明细行与大货生产要素），归属人可保存草稿、下载标准 Word/Excel 文档或审核提交会签"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[1] [弹窗] 字段 toStage",
+      "field": "S8",
+      "val": "S8 赢单"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M3/won:lists[0].rowActions[1] [弹窗] 字段 pi",
+      "field": "hint",
+      "val": "必传：销售合同 / PI（图片 PNG / JPEG / WEBP / GIF 或 PDF，单个 ≤5MB）；可先点下方「归档当前 PI 并校验」预归档并刷新门禁，直接点「确认赢单」也会一并归档"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S1",
+      "val": "S1 询盘采集"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S2",
+      "val": "S2 询盘审核"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S3",
+      "val": "S3 线索分派"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S4",
+      "val": "S4 背调"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S5",
+      "val": "S5 商机跟进"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S6",
+      "val": "S6 报价"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S7",
+      "val": "S7 寄样"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toStage",
+      "field": "S8",
+      "val": "S8 赢单"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage",
+      "field": "hint",
+      "val": "目标阶段选「S5 商机跟进」时必填：首响 / 二次跟进 / 三次跟进（环节间只能相邻推进）；其余阶段留空"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage",
+      "field": "S5-1",
+      "val": "S5-1 首响"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage",
+      "field": "S5-2",
+      "val": "S5-2 二次跟进"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M3/won:lists[0].rowActions[3] [弹窗] 字段 toSubStage",
+      "field": "S5-3",
+      "val": "S5-3 三次跟进"
+    },
+    {
+      "cat": "action.when",
+      "where": "M3/won:lists[1].rowActions[0] [自定义弹窗:pi-studio]",
+      "field": "when",
+      "val": "打开专业 PI 与大货单制作工作台：AI 初稿（含明细行与大货生产要素），归属人可保存草稿、下载标准 Word/Excel 文档或审核提交会签"
+    },
+    {
+      "cat": "action.confirm",
+      "where": "M4/advisory:lists[0].rowActions[0] [弹窗]",
+      "field": "confirm",
+      "val": "经营级卡为全公司趋势/结构预警，采纳仅确认知悉并留痕（不针对单个询盘改派/回收/入队）。如需落地评审，请在对应 BI / 规则页推进。此操作留痕不可撤，请确认证据充分。"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 level",
+      "field": "B",
+      "val": "B 级"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceChannel",
+      "field": "mic",
+      "val": "中国制造网(MIC)"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceChannel",
+      "field": "whatsapp",
+      "val": "WhatsApp 商务号"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceChannel",
+      "field": "facebook",
+      "val": "Facebook 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceChannel",
+      "field": "instagram",
+      "val": "Instagram 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceChannel",
+      "field": "linkedin",
+      "val": "LinkedIn 私信"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M5/customers:actions[0] [弹窗] 字段 sourceDetail",
+      "field": "placeholder",
+      "val": "如 广交会 2026 春季 / 阿里国际站 XX 店铺"
+    },
+    {
+      "cat": "action.when",
+      "where": "M5/customers:actions[1] [弹窗]",
+      "field": "when",
+      "val": "Excel/CSV/vCard 解析后统一行结构提交；逐行过查重并返回错误报告"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M5/customers:actions[1] [弹窗] 字段 rows",
+      "field": "json_type",
+      "val": "mode=rows placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[1] [弹窗] 字段 sourceChannel",
+      "field": "mic",
+      "val": "中国制造网(MIC)"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[1] [弹窗] 字段 sourceChannel",
+      "field": "whatsapp",
+      "val": "WhatsApp 商务号"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[1] [弹窗] 字段 sourceChannel",
+      "field": "facebook",
+      "val": "Facebook 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[1] [弹窗] 字段 sourceChannel",
+      "field": "instagram",
+      "val": "Instagram 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:actions[1] [弹窗] 字段 sourceChannel",
+      "field": "linkedin",
+      "val": "LinkedIn 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 level",
+      "field": "B",
+      "val": "B 级"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms",
+      "field": "paypal",
+      "val": "PayPal"
+    },
+    {
+      "cat": "field.option_nonhan",
+      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms",
+      "field": "paypal",
+      "val": "PayPal"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 socialLinks",
+      "field": "json_type",
+      "val": "mode=fields placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 sourceDetail",
+      "field": "placeholder",
+      "val": "如 广交会 2026 春季 / 阿里国际站 XX 店铺"
+    },
+    {
+      "cat": "action.label",
+      "where": "M6/sla-rule:actions[0] [弹窗]",
+      "field": "label",
+      "val": "SLA 截止试算"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M6/calendar:actions[0] [弹窗] 字段 workStart",
+      "field": "hint",
+      "val": "格式 HH:mm，如 09:00"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M6/calendar:actions[0] [弹窗] 字段 workEnd",
+      "field": "hint",
+      "val": "格式 HH:mm，须晚于上班时刻"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M6/calendar:actions[0] [弹窗] 字段 tz",
+      "field": "placeholder",
+      "val": "Asia/Shanghai"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M6/calendar:actions[0] [弹窗] 字段 tz",
+      "field": "hint",
+      "val": "时区名，如 Asia/Shanghai"
+    },
+    {
+      "cat": "action.when",
+      "where": "M6/calendar:actions[1] [弹窗]",
+      "field": "when",
+      "val": "节假日/调休/工作时段：SLA 计时、预警与对账全部依赖此基准"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M7/entries:actions[0] [弹窗] 字段 fields",
+      "field": "json_type",
+      "val": "mode=kv placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M7/entries:actions[0] [弹窗] 字段 attachment",
+      "field": "hint",
+      "val": "可选：上传图片 / 音频 / 视频 / PDF，单个 ≤10MB；随条目一同归档，可在行内「查看附件」预览下载"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "mic",
+      "val": "中国制造网(MIC)"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "whatsapp",
+      "val": "WhatsApp 商务号"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "facebook",
+      "val": "Facebook 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "instagram",
+      "val": "Instagram 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "linkedin",
+      "val": "LinkedIn 私信"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:actions[0] [弹窗] 字段 channelType",
+      "field": "gemini_search",
+      "val": "Gemini 联网搜索"
+    },
+    {
+      "cat": "field.hint",
+      "where": "M9/sources:lists[0].rowActions[0] [弹窗] 字段 scenarios",
+      "field": "hint",
+      "val": "背调采集场景仅允许单次手动发起（在 M3 背调页选源），不会被定时调度自动采集"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 tokenExpireAt",
+      "field": "placeholder",
+      "val": "2026-12-11T12:00:00Z"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 scope",
+      "field": "placeholder",
+      "val": "如 en.read,rfq.read"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 apiEndpoint",
+      "field": "placeholder",
+      "val": "https://api.alibaba.com/..."
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 apiMethod",
+      "field": "placeholder",
+      "val": "如 alibaba.enquiry.list"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 inquiryTypes",
+      "field": "tm",
+      "val": "TM 咨询"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 inquiryTypes",
+      "field": "rfq",
+      "val": "RFQ 报价请求"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 sinceCursor",
+      "field": "placeholder",
+      "val": "如 2026-12-11T00:00:00Z 或平台游标值"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/sources:lists[0].rowActions[1] [弹窗] 字段 site",
+      "field": "placeholder",
+      "val": "如 www.alibaba.com"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[2] [自定义弹窗:email-config]",
+      "field": "when",
+      "val": "企业邮箱统一按 IMAP + 密码/授权码 连接；在弹框内可添加/删除多个邮箱账号，并设置自动采集间隔、每次拉取条数、收件文件夹与连接超时（密码为敏感项，保存后不回显，留空即不改）；LinkedIn 等邮箱代收渠道的登记情况在本弹框只读展示"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[3] [自定义弹窗:facebook-config]",
+      "field": "when",
+      "val": "Facebook 主页私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个主页（应用密钥、回调校验令牌、主页访问令牌为敏感项，保存后不回显，留空即不改）"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[4] [自定义弹窗:instagram-config]",
+      "field": "when",
+      "val": "Instagram 商务私信双配：实时回调被动接收（不参与定时采集）+ 平台接口主动拉取（自动采集间隔与手动拉取时生效）；可添加/删除多个 Instagram 专业账号（应用密钥、回调校验令牌、访问令牌为敏感项，保存后不回显，留空即不改）"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[5] [自定义弹窗:linkedin-config]",
+      "field": "when",
+      "val": "LinkedIn 站内沟通按「采集方式」四选一：消息通知邮件转发（推荐，只登记通知邮箱与识别条件，由企业邮箱源代拉）/ 官方线索同步 / 第三方消息接口 / 浏览器自动化（应用密钥、邮箱密码、访问令牌为敏感项，保存后不回显，留空即不改）"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[6] [自定义弹窗:whatsapp-config]",
+      "field": "when",
+      "val": "WhatsApp 商业平台云接口配置：Meta 应用凭据 + WhatsApp 商业账号 + 实时回调接收（唯一入站通道）+ 客服窗口/媒体下载 + 号码池；可添加/删除多个号码（应用密钥、访问令牌、回调校验令牌为敏感项，保存后不回显，留空即不改）"
+    },
+    {
+      "cat": "action.when",
+      "where": "M9/sources:lists[0].rowActions[8] [自定义弹窗:gemini-config]",
+      "field": "when",
+      "val": "Gemini 联网检索参数：模型 / 接口地址 / 接口密钥 / 联网检索接地 / 超时 / 最大输出 / 语种，并在此维护业务场景"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/workbench-task:actions[0] [弹窗] 字段 targetRoute",
+      "field": "/app/M8/first-response",
+      "val": "外贸工具箱 · 首响 SLA 倒计时"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/workbench-task:actions[0] [弹窗] 字段 targetRoute",
+      "field": "/app/M8/container",
+      "val": "外贸工具箱 · CBM 与柜型估算"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute",
+      "field": "/app/M8/first-response",
+      "val": "外贸工具箱 · 首响 SLA 倒计时"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute",
+      "field": "/app/M8/container",
+      "val": "外贸工具箱 · CBM 与柜型估算"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M9/guardrail:actions[1] [弹窗] 字段 refs",
+      "field": "json_type",
+      "val": "mode=tags placeholder=输入编号后按回车添加，可添加多个 default=null"
+    },
+    {
+      "cat": "field.json_type",
+      "where": "M9/guardrail:actions[1] [弹窗] 字段 payload",
+      "field": "json_type",
+      "val": "mode=kv placeholder=(默认) default=null"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M9/model-selection:lists[0].rowActions[0] [弹窗] 字段 model",
+      "field": "placeholder",
+      "val": "如 qwen-max"
+    },
+    {
+      "cat": "field.placeholder",
+      "where": "M10/username:forms[0] [弹窗] 字段 newUsername",
+      "field": "placeholder",
+      "val": "如 zhangsan01"
+    },
+    {
+      "cat": "action.when",
+      "where": "M11/identity:actions[0] [弹窗]",
+      "field": "when",
+      "val": "飞书用户标识与 ICAP 账号一一对应；留空即解除绑定"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M11/notify:actions[0] [弹窗] 字段 link",
+      "field": "/app/M8/first-response",
+      "val": "外贸工具箱 · 首响 SLA 倒计时"
+    },
+    {
+      "cat": "field.option_shown",
+      "where": "M11/notify:actions[0] [弹窗] 字段 link",
+      "field": "/app/M8/container",
+      "val": "外贸工具箱 · CBM 与柜型估算"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/bi/ExternalImportPage.tsx:350 <Form.Item>",
+      "field": "extra",
+      "val": "支持 .xlsx / .csv（首行须为列名，最多 5000 行；.xls 请先另存为 .xlsx）或 .pdf / .doc / .docx / 图片文档，单个不超过 5MB。"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/EmailConfigModal.tsx:302 <Input>",
+      "field": "placeholder",
+      "val": "sales@icap.demo"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/EmailConfigModal.tsx:319 <Input>",
+      "field": "placeholder",
+      "val": "imap.exmail.qq.com"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/EmailConfigModal.tsx:331 <Input>",
+      "field": "placeholder",
+      "val": "INBOX"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/EmailConfigModal.tsx:337 <Input>",
+      "field": "placeholder",
+      "val": "smtp.exmail.qq.com"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:255 <Input>",
+      "field": "placeholder",
+      "val": "如 Facebook 主页私信"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:269 <Card>",
+      "field": "title",
+      "val": "Meta 应用（实时回调与主动拉取共用）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:275 <Input>",
+      "field": "placeholder",
+      "val": "Meta 开发者后台应用编号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:315 <Input>",
+      "field": "placeholder",
+      "val": "https://your-domain/api/ingest/webhook/facebook"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:420 <Input>",
+      "field": "placeholder",
+      "val": "如 2026-12-01T00:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/FacebookConfigModal.tsx:450 <Input>",
+      "field": "placeholder",
+      "val": "如 ICAP 官方主页"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/GeminiConfigModal.tsx:158 <Input>",
+      "field": "placeholder",
+      "val": "Gemini 联网搜索"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:275 <Input>",
+      "field": "placeholder",
+      "val": "如 Instagram 商务私信"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:289 <Card>",
+      "field": "title",
+      "val": "Meta 应用（可与 Facebook 渠道共用同一应用）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:295 <Input>",
+      "field": "placeholder",
+      "val": "Meta 开发者后台应用编号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:351 <Input>",
+      "field": "placeholder",
+      "val": "https://your-domain/api/ingest/webhook/instagram"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:459 <Input>",
+      "field": "placeholder",
+      "val": "如 2026-12-01T00:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:465 <Card>",
+      "field": "title",
+      "val": "Instagram 专业账号列表（一个数据源可采集多个账号）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/InstagramConfigModal.tsx:495 <Input>",
+      "field": "placeholder",
+      "val": "如 ICAP 官方 IG"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:462 <Input>",
+      "field": "placeholder",
+      "val": "如 LinkedIn 站内沟通"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:495 <Card>",
+      "field": "title",
+      "val": "通知邮件识别条件（命中即改归 LinkedIn，由企业邮箱源入库前应用）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:501 <Input>",
+      "field": "placeholder",
+      "val": "linkedin.com"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:510 <Select>",
+      "field": "placeholder",
+      "val": "英文邮件标题关键词，如 sent you a message（发来新消息）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:525 <Input>",
+      "field": "placeholder",
+      "val": "可留空，如 linkedin.com/messages"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:541 <Card>",
+      "field": "title",
+      "val": "接收 LinkedIn 通知邮件的邮箱（登记用，可多个；拉取由企业邮箱源统一执行）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:562 <Input>",
+      "field": "placeholder",
+      "val": "如 销售 LinkedIn 账号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:568 <Input>",
+      "field": "placeholder",
+      "val": "sales@icap.demo"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:632 <Card>",
+      "field": "title",
+      "val": "LinkedIn 应用（OAuth 2.0）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:638 <Input>",
+      "field": "placeholder",
+      "val": "填写 LinkedIn 应用的客户端编号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:654 <Input>",
+      "field": "placeholder",
+      "val": "https://your-domain/api/linkedin/callback"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:717 <Input>",
+      "field": "placeholder",
+      "val": "https://your-domain/api/ingest/webhook/linkedin"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:768 <Input>",
+      "field": "placeholder",
+      "val": "urn:li:sponsoredAccount:520866471 或 urn:li:organization:5622087"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:779 <Input>",
+      "field": "placeholder",
+      "val": "如 ICAP 广告账号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:785 <Input>",
+      "field": "placeholder",
+      "val": "2027-01-15T00:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:857 <Input>",
+      "field": "placeholder",
+      "val": "https://api.unipile.com/api/v1"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:875 <Card>",
+      "field": "title",
+      "val": "要采集的 LinkedIn 账号（可多个）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:893 <Input>",
+      "field": "placeholder",
+      "val": "如 Unipile 平台分配的账号编号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:899 <Input>",
+      "field": "placeholder",
+      "val": "如 ICAP 销售 A"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:950 <Input>",
+      "field": "placeholder",
+      "val": "https://www.linkedin.com/company/icap-demo"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:956 <Input>",
+      "field": "placeholder",
+      "val": "/data/linkedin-profile"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/LinkedinConfigModal.tsx:1014 <Input>",
+      "field": "placeholder",
+      "val": "如 2026-12-01T00:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:348 <Input>",
+      "field": "placeholder",
+      "val": "如 WhatsApp 商务号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:362 <Card>",
+      "field": "title",
+      "val": "Meta 应用与 WhatsApp 商业账号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:368 <Input>",
+      "field": "placeholder",
+      "val": "Meta 开发者后台应用编号"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:384 <Input>",
+      "field": "placeholder",
+      "val": "如 1055300111660806（Meta 后台 WhatsApp 接口设置页）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:406 <Input>",
+      "field": "placeholder",
+      "val": "2026-12-11T12:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:438 <Input>",
+      "field": "placeholder",
+      "val": "https://your-domain/api/ingest/webhook/whatsapp"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:549 <Input>",
+      "field": "placeholder",
+      "val": "请按 Meta 后台模板命名空间原样填写"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:601 <Input>",
+      "field": "placeholder",
+      "val": "如 2026-12-01T00:00:00Z"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:607 <Card>",
+      "field": "title",
+      "val": "WhatsApp 号码列表（号码池轮换 · 一个数据源可挂多个号码）"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/WhatsAppConfigModal.tsx:644 <Input>",
+      "field": "placeholder",
+      "val": "如 ICAP Packaging"
+    }
+  ],
+  "optionsFrom": [
+    {
+      "where": "M3/assign-sea:actions[1] [弹窗] 字段 toPersonId",
+      "path": "/assign/candidates",
+      "labelKey": "label",
+      "sampleLabel": "undefined（负载 0）",
+      "filter": null
+    },
+    {
+      "where": "M6/approval-delegation:actions[0] [弹窗] 字段 enforcerKey",
+      "path": "/approval/enforcer-candidates",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": "(row, values) => Boolean(values.kind) && row.kind === values.kind"
+    },
+    {
+      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 targetItemId",
+      "path": "/approval/options",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 delegatorId",
+      "path": "/system/signers/user-options",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 delegateeId",
+      "path": "/system/signers/user-options",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M9/ferry:actions[0] [弹窗] 字段 sourceId",
+      "path": "/ingest/sources",
+      "labelKey": "label",
+      "sampleLabel": "code_label（无）",
+      "filter": "(r) => r.region === 'sg' && r.enabled !== false"
+    },
+    {
+      "where": "M9/model-selection:lists[0].rowActions[0] [弹窗] 字段 provider",
+      "path": "/system/models/options",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M9/home-jump:lists[0].rowActions[0] [弹窗] 字段 route",
+      "path": "/identity/home-routes/options",
+      "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    }
+  ]
+}

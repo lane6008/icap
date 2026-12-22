@@ -1,0 +1,360 @@
+{
+  "profile_region": [
+    {
+      "region": "GLOBAL"
+    },
+    {
+      "region": "EMEA"
+    },
+    {
+      "region": "LATAM"
+    },
+    {
+      "region": "NA"
+    },
+    {
+      "region": "CN"
+    },
+    {
+      "region": "APAC"
+    }
+  ],
+  "profile_pl": [
+    {
+      "product_lines": [
+        "essential_oil_bottle",
+        "serum_lotion_bottle"
+      ]
+    },
+    {
+      "product_lines": [
+        "market_ops"
+      ]
+    },
+    {
+      "product_lines": [
+        "cosmetic_bottle",
+        "perfume_bottle"
+      ]
+    },
+    {
+      "product_lines": [
+        "airless_bottle",
+        "cosmetic_bottle"
+      ]
+    },
+    {
+      "product_lines": [
+        "data_ops"
+      ]
+    },
+    {
+      "product_lines": [
+        "shampoo_bottle",
+        "foam_bottle"
+      ]
+    }
+  ],
+  "profile_lang": [
+    {
+      "languages": [
+        "zh",
+        "en"
+      ]
+    },
+    {
+      "languages": [
+        "zh",
+        "en",
+        "ja"
+      ]
+    },
+    {
+      "languages": [
+        "zh",
+        "en",
+        "es"
+      ]
+    },
+    {
+      "languages": [
+        "zh"
+      ]
+    }
+  ],
+  "profile_tags": [
+    {
+      "group_tags": [
+        "ops"
+      ]
+    },
+    {
+      "group_tags": [
+        "sales1"
+      ]
+    },
+    {
+      "group_tags": [
+        "sales1",
+        "senior"
+      ]
+    },
+    {
+      "group_tags": [
+        "sales1",
+        "junior"
+      ]
+    },
+    {
+      "group_tags": [
+        "marketing",
+        "lead"
+      ]
+    }
+  ],
+  "inq_product": [
+    {
+      "p": "玻璃香水瓶 100ml"
+    },
+    {
+      "p": "玻璃化妆品瓶 50ml"
+    },
+    {
+      "p": "玻璃化妆品瓶 30ml"
+    },
+    {
+      "p": "塑料泡沫瓶 150ml"
+    },
+    {
+      "p": "塑料其他瓶（膏霜罐）"
+    },
+    {
+      "p": "塑料其他瓶 200ml"
+    },
+    {
+      "p": "玻璃香水瓶 50ml"
+    },
+    {
+      "p": "塑料无气瓶 100ml"
+    },
+    {
+      "p": "塑料洗发水瓶 500ml"
+    },
+    {
+      "p": "玻璃血清-乳液瓶 30ml"
+    },
+    {
+      "p": "塑料无气瓶 50ml"
+    },
+    {
+      "p": "塑料洗发水瓶 300ml"
+    },
+    {
+      "p": "玻璃其他瓶"
+    },
+    {
+      "p": "unclear"
+    },
+    {
+      "p": "玻璃血清-乳液瓶 15ml"
+    },
+    {
+      "p": "玻璃化妆品瓶 100ml"
+    },
+    {
+      "p": "塑料其他瓶（乳液瓶）120ml"
+    },
+    {
+      "p": "玻璃精油瓶 20ml"
+    },
+    {
+      "p": "玻璃精油瓶 10ml"
+    }
+  ],
+  "inq_lang": [
+    {
+      "lang": "zh"
+    },
+    {
+      "lang": "en"
+    },
+    {
+      "lang": "de"
+    }
+  ],
+  "wtc": [
+    {
+      "source_kind": "approval_node",
+      "source_ref": "supervisor",
+      "handler_roles": [
+        "sales_supervisor",
+        "sales_manager",
+        "gm",
+        "owner"
+      ],
+      "target_route": "/app/M3/quotation",
+      "action_key": "approve"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "countersign",
+      "handler_roles": [
+        "sales_supervisor",
+        "sales_manager",
+        "gm",
+        "owner",
+        "system_admin"
+      ],
+      "target_route": "/app/M3/quotation",
+      "action_key": "decide"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "recycle_confirm",
+      "handler_roles": [
+        "sales_supervisor",
+        "sales_manager",
+        "gm",
+        "owner",
+        "system_admin"
+      ],
+      "target_route": "/app/M3/assign-sea",
+      "action_key": "recycle-sweep"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "pia_task",
+      "handler_roles": [
+        "gm",
+        "owner",
+        "system_admin"
+      ],
+      "target_route": "/app/M9/compliance",
+      "action_key": "attest"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "dedup_review",
+      "handler_roles": [
+        "marketing_manager",
+        "system_admin"
+      ],
+      "target_route": "/app/M2/ledger",
+      "action_key": "adjudicate"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "reject_appeal",
+      "handler_roles": [
+        "marketing_manager",
+        "system_admin"
+      ],
+      "target_route": "/app/M2/ledger",
+      "action_key": "adjudicate"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "low_confidence_triage",
+      "handler_roles": [
+        "marketing_manager",
+        "system_admin"
+      ],
+      "target_route": "/app/M2/ledger",
+      "action_key": "adjudicate"
+    },
+    {
+      "source_kind": "review_queue",
+      "source_ref": "level_fix",
+      "handler_roles": [
+        "marketing_manager",
+        "system_admin"
+      ],
+      "target_route": "/app/M2/ledger",
+      "action_key": "adjudicate"
+    }
+  ],
+  "review_q": [
+    {
+      "table_name": "review_queue"
+    },
+    {
+      "table_name": "sg_review_staging"
+    },
+    {
+      "table_name": "agent_review_log"
+    }
+  ],
+  "rules_group": [
+    {
+      "group_tag": "junior",
+      "match_key": "card",
+      "rule_type": "channel"
+    },
+    {
+      "group_tag": "sales1",
+      "match_key": "ja",
+      "rule_type": "language"
+    },
+    {
+      "group_tag": "senior",
+      "match_key": "de",
+      "rule_type": "language"
+    },
+    {
+      "group_tag": "senior",
+      "match_key": "EMEA",
+      "rule_type": "territory"
+    },
+    {
+      "group_tag": null,
+      "match_key": "GLOBAL",
+      "rule_type": "territory"
+    },
+    {
+      "group_tag": "junior",
+      "match_key": "LATAM",
+      "rule_type": "territory"
+    },
+    {
+      "group_tag": null,
+      "match_key": "feishu_forward",
+      "rule_type": "channel"
+    },
+    {
+      "group_tag": "sales1",
+      "match_key": "NA",
+      "rule_type": "territory"
+    },
+    {
+      "group_tag": "senior",
+      "match_key": "perfume_bottle",
+      "rule_type": "product"
+    },
+    {
+      "group_tag": "sales1",
+      "match_key": "APAC",
+      "rule_type": "territory"
+    }
+  ],
+  "rules_keys": [
+    {
+      "k": "target_price_usd"
+    },
+    {
+      "k": "destination"
+    },
+    {
+      "k": "qty"
+    },
+    {
+      "k": "material"
+    },
+    {
+      "k": "product"
+    },
+    {
+      "k": "category"
+    }
+  ],
+  "review_types": "ERR 列 \"review_type\" 不存在"
+}

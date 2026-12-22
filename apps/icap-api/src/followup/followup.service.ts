@@ -1,4 +1,4 @@
-// 首响 / 跟进编排（WP-12 / M3-02-01、M3-02-05、M6-07）。
+// 首响 / 跟进编排（WP-12 / M3-04-01、M3-04-05；发送门/草稿审定读 M6-10 台账，原事件委托页已并入）。
 // 首响 Agent 本阶段 mock：接入 M7 RAG 门控（承诺类仅引用已验证知识）→ 落 inquiry_draft（待人工审定）。
 // 硬门控：100% 人工审定后方可发；承诺类强制主管及以上审定 + 仅引用 M7 已验证；越权发件 100% 执行前拦截 + 审计；
 //   通道合规（consent + SPF/DKIM/DMARC + IP/频率，本阶段 mock 校验）；未"确认可开发"不触达（复用 WP-11 门）。
@@ -42,7 +42,9 @@ import { CalendarService } from '../sla/calendar.service.js';
 import { DiligenceService } from '../diligence/diligence.service.js';
 import { KnowledgeService } from '../knowledge/knowledge.service.js';
 import { FunnelService } from '../funnel/funnel.service.js';
+import { ApprovalRegistryService } from '../approval/approval-registry.service.js';
 import { TripgateService } from '../triplegate/triplegate.service.js';
+import { FeishuService } from '../feishu/feishu.service.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 // 本阶段通道合规为 mock 配置（P2 接真实 DNS/发送域校验 + IP 预热监控 + 频率计数）。
@@ -88,10 +90,13 @@ export class FollowupService {
     private readonly funnel: FunnelService,
     /** 只复用其「本人有权查看的询盘」口径（含 inquiry:view 授予范围 × 职级收紧），待跟进列表不另建一套可见性规则。 */
     @Optional() private readonly tripgate?: TripgateService,
+    /** M6-10 审批台账（唯一定义入口）：发送门委托、审定代行均从此读。 */
+    @Optional() private readonly registry?: ApprovalRegistryService,
+    @Optional() private readonly feishu?: FeishuService,
   ) {}
 
   /** 首响/跟进草稿生成：接 M7 RAG 承诺检索（仅已验证）→ 判 tier → 落待审草稿（不自动发送）。 */
-  async createDraft(input: CreateDraftInput): Promise<{ id: number; tier: DraftTier; status: DraftStatus; knowledgeRefs: number[] }> {
+  async createDraft(input: CreateDraftInput, opts: { skipReminder?: boolean } = {}): Promise<{ id: number; tier: DraftTier; status: DraftStatus; knowledgeRefs: number[] }> {
     const inq = await this.#loadInquiry(input.inquiryId);
     const kind = input.kind ?? 'first_response';
     const channel = input.channel ?? (inq.channel as string);
@@ -137,7 +142,30 @@ export class FollowupService {
     this.logger.log(
       JSON.stringify({ event: 'draft_created', id, inquiryId: input.inquiryId, kind, tier, senderAccount: sender.value, refs: refMeta.length }),
     );
+    // 非自动回执且非「编辑后发送」串行动作 → 落待审即飞书提醒主管/经理审定人
+    if (!opts.skipReminder && kind !== 'receipt') {
+      await this.#notifyDraftReviewers(id, tier, input.actorUserId);
+    }
     return { id, tier, status: 'pending_review', knowledgeRefs: refs.map((r) => r.id) };
+  }
+
+  /** 草稿审定飞书提醒：主管/经理角色 + draft.review 生效受托人（排除草稿创建人；尽力投递不阻断）。 */
+  async #notifyDraftReviewers(draftId: number, tier: DraftTier, actorUserId: number): Promise<void> {
+    if (!this.feishu) return;
+    try {
+      const exclude = [actorUserId];
+      const roleIds = await this.feishu.findUsersByRoles(['sales_supervisor', 'sales_manager'], { excludeUserIds: exclude });
+      const delegIds = await this.feishu.findDelegateeUserIds('draft.review', { excludeUserIds: exclude });
+      const ids = [...new Set([...roleIds, ...delegIds])];
+      await this.feishu.notifyApprovalBatch(ids.map((userId) => ({ userId })), {
+        title: `草稿审定提醒：有${tier === 'commit' ? '承诺类' : '跟进'}草稿待您审定`,
+        body: `跟进草稿 #${draftId} 已生成待审定（类型：${tier === 'commit' ? '承诺类，须主管及以上审定' : '普通跟进'}），请登录系统审定后再发送。`,
+        link: '/app/M3/followup',
+        traceId: `aq_draft_${draftId}`,
+      });
+    } catch (e) {
+      this.logger.warn(JSON.stringify({ event: 'draft_reviewer_notify_failed', draftId, error: (e as Error).message }));
+    }
   }
 
   /** 人工审定：pending_review→approved/rejected/voided；承诺类强制主管及以上；承诺引用须全为已验证（绕过=0）。 */
@@ -148,9 +176,15 @@ export class FollowupService {
     }
     if (to === 'voided' && !reason) throw new BadRequestException('作废必须附理由');
     let sendable = false;
+    let delegatedFrom: number | null = null;
     if (to === 'approved') {
       if (!canApproveDraft(roles, cur.tier)) {
-        throw new ForbiddenException({ code: 'REVIEW_NOT_AUTHORIZED', message: `${cur.tier === 'commit' ? '承诺类' : '草稿'}审定权限不足（承诺类须销售主管及以上）` });
+        // M6-10 台账委托（draft.review）：本人角色不够时，若受托于某个本就有权审定的委托人，
+        //   可借其权限代为审定（承诺类门槛仍按委托人角色判定，铁律不因台账放松）；留「受委托代行」痕迹。
+        delegatedFrom = await this.#draftReviewPrincipal(actorUserId, cur.tier);
+      }
+      if (delegatedFrom == null && !canApproveDraft(roles, cur.tier)) {
+        throw new ForbiddenException({ code: 'REVIEW_NOT_AUTHORIZED', message: `${cur.tier === 'commit' ? '承诺类' : '草稿'}审定权限不足（承诺类须销售主管及以上；如需代行请到 M6-10 台账登记委托）` });
       }
       if (cur.tier === 'commit') {
         const gate = commitRefsOk(cur.knowledge_refs ?? [], new Date());
@@ -158,14 +192,39 @@ export class FollowupService {
       }
       sendable = true;
     }
+    const traceReason = delegatedFrom != null ? `${reason ?? ''}${reason ? ' ' : ''}（受委托代行：委托人 #${delegatedFrom}）` : reason ?? null;
+    if (delegatedFrom != null) {
+      this.logger.warn(JSON.stringify({ event: 'draft_review_delegated', id, actorUserId, delegatedFrom, tier: cur.tier }));
+    }
     await appPool.query(
       `UPDATE inquiry_draft SET status=$2, reviewed_by=$3, reviewed_at=now(), review_reason=$4, sendable=$5, void_reason=$6, updated_at=now()
         WHERE org_id=$1 AND id=$7`,
-      [ORG_ID, to, actorUserId, reason ?? null, sendable, to === 'voided' ? reason : null, id],
+      [ORG_ID, to, actorUserId, traceReason, sendable, to === 'voided' ? reason : null, id],
     );
     if (cur.status === 'pending_review' && to !== 'pending_review') await this.#closeReviewQueue(id);
-    this.logger.log(JSON.stringify({ event: 'draft_review', id, to, actorUserId, sendable }));
+    this.logger.log(JSON.stringify({ event: 'draft_review', id, to, actorUserId, sendable, delegatedFrom }));
     return { status: to, sendable };
+  }
+
+  /**
+   * 台账委托（draft.review）下的代行审定人：返回本就具备该档审定权限的委托人账号编号，无则 null。
+   * 台账服务未注入 / 读取异常时一律返回 null（不放开审定门，fail-closed）。
+   */
+  async #draftReviewPrincipal(actorUserId: number, tier: DraftTier): Promise<number | null> {
+    if (!this.registry) return null;
+    let principals: number[] = [];
+    try {
+      principals = await this.registry.principalsOf('draft.review', actorUserId);
+    } catch (err) {
+      this.logger.warn(JSON.stringify({ event: 'registry_delegation_read_failed', enforcerKey: 'draft.review', message: (err as Error).message }));
+      return null;
+    }
+    for (const p of principals) {
+      if (p === actorUserId) continue;
+      const { rows } = await appPool.query(`SELECT role_code FROM icap_user_role WHERE org_id=$1 AND user_id=$2`, [ORG_ID, p]);
+      if (canApproveDraft(rows.map((r) => String(r.role_code)), tier)) return p;
+    }
+    return null;
   }
 
   /** 发送（执行前授权）：100% 已审定 + 可开发门 + 发件权限 + 通道合规；任一不过 → 拦截 + 审计。 */
@@ -182,8 +241,8 @@ export class FollowupService {
       await this.#audit(actorUserId, 'draft.send.blocked', id, `outreach_gate: ${gate.reason}`);
       throw new ForbiddenException({ code: 'OUTREACH_BLOCKED', message: `不可主动触达：${gate.reason}` });
     }
-    // 发件权限（M6-07）：收件客户归属=发件人，或有效白名单例外；越权执行前拦截
-    // 两侧id口径对齐：owner_person_id / send_exception.person_id 存 person.id，而会话给的是 icap_user.id，
+    // 发件权限（M6-10 台账 send.override 委托行）：收件客户归属=发件人，或有生效中的越归属发件授权；越权执行前拦截
+    // 两侧 id 口径对齐：owner_person_id 存 person.id，而会话给的是 icap_user.id，
     // 先转成发件人的 person 编号再判（否则真实账号永远为「越权发件」，弹窗「发送」打不出去）。
     const owner = await this.#resolveOwner(cur);
     const senderPersonId = await this.#personOfUser(actorUserId);
@@ -193,7 +252,7 @@ export class FollowupService {
       await this.#audit(actorUserId, 'draft.send.blocked', id, `send_auth: ${auth.code} ${auth.reason}`);
       throw new ForbiddenException({ code: 'SEND_FORBIDDEN', message: auth.reason });
     }
-    // 通道合规（M3-02-05）
+    // 通道合规（M3-04-05）
     const consentGranted = await this.#hasConsent(cur.customer_id, cur.channel);
     const cc = evaluateChannelCompliance(cur.channel, { ...(CHANNEL_COMPLIANCE[cur.channel] ?? {}), consentGranted });
     if (!cc.ok) {
@@ -424,7 +483,7 @@ export class FollowupService {
     });
     const gate = await this.diligence.checkOutreachGate({ inquiryId, customerId: inq.customer_id == null ? undefined : Number(inq.customer_id) });
     // 发件账号候选：一次把全部渠道的清单带回（弹窗内改通道时前端本地切换，不再追加请求）；
-    //   内容取自 M8 采集数据源 config 的非敏感标识（邮箱地址/账号名 + 备注），敏感凭据不随本接口泄露。
+    //   内容取自 M9 采集数据源 config 的非敏感标识（邮箱地址/账号名 + 备注），敏感凭据不随本接口泄露。
     const accountMap = await this.#channelAccountMap();
     const channelKey = String(inq.channel ?? '');
     return {
@@ -493,18 +552,25 @@ export class FollowupService {
   ): Promise<{ draftId: number; tier: DraftTier; reviewed: DraftStatus; sent: boolean; messageId?: string; firstResponseMet?: 'met' | 'breached'; workHours?: number }> {
     if (!input?.inquiryId) throw new BadRequestException('询盘编号必填');
     if (!input?.body?.trim()) throw new BadRequestException('草稿正文不得为空（弹窗内需先保留或改写 AI 草稿）');
-    const created = await this.createDraft(input);
-    const reviewed = await this.review(created.id, 'approved', '跟单弹窗人工改写并审定', input.actorUserId, roles);
-    const sent = await this.send(created.id, input.actorUserId, roles);
-    return {
-      draftId: created.id,
-      tier: created.tier,
-      reviewed: reviewed.status,
-      sent: sent.sent,
-      messageId: sent.messageId,
-      firstResponseMet: sent.firstResponseMet,
-      workHours: sent.workHours,
-    };
+    const created = await this.createDraft(input, { skipReminder: true });
+    try {
+      const reviewed = await this.review(created.id, 'approved', '跟单弹窗人工改写并审定', input.actorUserId, roles);
+      const sent = await this.send(created.id, input.actorUserId, roles);
+      return {
+        draftId: created.id,
+        tier: created.tier,
+        reviewed: reviewed.status,
+        sent: sent.sent,
+        messageId: sent.messageId,
+        firstResponseMet: sent.firstResponseMet,
+        workHours: sent.workHours,
+      };
+    } catch (e) {
+      // 审定/发送中途失败且草稿仍留在待审池 → 此时才提醒主管接手审定（避免正常串行误报）
+      const { rows: st } = await appPool.query(`SELECT status FROM inquiry_draft WHERE org_id=$1 AND id=$2 LIMIT 1`, [ORG_ID, created.id]);
+      if (st[0]?.status === 'pending_review') await this.#notifyDraftReviewers(created.id, created.tier, input.actorUserId);
+      throw e;
+    }
   }
 
   /** 本人有权查看的询盘（同转化漏斗口径）；无法判定范围时回落本组织 active 询盘，保证页面不空转。 */
@@ -525,77 +591,6 @@ export class FollowupService {
       [ORG_ID, limit],
     );
     return rows as Record<string, unknown>[];
-  }
-
-  /** 白名单例外登记（须主管审批留痕，M6-07）。 */
-  async grantException(customerId: number, personId: number, approvedBy: number, opts: { until?: string; reason?: string } = {}): Promise<{ id: number }> {
-    const { rows } = await appPool.query(
-      `INSERT INTO send_exception (org_id, customer_id, person_id, approved_by, approved_at, until_at, reason)
-       VALUES ($1,$2,$3,$4,now(),$5,$6)
-       ON CONFLICT (org_id, customer_id, person_id) WHERE deleted_at IS NULL
-       DO UPDATE SET approved_by=$4, approved_at=now(), until_at=$5, reason=$6, deleted_at=NULL
-       RETURNING id`,
-      [ORG_ID, customerId, personId, approvedBy, opts.until ?? null, opts.reason ?? null],
-    );
-    return { id: Number(rows[0].id) };
-  }
-
-  /**
-   * 已登记发件白名单例外列表（M6-07 页面用）：带客户/被授权人/审批人中文名与生效状态。
-   * status：active=有效（含长期）；expired=已过期（仍展示供清理，发送链路本就按 until_at 判有效，过期行不放行）。
-   */
-  async listExceptions(limit = 100): Promise<Record<string, unknown>[]> {
-    const { rows } = await appPool.query(
-      `SELECT e.id, e.customer_id, COALESCE(c.company_name, '客户 #' || e.customer_id) AS customer_name,
-              e.person_id, COALESCE(p.real_name, '人员 #' || e.person_id) AS person_name,
-              e.approved_by, COALESCE(u.display_name, '用户 #' || e.approved_by) AS approver_name,
-              e.approved_at, e.until_at, e.reason,
-              to_char(e.until_at, 'YYYY-MM-DD') AS until_date,
-              COALESCE(to_char(e.until_at, 'YYYY-MM-DD'), '长期') AS until_text,
-              CASE WHEN e.until_at IS NOT NULL AND e.until_at < now() THEN 'expired' ELSE 'active' END AS status
-         FROM send_exception e
-         LEFT JOIN customer c ON c.id = e.customer_id AND c.deleted_at IS NULL
-         LEFT JOIN person p ON p.id = e.person_id AND p.status = 1
-         LEFT JOIN icap_user u ON u.id = e.approved_by AND u.org_id = e.org_id
-        WHERE e.org_id=$1 AND e.deleted_at IS NULL
-        ORDER BY e.updated_at DESC LIMIT $2`,
-      [ORG_ID, Math.min(limit, 500)],
-    );
-    return rows;
-  }
-
-  /** 修改白名单例外（有效期/理由）：保存即生效，留审计。until 传空 = 改回长期（慎用）。 */
-  async updateException(id: number, opts: { until?: string | null; reason?: string }, actorUserId: number): Promise<{ id: number }> {
-    const { rows } = await appPool.query(
-      `UPDATE send_exception SET until_at=$3, reason=$4, updated_at=now() WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL RETURNING id`,
-      [ORG_ID, id, opts.until ? new Date(opts.until) : null, opts.reason ?? null],
-    );
-    if (rows.length === 0) throw new NotFoundException(`发件白名单例外 ${id} 不存在或已取消`);
-    await appPool
-      .query(
-        `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
-         VALUES ($1,$2,'user',$3,'send_exception_update','followup.exceptions','allow',$4::text,$5::jsonb)`,
-        [ORG_ID, randomUUID(), actorUserId, String(id), JSON.stringify({ until: opts.until ?? null, reason: opts.reason ?? null })],
-      )
-      .catch((e) => this.logger.warn(JSON.stringify({ event: 'audit_skip', error: (e as Error).message })));
-    return { id: Number(rows[0].id) };
-  }
-
-  /** 取消白名单例外（软删，保留历史行供对账）：取消后越归属发送立即恢复拦截，留审计。 */
-  async revokeException(id: number, actorUserId: number): Promise<{ id: number }> {
-    const { rows } = await appPool.query(
-      `UPDATE send_exception SET deleted_at=now(), updated_at=now() WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL RETURNING id`,
-      [ORG_ID, id],
-    );
-    if (rows.length === 0) throw new NotFoundException(`发件白名单例外 ${id} 不存在或已取消`);
-    await appPool
-      .query(
-        `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
-         VALUES ($1,$2,'user',$3,'send_exception_revoke','followup.exceptions','allow',$4::text,$5::jsonb)`,
-        [ORG_ID, randomUUID(), actorUserId, String(id), JSON.stringify({ revoked: true })],
-      )
-      .catch((e) => this.logger.warn(JSON.stringify({ event: 'audit_skip', error: (e as Error).message })));
-    return { id: Number(rows[0].id) };
   }
 
   /** 通道许可登记（GDPR/CAN-SPAM）。 */
@@ -646,10 +641,22 @@ export class FollowupService {
     return rows.length > 0 && rows[0].person_id != null ? Number(rows[0].person_id) : null;
   }
 
+  /**
+   * 越归属发件的放行依据（M6-10 唯一定义入口，0071 收编）：唯一事实源为 approval_item 中
+   * 锁定「越归属发件例外审批」（enforcer_key='send.override'）的生效委托行（kind='delegation'、
+   * enabled、未过期、按客户范围 ref_type='customer'/ref_id）；旧表 event_delegation（原事件委托页）退役归档只读，
+   * 不再作为读源。返回形状沿用领域层入参，personId 由受托人账号反解（未关联人员的账号回落其 user id）；
+   * approvedBy 取委托人。
+   */
   async #loadExceptions(customerId: number | null): Promise<{ personId: number; approvedBy: number | null; until: string | null }[]> {
     if (customerId == null) return [];
     const { rows } = await appPool.query(
-      `SELECT person_id, approved_by, until_at FROM send_exception WHERE org_id=$1 AND customer_id=$2 AND deleted_at IS NULL`,
+      `SELECT COALESCE(du.person_id, d.delegatee_id) AS person_id, d.delegator_id AS approved_by, d.until_at
+         FROM approval_item d
+         JOIN approval_item t ON t.org_id = d.org_id AND t.id = d.target_item_id AND t.deleted_at IS NULL
+         LEFT JOIN icap_user du ON du.org_id = d.org_id AND du.id = d.delegatee_id AND du.deleted_at IS NULL
+        WHERE d.org_id=$1 AND t.enforcer_key='send.override' AND d.kind='delegation' AND d.enabled AND d.deleted_at IS NULL
+          AND d.ref_type='customer' AND d.ref_id=$2 AND (d.until_at IS NULL OR d.until_at >= now())`,
       [ORG_ID, customerId],
     );
     return rows.map((r) => ({ personId: Number(r.person_id), approvedBy: r.approved_by == null ? null : Number(r.approved_by), until: r.until_at }));

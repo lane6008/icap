@@ -1,0 +1,10 @@
+PASS  地区一级数量 ≥ 15 :: regions=20: 东亚/东南亚/南亚/中亚/西亚（中东）/西欧/北欧/南欧/东欧/北非/西非/中非/东非/南部非洲/北美洲/中美洲/加勒比/南美洲/大洋洲/南极及远洋岛屿
+PASS  国家/地区条目 ≥ 240（覆盖 ISO 3166-1 alpha-2） :: countries=248
+PASS  国家码全为两位大写字母且无重复 :: dup= stray=
+PASS  每项均有中文名称
+PASS  名称不外文裸词（括号内注释除外）
+PASS  0020 迁移默认 16 个目标国家全部在目录内
+PASS  国旗 emoji 推导正确（DE/US/CN） :: 🇩🇪 🇺🇸 🇨🇳
+PASS  每个地区一级都挂在非空国家列表 :: east-asia=8 south-east-asia=11 south-asia=8 central-asia=5 west-asia=19 western-europe=9 northern-europe=16 southern-europe=16 eastern-europe=11 north-africa=7 west-africa=17 central-africa=9 east-africa=15 southern-africa=9 north-america=7 central-america=7 caribbean=28 south-america=14 oceania=27 antarctic=5
+
+== ALL PASS ==
