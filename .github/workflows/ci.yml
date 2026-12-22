@@ -30,6 +30,9 @@ jobs:
       # 思维导图 V2.1.pos ↔ menu.ts 深度校验（编号/标题/挂接/顺序/规划中标注，详见 SDD §16.2）
       - name: mindmap alignment audit (pos_v2_1_align)
         run: node .selftest/pos_v2_1_align.mjs
+      # 询盘转化 8 级漏斗 13 泳道流程图生成器自检（文字溢出 / 节点重叠 / 标签碰撞 / 通道超行，详见 SDD §16.1）
+      - name: funnel swimlane diagram selfcheck
+        run: node diagrams/2026-12-23T065103/diagram.gen.cjs
 
   security:
     name: secret-scan / SAST / deps
