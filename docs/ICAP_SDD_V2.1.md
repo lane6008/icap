@@ -1391,6 +1391,7 @@ PRD V1.5 与 PDP V1.0 按开发批次编号模块，与本 SDD 的导航顺序�
 | `code_refs_check.mjs` / `dup_code_check.mjs` | 源码中编号合法性与重复 | 对应 `*.out.txt` |
 | `gen_comment_renumber.mjs` / `verify_renumber.mjs` / `reapply_0057.mjs` | 注释重写与迁移复核 | `comment_renumber.sql`、`verify_renumber.out.txt` |
 | `gen_mindmap_v2_1.mjs` | 以用户手工的 `docs/ICAP系统设计思维导图V2.0-1.pos` 为基线、按 menu.ts 重排页面与功能点编号生成 V2.1 思维导图（保留全部无编号手写说明节点，自检「编号全覆盖 + 说明零丢失」） | `docs/ICAP系统设计思维导图V2.1.pos`、`log/_mindmap_v2_1_tree.txt`、`gen_mindmap_v2_1.report.txt` |
+| `pos_v2_1_align.mjs` | 思维导图 ↔ menu.ts 深度校验（比 `doc_align_audit.mjs` 的 E 维只比编号集合更严）：编号集合、标题文字全等、（规划中）标注、父子挂接、同级顺序==数组序、V2.1 版本标注六维，违例即退出码 1；已接入 CI `quality` 作业 | `pos_v2_1_align.out.txt` |
 | `dump_menu_v2_1.cjs` / `dump_page_keys.mjs` / `dump_planned_v2_1.mjs` | 导出菜单编号骨架、页面 key 与规划中清单 | `.selftest/planned_list.txt`、`page_keys.txt` |
 | `apply_sdd_v2_1.mjs` | 把 menu.ts 的 64 页 / 233 功能点注入 SDD §3.4 | 就地改写 `docs/ICAP_SDD_V2.1.md` |
 | `doc_renumber_v2_1.mjs` | SDD/UTM 的 V2.0 → V2.1 编号换算（含「事件委托」历史语义 sentinel 保护） | `docs/ICAP_SDD_V2.1.md`、`docs/ICAP_UTM_V2.1.md` |
@@ -1413,6 +1414,7 @@ PRD V1.5 与 PDP V1.0 按开发批次编号模块，与本 SDD 的导航顺序�
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
+| V2.1c | 2026-12-23 | **思维导图对齐校验加固（设计与代码零变更）**：新增 `pos_v2_1_align.mjs`，对 `docs/ICAP系统设计思维导图V2.1.pos` 与 `nav/menu.ts` 做六维深度比对（编号集合 / 标题文字全等 / （规划中）标注 / 父子挂接 / 同级顺序==数组序 / V2.1 版本标注），补齐 `doc_align_audit.mjs` E 维仅比对编号集合、不校验标题与层级的口径盲区；实测 `codes=308/308`、五类违例均为 0（`TOTAL_HITS=0`），已接入 CI `quality` 作业（紧随 `docs alignment audit` 之后）；§16.2 同步补入脚本行 |
 | V2.1b | 2026-12-23 | **思维导图 V2.1.pos 以人工基线重建（设计与代码零变更）**：改由用户手工维护的 `docs/ICAP系统设计思维导图V2.0-1.pos`（223 文本节点）为底重构，`系统概要` 全部手写说明（能力定位与 Agent 数字人角色定义、业务覆盖与系统压力并发 300+ / 日采集 10000+、S1 询盘采集➡…➡S8 赢单的漏斗命名、部署运营形式）与各模块/页面的无编号说明节点一律逐字保留；仅把二级页面与三级功能点换成 `nav/menu.ts` 的 V2.1 编号与标题（共 308 个带编号节点），并补入 `模块编号口径（V2.1）`、`技术架构`、`合规与治理` 三个分支（旧版误记的 49 表 / 715 列 / 88% 注释已校正为 57 表 / 939 列 / 835 列注释约 89%）；新增强制自检脚本 `gen_mindmap_v2_1.mjs`（编号全覆盖 + 说明零丢失，违例即退出码 1）取代 `gen_mindmap_v2.mjs`；§16.1 导图节点数 400→403 |
 | V2.1a | 2026-12-22 | **文档↔代码对齐修正（设计零变更）**：§7.1 迁移口径 0057→0077；§5 / §12.3 / §15.2 页面名归一（M1-03 系统管理工作台、M4-06 经营预警与建议）；§9.2 补齐代码已有但文档缺录的 10 条路由（现 249/249 全对齐）；新增 §8.2 能力点入口覆盖口径（68 有路由入口 / 17 预留）与 §9.3 相应修正；§16.1 导图节点数 398→400；§16.2 补入 `page_index_audit` / `doc_align_audit` / `cap_recon` / `aux_code_dump` / `pos_dump` / `v21_api_probe` 六个自检脚本；同批把 UTM V2.1 与辅助文档（新加坡详解、工作台任务定义说明、compliance 四篇）的 V1.4 编号换算到 V2.1 口径，门禁：`node .selftest/doc_align_audit.mjs` → `TOTAL_HITS=0`；同批把该门禁接入 CI（`quality` 作业新增 `docs alignment audit` 步骤，脚本改为有 HIT 即退出码 1；仓根目录改为按脚本位置推导并可用 `ICAP_ROOT` 覆盖，新鲜度维度在 `CI=true` 下跳过判定），并修正 `packages/domain` 两处 `icap/no-raw-time-constants` 误报（金额门槛 1000 USD 与时间无关，按豁免写法标注）与一处失效的 `eslint-disable` |
 | V2.1 | 2026-12-22 | 按一级/二级菜单与页面区块顺序重排编号（M6 四页顺延归位）；三级功能点 98 → 233（按页面区块逐块编号）；新增页头「功能点编号条」显示口径；同批交付思维导图 V2.1.pos、数据字典 V2.1.xlsx、UTM V2.1、PRD V2.1、PDP V1.1、migration 0077 |

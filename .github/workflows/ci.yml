@@ -27,6 +27,9 @@ jobs:
       # 文档↔代码对齐门禁（编号/路由/能力点/页面名 13 维，详见 SDD §16.2）：有 HIT 即退出码 1
       - name: docs alignment audit (doc_align_audit)
         run: node .selftest/doc_align_audit.mjs
+      # 思维导图 V2.1.pos ↔ menu.ts 深度校验（编号/标题/挂接/顺序/规划中标注，详见 SDD §16.2）
+      - name: mindmap alignment audit (pos_v2_1_align)
+        run: node .selftest/pos_v2_1_align.mjs
 
   security:
     name: secret-scan / SAST / deps
