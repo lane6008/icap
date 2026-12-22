@@ -15,9 +15,11 @@
 //  L 文档路由串 vs menu.ts 派生路由
 //  M 辅助文档（非主交付件）编号合法性 + 语义漂移候选
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = 'e:/0-Qoder/0-ICAP';
+// 仓根目录：默认取脚本所在目录的上一级（可跨机器/跨系统），可用 ICAP_ROOT 覆盖
+const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const R = [];
 const say = (s) => R.push(s);
 const sec = (t) => R.push(`\n===== ${t} =====`);
@@ -446,7 +448,9 @@ sec('J. 规划中条目清单 vs menu.ts status');
 sec('K. 代码→文档生成物新鲜度');
 {
   const { statSync } = await import('node:fs');
-  const base = statSync(`${ROOT}/apps/web/src/nav/menu.ts`).mtimeMs;
+  // CI 上一切文件均为 checkout 时刻写入，mtime 先后无意义，只在本机判定新鲜度
+  if (process.env.CI) say('-- CI 环境：跳过新鲜度判定（checkout mtime 不可信）');
+  const base = process.env.CI ? -1 : statSync(`${ROOT}/apps/web/src/nav/menu.ts`).mtimeMs;
   for (const f of ['docs/ICAP系统设计思维导图V2.1.pos', 'docs/ICAP_DD_V2.1.xlsx', '.selftest/dd_aux.json', '.selftest/schema_dump.json']) {
     const ok = statSync(`${ROOT}/${f}`).mtimeMs >= base;
     if (!ok) say(`HIT ${f} 早于 menu.ts，需重新生成`);
