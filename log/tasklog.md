@@ -395,3 +395,33 @@
 **M6 治理**（`compliance.service.ts` + controller，5 端点均 `compliance:manage`）：`getAgentReviewRule` / `proposeAgentRuleChange` / `reviewRuleChange`（禁自审）/ `countersignRuleChange`（禁与审核人同人、禁申请人 = 三方分离，tx 内写回 compliance_rule version+1）/ `listRuleChanges`。
 
 **验证**：`pnpm turbo run build typecheck lint` 20/20 全绿；domain 25 文件 406 用例通过；`.selftest/sg_intake_selfcheck.mjs` E2E 全通过（询盘入站+三道关+幂等、硬拦 3 类、签名不符/超窗 403、背调写入报告 8 层 + sg: 溯源 + verified 全 false + 原始数据未落广州、M6 申请→审核→会签→生效 + 禁自审/禁同人/禁申请人 + 驳回不生效 + 复原）；自测数据已用 `sg_intake_cleanup.mjs` 清理，临时 API 进程已停。
+
+### 35. 2026-12-21 M6-06 事件委托模块（归纳同类委托事项，替换原「发件权限委托」） —— 完成
+
+**背景与定稿**：用户要求全局扫描「把某事项交给他人代行」这类散落的委托，汇总成 M6-06「事件委托」：弹框表单选 委托事项/委托人/受托人/委托原因，页面下方为委托事件列表，原 M6-06 的发件权限委托并入其中。四项拍板：① 一期事项 = `send_auth`（越归属发件授权）+ `deal_confirm`（成交确认受托）；② `send_exception` 迁入新表并成为唯一事实源，旧表退役归档只读；③ `icap_user.delegated_confirmer_id` 由新表登记写回，列退役为派生快照；④ 权限沿用 M6 口径，新增 `delegation:view` / `delegation:manage`。
+
+**迁移 0063_event_delegation.sql**：建 `event_delegation`（四要素 + `ref_type/ref_id` 范围 + `starts_at/until_at` + `status`）；`chk_ed_matter`/`chk_ed_not_self`（自委托一律拒绝）/`chk_ed_ref`（发件授权必须锚定客户）；部分唯一索引 `uq_ed`（仅 active 且未软删，撤销后可立即重登）与 `uq_ed_deal`（同一委托人仅一条生效成交确认，对齐单列语义）；RLS `org_isolation` + 15 列全注释 + 能力种子（`delegation:view`/`delegation:manage` 授 marketing_manager/sales_manager/system_admin/gm/owner）+ 历史 `send_exception` 行搬迁。
+
+**domain**（`packages/domain/src/delegation/delegation.ts`，纯逻辑可 100% 单测）：事项/范围/状态值域、`validateDelegation`（四要素规整、自委托拒绝、send_auth 必绑客户、deal_confirm 清空范围、有效期不得早于当日）、`isDelegationEffective`（发件门禁与成交确认兜底共用同一判据）、`delegationStatus`（active/expired/revoked 派生）。
+
+**icap-api**（新建 `src/delegation/delegation.controller.ts` + `delegation.service.ts`，注册进 app.module）：`GET/POST /delegations`、`PATCH/DELETE /delegations/:id`（`delegation:view` / `delegation:manage`）。异常口径：参数不合法→400，业务冲突（已有生效委托、已撤销不可改）→409；撤销只置 `status='revoked'` 不写 `deleted_at`（行仍可查、可在「已撤销」筛选回溯）；每次写操作留 `agent_audit_event`。联动：`followup.service#loadExceptions` 改读新表（`COALESCE(du.person_id, e.delegatee_id)` 保持与旧表 person.id 口径等价，撤销即恢复拦截），`deal_confirm` 登记写回 / 撤销清空派生列。收口旧入口：`POST|PATCH|DELETE /followup/exceptions`、`PATCH /identity/users/:id/delegated-confirmer` 与 `identity:delegate:manage` 一并下线（404 负向断言）。
+
+**前端**：`nav/menu.ts` M6-06 换为「事件委托」（`/app/M6/delegation`），`nav/specs/rules.ts` 以 spec 驱动登记弹窗（四要素 + 范围 + 有效期）与列表（事项/委托人/受托人/适用范围/有效期/状态 + 行内修改、撤销、已撤销筛选），`pages/ops/labels.ts` 补中文列名与值域；M5/M9/M11 行内「受托确认人」入口与表单字段撤下，`FollowupPage` 发件被拦处改指向 M6-06。
+
+**配套**：`verify.sql` 新增第 0063 节断言（表/三个 CHECK/索引/RLS）+ 自建表清单与列注释覆盖纳入 `event_delegation`；`demo_seed.sql` 第 22 节改为灌 `event_delegation`（2 条 send_auth + 1 条 deal_confirm）并新增 22.1 派生列回填；SDD/UTM 路由表、功能点 M6-06-01、表清单、控制器路由清单同步。
+
+**验证**：`pnpm db:migrate` + `pnpm db:verify` 全绿（列注释合计 606 条）；typecheck 3 包全绿；eslint 0 error；domain 34 文件 587 用例、api 21 文件全通过（`--no-file-parallelism`，本机 commit 内存紧张时并发 worker 会 OOM）；`.selftest/m6_delegation_selfcheck.mjs` 真实栈 24 项全通过（列表+种子、自委托/未绑客户/事项越界/非法日期 400、同键重复 409、越归属发件 403 → 登记后放行 sent=true → 撤销后恢复 403 且撤销行仅「已撤销」可见、deal_confirm 写回/清空派生列 + 第二条 409、两个旧入口 404、sales_rep 读列表 403），自检数据自清理。旧的 `.selftest/send_perm_selfcheck.*`（针对已退役端点）删除，由本脚本取代。
+
+### 36. 2026-12-21 M6-01-02 采集过滤销售地区判定生效（剔除国家→废单） —— 完成
+
+**背景与拍板**：M6-01 采集过滤页的「剔除国家 / 目标国家」两键此前只做格式校验与 UI 展示，无任何业务消费方（存而不生效）。用户要求「采集过滤 需过滤掉含剔除国家的信息」，三项口径经确认：① 生效方式 = 拦①过滤关→废单（`inquiry_raw` 照写留痕，`inquiry.status='rejected'`，可申诉，不建客户、不进有效询盘）；② 国别判定 = 结构化国别（显式国别字段 + 带标签写法 + 邮箱 ccTLD 兜底，**不扫正文自由提及**）；③ 目标清单为空时只拦剔除清单，非空时非目标国放行但转人工待审核。
+
+**domain**（`packages/domain/src/compliance/country.ts`）：186 国目录（ISO-2 + 英文名/简称/中文名 + 常见别名，`GB` 收 `UK`），`normalizeCountryCode`（二字码/全称/中文名/组合写法取首段，认不出返回 null）、`countryDisplayName`（`NG 尼日利亚` 式中文展示）、`countryFromEmailDomain`（ccTLD 命中，`NON_COUNTRY_TLDS` 排除 co/io/ai/me/tv/gg/im/to/eu/uk）、`collectCountrySignals`（显式字段 > 带标签 `Country:/国家：/Ship to:/Destination:` > ccTLD，去重后返回 ISO-2 清单）。`triplegate.ts`：`FilterThresholds` 增 `excludedCountries`/`targetCountries`，`FilterCategory` 增 `excluded_country`/`outside_target`，`decideFilter` 判定次序 = 剔除国（硬拦）→ 噪声 reject → 噪声 review → 非目标国（`pass:true`、`confidence:1`，自然走既有 reviewReasons 分支）→ clean；无国别线索既不拦也不转人工；`runTripgate` 对①过滤关拦截的早返回改为回带 `filter.reason`（废单可申诉须说明理由）。
+
+**icap-api**：`triplegate.service.ts` 新增 `collectionRegions()` —— 每次判定实时读 `compliance_rule(code='collection_filter')` 的两键（规则未启用/读不到一律置空，绝不回落成「拦全国」），保证保存后下一条询盘即生效；`region_review` 入队 `priority=4`。`agent.ts` 用 `collectCountrySignals` 产出结构化国别信号（`AgentHints` 增 `identityHints?: AgentHints` 贯通），`POST /triplegate/manual` 请求体支持顶层 `country`/`destination`。
+
+**迁移 0064_review_region_filter.sql**：放宽 `review_queue.chk_rq_type` 纳入 `region_review`（CHECK 约束必须走迁移）。
+
+**前端**：`labels.ts` 6 处中文值域（剔除国家命中/不在目标清单/地区复核台账改判深链）、`cells.tsx` 配色（ORANGE/RED）、`queueTargets.ts` 新增 `case 'region_review'`、`workbench.service.ts` 3 处队列映射、采集过滤页 `FilterRulesPanel.tsx` 02 小节说明与手动录入弹窗「国家/地区」字段（提示留空时改按正文写法与邮箱后缀识别）同步。
+
+**验证**：domain 35 文件 / 609 用例通过（新增 `compliance/country.test.ts` 覆盖归一/ccTLD/信号优先级/目录完整性，`inquiry.test.ts` 补销售地区与 rejected 回带依据断言）；api 21 文件 / 188 用例通过（`triplegate.service.test.ts` 新增 3 条集成用例，含规则快照/还原机制）；`pnpm turbo run typecheck lint` 9/9、`build` 5/5 成功；`pnpm db:migrate` 应用 0064、`pnpm db:verify` 输出「+ 采集过滤国别判定（0064）断言通过」；`.selftest/collection_filter_selfcheck.mjs` 运行时 E2E **13/13 通过**（剔除命中 rejected+废单留痕 `excluded_country`、中文名显式字段 rejected、`Country: Brazil` 目标不符→`region_review`、清空目标后同文本改判 accepted、无国别线索不因地区拦截、`inquiry_raw` 5/5 全留痕），自检数据自动清理、演示库无残留。

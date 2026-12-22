@@ -24,6 +24,9 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm -r --filter @icap/domain run test:cov
       - run: pnpm build
+      # 文档↔代码对齐门禁（编号/路由/能力点/页面名 13 维，详见 SDD §16.2）：有 HIT 即退出码 1
+      - name: docs alignment audit (doc_align_audit)
+        run: node .selftest/doc_align_audit.mjs
 
   security:
     name: secret-scan / SAST / deps

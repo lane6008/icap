@@ -1,0 +1,486 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2168" height="2688" viewBox="0 0 2168 2688" font-family="Noto Sans SC, PingFang SC, Microsoft YaHei, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#f1f4f9"/></linearGradient>
+    <linearGradient id="aigr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efe4ff"/><stop offset="0.5" stop-color="#f9f5ff"/><stop offset="1" stop-color="#e7ddfc"/></linearGradient>
+    <linearGradient id="spine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f6fed"/><stop offset="1" stop-color="#7aa5f5"/></linearGradient>
+    <filter id="sh" x="-8%" y="-24%" width="116%" height="150%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#1a2433" flood-opacity="0.14"/></filter>
+    <filter id="glow" x="-10%" y="-30%" width="120%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#6d3bd1" flood-opacity="0.28"/></filter>
+    <marker id="mflow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b6fd4"/></marker>
+    <marker id="mai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c4dcc"/></marker>
+    <marker id="mfb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d64545"/></marker>
+    <marker id="mext" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f766e"/></marker>
+  </defs>
+  <rect x="0" y="0" width="2168" height="2688" fill="url(#bg)"/>
+  <text x="40" y="50" font-size="31" font-weight="700" fill="#12203a">ICAP 询盘漏斗全流程 · 权限 × 部门角色 × AI × 外部会签 泳道流程图</text>
+  <text x="40" y="80" font-size="14" fill="#5a6779">列为部门/角色（含财务、产品部两个非系统角色的外部会签，经飞书账号通知与反馈）· 行为漏斗阶段 S1-S8 · 编号步骤 + 判断菱形 + 红色反馈回路 · 依据 live icap_role_permission（9 角色，deny 优先）与 agent_model_config（12 类 Agent）</text>
+  <text x="2138" y="50" font-size="14" font-weight="700" fill="#8896a9" text-anchor="end">V3.0 · 2026-12-20</text>
+  <rect x="40" y="108" width="118" height="84" rx="10" fill="#e7ecf4" stroke="#cdd7e6"/>
+  <text x="99" y="144" font-size="13" font-weight="700" fill="#44506a" text-anchor="middle">漏斗阶段 ↓</text>
+  <text x="99" y="166" font-size="11.5" fill="#6b7789" text-anchor="middle">部门 / 角色 →</text>
+  <rect x="158" y="108" width="172" height="84" rx="10" fill="#f3f4f6" stroke="#d9dce2"/>
+  <rect x="158" y="108" width="172" height="6" rx="3" fill="#4b5563"/>
+  <text x="244" y="146" font-size="18" font-weight="700" fill="#4b5563" text-anchor="middle">客户 / 渠道</text>
+  <text x="244" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">询盘来源（外部）</text>
+  <rect x="330" y="108" width="300" height="84" rx="10" fill="url(#aigr)" stroke="#d9c8f7"/>
+  <rect x="330" y="108" width="300" height="6" rx="3" fill="#6633cc"/>
+  <text x="480" y="146" font-size="18" font-weight="700" fill="#6633cc" text-anchor="middle">AI 智能体</text>
+  <text x="480" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">12 类业务 Agent · 自动</text>
+  <rect x="630" y="108" width="276" height="84" rx="10" fill="#eaf2fc" stroke="#c7dcf5"/>
+  <rect x="630" y="108" width="276" height="6" rx="3" fill="#1a5cb8"/>
+  <text x="768" y="146" font-size="18" font-weight="700" fill="#1a5cb8" text-anchor="middle">市场部</text>
+  <text x="768" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">marketing_manager / ops_supervisor / ops_specialist</text>
+  <rect x="906" y="108" width="300" height="84" rx="10" fill="#e9f7f0" stroke="#c2e6d5"/>
+  <rect x="906" y="108" width="300" height="6" rx="3" fill="#0d7048"/>
+  <text x="1056" y="146" font-size="18" font-weight="700" fill="#0d7048" text-anchor="middle">销售部</text>
+  <text x="1056" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">sales_manager / sales_supervisor / sales_rep</text>
+  <rect x="1206" y="108" width="250" height="84" rx="10" fill="#fdf6e3" stroke="#efdfb4"/>
+  <rect x="1206" y="108" width="250" height="6" rx="3" fill="#8a6a10"/>
+  <text x="1331" y="146" font-size="18" font-weight="700" fill="#8a6a10" text-anchor="middle">管理层</text>
+  <text x="1331" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">gm / owner</text>
+  <rect x="1456" y="108" width="216" height="84" rx="10" fill="#e6f7f6" stroke="#bfe6e2"/>
+  <rect x="1456" y="108" width="216" height="6" rx="3" fill="#0f766e"/>
+  <text x="1564" y="146" font-size="18" font-weight="700" fill="#0f766e" text-anchor="middle">财务（外部会签）</text>
+  <text x="1564" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">财务主管 · 飞书账号通知/反馈</text>
+  <rect x="1672" y="108" width="216" height="84" rx="10" fill="#fdeef2" stroke="#f6d0da"/>
+  <rect x="1672" y="108" width="216" height="6" rx="3" fill="#be185d"/>
+  <text x="1780" y="146" font-size="18" font-weight="700" fill="#be185d" text-anchor="middle">产品部（外部会签）</text>
+  <text x="1780" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">产品部经理 / 产品经理 · 飞书</text>
+  <rect x="1888" y="108" width="250" height="84" rx="10" fill="#eef1f5" stroke="#d5dbe4"/>
+  <rect x="1888" y="108" width="250" height="6" rx="3" fill="#44506a"/>
+  <text x="2013" y="146" font-size="18" font-weight="700" fill="#44506a" text-anchor="middle">系统管理员</text>
+  <text x="2013" y="170" font-size="10.8" fill="#6b7789" text-anchor="middle">system_admin</text>
+  <rect x="158" y="200" width="172" height="2074" fill="#f3f4f6" opacity="0.5"/>
+  <line x1="158" y1="200" x2="158" y2="2274" stroke="#d9dce2" stroke-width="1.1"/>
+  <rect x="330" y="200" width="300" height="2074" fill="url(#aigr)" opacity="1"/>
+  <line x1="330" y1="200" x2="330" y2="2274" stroke="#d9c8f7" stroke-width="1.1"/>
+  <rect x="630" y="200" width="276" height="2074" fill="#eaf2fc" opacity="0.5"/>
+  <line x1="630" y1="200" x2="630" y2="2274" stroke="#c7dcf5" stroke-width="1.1"/>
+  <rect x="906" y="200" width="300" height="2074" fill="#e9f7f0" opacity="0.5"/>
+  <line x1="906" y1="200" x2="906" y2="2274" stroke="#c2e6d5" stroke-width="1.1"/>
+  <rect x="1206" y="200" width="250" height="2074" fill="#fdf6e3" opacity="0.5"/>
+  <line x1="1206" y1="200" x2="1206" y2="2274" stroke="#efdfb4" stroke-width="1.1"/>
+  <rect x="1456" y="200" width="216" height="2074" fill="#e6f7f6" opacity="0.5"/>
+  <line x1="1456" y1="200" x2="1456" y2="2274" stroke="#bfe6e2" stroke-width="1.1"/>
+  <rect x="1672" y="200" width="216" height="2074" fill="#fdeef2" opacity="0.5"/>
+  <line x1="1672" y1="200" x2="1672" y2="2274" stroke="#f6d0da" stroke-width="1.1"/>
+  <rect x="1888" y="200" width="250" height="2074" fill="#eef1f5" opacity="0.5"/>
+  <line x1="1888" y1="200" x2="1888" y2="2274" stroke="#d5dbe4" stroke-width="1.1"/>
+  <line x1="2138" y1="200" x2="2138" y2="2274" stroke="#cdd7e6" stroke-width="1.1"/>
+  <polygon points="46,203 152,203 152,443 99,458 46,443" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="229" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S1</text>
+  <text x="99" y="251" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">询盘采集</text>
+  <text x="99" y="271" font-size="10.5" fill="#78859a" text-anchor="middle">主办 市场部</text>
+  <text x="99" y="287" font-size="9.8" fill="#8896a9" text-anchor="middle">inquiry:ingest</text>
+  <line x1="40" y1="461" x2="2138" y2="461" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,464 152,464 152,635 99,650 46,635" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="490" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S2</text>
+  <text x="99" y="512" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">询盘审核</text>
+  <text x="99" y="532" font-size="10.5" fill="#78859a" text-anchor="middle">主办 市场部</text>
+  <text x="99" y="548" font-size="9.8" fill="#8896a9" text-anchor="middle">inquiry:qualify</text>
+  <line x1="40" y1="653" x2="2138" y2="653" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,656 152,656 152,896 99,911 46,896" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="682" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S3</text>
+  <text x="99" y="704" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">线索分派</text>
+  <text x="99" y="724" font-size="10.5" fill="#78859a" text-anchor="middle">主办 销售部</text>
+  <text x="99" y="740" font-size="9.8" fill="#8896a9" text-anchor="middle">assign:execute</text>
+  <line x1="40" y1="914" x2="2138" y2="914" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,917 152,917 152,1171 99,1186 46,1171" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="943" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S4</text>
+  <text x="99" y="965" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">背调</text>
+  <text x="99" y="985" font-size="10.5" fill="#78859a" text-anchor="middle">主办 销售部</text>
+  <text x="99" y="1001" font-size="9.8" fill="#8896a9" text-anchor="middle">diligence:run</text>
+  <line x1="40" y1="1189" x2="2138" y2="1189" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,1192 152,1192 152,1460 99,1475 46,1460" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="1218" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S5</text>
+  <text x="99" y="1240" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">商机跟进</text>
+  <text x="99" y="1260" font-size="10.5" fill="#78859a" text-anchor="middle">主办 销售部</text>
+  <text x="99" y="1276" font-size="9.8" fill="#8896a9" text-anchor="middle">draft:send</text>
+  <line x1="40" y1="1478" x2="2138" y2="1478" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,1481 152,1481 152,1808 99,1823 46,1808" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="1507" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S6</text>
+  <text x="99" y="1529" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">报价</text>
+  <text x="99" y="1549" font-size="10.5" fill="#78859a" text-anchor="middle">主办 销售部</text>
+  <text x="99" y="1565" font-size="9.8" fill="#8896a9" text-anchor="middle">quotation:create</text>
+  <line x1="40" y1="1826" x2="2138" y2="1826" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,1829 152,1829 152,1995 99,2010 46,1995" fill="#ffffff" stroke="#b9c9e2" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="1855" font-size="18" font-weight="700" fill="#2f6fed" text-anchor="middle">S7</text>
+  <text x="99" y="1877" font-size="15" font-weight="600" fill="#16202c" text-anchor="middle">寄样</text>
+  <text x="99" y="1897" font-size="10.5" fill="#78859a" text-anchor="middle">主办 销售部</text>
+  <text x="99" y="1913" font-size="9.8" fill="#8896a9" text-anchor="middle">sample:manage</text>
+  <line x1="40" y1="2013" x2="2138" y2="2013" stroke="#cdd7e6" stroke-width="1"/>
+  <polygon points="46,2016 152,2016 152,2256 99,2271 46,2256" fill="url(#spine)" stroke="#2f6fed" stroke-width="1.4" filter="url(#sh)"/>
+  <text x="99" y="2042" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">S8</text>
+  <text x="99" y="2064" font-size="15" font-weight="600" fill="#ffffff" text-anchor="middle">赢单</text>
+  <text x="99" y="2084" font-size="10.5" fill="#e6edff" text-anchor="middle">主办 上级确认</text>
+  <text x="99" y="2100" font-size="9.8" fill="#e6edff" text-anchor="middle">won:confirm</text>
+  <rect x="169" y="226" width="150" height="68" rx="10" fill="#ffffff" stroke="#9aa3b0" stroke-width="1.3" filter="url(sh)"/>
+  <text x="181" y="248" font-size="12.5" font-weight="700" fill="#17222f">询盘来源</text>
+  <text x="181" y="266" font-size="9.8" fill="#66748a">邮箱/LinkedIn/WhatsApp</text>
+  <text x="181" y="280" font-size="9.8" fill="#66748a">官网/展会/飞书转发</text>
+  <rect x="341" y="226" width="278" height="54" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="233" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="245" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">110</text>
+  <rect x="577" y="232" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="244" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="248" font-size="12.5" font-weight="700" fill="#4b2a92">采集 Agent（SG 前置区）</text>
+  <text x="353" y="266" font-size="9.8" fill="#6a4bb5">过滤·识别·域内查重·PII 合规</text>
+  <polygon points="480,300 619,331.5 480,363 341,331.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="480" y="329.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">能否判定？</text>
+  <text x="480" y="344.5" font-size="9.8" fill="#a1610f" text-anchor="middle">是 → 入库 / 否 → 整条舍弃</text>
+  <rect x="341" y="383" width="278" height="54" rx="10" fill="#fdecec" stroke="#d64545" stroke-width="1.3" filter="url(sh)"/>
+  <text x="353" y="405" font-size="12.5" font-weight="700" fill="#a12626">整条舍弃</text>
+  <text x="353" y="423" font-size="9.8" fill="#66748a">fail-closed</text>
+  <rect x="641" y="226" width="254" height="54" rx="10" fill="#ffffff" stroke="#5b95dd" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="649" y="233" width="30" height="16" rx="5" fill="#1a5cb8"/>
+  <text x="664" y="245" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">120</text>
+  <text x="685" y="248" font-size="12.5" font-weight="700" fill="#17222f">数据源登记 · 采集健康</text>
+  <text x="653" y="266" font-size="9.8" fill="#66748a">source:health 经理/主管</text>
+  <rect x="641" y="300" width="254" height="54" rx="10" fill="#ffffff" stroke="#5b95dd" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="649" y="307" width="30" height="16" rx="5" fill="#1a5cb8"/>
+  <text x="664" y="319" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">130</text>
+  <text x="685" y="322" font-size="12.5" font-weight="700" fill="#17222f">手动刷新采集</text>
+  <text x="653" y="340" font-size="9.8" fill="#66748a">collection:retry 经理/主管/专员</text>
+  <rect x="1217" y="226" width="228" height="68" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="233" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="245" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">150</text>
+  <text x="1261" y="248" font-size="12.5" font-weight="700" fill="#17222f">升级链顶端 · 合规终审</text>
+  <text x="1229" y="266" font-size="9.8" fill="#66748a">compliance:manage（销售线 deny）</text>
+  <text x="1229" y="280" font-size="9.8" fill="#66748a">rule:approve·countersign:decide</text>
+  <rect x="1899" y="226" width="228" height="68" rx="10" fill="#ffffff" stroke="#7b8798" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1907" y="233" width="30" height="16" rx="5" fill="#44506a"/>
+  <text x="1922" y="245" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">140</text>
+  <text x="1943" y="248" font-size="12.5" font-weight="700" fill="#17222f">采集 / 摆渡通道运维</text>
+  <text x="1911" y="266" font-size="9.8" fill="#66748a">ferry:manage·circuit_breaker</text>
+  <text x="1911" y="280" font-size="9.8" fill="#66748a">异常 escalate_admin</text>
+  <rect x="341" y="487" width="278" height="54" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="494" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="506" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">210</text>
+  <rect x="577" y="493" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="505" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="509" font-size="12.5" font-weight="700" fill="#4b2a92">三道关 Agent tripgate</text>
+  <text x="353" y="527" font-size="9.8" fill="#6a4bb5">置信度 · 查重 · 要素完整性</text>
+  <polygon points="480,561 619,592.5 480,624 341,592.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="480" y="590.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">判定不了？</text>
+  <text x="480" y="605.5" font-size="9.8" fill="#a1610f" text-anchor="middle">是 → 自动转人工 / 否 → AI 判定放行</text>
+  <rect x="641" y="487" width="254" height="68" rx="10" fill="#ffffff" stroke="#5b95dd" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="649" y="494" width="30" height="16" rx="5" fill="#1a5cb8"/>
+  <text x="664" y="506" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">220</text>
+  <text x="685" y="509" font-size="12.5" font-weight="700" fill="#17222f">人工改判</text>
+  <text x="653" y="527" font-size="9.8" fill="#66748a">inquiry:qualify 市场线全授</text>
+  <text x="653" y="541" font-size="9.8" fill="#66748a">确认改判 / 提交上级审核</text>
+  <rect x="641" y="575" width="254" height="54" rx="10" fill="#ffffff" stroke="#5b95dd" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="649" y="582" width="30" height="16" rx="5" fill="#1a5cb8"/>
+  <text x="664" y="594" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">230</text>
+  <text x="685" y="597" font-size="12.5" font-weight="700" fill="#17222f">有效询盘台账</text>
+  <text x="653" y="615" font-size="9.8" fill="#66748a">inquiry:view · 三道关回显</text>
+  <rect x="1217" y="487" width="228" height="54" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="494" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="506" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">240</text>
+  <text x="1261" y="509" font-size="12.5" font-weight="700" fill="#17222f">上级审核</text>
+  <text x="1229" y="527" font-size="9.8" fill="#66748a">review:approve 运营主管</text>
+  <rect x="341" y="679" width="278" height="68" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="686" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="698" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">310</text>
+  <rect x="577" y="685" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="697" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="701" font-size="12.5" font-weight="700" fill="#4b2a92">分派匹配 Agent</text>
+  <text x="353" y="719" font-size="9.8" fill="#6a4bb5">区域/产品线/语言/资深级/负载</text>
+  <text x="353" y="733" font-size="9.8" fill="#6a4bb5">无人工入口 + 5min 兜底补扫</text>
+  <rect x="641" y="679" width="254" height="54" rx="10" fill="#ffffff" stroke="#5b95dd" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="649" y="686" width="30" height="16" rx="5" fill="#1a5cb8"/>
+  <text x="664" y="698" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">340</text>
+  <text x="685" y="701" font-size="12.5" font-weight="700" fill="#17222f">S3 起移交销售部</text>
+  <text x="653" y="719" font-size="9.8" fill="#66748a">市场线只推进 S1-S2</text>
+  <polygon points="768,753 895,784.5 768,816 641,784.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="768" y="782.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">阶段归属门</text>
+  <text x="768" y="797.5" font-size="9.8" fill="#a1610f" text-anchor="middle">市场线越界 → 403 拦截</text>
+  <rect x="641" y="836" width="254" height="54" rx="10" fill="#fdecec" stroke="#d64545" stroke-width="1.3" filter="url(sh)"/>
+  <text x="653" y="858" font-size="12.5" font-weight="700" fill="#a12626">403 拦截</text>
+  <text x="653" y="876" font-size="9.8" fill="#66748a">STAGE_OUT_OF_SCOPE</text>
+  <rect x="917" y="679" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="686" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="698" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">320</text>
+  <text x="961" y="701" font-size="12.5" font-weight="700" fill="#17222f">认领公海</text>
+  <text x="929" y="719" font-size="9.8" fill="#66748a">ownership:claim 专员(self)</text>
+  <rect x="917" y="753" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="760" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="772" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">330</text>
+  <text x="961" y="775" font-size="12.5" font-weight="700" fill="#17222f">改派 · 回收</text>
+  <text x="929" y="793" font-size="9.8" fill="#66748a">assign:execute 经理/主管</text>
+  <rect x="1899" y="679" width="228" height="54" rx="10" fill="#ffffff" stroke="#7b8798" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1907" y="686" width="30" height="16" rx="5" fill="#44506a"/>
+  <text x="1922" y="698" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">350</text>
+  <text x="1943" y="701" font-size="12.5" font-weight="700" fill="#17222f">权限矩阵 · Agent 配置</text>
+  <text x="1911" y="719" font-size="9.8" fill="#66748a">role:edit·setting:edit·agent_policy</text>
+  <rect x="341" y="940" width="278" height="68" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="947" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="959" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">420</text>
+  <rect x="577" y="946" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="958" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="962" font-size="12.5" font-weight="700" fill="#4b2a92">背调 Agent diligence</text>
+  <text x="353" y="980" font-size="9.8" fill="#6a4bb5">取证 + Gemini · 绿/黄/红分层</text>
+  <text x="353" y="994" font-size="9.8" fill="#6a4bb5">剔除 PII · 报告必须保存</text>
+  <polygon points="480,1028 619,1059.5 480,1091 341,1059.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="480" y="1057.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">红线？</text>
+  <text x="480" y="1072.5" font-size="9.8" fill="#a1610f" text-anchor="middle">是 → 冻结+挂起转人工 / 否 → 放行</text>
+  <rect x="917" y="940" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="947" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="959" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">410</text>
+  <text x="961" y="962" font-size="12.5" font-weight="700" fill="#17222f">发起背调</text>
+  <text x="929" y="980" font-size="9.8" fill="#66748a">diligence:run 专员(self)</text>
+  <rect x="917" y="1014" width="278" height="68" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1021" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1033" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">430</text>
+  <text x="961" y="1036" font-size="12.5" font-weight="700" fill="#17222f">改判（主管+）</text>
+  <text x="929" y="1054" font-size="9.8" fill="#66748a">diligence:review · 理由必填</text>
+  <text x="929" y="1068" font-size="9.8" fill="#66748a">通过/不通过/提交上级/红线放行</text>
+  <polygon points="1056,1102 1195,1133.5 1056,1165 917,1133.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1056" y="1131.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">触达门</text>
+  <text x="1056" y="1146.5" font-size="9.8" fill="#a1610f" text-anchor="middle">仅 approved 放行 / 否则拦截</text>
+  <rect x="1217" y="940" width="228" height="54" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="947" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="959" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">440</text>
+  <text x="1261" y="962" font-size="12.5" font-weight="700" fill="#17222f">背调复核改判</text>
+  <text x="1229" y="980" font-size="9.8" fill="#66748a">diligence:review gm/owner</text>
+  <rect x="341" y="1215" width="278" height="68" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="1222" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="1234" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">510</text>
+  <rect x="577" y="1221" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="1233" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="1237" font-size="12.5" font-weight="700" fill="#4b2a92">草稿 Agent first_followup</text>
+  <text x="353" y="1255" font-size="9.8" fill="#6a4bb5">首响/多轮跟进 · 谈判助手</text>
+  <text x="353" y="1269" font-size="9.8" fill="#6a4bb5">只出草稿</text>
+  <rect x="917" y="1215" width="278" height="68" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1222" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1234" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">520</text>
+  <text x="961" y="1237" font-size="12.5" font-weight="700" fill="#17222f">草稿审定</text>
+  <text x="929" y="1255" font-size="9.8" fill="#66748a">draft:approve 主管(team)</text>
+  <text x="929" y="1269" font-size="9.8" fill="#66748a">承诺类须主管及以上</text>
+  <polygon points="1056,1303 1195,1334.5 1056,1366 917,1334.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1056" y="1332.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">发信前硬拦</text>
+  <text x="1056" y="1347.5" font-size="9.8" fill="#a1610f" text-anchor="middle">放行 → 发信 / 否则 OUTREACH_BLOCKED</text>
+  <rect x="917" y="1386" width="278" height="68" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1393" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1405" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">530</text>
+  <text x="961" y="1408" font-size="12.5" font-weight="700" fill="#17222f">发信</text>
+  <text x="929" y="1426" font-size="9.8" fill="#66748a">draft:send 专员(self)·归属/白名单</text>
+  <text x="929" y="1440" font-size="9.8" fill="#66748a">通道合规 consent</text>
+  <rect x="1899" y="1215" width="228" height="68" rx="10" fill="#ffffff" stroke="#7b8798" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1907" y="1222" width="30" height="16" rx="5" fill="#44506a"/>
+  <text x="1922" y="1234" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">540</text>
+  <text x="1943" y="1237" font-size="12.5" font-weight="700" fill="#17222f">护栏 · 风险闸门 · 对账</text>
+  <text x="1911" y="1255" font-size="9.8" fill="#66748a">guardrail:edit·risk_gate:edit</text>
+  <text x="1911" y="1269" font-size="9.8" fill="#66748a">funnel:reconcile·snapshot:rollback</text>
+  <rect x="341" y="1504" width="278" height="68" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="1511" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">620</text>
+  <rect x="577" y="1510" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="1522" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="1526" font-size="12.5" font-weight="700" fill="#4b2a92">报价辅助</text>
+  <text x="353" y="1544" font-size="9.8" fill="#6a4bb5">要素/关税/成本链</text>
+  <text x="353" y="1558" font-size="9.8" fill="#6a4bb5">关税命中 → block_manual</text>
+  <rect x="917" y="1504" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1511" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">610</text>
+  <text x="961" y="1526" font-size="12.5" font-weight="700" fill="#17222f">新建报价</text>
+  <text x="929" y="1544" font-size="9.8" fill="#66748a">quotation:create · 要素/成本链</text>
+  <rect x="917" y="1578" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1585" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1597" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">630</text>
+  <text x="961" y="1600" font-size="12.5" font-weight="700" fill="#17222f">提交送审</text>
+  <text x="929" y="1618" font-size="9.8" fill="#66748a">quotation:submit</text>
+  <polygon points="1056,1652 1195,1690 1056,1728 917,1690" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1056" y="1681.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">审批档位？</text>
+  <text x="1056" y="1696.5" font-size="9.8" fill="#a1610f" text-anchor="middle">≤5%自决 / 5-10%主管</text>
+  <text x="1056" y="1709.5" font-size="9.8" fill="#a1610f" text-anchor="middle">&gt;10%·≥50k·高风险→经理+gm</text>
+  <rect x="917" y="1748" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1755" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1767" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">640</text>
+  <text x="961" y="1770" font-size="12.5" font-weight="700" fill="#17222f">主管审批</text>
+  <text x="929" y="1788" font-size="9.8" fill="#66748a">supervisor 档 · 严格上级</text>
+  <rect x="1217" y="1504" width="228" height="54" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="1511" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">650</text>
+  <text x="1261" y="1526" font-size="12.5" font-weight="700" fill="#17222f">经理 + gm 终审</text>
+  <text x="1229" y="1544" font-size="9.8" fill="#66748a">quotation:approve</text>
+  <rect x="1467" y="1504" width="194" height="68" rx="10" fill="#f0fbfa" stroke="#2bb5a8" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1475" y="1511" width="30" height="16" rx="5" fill="#0f766e"/>
+  <text x="1490" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">660</text>
+  <rect x="1619" y="1510" width="34" height="16" rx="8" fill="#0f766e"/>
+  <text x="1636" y="1522" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">飞书</text>
+  <text x="1511" y="1526" font-size="12.5" font-weight="700" fill="#17222f">财务会签（必签）</text>
+  <text x="1479" y="1544" font-size="9.8" fill="#66748a">核价/退税/关税口径</text>
+  <text x="1479" y="1558" font-size="9.8" fill="#66748a">飞书私信 → 同意/否决+理由</text>
+  <rect x="1683" y="1504" width="194" height="68" rx="10" fill="#f0fbfa" stroke="#2bb5a8" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1691" y="1511" width="30" height="16" rx="5" fill="#be185d"/>
+  <text x="1706" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">670</text>
+  <rect x="1835" y="1510" width="34" height="16" rx="8" fill="#0f766e"/>
+  <text x="1852" y="1522" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">飞书</text>
+  <text x="1727" y="1526" font-size="12.5" font-weight="700" fill="#17222f">产品会签（非标追加）</text>
+  <text x="1695" y="1544" font-size="9.8" fill="#66748a">评估设计方案与核算成本</text>
+  <text x="1695" y="1558" font-size="9.8" fill="#66748a">飞书私信 → 同意/否决+理由</text>
+  <rect x="1899" y="1504" width="228" height="54" rx="10" fill="#ffffff" stroke="#7b8798" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1907" y="1511" width="30" height="16" rx="5" fill="#44506a"/>
+  <text x="1922" y="1523" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">680</text>
+  <text x="1943" y="1526" font-size="12.5" font-weight="700" fill="#17222f">代录外部会签结论</text>
+  <text x="1911" y="1544" font-size="9.8" fill="#66748a">gm/owner/system_admin 依飞书回录</text>
+  <rect x="341" y="1852" width="278" height="54" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="1859" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="1871" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">720</text>
+  <rect x="577" y="1858" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="1870" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="1874" font-size="12.5" font-weight="700" fill="#4b2a92">寄样跟进 sample_followup</text>
+  <text x="353" y="1892" font-size="9.8" fill="#6a4bb5">节点提醒与跟进文案</text>
+  <rect x="917" y="1852" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="1859" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="1871" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">710</text>
+  <text x="961" y="1874" font-size="12.5" font-weight="700" fill="#17222f">寄样登记 + 物流凭证</text>
+  <text x="929" y="1892" font-size="9.8" fill="#66748a">sample:manage 销售线三级</text>
+  <polygon points="1056,1926 1195,1957.5 1056,1989 917,1957.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1056" y="1955.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">寄样凭证门</text>
+  <text x="1056" y="1970.5" font-size="9.8" fill="#a1610f" text-anchor="middle">凭证齐 → S8 / 缺 → 补</text>
+  <rect x="1899" y="1852" width="228" height="68" rx="10" fill="#ffffff" stroke="#7b8798" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1907" y="1859" width="30" height="16" rx="5" fill="#44506a"/>
+  <text x="1922" y="1871" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">730</text>
+  <text x="1943" y="1874" font-size="12.5" font-weight="700" fill="#17222f">审计留痕与导出</text>
+  <text x="1911" y="1892" font-size="9.8" fill="#66748a">audit:view / audit:export</text>
+  <text x="1911" y="1906" font-size="9.8" fill="#66748a">agent_audit_event trace_id</text>
+  <rect x="341" y="2039" width="278" height="54" rx="10" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.8" filter="url(glow)"/>
+  <rect x="349" y="2046" width="30" height="16" rx="5" fill="#6633cc"/>
+  <text x="364" y="2058" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">840</text>
+  <rect x="577" y="2045" width="34" height="16" rx="8" fill="#7c4dcc"/>
+  <text x="594" y="2057" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">自动</text>
+  <text x="385" y="2061" font-size="12.5" font-weight="700" fill="#4b2a92">预警建议 advisory · BI</text>
+  <text x="353" y="2079" font-size="9.8" fill="#6a4bb5">建议卡未采纳不产生写动作</text>
+  <rect x="917" y="2039" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="2046" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="2058" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">810</text>
+  <text x="961" y="2061" font-size="12.5" font-weight="700" fill="#17222f">标记赢单</text>
+  <text x="929" y="2079" font-size="9.8" fill="#66748a">赢单表单必传 PI / 合同凭证</text>
+  <polygon points="1056,2113 1195,2144.5 1056,2176 917,2144.5" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6" filter="url(#sh)"/>
+  <text x="1056" y="2142.5" font-size="12.5" font-weight="700" fill="#8c4a08" text-anchor="middle">赢单 6 项门禁？</text>
+  <text x="1056" y="2157.5" font-size="9.8" fill="#a1610f" text-anchor="middle">全通过 → 确认赢单 / 缺项 → 回退</text>
+  <rect x="917" y="2196" width="278" height="54" rx="10" fill="#ffffff" stroke="#31a06f" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="925" y="2203" width="30" height="16" rx="5" fill="#0d7048"/>
+  <text x="940" y="2215" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">830</text>
+  <text x="961" y="2218" font-size="12.5" font-weight="700" fill="#17222f">丢单唤醒 / 复活</text>
+  <text x="929" y="2236" font-size="9.8" fill="#66748a">丢单只允许人工标记，自动一律拒</text>
+  <rect x="1217" y="2039" width="228" height="54" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="2046" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="2058" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">820</text>
+  <text x="1261" y="2061" font-size="12.5" font-weight="700" fill="#17222f">确认赢单</text>
+  <text x="1229" y="2079" font-size="9.8" fill="#66748a">won:confirm（销售专员 deny）</text>
+  <rect x="1217" y="2113" width="228" height="54" rx="10" fill="#fdecec" stroke="#d64545" stroke-width="1.3" filter="url(sh)"/>
+  <text x="1229" y="2135" font-size="12.5" font-weight="700" fill="#a12626">赢单归档</text>
+  <text x="1229" y="2153" font-size="9.8" fill="#66748a">漏斗 S8 收口</text>
+  <rect x="1217" y="2187" width="228" height="54" rx="10" fill="#fffdf6" stroke="#cba32a" stroke-width="1.3" filter="url(sh)"/>
+  <rect x="1225" y="2194" width="30" height="16" rx="5" fill="#8a6a10"/>
+  <text x="1240" y="2206" font-size="10" font-weight="700" fill="#ffffff" text-anchor="middle">850</text>
+  <text x="1261" y="2209" font-size="12.5" font-weight="700" fill="#17222f">采纳经营预警</text>
+  <text x="1229" y="2227" font-size="9.8" fill="#66748a">advisory:decide · M4-06 仅确认知悉</text>
+  <polyline points="319.0,260.0 330.0,260.0 330.0,214.0 330.0,214.0 330.0,253.0 341.0,253.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="480.0,280.0 480.0,300.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,331.5 630.0,331.5 630.0,217.0 630.0,217.0 630.0,253.0 641.0,253.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="480.0,363.0 480.0,383.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="768.0,280.0 768.0,300.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1899.0,260.0 1888.0,260.0 1888.0,220.0 630.0,220.0 630.0,253.0 619.0,253.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="480.0,541.0 480.0,561.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,592.5 630.0,592.5 630.0,475.0 630.0,475.0 630.0,521.0 641.0,521.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="619.0,592.5 630.0,592.5 630.0,478.0 630.0,478.0 630.0,602.0 641.0,602.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="768.0,555.0 768.0,575.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="895.0,521.0 906.0,521.0 906.0,481.0 1206.0,481.0 1206.0,514.0 1217.0,514.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="641.0,602.0 630.0,602.0 630.0,475.0 630.0,475.0 630.0,713.0 619.0,713.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,713.0 630.0,713.0 630.0,670.0 906.0,670.0 906.0,706.0 917.0,706.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="1056.0,733.0 1056.0,753.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="768.0,733.0 768.0,753.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="768.0,816.0 768.0,836.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1056.0,807.0 1056.0,940.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="917.0,967.0 906.0,967.0 906.0,934.0 630.0,934.0 630.0,974.0 619.0,974.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="480.0,1008.0 480.0,1028.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,1059.5 630.0,1059.5 630.0,928.0 906.0,928.0 906.0,1048.0 917.0,1048.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="619.0,1059.5 630.0,1059.5 630.0,931.0 906.0,931.0 906.0,1133.5 917.0,1133.5" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="1195.0,1048.0 1206.0,1048.0 1206.0,934.0 1206.0,934.0 1206.0,967.0 1217.0,967.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="917.0,1133.5 906.0,1133.5 906.0,928.0 630.0,928.0 630.0,1249.0 619.0,1249.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,1249.0 630.0,1249.0 630.0,1206.0 906.0,1206.0 906.0,1249.0 917.0,1249.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="1056.0,1283.0 1056.0,1303.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1056.0,1366.0 1056.0,1386.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,1334.5 1206.0,1334.5 1206.0,1209.0 1206.0,1209.0 1206.0,1133.5 917.0,1133.5" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1056.0,1454.0 1056.0,1504.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="917.0,1531.0 906.0,1531.0 906.0,1492.0 630.0,1492.0 630.0,1538.0 619.0,1538.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,1538.0 630.0,1538.0 630.0,1495.0 906.0,1495.0 906.0,1605.0 917.0,1605.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="1056.0,1632.0 1056.0,1652.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1056.0,1728.0 1056.0,1748.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,1690.0 1206.0,1690.0 1206.0,1498.0 1206.0,1498.0 1206.0,1531.0 1217.0,1531.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,1775.0 1206.0,1775.0 1206.0,1492.0 1456.0,1492.0 1456.0,1538.0 1467.0,1538.0" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mext)"/>
+  <polyline points="1445.0,1531.0 1456.0,1531.0 1456.0,1495.0 1456.0,1495.0 1456.0,1538.0 1467.0,1538.0" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mext)"/>
+  <polyline points="1661.0,1538.0 1672.0,1538.0 1672.0,1498.0 1672.0,1498.0 1672.0,1538.0 1683.0,1538.0" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mext)"/>
+  <polyline points="1877.0,1538.0 1888.0,1538.0 1888.0,1492.0 1888.0,1492.0 1888.0,1531.0 1899.0,1531.0" fill="none" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mext)"/>
+  <polyline points="1467.0,1538.0 1456.0,1538.0 1456.0,1495.0 1206.0,1495.0 1206.0,1531.0 1195.0,1531.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1683.0,1538.0 1672.0,1538.0 1672.0,1498.0 1206.0,1498.0 1206.0,1531.0 1195.0,1531.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1217.0,1531.0 1206.0,1531.0 1206.0,1492.0 1206.0,1492.0 1206.0,1531.0 1195.0,1531.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1899.0,1531.0 1888.0,1531.0 1888.0,1495.0 1206.0,1495.0 1206.0,1879.0 1195.0,1879.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1056.0,1906.0 1056.0,1926.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,1879.0 630.0,1879.0 630.0,1846.0 906.0,1846.0 906.0,1879.0 917.0,1879.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <polyline points="1056.0,1989.0 1056.0,2039.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1056.0,2093.0 1056.0,2113.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,2144.5 1206.0,2144.5 1206.0,2027.0 1206.0,2027.0 1206.0,2066.0 1217.0,2066.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,2144.5 1206.0,2144.5 1206.0,2030.0 1206.0,2030.0 1206.0,2066.0 917.0,2066.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1056.0,2176.0 1056.0,2196.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="1195.0,2223.0 1206.0,2223.0 1206.0,2033.0 1206.0,2033.0 1206.0,2066.0 917.0,2066.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
+  <polyline points="1331.0,2093.0 1331.0,2113.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
+  <polyline points="619.0,2066.0 630.0,2066.0 630.0,2027.0 1206.0,2027.0 1206.0,2214.0 1217.0,2214.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
+  <rect x="40" y="2296" width="683.3333333333334" height="234" rx="14" fill="#ffffff" stroke="#dbe2ec" stroke-width="1.3" filter="url(#sh)"/>
+  <rect x="40" y="2296" width="6" height="234" rx="3" fill="#1a5cb8"/>
+  <text x="62" y="2330" font-size="15.5" font-weight="700" fill="#1a5cb8">授权模型：role 定职能 · class 定范围</text>
+  <text x="62" y="2356" font-size="11.8" fill="#2c3646">· capability 绑 role，PermissionGuard 每请求实时读 icap_role_permission</text>
+  <text x="62" y="2378" font-size="11.8" fill="#2c3646">· 数据范围绑 person.class + 组织树：company / dept / team / self</text>
+  <text x="62" y="2400" font-size="11.8" fill="#2c3646">· 多条 allow 取 clampByRank（更窄一档），只收紧不放宽</text>
+  <text x="62" y="2422" font-size="11.8" fill="#2c3646">· deny 优先：兼任角色自带 deny 即生效</text>
+  <text x="62" y="2444" font-size="11.8" fill="#2c3646">· 一人 = 1 主角色 + 至多 2 兼任，只在本部门线内向下兼</text>
+  <text x="62" y="2466" font-size="11.8" fill="#2c3646">· 全开旁路：system_admin / gm / owner 前端全可见可操作</text>
+  <text x="62" y="2488" font-size="11.8" fill="#2c3646">· 升级链：专员→主管→经理→gm→owner；系统异常固定 system_admin</text>
+  <text x="62" y="2510" font-size="11.8" fill="#2c3646">· 9 角色：owner/gm/system_admin + 市场线 3 + 销售线 3</text>
+  <rect x="747.3333333333334" y="2296" width="683.3333333333334" height="234" rx="14" fill="#ffffff" stroke="#dbe2ec" stroke-width="1.3" filter="url(#sh)"/>
+  <rect x="747.3333333333334" y="2296" width="6" height="234" rx="3" fill="#6633cc"/>
+  <text x="769.3333333333334" y="2330" font-size="15.5" font-weight="700" fill="#6633cc">AI 各环节作用与人机边界（PRD 8.4）</text>
+  <text x="769.3333333333334" y="2356" font-size="11.8" fill="#2c3646">· S1 采集：过滤/识别/查重/PII 合规，判不了整条舍弃（fail-closed）</text>
+  <text x="769.3333333333334" y="2378" font-size="11.8" fill="#2c3646">· S2 审核：三道关判定；判不了自动挂起转人工（人工不再发起）</text>
+  <text x="769.3333333333334" y="2400" font-size="11.8" fill="#2c3646">· S3 分派：按业务画像自动匹配，无人工入口，5 分钟兜底补扫</text>
+  <text x="769.3333333333334" y="2422" font-size="11.8" fill="#2c3646">· S4 背调：绿/黄/红分层，红线只提示不自动放行，须上级改判</text>
+  <text x="769.3333333333334" y="2444" font-size="11.8" fill="#2c3646">· S5 跟进：只出草稿，100% 人工审定后才可发送，发信前再过触达门</text>
+  <text x="769.3333333333334" y="2466" font-size="11.8" fill="#2c3646">· S6 报价：辅助要素/关税/成本链；承诺类与赢单必须上级确认</text>
+  <text x="769.3333333333334" y="2488" font-size="11.8" fill="#2c3646">· S7/S8：寄样提醒、预警建议；建议卡未采纳不产生写动作</text>
+  <text x="769.3333333333334" y="2510" font-size="11.8" fill="#2c3646">· 自动动作全写 agent_audit_event，trace_id 全链路留痕</text>
+  <rect x="1454.6666666666667" y="2296" width="683.3333333333334" height="234" rx="14" fill="#ffffff" stroke="#dbe2ec" stroke-width="1.3" filter="url(#sh)"/>
+  <rect x="1454.6666666666667" y="2296" width="6" height="234" rx="3" fill="#b42318"/>
+  <text x="1476.6666666666667" y="2330" font-size="15.5" font-weight="700" fill="#b42318">外部会签（财务 / 产品）与权限审视发现</text>
+  <text x="1476.6666666666667" y="2356" font-size="11.8" fill="#2c3646">· 会签不新增系统角色：由 quotation_signer 指派，只有否决/放行权</text>
+  <text x="1476.6666666666667" y="2378" font-size="11.8" fill="#2c3646">· 财务对所有报价必签；非标产品追加产品会签（产品经理/产品部经理）</text>
+  <text x="1476.6666666666667" y="2400" font-size="11.8" fill="#2c3646">· 外部会签人无系统账号：飞书私信通知 → 回复同意/否决+理由</text>
+  <text x="1476.6666666666667" y="2422" font-size="11.8" fill="#2c3646">· 结论仅 gm/owner/system_admin 依飞书回复代为回录（防越权代签）</text>
+  <text x="1476.6666666666667" y="2444" font-size="11.8" fill="#2c3646">① won:confirm 未授 sales_manager，赢单仅主管/gm/owner 可确认，建议补授</text>
+  <text x="1476.6666666666667" y="2466" font-size="11.8" fill="#2c3646">② inquiry:assign 仍授市场经理+系统管理员，与 100% Agent 自动分派并存</text>
+  <text x="1476.6666666666667" y="2488" font-size="11.8" fill="#2c3646">③ advisory:decide 不含 sales_supervisor：M1 可见卡但不可采纳</text>
+  <text x="1476.6666666666667" y="2510" font-size="11.8" fill="#2c3646">④ compliance:manage 显式 deny 整个销售线（防自证）</text>
+  <rect x="40" y="2552" width="2098" height="106" rx="14" fill="#ffffff" stroke="#dbe2ec" stroke-width="1.2" filter="url(#sh)"/>
+  <text x="64" y="2586" font-size="15.5" font-weight="700" fill="#12203a">图例</text>
+  <rect x="136" y="2568" width="30" height="20" rx="6" fill="#ffffff" stroke="#5b95dd" stroke-width="1.6"/>
+  <text x="174" y="2583" font-size="12" fill="#2c3646">人工步骤（编号 + capability/角色）</text>
+  <rect x="404" y="2568" width="30" height="20" rx="6" fill="#f6f0ff" stroke="#8b5cf6" stroke-width="1.6"/>
+  <text x="442" y="2583" font-size="12" fill="#2c3646">AI 自动步骤（光晕 +「自动」）</text>
+  <rect x="672" y="2568" width="30" height="20" rx="6" fill="#f0fbfa" stroke="#2bb5a8" stroke-width="1.6"/>
+  <text x="710" y="2583" font-size="12" fill="#2c3646">外部会签（飞书通知/反馈）</text>
+  <polygon points="955,2568 970,2578 955,2588 940,2578" fill="#fff7ef" stroke="#e07a1f" stroke-width="1.6"/>
+  <text x="978" y="2583" font-size="12" fill="#2c3646">判断菱形（是/否/分支）</text>
+  <rect x="1208" y="2568" width="30" height="20" rx="6" fill="#fdecec" stroke="#d64545" stroke-width="1.6"/>
+  <text x="1246" y="2583" font-size="12" fill="#2c3646">终止 / 拦截节点</text>
+  <line x1="136" y1="2618" x2="168" y2="2618" stroke="#3b6fd4" stroke-width="1.8"/>
+  <text x="176" y="2622" font-size="12" fill="#2c3646">主流程</text>
+  <line x1="466" y1="2618" x2="498" y2="2618" stroke="#7c4dcc" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="506" y="2622" font-size="12" fill="#2c3646">AI 产出 → 人工</text>
+  <line x1="796" y1="2618" x2="828" y2="2618" stroke="#d64545" stroke-width="1.8" stroke-dasharray="7 4"/>
+  <text x="836" y="2622" font-size="12" fill="#2c3646">反馈回路（回退/驳回/转人工/异常/复活）</text>
+  <line x1="1126" y1="2618" x2="1158" y2="2618" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <text x="1166" y="2622" font-size="12" fill="#2c3646">外部会签飞书链路</text>
+  <text x="2122" y="2646" font-size="11.5" fill="#78859a" text-anchor="end">口径来源：domain rbac/roles.ts · funnel · quotation/approval.ts（档位+会签）· toolbox.ts（赢单6项）· followup（触达门）· feishu.service（外部会签）；live 表 icap_role_permission · agent_model_config · quotation_signer</text>
+</svg>

@@ -36,5 +36,10 @@ packages/db/generated/
 
 # debug artifacts / IDE（自测脚本的浏览器截图、IDE 本地缓存、临时文件）
 .selftest/**/*.png
+.selftest/_*
+.selftest/*backup*.csv
+.selftest/*backup*.txt
+/*.png
+docs/~$*
 .qoder/
 临时.txt

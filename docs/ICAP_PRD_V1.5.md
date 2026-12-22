@@ -148,7 +148,7 @@ owner=治理与终审兜底（角色授予/回收的最终批准、无上级时�
 | 审计 audit.view                                                 | deny           | deny           | deny               | deny        | deny             | deny               | allow       | allow | allow        |
 | 系统设置 settings.view / rbac.edit / 会话踢除 / 认证策略                  | deny           | deny           | deny               | deny        | deny             | deny               | rbac 终审批准   | deny  | allow        |
 
-> **会签口径（V1.4 评审补全，不新增角色）**：财务/法务/技术三类会签**不作为独立角色**（与 V1.4 角色枚举拆分为 9 角色无关——owner 是身份角色，duty_tag 是节点属性），而是 `approval_flow` 上的**审批节点属性**（节点类型=业务上级 / 职能会签），由 `icap_user` 上的**职能标签 duty_tag ∈ {finance, legal, tech}**（M8 用户管理可维护，可空）指定处理人；无职能标签人时该节点自动升级至 sales_manager/gm（gm 本人即归属人时升级 owner）并留痕"缺职能会签人"告警。**会签人不承担业务归属，只有否决/放行权**；职能标签的授予与撤销仅 system_admin 可写并审计。
+> **会签口径（报价审批重构后，不新增角色）**：会签**不作为独立角色**（与 9 角色枚举无关），而是 `approval_flow` 上的**审批节点属性**（节点类型=业务上级 / 会签）。报价审批重构（迁移 0059）**取消 `icap_user.duty_tag` 职能标签**，改为：会签需求由报价单 `product_type` 驱动——**finance 财务对所有报价必签、product 产品仅非标（non_standard）加签**（legal/tech 会签彻底取消）；处理人由 **`quotation_signer` 表按职能指定的系统账号**（M9-11 系统设置维护，复用 `setting:edit`，仅 system_admin）确定，而非人员标签；节点创建后经**飞书推送会签提醒**（尽力投递，未绑定/失败不阻断）。无指定账号时该节点自动升级至 sales_manager/gm/owner 并留痕"缺会签人"告警。**会签人不承担业务归属，只有否决/放行权**。
 
 ## 3.4 身份数据边界（V1.3 新增）
 
@@ -158,7 +158,7 @@ owner=治理与终审兜底（角色授予/回收的最终批准、无上级时�
 
 - **ICAP 自建用户、角色与权限表**（与人事表同库 ICAP_pg，`icap_` 前缀区分）：
 
-  - `icap_user`：用户ID、username、password_hash（**Argon2id 优先，备选 bcrypt cost≥12**，见第七章身份与认证）、must_change_password、状态（启用/停用）、person_ref（→ICAP_pg.person 只读引用）、feishu_open_id（绑定）、super_id（ICAP 业务层级，自引用）、**duty_tag（职能会签标签 finance/legal/tech，可空，V1.4 新增）**、分派画像（语言/区域/产品线/资深/负载上限）、最近登录；
+  - `icap_user`：用户ID、username、password_hash（**Argon2id 优先，备选 bcrypt cost≥12**，见第七章身份与认证）、must_change_password、状态（启用/停用）、person_ref（→ICAP_pg.person 只读引用）、feishu_open_id（绑定）、super_id（ICAP 业务层级，自引用）、分派画像（语言/区域/产品线/资深/负载上限）、最近登录（报价审批重构后 duty_tag 职能标签列已删除，会签人改由 quotation_signer 指定）；
   - `icap_role` / `icap_user_role`：9 角色（含 system_admin，owner 与 gm 分设）定义与用户-角色绑定；
   - `icap_role_permission`：角色×能力点×effect×scope 矩阵（M8-04 判定唯一事实源）；
 
@@ -407,7 +407,7 @@ ICAP 共 **10 个**功能模块，覆盖"登录入口→采集→转化→经营
 | M3-03-04 | 谈判助手                 | AI 助手：价格底线护栏（低于底线禁止生成承诺）、让步策略与交换条件建议（数量/账期/交期换价格）、多语言谈判话术（引用 M7-05）、客户异议应对；仅辅助不对外自动发送；谈判纪要结构化沉淀                                                                                                                   | 报价+沟通+底线配置        | 谈判建议+纪要       | P2                   |
 | M3-03-05 | 汇率与利润测算              | 报价载入汇率服务换算多币种；利润测算（成本/运费/保费/退税/利润）内部视图脱敏；不覆盖已批准版本                                                                                                                                                                 | 汇率+成本参数           | 测算表           | P2                   |
 | M3-03-06 | 成本构成与税则校验（V1.4 评审新增） | 报价内部成本链完整建模：采购含税价−退税额（HS 退税率）+运保费+目的国关税/税费+佣金/平台费 → 落地成本与毛利率；缺成本项时仅出"待核价"标记、**AI 禁止生成或补全任何价格/税率数字**；DDP/DAP 或含目的国税费条款时按（HS×目的国）查反倾销/反补贴税率与制裁管制清单，命中→阻断自动发送并转技术+法务会签，税表缺失/过期→强制人工确认（不静默放行）；税率/退税率引用 M7 已验证条目并留版本快照 | 商品成本+HS+目的国+M7 税则 | 成本视图+校验结论+会签单 | P1（成本链）/P2（反倾销表自动校验） |
-| M3-03-07 | 职能会签节点（V1.4 评审新增）    | 审批流支持**业务上级审批 + 职能会签**双层：会签节点（财务/法务/技术）由 `icap_user.duty_tag` 指定处理人，不新增角色（见 3.3 会签口径）；会签可否决、不改归属、不承担单据所有权；缺职能会签人自动升级 sales_manager/gm 并告警；会签意见与快照全量留痕                                                             | 报价/PI/条款变更        | 会签结果+留痕       | P1（财务/法务）/P2（技术）     |
+| M3-03-07 | 会签节点（报价审批重构后）    | 审批流支持**业务上级审批 + 会签**双层：会签需求由报价单 `product_type` 驱动（finance 必签 / product 非标加签，legal/tech 取消），处理人由 `quotation_signer` 指定系统账号（M9-11 维护）而非人员标签，不新增角色（见 3.3 会签口径）；会签可否决、不改归属、不承担单据所有权；缺指定会签人自动升级 sales_manager/gm/owner 并告警；会签意见与快照全量留痕                                                             | 报价/PI/条款变更        | 会签结果+留痕       | P1（财务）/非标加签产品     |
 
 ### M3-04 寄样（P2）
 
@@ -621,9 +621,9 @@ ICAP 共 **10 个**功能模块，覆盖"登录入口→采集→转化→经营
 | 背调报告 BackgroundReport      | 报告ID、客户ID、方案/渠道、8 层证据、绿黄红评级、来源+时间戳、审核状态(待审核/确认可开发/改判)、PDF 引用                                                                                                                                                                                                                                               | 多对 1：客户                                                       |
 | 工作日历 WorkCalendar（V1.4 新增） | 日期、类型（工作日/周休/法定假/调休补班）、时区、每日工作时段起止、维护人、生效版本                                                                                                                                                                                                                                                                | SLA/停滞/预警/看板的唯一计时基准（M6-08）；供所有工作小时计算                          |
 | 人事 Person（只读引用）            | 人员ID、姓名、部门（ICAP_pg.person/department，公司人事行政主数据，**不由 ICAP 维护**）                                                                                                                                                                                                                                             | ICAP 用户表 person_ref 指向；仅展示与开通选择                               |
-| ICAP 用户 User               | 用户ID、username、password_hash(**Argon2id/bcrypt≥12** + 算法版本)、must_change_password、角色绑定(9 角色含 system_admin，owner/gm 分设)、super_id(业务层级)、状态、person_ref(→ICAP_pg.person 只读)、feishu_open_id、**duty_tag(finance/legal/tech，职能会签标签，V1.4 新增)**、已验证联系方式(P2)、**登录失败计数/锁定至(P2 可 Redis 化)**、最近登录、分派画像(语言/区域/产品线/资深/负载上限) | 自建表 icap_user；层级树自引用；1 对多：归属客户/下级；M9-01/04/05 认证与重置数据源；飞书一一对应 |
+| ICAP 用户 User               | 用户ID、username、password_hash(**Argon2id/bcrypt≥12** + 算法版本)、must_change_password、角色绑定(9 角色含 system_admin，owner/gm 分设)、super_id(业务层级)、状态、person_ref(→ICAP_pg.person 只读)、feishu_open_id、已验证联系方式(P2)、**登录失败计数/锁定至(P2 可 Redis 化)**、最近登录、分派画像(语言/区域/产品线/资深/负载上限)（报价审批重构后 duty_tag 职能标签已删除） | 自建表 icap_user；层级树自引用；1 对多：归属客户/下级；M9-01/04/05 认证与重置数据源；飞书一一对应 |
 | 归属 Ownership               | 客户/询盘ID、公海/私海、owner_person_id(**归属唯一权威源**)、owner_source、保护期起止、回收记录                                                                                                                                                                                                                                         | N:1 User；索引支撑可见范围过滤；变更事件同步 Inquiry 投影列                        |
-| 审批流 ApprovalFlow           | 单据ID、类型、**节点类型(业务上级 / 职能会签 finance·legal·tech，V1.4 新增)**、处理人、结论、意见、阈值快照、SLA、升级记录                                                                                                                                                                                                                           | 支撑 3.3 会签口径与 M3-03-03/07；自决单据亦生成"已审批(自决)"记录                   |
+| 审批流 ApprovalFlow           | 单据ID、类型、**节点类型(业务上级 supervisor / 会签 countersign，signer_function=finance 必签/product 非标加签，账号取 quotation_signer)**、处理人、结论、意见、阈值快照、SLA、升级记录                                                                                                                                                                                                                           | 支撑 3.3 会签口径与 M3-03-03/07；自决单据亦生成"已审批(自决)"记录                   |
 | 角色权限 RolePermission        | 角色编码(9 角色含 system_admin，owner/gm 分设)、能力点、effect、scope、更新时间；唯一键(角色,能力)；deny 优先；**多角色按 3.2 判定式合成**                                                                                                                                                                                                           | ICAP 自建权限表；供 M8-04 判定                                         |
 | 规则 RulePrompt              | 规则ID、类型(八类)、规则文本(=prompt)、结构化阈值、强键集合、版本、启用开关、更新人、试算报告引用                                                                                                                                                                                                                                                    | 供 M6 治理；DB CHECK 约束                                           |
 | 采集源 CollectionSource       | 源ID、渠道类型、地域节点、接入方式、授权状态、健康度、限流配额、最近拉取                                                                                                                                                                                                                                                                      | 供 M2-04/M8-01                                                 |
@@ -646,7 +646,7 @@ ICAP 共 **10 个**功能模块，覆盖"登录入口→采集→转化→经营
 | 画像/背调 Agent   | 公开数据采集、快调报告生成 | 报告审核"确认可开发"、红线处置、改判                                                                        |
 | 分派匹配 Agent    | 匹配分与理由输出      | 规则兜底优先；改派/认领由人执行                                                                           |
 | 首响/跟进草稿 Agent | 草稿生成、SOP 到期任务 | 审定发送（100%）、承诺类内容强制审定                                                                       |
-| 报价/PI Agent   | 草稿与要素补全       | 审批流（折扣/金额/付款风险）+ 职能会签（财务/法务/技术）、版本锁定；**缺成本项禁止生成/补全任何价格与税率数字（出"待核价"标记）**；反倾销/制裁命中或税表过期一律转人工 |
+| 报价/PI Agent   | 草稿与要素补全       | 审批流（折扣/金额/付款风险）+ 会签（财务必签/产品非标加签）、版本锁定；**缺成本项禁止生成/补全任何价格与税率数字（出"待核价"标记）**；反倾销/制裁命中或税表过期一律转人工 |
 | 谈判助手 Agent    | 建议与话术         | 底线护栏系统强制；对外承诺由人发出                                                                          |
 | 洞察/预警 Agent   | 报告与建议卡生成      | 建议采纳确认后才生成任务                                                                               |
 
