@@ -1,5 +1,7 @@
 // 由 apps/web/src/nav/menu.ts（V2.1 编号唯一事实源）生成 ProcessOn 思维导图 V2.1 .pos 文件。
 // 样式沿用 V1.4：depth1 紫底分支、depth2 蓝底主题、depth3 橙底页面、depth4 米底功能点。
+// 【已废弃】本脚本不保留任何手写说明节点，会整体覆写 V2.1.pos；V2.1 思维导图请跑
+//   node .selftest/gen_mindmap_v2_1.mjs（以用户手工的 V2.0-1.pos 为基线，说明零丢失）。
 // 运行：node .selftest/gen_mindmap_v2.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
