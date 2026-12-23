@@ -665,66 +665,126 @@
   <polyline points="1426.0,2833.0 1426.0,2855.0" fill="none" stroke="#3b6fd4" stroke-width="1.5" marker-end="url(#mflow)"/>
   <polyline points="1323.0,2888.0 1316.0,2888.0 1316.0,640.0 1051.0,640.0 1051.0,700.0 953.0,700.0 953.0,708.0" fill="none" stroke="#d64545" stroke-width="1.6" stroke-dasharray="7 4" marker-end="url(#mfb)"/>
   <polyline points="427.0,2653.5 430.0,2653.5 430.0,2413.0 1770.0,2413.0 1770.0,2513.0 1865.0,2513.0 1865.0,2521.0" fill="none" stroke="#7c4dcc" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#mai)"/>
-  <text x="311.0" y="531.5" font-size="9.4" fill="#d64545" text-anchor="start" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">否·舍弃</text>
-  <text x="438.5" y="230.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">是·低置信转人工</text>
-  <text x="646.0" y="246.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">通道保障</text>
-  <text x="544.0" y="636.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">规则生效</text>
-  <text x="439.5" y="652.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">S1→S2</text>
-  <text x="439.5" y="668.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">是·挂起转人工</text>
-  <text x="643.0" y="684.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">否·AI 放行</text>
-  <text x="640.5" y="652.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">提交上级</text>
-  <text x="846.0" y="636.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">审核通过</text>
-  <text x="546.0" y="525.5" font-size="9.4" fill="#d64545" text-anchor="start" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">挂起件</text>
-  <text x="643.5" y="924.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">合格 → 分派</text>
-  <text x="749.0" y="940.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">自动分派</text>
-  <text x="990.5" y="956.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">无人认领落公海</text>
-  <text x="1427.0" y="924.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">改派/回收后再认领</text>
-  <text x="1540.5" y="940.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">升级改派</text>
-  <text x="1189.0" y="1131.5" font-size="9.4" fill="#3b6fd4" text-anchor="start" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">接手 → 背调</text>
-  <text x="1518.5" y="1122.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">是·冻结待审批</text>
-  <text x="875.0" y="1138.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">需人工复核</text>
-  <text x="748.5" y="1154.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">非红线放行</text>
-  <text x="2070.0" y="1106.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">法务结论回写</text>
-  <text x="1649.5" y="1138.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">提交上级</text>
-  <text x="1968.0" y="1138.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">争议升级</text>
-  <text x="1533.5" y="1154.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">红线解除</text>
-  <text x="752.0" y="1410.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">确认可开发</text>
-  <text x="875.0" y="1426.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">否·转人工审定</text>
-  <text x="874.5" y="972.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">是·超时预警</text>
-  <text x="1311.0" y="1410.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">审定放行</text>
-  <text x="1189.0" y="1788.5" font-size="9.4" fill="#3b6fd4" text-anchor="start" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">S5→S6</text>
-  <text x="1181.0" y="1170.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">未确认 → 拦截</text>
-  <text x="1517.5" y="1755.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">税则命中</text>
-  <text x="874.0" y="1771.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">主管档</text>
-  <text x="989.5" y="1787.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">经理+gm 档</text>
-  <text x="1540.0" y="1739.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">升档</text>
-  <text x="1960.0" y="1771.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">进入会签</text>
-  <text x="2177.5" y="1739.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">进入会签</text>
-  <text x="2702.0" y="1739.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">非标追加</text>
-  <text x="2490.5" y="1787.0" font-size="9.4" fill="#0f766e" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">飞书回复→代录</text>
-  <text x="1849.0" y="1835.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">否决 → 回草稿</text>
-  <text x="1533.5" y="1803.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">驳回 → 回草稿</text>
-  <text x="1956.0" y="1851.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">拦截 → 改条款</text>
-  <text x="1425.5" y="1442.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">退 S6→S5</text>
-  <text x="1738.0" y="2091.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">全放行 → approved</text>
-  <text x="1738.5" y="2361.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">免样 → S6→S8</text>
-  <text x="992.5" y="2123.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">寄出</text>
-  <text x="747.0" y="2091.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">催反馈</text>
-  <text x="1311.5" y="2139.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">样品结果</text>
-  <text x="1313.0" y="1739.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">失败→S7→S6 重报价</text>
-  <text x="1309.5" y="2377.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">通过 → 赢单</text>
-  <text x="1542.0" y="972.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">停滞 → 回收</text>
-  <text x="873.0" y="2393.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">全通过</text>
-  <text x="750.5" y="2377.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">缺项 → 补凭证</text>
-  <text x="746.0" y="2724.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">判丢单</text>
-  <text x="1651.5" y="2377.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">验证通过</text>
-  <text x="1970.0" y="2377.0" font-size="9.4" fill="#3b6fd4" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">置 S8 归档</text>
-  <text x="1310.5" y="2724.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">上级不认可</text>
-  <text x="1540.0" y="2724.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">不通过</text>
-  <text x="1424.5" y="2756.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">退回申诉</text>
-  <text x="1431.0" y="2847.5" font-size="9.4" fill="#3b6fd4" text-anchor="start" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">复核通过</text>
-  <text x="1183.5" y="636.0" font-size="9.4" fill="#d64545" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">唤醒 → 新一轮漏斗</text>
-  <text x="1100.0" y="2409.0" font-size="9.4" fill="#7c4dcc" text-anchor="middle" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">建议卡</text>
+  <text x="311.0" y="531.5" font-size="9.4" text-anchor="start" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">否·舍弃</text>
+  <text x="311.0" y="531.5" font-size="9.4" text-anchor="start" fill="#d64545">否·舍弃</text>
+  <text x="438.5" y="230.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">是·低置信转人工</text>
+  <text x="438.5" y="230.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">是·低置信转人工</text>
+  <text x="646.0" y="246.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">通道保障</text>
+  <text x="646.0" y="246.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">通道保障</text>
+  <text x="544.0" y="636.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">规则生效</text>
+  <text x="544.0" y="636.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">规则生效</text>
+  <text x="439.5" y="652.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">S1→S2</text>
+  <text x="439.5" y="652.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">S1→S2</text>
+  <text x="439.5" y="668.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">是·挂起转人工</text>
+  <text x="439.5" y="668.0" font-size="9.4" text-anchor="middle" fill="#d64545">是·挂起转人工</text>
+  <text x="643.0" y="684.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">否·AI 放行</text>
+  <text x="643.0" y="684.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">否·AI 放行</text>
+  <text x="640.5" y="652.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">提交上级</text>
+  <text x="640.5" y="652.0" font-size="9.4" text-anchor="middle" fill="#d64545">提交上级</text>
+  <text x="846.0" y="636.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">审核通过</text>
+  <text x="846.0" y="636.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">审核通过</text>
+  <text x="546.0" y="525.5" font-size="9.4" text-anchor="start" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">挂起件</text>
+  <text x="546.0" y="525.5" font-size="9.4" text-anchor="start" fill="#d64545">挂起件</text>
+  <text x="643.5" y="924.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">合格 → 分派</text>
+  <text x="643.5" y="924.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">合格 → 分派</text>
+  <text x="749.0" y="940.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">自动分派</text>
+  <text x="749.0" y="940.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">自动分派</text>
+  <text x="990.5" y="956.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">无人认领落公海</text>
+  <text x="990.5" y="956.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">无人认领落公海</text>
+  <text x="1427.0" y="924.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">改派/回收后再认领</text>
+  <text x="1427.0" y="924.0" font-size="9.4" text-anchor="middle" fill="#d64545">改派/回收后再认领</text>
+  <text x="1540.5" y="940.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">升级改派</text>
+  <text x="1540.5" y="940.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">升级改派</text>
+  <text x="1189.0" y="1131.5" font-size="9.4" text-anchor="start" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">接手 → 背调</text>
+  <text x="1189.0" y="1131.5" font-size="9.4" text-anchor="start" fill="#3b6fd4">接手 → 背调</text>
+  <text x="1518.5" y="1122.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">是·冻结待审批</text>
+  <text x="1518.5" y="1122.0" font-size="9.4" text-anchor="middle" fill="#0f766e">是·冻结待审批</text>
+  <text x="875.0" y="1138.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">需人工复核</text>
+  <text x="875.0" y="1138.0" font-size="9.4" text-anchor="middle" fill="#d64545">需人工复核</text>
+  <text x="748.5" y="1154.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">非红线放行</text>
+  <text x="748.5" y="1154.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">非红线放行</text>
+  <text x="2070.0" y="1106.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">法务结论回写</text>
+  <text x="2070.0" y="1106.0" font-size="9.4" text-anchor="middle" fill="#0f766e">法务结论回写</text>
+  <text x="1649.5" y="1138.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">提交上级</text>
+  <text x="1649.5" y="1138.0" font-size="9.4" text-anchor="middle" fill="#d64545">提交上级</text>
+  <text x="1968.0" y="1138.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">争议升级</text>
+  <text x="1968.0" y="1138.0" font-size="9.4" text-anchor="middle" fill="#d64545">争议升级</text>
+  <text x="1533.5" y="1154.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">红线解除</text>
+  <text x="1533.5" y="1154.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">红线解除</text>
+  <text x="752.0" y="1410.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">确认可开发</text>
+  <text x="752.0" y="1410.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">确认可开发</text>
+  <text x="875.0" y="1426.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">否·转人工审定</text>
+  <text x="875.0" y="1426.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">否·转人工审定</text>
+  <text x="874.5" y="972.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">是·超时预警</text>
+  <text x="874.5" y="972.0" font-size="9.4" text-anchor="middle" fill="#d64545">是·超时预警</text>
+  <text x="1311.0" y="1410.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">审定放行</text>
+  <text x="1311.0" y="1410.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">审定放行</text>
+  <text x="1189.0" y="1788.5" font-size="9.4" text-anchor="start" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">S5→S6</text>
+  <text x="1189.0" y="1788.5" font-size="9.4" text-anchor="start" fill="#3b6fd4">S5→S6</text>
+  <text x="1181.0" y="1170.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">未确认 → 拦截</text>
+  <text x="1181.0" y="1170.0" font-size="9.4" text-anchor="middle" fill="#d64545">未确认 → 拦截</text>
+  <text x="1517.5" y="1755.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">税则命中</text>
+  <text x="1517.5" y="1755.0" font-size="9.4" text-anchor="middle" fill="#0f766e">税则命中</text>
+  <text x="874.0" y="1771.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">主管档</text>
+  <text x="874.0" y="1771.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">主管档</text>
+  <text x="989.5" y="1787.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">经理+gm 档</text>
+  <text x="989.5" y="1787.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">经理+gm 档</text>
+  <text x="1540.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">升档</text>
+  <text x="1540.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">升档</text>
+  <text x="1960.0" y="1771.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">进入会签</text>
+  <text x="1960.0" y="1771.0" font-size="9.4" text-anchor="middle" fill="#0f766e">进入会签</text>
+  <text x="2177.5" y="1739.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">进入会签</text>
+  <text x="2177.5" y="1739.0" font-size="9.4" text-anchor="middle" fill="#0f766e">进入会签</text>
+  <text x="2702.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">非标追加</text>
+  <text x="2702.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="#0f766e">非标追加</text>
+  <text x="2490.5" y="1787.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">飞书回复→代录</text>
+  <text x="2490.5" y="1787.0" font-size="9.4" text-anchor="middle" fill="#0f766e">飞书回复→代录</text>
+  <text x="1849.0" y="1835.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">否决 → 回草稿</text>
+  <text x="1849.0" y="1835.0" font-size="9.4" text-anchor="middle" fill="#d64545">否决 → 回草稿</text>
+  <text x="1533.5" y="1803.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">驳回 → 回草稿</text>
+  <text x="1533.5" y="1803.0" font-size="9.4" text-anchor="middle" fill="#d64545">驳回 → 回草稿</text>
+  <text x="1956.0" y="1851.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">拦截 → 改条款</text>
+  <text x="1956.0" y="1851.0" font-size="9.4" text-anchor="middle" fill="#d64545">拦截 → 改条款</text>
+  <text x="1425.5" y="1442.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">退 S6→S5</text>
+  <text x="1425.5" y="1442.0" font-size="9.4" text-anchor="middle" fill="#d64545">退 S6→S5</text>
+  <text x="1738.0" y="2091.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">全放行 → approved</text>
+  <text x="1738.0" y="2091.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">全放行 → approved</text>
+  <text x="1738.5" y="2361.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">免样 → S6→S8</text>
+  <text x="1738.5" y="2361.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">免样 → S6→S8</text>
+  <text x="992.5" y="2123.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">寄出</text>
+  <text x="992.5" y="2123.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">寄出</text>
+  <text x="747.0" y="2091.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">催反馈</text>
+  <text x="747.0" y="2091.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">催反馈</text>
+  <text x="1311.5" y="2139.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">样品结果</text>
+  <text x="1311.5" y="2139.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">样品结果</text>
+  <text x="1313.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">失败→S7→S6 重报价</text>
+  <text x="1313.0" y="1739.0" font-size="9.4" text-anchor="middle" fill="#d64545">失败→S7→S6 重报价</text>
+  <text x="1309.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">通过 → 赢单</text>
+  <text x="1309.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">通过 → 赢单</text>
+  <text x="1542.0" y="972.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">停滞 → 回收</text>
+  <text x="1542.0" y="972.0" font-size="9.4" text-anchor="middle" fill="#d64545">停滞 → 回收</text>
+  <text x="873.0" y="2393.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">全通过</text>
+  <text x="873.0" y="2393.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">全通过</text>
+  <text x="750.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">缺项 → 补凭证</text>
+  <text x="750.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="#d64545">缺项 → 补凭证</text>
+  <text x="746.0" y="2724.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">判丢单</text>
+  <text x="746.0" y="2724.0" font-size="9.4" text-anchor="middle" fill="#d64545">判丢单</text>
+  <text x="1651.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">验证通过</text>
+  <text x="1651.5" y="2377.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">验证通过</text>
+  <text x="1970.0" y="2377.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">置 S8 归档</text>
+  <text x="1970.0" y="2377.0" font-size="9.4" text-anchor="middle" fill="#3b6fd4">置 S8 归档</text>
+  <text x="1310.5" y="2724.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">上级不认可</text>
+  <text x="1310.5" y="2724.0" font-size="9.4" text-anchor="middle" fill="#d64545">上级不认可</text>
+  <text x="1540.0" y="2724.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">不通过</text>
+  <text x="1540.0" y="2724.0" font-size="9.4" text-anchor="middle" fill="#d64545">不通过</text>
+  <text x="1424.5" y="2756.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">退回申诉</text>
+  <text x="1424.5" y="2756.0" font-size="9.4" text-anchor="middle" fill="#d64545">退回申诉</text>
+  <text x="1431.0" y="2847.5" font-size="9.4" text-anchor="start" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">复核通过</text>
+  <text x="1431.0" y="2847.5" font-size="9.4" text-anchor="start" fill="#3b6fd4">复核通过</text>
+  <text x="1183.5" y="636.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">唤醒 → 新一轮漏斗</text>
+  <text x="1183.5" y="636.0" font-size="9.4" text-anchor="middle" fill="#d64545">唤醒 → 新一轮漏斗</text>
+  <text x="1100.0" y="2409.0" font-size="9.4" text-anchor="middle" fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">建议卡</text>
+  <text x="1100.0" y="2409.0" font-size="9.4" text-anchor="middle" fill="#7c4dcc">建议卡</text>
   <text x="2399" y="296" font-size="10.5" font-weight="700" fill="#b42318" opacity="0.9">※ 境外采集前置链路</text>
   <text x="2399" y="311" font-size="10.5" font-weight="700" fill="#b42318" opacity="0.9">SG 采集 → Agent 审核</text>
   <text x="2399" y="326" font-size="10.5" font-weight="700" fill="#b42318" opacity="0.9">全量摆渡回广州入库</text>

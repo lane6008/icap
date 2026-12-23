@@ -502,7 +502,11 @@ drawn.forEach(({ e, r }) => {
 });
 drawn.forEach(({ e, r }) => {
   if (!r.lab) return;
-  push(`  <text x="${r.lab.x.toFixed(1)}" y="${r.lab.y.toFixed(1)}" font-size="9.4" fill="${STROKE[e.ty][0]}" text-anchor="${r.lab.a}" stroke="#f8fafc" stroke-width="3.4" paint-order="stroke">${esc(e.lb)}</text>`);
+  // 描边光晕用「先描边副本 + 后实心副本」两层实现：paint-order 属 SVG2，WPS / librsvg / CairoSVG 等
+  // 只实现 SVG1.1 的渲染器会先 fill 后 stroke，近白描边会把 9.4px 字形整个吞掉（标签发白）。
+  const at = `x="${r.lab.x.toFixed(1)}" y="${r.lab.y.toFixed(1)}" font-size="9.4" text-anchor="${r.lab.a}"`;
+  push(`  <text ${at} fill="none" stroke="#f8fafc" stroke-width="3.4" stroke-linejoin="round">${esc(e.lb)}</text>`);
+  push(`  <text ${at} fill="${STROKE[e.ty][0]}">${esc(e.lb)}</text>`);
 });
 NOTES.forEach((nt) => {
   nt.lines.forEach((s, i) => push(`  <text x="${nt.x}" y="${nt.y0 + i * 15}" font-size="10.5" font-weight="700" fill="#b42318" opacity="0.9">${esc(s)}</text>`));
