@@ -32,7 +32,7 @@ const specMaster = read('apps/web/src/nav/specs/master.ts'); // 0080 后会签�
 const conv = read('apps/web/src/nav/specs/conversion.ts');
 const shared = read('apps/web/src/nav/specs/shared.ts');
 const labels = read('apps/web/src/pages/ops/labels.ts');
-const sdd = read('docs/ICAP_SDD_V2.2.md');
+const sdd = read('docs/ICAP_SDD_V3.0.md');
 
 // ── A. 迁移 0059（去 duty_tag / 增 product_type / signer_function / quotation_signer）──
 check('A1 icap_user 去 duty_tag（DROP COLUMN）', /ALTER TABLE icap_user DROP COLUMN IF EXISTS duty_tag/.test(mig));

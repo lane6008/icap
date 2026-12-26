@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
-const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V2.2.md`;
+const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V3.0.md`;
 const mt = readFileSync(`${ROOT}/apps/web/src/nav/menu.ts`, 'utf8');
 
 // 解析：一级 key+title → 二级 code+title → 三级 code+title+status

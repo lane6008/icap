@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const api = readFileSync(`${ROOT}/.selftest/api_inventory.out.txt`, 'utf8');
 const perm = readFileSync(`${ROOT}/.selftest/perm_inventory.out.txt`, 'utf8');
-const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V2.2.md`, 'utf8').split(/\r?\n/);
+const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V3.0.md`, 'utf8').split(/\r?\n/);
 
 // 1) 路由声明的能力点
 const routeCaps = new Set();

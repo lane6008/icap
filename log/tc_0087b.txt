@@ -1,0 +1,65 @@
+﻿
+> icap@0.1.0 typecheck E:\0-Qoder\0-ICAP
+> turbo run typecheck
+
+
+   • turbo 2.11.14
+   • Packages in scope: @icap/agent-core, @icap/api, @icap/contracts, @icap/crawler-worker, @icap/db, @icap/domain, @icap/web
+   • Running typecheck in 7 packages
+   • Remote caching disabled
+
+@icap/db:typecheck: cache hit, replaying logs 433997106574ffb2
+@icap/web:typecheck: cache miss, executing 53bd5d41a8838518
+@icap/db:typecheck: 
+@icap/db:typecheck: > @icap/db@0.1.0 typecheck E:\0-Qoder\0-ICAP\packages\db
+@icap/db:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/db:typecheck: 
+@icap/contracts:typecheck: cache hit, replaying logs fbbb56b5686bd467
+@icap/contracts:typecheck: 
+@icap/contracts:typecheck: > @icap/contracts@0.1.0 typecheck E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/contracts:typecheck: 
+@icap/domain:typecheck: cache hit, replaying logs 1a328ee5321216b1
+@icap/db:build: cache hit, replaying logs a73260a67304ac1d
+@icap/domain:typecheck: 
+@icap/domain:typecheck: > @icap/domain@0.1.0 typecheck E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/domain:typecheck: 
+@icap/db:build: 
+@icap/db:build: > @icap/db@0.1.0 build E:\0-Qoder\0-ICAP\packages\db
+@icap/db:build: > tsc -p tsconfig.json
+@icap/db:build: 
+@icap/contracts:build: cache hit, replaying logs 65ac6f984f505c63
+@icap/contracts:build: 
+@icap/contracts:build: > @icap/contracts@0.1.0 build E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:build: > tsc -p tsconfig.json
+@icap/contracts:build: 
+@icap/domain:build: cache hit, replaying logs 1f07bc1ee48d8d0f
+@icap/domain:build: 
+@icap/domain:build: > @icap/domain@0.1.0 build E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:build: > tsc -p tsconfig.json
+@icap/domain:build: 
+@icap/crawler-worker:typecheck: cache hit, replaying logs d6e36b6e0667e2fb
+@icap/api:typecheck: cache miss, executing 0e6d0f04d8a3e1eb
+@icap/crawler-worker:typecheck: 
+@icap/crawler-worker:typecheck: > @icap/crawler-worker@0.1.0 typecheck E:\0-Qoder\0-ICAP\apps\crawler-worker
+@icap/crawler-worker:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/crawler-worker:typecheck: 
+@icap/agent-core:typecheck: cache hit, replaying logs 304ea7c61e5859b3
+@icap/agent-core:typecheck: 
+@icap/agent-core:typecheck: > @icap/agent-core@0.1.0 typecheck E:\0-Qoder\0-ICAP\apps\agent-core
+@icap/agent-core:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/agent-core:typecheck: 
+@icap/web:typecheck: 
+@icap/web:typecheck: > @icap/web@0.1.0 typecheck E:\0-Qoder\0-ICAP\apps\web
+@icap/web:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/web:typecheck: 
+@icap/api:typecheck: 
+@icap/api:typecheck: > @icap/api@0.1.0 typecheck E:\0-Qoder\0-ICAP\apps\icap-api
+@icap/api:typecheck: > tsc -p tsconfig.json --noEmit
+@icap/api:typecheck: 
+
+ Tasks:    10 successful, 10 total
+Cached:    8 cached, 10 total
+  Time:    6.464s 
+

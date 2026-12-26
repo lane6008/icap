@@ -1,2 +1,8 @@
-显示文案残留编号 0 处
-
+显示文案残留编号 7 处
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/panels/FollowupDemoPanel.tsx:356  title={`沟通质检（M3-04-06 演示）：自动项通过 ${qaPassCount} / ${qaItems.length}`}
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/panels/LeadRuleDemoPanel.tsx:19  <DemoShell title="SOP 演示：线索等级规则试算（MOQ 达成与工艺可替代性）" subtitle="对应表2 第1项（WP-01）。此处参数仅作本地试算，不修改正式 M6-03 规则" readOnly={readOnly}>
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/panels/TimeoutDemoPanel.tsx:15  <DemoShell title="SOP 演示：十连环前密后疏节奏与 S5 超时参数预览" subtitle="对应表2 第6项节奏参数（WP-06）。保存只更新本地演示排期参数，不修改正式 M6-06 超时规则" readOnly={readOnly}>
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/panels/WonDemoPanel.tsx:289  <Card size="small" title={`停滞分桶与一键派整改任务（M3-07-05 演示，当前 ${stagnationRows.length} 条预警）`}>
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/panels/WonDemoPanel.tsx:302  <Button type="link" size="small" onClick={() => { dispatchWarningTask(r.caseId, `【停滞整改】${r.title}`, r.detail); message.success('已派发整改任务到销售工作台（M1-02）演示
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/store.ts:476  return { ok: false, message: '折扣超过 5% 须至少填写一项「让步交换条件」（当前为硬约束演示参数，可在 M6-09 演示参数卡关闭硬约束）。' };
+e:/0-Qoder/0-ICAP/apps/web/src/demo/sop/store.ts:500  return { ok: true, message: `已提交演示报价审批（${explain.tierLabel}），可到 M1-04 或本页「演示审批中心」处理。` };

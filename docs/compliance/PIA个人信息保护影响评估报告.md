@@ -27,7 +27,7 @@
 
 - **合法性**：处理基于合同必要 + 正当利益 + 明示同意（员工告知同意见 ICAP-COMP-NOTICE-001）；
   跨境法定路径见 ICAP-COMP-EXPORT-001，未确认前不启用真实数据出境。
-- **正当性**：仅采集业务必需的公开/半公开企业信息，遵循数据最小化（M6-01 强制项
+- **正当性**：仅采集业务必需的公开/半公开企业信息，遵循数据最小化（`M6-01` 强制项
   `dataMinimization`、`authorizedAccountsOnly`、`honorPlatformTerms` 由 domain 校验且不可关闭）。
 - **必要性**：采集过滤规则对噪声/比价/货代/钓鱼做阈值过滤；采集节奏由数据源侧
   逐渠道的自动采集间隔（`collection_source.config.pullIntervalMin`，单位分钟）约束，

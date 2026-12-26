@@ -29,6 +29,7 @@ import { BiFunnelPage } from './bi/BiFunnelPage.js';
 import { BiOperationsPage } from './bi/BiOperationsPage.js';
 import { BiSalesPage } from './bi/BiSalesPage.js';
 import { ExternalImportPage } from './bi/ExternalImportPage.js';
+import { SopDemoSlot } from '../demo/sop/SopDemoSlot.js';
 
 export function FeaturePage() {
   const { moduleKey, itemKey } = useParams();
@@ -120,6 +121,8 @@ export function FeaturePage() {
           </Card>
         </>
       ) : null}
+
+      <SopDemoSlot itemCode={item.code} readOnly={readOnly} />
     </div>
   );
 }

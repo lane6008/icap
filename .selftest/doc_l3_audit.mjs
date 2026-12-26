@@ -4,7 +4,7 @@ const ROOT = 'e:/0-Qoder/0-ICAP';
 const mt = fs.readFileSync(`${ROOT}/apps/web/src/nav/menu.ts`, 'utf8');
 const map = new Map();
 for (const m of mt.matchAll(/\{\s*code:\s*'(M\d+-\d+-\d+)',\s*title:\s*'([^']+)'/g)) map.set(m[1], m[2]);
-const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V2.2.md`;
+const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V3.0.md`;
 const lines = fs.readFileSync(target, 'utf8').split(/\r?\n/);
 const out = [];
 let inL3List = false;

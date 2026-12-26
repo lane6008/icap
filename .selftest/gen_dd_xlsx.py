@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""生成 ICAP_DD_V2.2.xlsx《ICAP_数据字典 V2.2》。
+"""生成 ICAP_DD_V3.0.xlsx《ICAP_数据字典 V3.0》。
 
 数据源（唯一事实源）：
   .selftest/schema_dump.json  ← node .selftest/dump_schema.mjs（PostgreSQL 实库 ICAP_pg，migration 至 0087）
   .selftest/dd_aux.json       ← node .selftest/dd_data.mjs（角色/能力点/菜单编号/物化视图/取值域释义）
-运行：python .selftest/gen_dd_xlsx.py  →  docs/ICAP_DD_V2.2.xlsx
+运行：python .selftest/gen_dd_xlsx.py  →  docs/ICAP_DD_V3.0.xlsx
 """
 import json
 import re
@@ -15,7 +15,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "docs" / "ICAP_DD_V2.2.xlsx"
+OUT = ROOT / "docs" / "ICAP_DD_V3.0.xlsx"
 
 schema = json.loads((ROOT / ".selftest" / "schema_dump.json").read_text("utf-8"))
 aux = json.loads((ROOT / ".selftest" / "dd_aux.json").read_text("utf-8"))
@@ -140,20 +140,20 @@ ws.title = "说明"
 ws.sheet_view.showGridLines = False
 ws.column_dimensions["A"].width = 26
 ws.column_dimensions["B"].width = 96
-ws.cell(row=1, column=1, value="ICAP 数据字典 V2.2").font = Font(name="微软雅黑", size=20, bold=True, color="1F4E79")
-ws.cell(row=2, column=1, value="ICAP Data Dictionary V2.2").font = Font(name="微软雅黑", size=11, italic=True, color="808080")
+ws.cell(row=1, column=1, value="ICAP 数据字典 V3.0").font = Font(name="微软雅黑", size=20, bold=True, color="1F4E79")
+ws.cell(row=2, column=1, value="ICAP Data Dictionary V3.0").font = Font(name="微软雅黑", size=11, italic=True, color="808080")
 
 DB = (schema.get("dbinfo") or [{}])[0]
 
 info = [
-    ("文档编号", "ICAP-DD-V2.2"),
+    ("文档编号", "ICAP-DD-V3.0"),
     ("系统名称", "ICAP · 外贸询盘转化智能平台（Inquiry Conversion Agent Platform）"),
-    ("版本 / 日期", "V2.2 / 2026-12-25"),
+    ("版本 / 日期", "V3.0 / 2026-12-26"),
     ("数据来源", f"PostgreSQL {DB.get('pgver', '')} 实库 {DB.get('db', '')}（schema=public），migration {MIG_FIRST}..{MIG_LAST} 共 {MIG_N} 条全部已应用"),
     ("采集方式", "node .selftest/dump_schema.mjs → schema_dump.json；node .selftest/dd_data.mjs → dd_aux.json；本表由 python .selftest/gen_dd_xlsx.py 生成，可整体重跑复核"),
-    ("编号口径", f"模块编号 V2.2（沿用 V2.1 编号体系，不改模块/页面号）：一级 M1..M11 = 应用左侧一级导航顺序；二级 M<模块>-<页面序号> = items 数组序；三级 M<模块>-<页面序号>-<功能序号> = features 数组序（页面自上而下区块）。唯一事实源 apps/web/src/nav/menu.ts，当前 {len(MOD_CN)} 模块 / {len(aux['pages'])} 页 / {sum(p['featureCount'] for p in aux['pages'])} 功能点"),
-    ("同批交付", "docs/ICAP_SDD_V2.2.md、docs/ICAP系统设计思维导图V2.2.pos（版本号不变、原位同步）、docs/ICAP_UTM_V2.1.md（仅术语同步）、docs/ICAP_PRD_V2.2.md、docs/ICAP_PDP_V1.1.md、packages/db/migrations/0057_module_renumber_v2.sql + 0077_module_renumber_v2_1.sql + 0085_term_lost_cn_shudan.sql"),
-    ("关联文档", "docs/ICAP_PRD_V2.2.md（需求，正文沿用 V1.4/V1.5 旧编号，换算表见其开头）、docs/ICAP_PDP_V1.1.md（设计原则，同口径）、docs/compliance/*（合规基线与出境字段清单）"),
+    ("编号口径", f"模块编号沿用 V2.1 编号体系（V3.0 文档版本）：一级 M1..M11 = 应用左侧一级导航顺序；二级 M<模块>-<页面序号> = items 数组序；三级 M<模块>-<页面序号>-<功能序号> = features 数组序（页面自上而下区块）。唯一事实源 apps/web/src/nav/menu.ts，当前 {len(MOD_CN)} 模块 / {len(aux['pages'])} 页 / {sum(p['featureCount'] for p in aux['pages'])} 功能点"),
+    ("同批交付", "docs/ICAP_SDD_V3.0.md、docs/ICAP系统设计思维导图V3.0.pos、docs/ICAP_询盘转化8级漏斗_13泳道流程图V3.0.svg/.png、docs/ICAP_PRD_V3.0.md、docs/ICAP_SAD代码结构说明V3.0.md、docs/ICAP_UTM_V2.1.md（版本不变）、docs/ICAP_PDP_V1.1.md（版本不变）"),
+    ("关联文档", "docs/ICAP_PRD_V3.0.md（需求，正文采用现行编号并附历史对照表）、docs/ICAP_PDP_V1.1.md（设计原则，正文保留旧编号）、docs/compliance/*（合规基线与出境字段清单）"),
 ]
 r = 4
 for k, v in info:
@@ -209,6 +209,7 @@ notes = [
     ("已知缺口", "person 表缺表级注释（57 表中唯一），已在 SDD §13.3 记为下次迁移补齐项；本表其中文名依据 0001/0002 迁移脚注推导。"),
     ("V2.1 编号口径", "表/列注释中的模块编号已于 migration 0077 按 V2.1 导航顺序重写（M6 规则页归位、原 M8/M9/M10 平移为 M9/M10/M11）；库内快照存于 icap_setting(key='module.numbering')，校验脚本 .selftest/db_code_scan.mjs。"),
     ("V2.2 术语口径", "中文业务用词「丢单」已于 migration 0085 全量归一为「输单」（表/列注释 + 既有留痕文本），英文枚举与列名保持 `lost` 不变，取值域、CHECK 约束、接口契约零变化；本表注释列直接反映归一后的库内文本。"),
+    ("V3.0 版本说明", "本轮六件套统一升版 V3.0（思维导图/泳道图/PRD/SDD/DD/SAD），无新增数据库迁移；库内 icap_setting(key='module.numbering') 快照仍为 migration 0087 写入的 V2.2（64 页 / 228 功能点），文档升版不改写库内历史快照。"),
 ]
 for k, v in notes:
     ws.cell(row=r, column=1, value=k).font = KEY_FONT

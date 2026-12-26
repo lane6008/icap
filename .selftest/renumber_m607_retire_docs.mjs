@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WRITE = process.argv.includes('--write');
-const FILES = ['docs/ICAP_SDD_V2.2.md', 'docs/ICAP_UTM_V2.1.md', 'docs/ICAP_项目代码结构说明V2.1.md'];
+// 注：V3.0 升版后 V2.2 SDD 与 V2.1 代码结构说明已移入 docs/归档文件/，此处改指归档路径，避免重跑时在 docs/ 根生成游离 V2.2 文件。
+const FILES = ['docs/归档文件/ICAP_SDD_V2.2.md', 'docs/ICAP_UTM_V2.1.md', 'docs/归档文件/ICAP_项目代码结构说明V2.1.md'];
 
 const PAGE = { '06': '06', '07': '06', '08': '07', '09': '08', 10: '09' };
 const FEAT_FROM_07 = { '01': '02', '02': '01', '03': '05' };

@@ -1,4 +1,4 @@
 合法编号 303 个：一级 11（M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11）二级 64 三级 228
-扫描文件 331 个（docs=off，留档文档 (ICAP_PRD_V1\.5|ICAP_PRD_V2\.1|ICAP_PDP_V1\.0|ICAP_PDP_V1\.1|ICAP_SDD_V2\.0|ICAP_UTM_V2\.0|新加坡采集审核与跨境摆渡详解_V1\.0)\.md$ 除外）
+扫描文件 363 个（docs=on，留档文档 (ICAP_PRD_V1\.5|ICAP_PRD_V2\.1|ICAP_PDP_V1\.0|ICAP_PDP_V1\.1|ICAP_SDD_V2\.0|ICAP_UTM_V2\.0|新加坡采集审核与跨境摆渡详解_V1\.0)\.md$ 除外）
 
 非法/越界编号 0 种：

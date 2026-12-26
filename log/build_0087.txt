@@ -1,0 +1,64 @@
+﻿
+> icap@0.1.0 build E:\0-Qoder\0-ICAP
+> turbo run build
+
+
+   • turbo 2.11.14
+   • Packages in scope: @icap/agent-core, @icap/api, @icap/contracts, @icap/crawler-worker, @icap/db, @icap/domain, @icap/web
+   • Running build in 7 packages
+   • Remote caching disabled
+
+@icap/web:build: cache miss, executing 5621ced8a71e6762
+@icap/db:build: cache hit, replaying logs a73260a67304ac1d
+@icap/db:build: 
+@icap/db:build: > @icap/db@0.1.0 build E:\0-Qoder\0-ICAP\packages\db
+@icap/db:build: > tsc -p tsconfig.json
+@icap/db:build: 
+@icap/contracts:build: cache hit, replaying logs 65ac6f984f505c63
+@icap/contracts:build: 
+@icap/contracts:build: > @icap/contracts@0.1.0 build E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:build: > tsc -p tsconfig.json
+@icap/contracts:build: 
+@icap/domain:build: cache hit, replaying logs 1f07bc1ee48d8d0f
+@icap/domain:build: 
+@icap/domain:build: > @icap/domain@0.1.0 build E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:build: > tsc -p tsconfig.json
+@icap/domain:build: 
+@icap/api:build: cache miss, executing 3521b4ffceb630ce
+@icap/agent-core:build: cache miss, executing 1889dcec3694a86b
+@icap/crawler-worker:build: cache miss, executing 25570100613aef1b
+@icap/web:build: 
+@icap/web:build: > @icap/web@0.1.0 build E:\0-Qoder\0-ICAP\apps\web
+@icap/web:build: > vite build
+@icap/web:build: 
+@icap/api:build: 
+@icap/api:build: > @icap/api@0.1.0 build E:\0-Qoder\0-ICAP\apps\icap-api
+@icap/api:build: > tsc -p tsconfig.json
+@icap/api:build: 
+@icap/agent-core:build: 
+@icap/agent-core:build: > @icap/agent-core@0.1.0 build E:\0-Qoder\0-ICAP\apps\agent-core
+@icap/agent-core:build: > tsc -p tsconfig.json
+@icap/agent-core:build: 
+@icap/crawler-worker:build: 
+@icap/crawler-worker:build: > @icap/crawler-worker@0.1.0 build E:\0-Qoder\0-ICAP\apps\crawler-worker
+@icap/crawler-worker:build: > tsc -p tsconfig.json
+@icap/crawler-worker:build: 
+@icap/web:build: [36mvite v5.4.21 [32mbuilding for production...[36m[39m
+@icap/web:build: transforming...
+@icap/web:build: [32m✓[39m 3713 modules transformed.
+@icap/web:build: rendering chunks...
+@icap/web:build: computing gzip size...
+@icap/web:build: [2mdist/[22m[32mindex.html                 [39m[1m[2m    0.42 kB[22m[1m[22m[2m │ gzip:   0.33 kB[22m
+@icap/web:build: [2mdist/[22m[35massets/index-C2SNgjII.css  [39m[1m[2m    6.69 kB[22m[1m[22m[2m │ gzip:   1.80 kB[22m
+@icap/web:build: [2mdist/[22m[36massets/index-BgW1jIIv.js   [39m[1m[33m2,581.40 kB[39m[22m[2m │ gzip: 861.56 kB[22m
+@icap/web:build: [33m
+@icap/web:build: (!) Some chunks are larger than 500 kB after minification. Consider:
+@icap/web:build: - Using dynamic import() to code-split the application
+@icap/web:build: - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+@icap/web:build: - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+@icap/web:build: [32m✓ built in 9.46s[39m
+
+ Tasks:    7 successful, 7 total
+Cached:    3 cached, 7 total
+  Time:    10.736s 
+

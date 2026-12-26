@@ -1,10 +1,10 @@
-===== 说明  56 x 2
-ICAP 数据字典 V2.2 | 
-ICAP Data Dictionary V2.2 | 
+===== 说明  57 x 2
+ICAP 数据字典 V3.0 | 
+ICAP Data Dictionary V3.0 | 
  | 
-文档编号 | ICAP-DD-V2.2
+文档编号 | ICAP-DD-V3.0
 系统名称 | ICAP · 外贸询盘转化智能平台（Inquiry Conversion Agent Platform）
-版本 / 日期 | V2.2 / 2026-12-25
+版本 / 日期 | V3.0 / 2026-12-26
 数据来源 | PostgreSQL 16.16 实库 ICAP_pg（schema=public），migration 0001..0
 采集方式 | node .selftest/dump_schema.mjs → schema_dump.json；node .self
 
@@ -12,9 +12,9 @@ ICAP Data Dictionary V2.2 |
 共 57 张表；按「归属模块 → 表名」排序。估算行数来自 pg_class.reltuples（ANALYZE 后值） |  |  |  |  |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  |  |  |  |  | 
 序号 | 表名 | 中文名称 | 归属模块 | 列数 | 估算行数 | 占用 | 主键 | 唯一 | 外键 | CHECK | 索引 | 触发器 | 表注释（业务口径）
-1 | review_queue | 统一人工处理队列 | M1 / M4-06 | 17 | 34 | 152 kB | 1 | 0 | 0 | 2 | 4 | 1 | 统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本
+1 | review_queue | 统一人工处理队列 | M1 / M4-06 | 17 | 52 | 152 kB | 1 | 0 | 0 | 2 | 4 | 1 | 统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本
 2 | icap_password_history | 历史口令哈希表 | M10-02 | 5 | 0 | 48 kB | 1 | 0 | 1 | 0 | 2 | 0 | 历史口令哈希表：改密时禁止复用最近 5 条（password.policy.rejectRecentHistory）
-3 | feishu_event | 飞书消息事件留痕 | M11 | 19 | 66 | 144 kB | 1 | 0 | 0 | 4 | 4 | 1 | 飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key
+3 | feishu_event | 飞书消息事件留痕 | M11 | 19 | 77 | 144 kB | 1 | 0 | 0 | 4 | 4 | 1 | 飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key
 4 | icap_password_reset | 口令重置工单 | M11-03 | 8 | 0 | 24 kB | 1 | 0 | 1 | 0 | 2 | 0 | 口令重置工单：管理员重置生成一次性临时密码，24 小时内有效
 5 | inquiry | 有效询盘主对象 | M2-01 | 23 | 19 | 184 kB | 1 | 0 | 2 | 6 | 8 | 2 | 有效询盘主对象（结构化）：三道关结论、评分分级、SLA 与漏斗投影的唯一业务落点；删除为软删（deleted_at）
 
@@ -89,7 +89,7 @@ ICAP Data Dictionary V2.2 |
 5 | mv_funnel_stage | 漏斗阶段存量物化视图 | 5 | last_entered_at | timestamp with time zone | 最近一次进入该阶段的时间（stage_entered_at 取最大值） | 漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage
 
 ===== 角色  13 x 6
-共 10 个角色，合计 36 个用户。一人 = 1 个主角色 + 至多 2 个同部门线更低层级兼任；数据范围由 icap |  |  |  |  | 
+共 10 个角色，合计 43 个用户。一人 = 1 个主角色 + 至多 2 个同部门线更低层级兼任；数据范围由 icap |  |  |  |  | 
  |  |  |  |  | 
 序号 | 角色编码 | 角色中文名 | 内置 | 在岗用户数 | 说明
 1 | owner | 老板/股东 | 是 | 1 | 全局视角与授权，赢单代确认人来源

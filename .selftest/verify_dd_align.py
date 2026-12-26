@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ICAP_DD_V2.2.xlsx ↔ 实库/menu.ts 逐格对齐校验（独立于生成器 gen_dd_xlsx.py）。
+"""ICAP_DD_V3.0.xlsx ↔ 实库/menu.ts 逐格对齐校验（独立于生成器 gen_dd_xlsx.py）。
 
 真值来源：.selftest/dd_truth.json ← node .selftest/dd_truth.mjs（直连 PostgreSQL ICAP_pg 实库 + nav/menu.ts，
 不使用 schema_dump.json / dd_aux.json，避免与生成器共用同一份中间产物而失去第三方性）。
@@ -17,7 +17,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V2.2.xlsx"
+TARGET = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V3.0.xlsx"
 REPORT = ROOT / ".selftest" / "dd_align_report.txt"
 
 truth = json.loads((ROOT / ".selftest" / "dd_truth.json").read_text("utf-8"))
@@ -555,10 +555,10 @@ say(f"说明页结构统计 {declared} 行已对账（命中标签 {len(seen)}/{
 
 say("")
 say("== 14) SDD 对 DD 的交叉声称 ==")
-sdd_lines = (ROOT / "docs" / "ICAP_SDD_V2.2.md").read_text("utf-8").splitlines()
-dd_lines = [(i + 1, l) for i, l in enumerate(sdd_lines) if "ICAP_DD_V2.2.xlsx" in l]
+sdd_lines = (ROOT / "docs" / "ICAP_SDD_V3.0.md").read_text("utf-8").splitlines()
+dd_lines = [(i + 1, l) for i, l in enumerate(sdd_lines) if "ICAP_DD_V3.0.xlsx" in l]
 if not dd_lines:
-    hit("SDD 未出现 ICAP_DD_V2.2.xlsx 交付行")
+    hit("SDD 未出现 ICAP_DD_V3.0.xlsx 交付行")
 else:
     blob = "\n".join(l for _, l in dd_lines)
     m = re.search(r"(\d+)\s*sheet", blob)

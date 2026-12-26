@@ -6,7 +6,7 @@
       "pgver": "16.16"
     }
   ],
-  "generatedAt": "2026-12-26T02:31:57.715Z",
+  "generatedAt": "2026-12-26T06:19:02.935Z",
   "tables": [
     {
       "oid": 26583,
@@ -19,8 +19,8 @@
       "oid": 25639,
       "name": "agent_audit_event",
       "comment": "全链路审计底座（仅追加，保留不少于 2 年）：意图 → 规划 → 授权 → 工具 → 产出；UPDATE/DELETE 被触发器拒绝，业务账号仅 SELECT + INSERT",
-      "size": "1408 kB",
-      "est_rows": "2103"
+      "size": "1488 kB",
+      "est_rows": "2194"
     },
     {
       "oid": 30521,
@@ -55,14 +55,14 @@
       "name": "approval_node",
       "comment": "报价审批流节点：业务上级 supervisor 与职能会签 countersign 两类，duty_tag 派单，审批 SLA 按工作日历推算",
       "size": "128 kB",
-      "est_rows": "16"
+      "est_rows": "10"
     },
     {
       "oid": 25551,
       "name": "assign_profile",
       "comment": "销售分派画像（M6-05 匹配输入）：区域/产品线/语言/资深级/负载上限，一人一条（未删除集合内唯一）",
       "size": "80 kB",
-      "est_rows": "9"
+      "est_rows": "6"
     },
     {
       "oid": 25572,
@@ -75,8 +75,8 @@
       "oid": 25657,
       "name": "background_report",
       "comment": "客户背调报告（M3-01 触发 / M3-03 报告）：8 层证据链 + 绿黄红判定 + 合规筛查 + 人工审核状态；命中红线可挂起首响计时",
-      "size": "200 kB",
-      "est_rows": "30"
+      "size": "224 kB",
+      "est_rows": "45"
     },
     {
       "oid": 25355,
@@ -110,7 +110,7 @@
       "oid": 25426,
       "name": "contact",
       "comment": "客户联系人：对外发送的收件对象，联系方式带字段级验证状态与通道许可",
-      "size": "104 kB",
+      "size": "96 kB",
       "est_rows": "13"
     },
     {
@@ -153,14 +153,14 @@
       "name": "feishu_event",
       "comment": "飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key 保证幂等",
       "size": "144 kB",
-      "est_rows": "66"
+      "est_rows": "77"
     },
     {
       "oid": 25616,
       "name": "ferry_task",
       "comment": "跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用",
       "size": "408 kB",
-      "est_rows": "26"
+      "est_rows": "50"
     },
     {
       "oid": 25508,
@@ -216,7 +216,7 @@
       "name": "icap_session",
       "comment": "登录会话表：双超时（空闲 30 分钟、绝对 12 小时）+ 同账号单点登录踢旧会话",
       "size": "232 kB",
-      "est_rows": "316"
+      "est_rows": "350"
     },
     {
       "oid": 25270,
@@ -230,28 +230,28 @@
       "name": "icap_user",
       "comment": "ICAP 自建用户主表：认证、状态、职责标签与汇报层级的唯一落点；人事信息经 person_id 只读引用 person，本表不由 HR 维护",
       "size": "136 kB",
-      "est_rows": "31"
+      "est_rows": "34"
     },
     {
       "oid": 25289,
       "name": "icap_user_closure",
       "comment": "用户汇报闭包表：每人与其全部祖先（含自身 depth=0）的映射，team/department 范围展开依据，变更后重建",
-      "size": "544 kB",
-      "est_rows": "95"
+      "size": "472 kB",
+      "est_rows": "98"
     },
     {
       "oid": 25176,
       "name": "icap_user_role",
       "comment": "用户-角色绑定表：一人 = 1 主角色 + 至多 2 个兼任（须为主角色同部门线且层级更低的下属角色，见 domain/rbac/roles.ts）；运行时权限取并集且 deny 优先",
       "size": "96 kB",
-      "est_rows": "36"
+      "est_rows": "43"
     },
     {
       "oid": 26096,
       "name": "icap_verify_challenge",
       "comment": "敏感操作一次性验证码表（M9-09 二次因子）：经飞书私聊下发，仅存哈希、短 TTL、单次消费、限尝试次数",
       "size": "128 kB",
-      "est_rows": "217"
+      "est_rows": "223"
     },
     {
       "oid": 25469,
@@ -272,13 +272,13 @@
       "name": "inquiry_raw",
       "comment": "采集台账（原始件留痕，M2-02）：仅追加——icap_app 只有 SELECT / INSERT 权限，且 trg_inquiry_raw_append_only 拒绝 UPDATE 与 DELETE；三道关后的可改结论落在 inquiry，不在本表",
       "size": "144 kB",
-      "est_rows": "27"
+      "est_rows": "29"
     },
     {
       "oid": 25700,
       "name": "knowledge_entry",
       "comment": "知识主数据（M7）：多语言 + 结构化字段 + 字段级来源时间戳 + 附件 + 版本链（修订不覆盖已批准）；DB CHECK 保证无验证人不得 verified",
-      "size": "776 kB",
+      "size": "728 kB",
       "est_rows": "8"
     },
     {
@@ -320,21 +320,21 @@
       "oid": 39367,
       "name": "pi_countersign_node",
       "comment": "PI 会签节点表：每次 PI 提交会签固定生成财务/法务/产品/总经理四方待决节点（gm 职能解析系统总经理账号）；同一 PI 同一职能至多一条 pending，四方全部放行整单生效、任一否决整单驳回；决定纪律与报价会签一致",
-      "size": "88 kB",
+      "size": "96 kB",
       "est_rows": "0"
     },
     {
       "oid": 39342,
       "name": "pi_record",
       "comment": "PI（形式发票）制作单（M3-07 PI修改 / M3-01 赢单跳转）：Agent 初稿→归属人审核保存草稿或提交会签；与 won_pi_record 签署件归档分离，不直接点亮赢单「合同/PI 已归档」门禁",
-      "size": "112 kB",
-      "est_rows": "2"
+      "size": "88 kB",
+      "est_rows": "0"
     },
     {
       "oid": 25876,
       "name": "quotation",
       "comment": "报价单（M3-05）：对外要素 + 内部成本链快照 + 版本链（取代不覆盖已批准）+ 审批档位；批准后且校验通过方可对外",
-      "size": "184 kB",
+      "size": "192 kB",
       "est_rows": "9"
     },
     {
@@ -342,20 +342,20 @@
       "name": "quotation_signer",
       "comment": "会签人管理（M5-04）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-09 会签人候选池，并开通/关联系统账号（signer 角色）以便本人在 M1-04 会签工作台直接处理待会签节点",
       "size": "112 kB",
-      "est_rows": "4"
+      "est_rows": "5"
     },
     {
       "oid": 25527,
       "name": "review_queue",
       "comment": "统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本",
       "size": "152 kB",
-      "est_rows": "34"
+      "est_rows": "52"
     },
     {
       "oid": 25976,
       "name": "risk_gate_config",
       "comment": "风控闸门阈值配置集：付款矩阵、折扣、大额、红线、高风险条款、批量阈值；仅测试集全通过的版本方可生效",
-      "size": "88 kB",
+      "size": "80 kB",
       "est_rows": "2"
     },
     {
@@ -363,7 +363,7 @@
       "name": "rule_change_request",
       "comment": "M6 规则变更申请：申请人 → 审核（不得自审）→ 会签（不得与审核同人）→ 生效写回 compliance_rule。未完成审核+会签的变更不生效。",
       "size": "64 kB",
-      "est_rows": "0"
+      "est_rows": "5"
     },
     {
       "oid": 28112,
@@ -398,7 +398,7 @@
       "name": "work_calendar",
       "comment": "工作日历（M6-06 超时规则页内维护）：SLA 计时的唯一数据侧；逐日标定节假日 / 调休 / 单日时段（具体日期优先），未单独维护的日期按每周工作日规则计时；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）",
       "size": "96 kB",
-      "est_rows": "31"
+      "est_rows": "32"
     },
     {
       "oid": 26667,

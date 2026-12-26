@@ -119,7 +119,7 @@ const norm = (s) =>
     .trim();
 
 // ---------- 文档读取 ----------
-const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V2.2.md`, 'utf8').split(/\r?\n/);
+const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V3.0.md`, 'utf8').split(/\r?\n/);
 const utm = readFileSync(`${ROOT}/docs/ICAP_UTM_V2.1.md`, 'utf8').split(/\r?\n/);
 
 // ---------- B. SDD §3.4 ----------
@@ -306,9 +306,9 @@ sec('D. UTM §9.2 页面索引 vs menu.ts');
 }
 
 // ---------- E. 思维导图 .pos ----------
-sec('E. 思维导图 V2.2.pos vs menu.ts');
+sec('E. 思维导图 V3.0.pos vs menu.ts');
 {
-  const pos = JSON.parse(readFileSync(`${ROOT}/docs/ICAP系统设计思维导图V2.2.pos`, 'utf8'));
+  const pos = JSON.parse(readFileSync(`${ROOT}/docs/ICAP系统设计思维导图V3.0.pos`, 'utf8'));
   const codes = new Map();
   let nodeCount = 0;
   const walk = (n) => {
@@ -540,7 +540,7 @@ sec('K. 代码→文档生成物新鲜度');
   // CI 上一切文件均为 checkout 时刻写入，mtime 先后无意义，只在本机判定新鲜度
   if (process.env.CI) say('-- CI 环境：跳过新鲜度判定（checkout mtime 不可信）');
   const base = process.env.CI ? -1 : statSync(`${ROOT}/apps/web/src/nav/menu.ts`).mtimeMs;
-  for (const f of ['docs/ICAP系统设计思维导图V2.2.pos', 'docs/ICAP_DD_V2.2.xlsx', '.selftest/dd_aux.json', '.selftest/schema_dump.json']) {
+  for (const f of ['docs/ICAP系统设计思维导图V3.0.pos', 'docs/ICAP_DD_V3.0.xlsx', '.selftest/dd_aux.json', '.selftest/schema_dump.json']) {
     const ok = statSync(`${ROOT}/${f}`).mtimeMs >= base;
     if (!ok && FROZEN_EXEMPT.frozenDocs.has(f)) exempt(`${f} 按用户指令冻结不重生成，mtime 早于 menu.ts 属预期`);
     else if (!ok) say(`HIT ${f} 早于 menu.ts，需重新生成`);
@@ -577,17 +577,18 @@ sec('M. 辅助文档编号 vs menu.ts');
   for (const f of feats) valid.set(f.code, f.title);
   const AUX = [
     'docs/新加坡采集审核与跨境摆渡详解_V1.0.md',
-    'docs/工作台任务定义说明.md',
+    'docs/归档文件/工作台任务定义说明.md',
     'docs/询盘转化主流程8漏斗.md',
-    'docs/ICAP_SAD代码结构说明V2.2.md',
+    'docs/ICAP_SAD代码结构说明V3.0.md',
+    'docs/ICAP_PRD_V3.0.md',
     'docs/compliance/README.md',
     'docs/compliance/PIA个人信息保护影响评估报告.md',
     'docs/compliance/出境字段最小化清单与法定路径结论.md',
     'docs/compliance/员工个人信息处理告知与同意.md',
     'docs/compliance/等保自评基线.md',
   ];
-  // PRD V2.2 / PDP V1.1 按既定决策保留正文旧编号，只统计数不当差异
-  const LEGACY = ['docs/ICAP_PRD_V2.2.md', 'docs/ICAP_PDP_V1.1.md'];
+  // PDP V1.1 按既定决策保留正文旧编号，只统计数不当差异；PRD V3.0 已升版为现行编号入 strict（仅修订记录/对照表两小节豁免历史号）
+  const LEGACY = ['docs/ICAP_PDP_V1.1.md'];
   for (const [f, mode] of [...AUX.map((x) => [x, 'strict']), ...LEGACY.map((x) => [x, 'legacy'])]) {
     let text;
     try { text = readFileSync(`${ROOT}/${f}`, 'utf8'); } catch { say(`HIT ${f} 无法读取`); continue; }
@@ -596,7 +597,10 @@ sec('M. 辅助文档编号 vs menu.ts');
     const lines = text.split(/\r?\n/);
     // 有意保留：与 PRD/PDP 正文旧编号进行引用的说明句（列出 V1.4 原号只为可追溯）
     const EXEMPT = /沿用 V1\.4 口径|PRD 原编号|V1\.4 → V2\.1 映射/;
+    let skipSection = false;
     lines.forEach((l, i) => {
+      if (/^#{1,2}\s+/.test(l)) skipSection = /^##\s+(修订记录|编号口径对照)/.test(l);
+      if (skipSection) return;
       if (EXEMPT.test(l)) return;
       for (const m of l.matchAll(/\bM\d+(?:-\d+){0,2}\b/g)) {
         if (!valid.has(m[0])) {

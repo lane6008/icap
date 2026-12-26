@@ -1,7 +1,7 @@
-// 校验源码/文档中出现的 M<n>[-<p>[-<f>]] 编号是否都在 menu.ts 的 V2.1 合法集合内。
+// 校验源码/文档中出现的 M<n>[-<p>[-<f>]] 编号是否都在 menu.ts 的现行合法集合内（11 模块/64 页/228 功能点）。
 // 运行：node .selftest/code_refs_check.mjs [--docs]
 // 口径：编号事实源 = apps/web/src/nav/menu.ts（一级 modules 顺序 / 二级 items 顺序 / 三级 features 顺序）。
-//       文档侧 PRD/PDP 依用户决定保留 V1.4 历史编号（只升版本号 + 附对照表），故列入 LEGACY_DOCS 不做合法性判定。
+//       文档侧 PDP V1.1 依用户决定保留历史编号列入 LEGACY_DOCS；PRD V3.0 / SDD V3.0 正文已全量换算现行编号（跳过修订记录/编号口径对照小节）。
 import { readFileSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,7 +17,7 @@ const valid = new Set([...modKeys, ...leafCodes, ...featCodes]);
 
 function walk(dir, acc = []) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.turbo') continue;
+    if (e.name === 'node_modules' || e.name === 'dist' || e.name === '.turbo' || e.name === '归档文件') continue;
     const p = join(dir, e.name);
     if (e.isDirectory()) walk(p, acc);
     else if (/\.(ts|tsx|js|mjs|sql|md)$/.test(e.name)) acc.push(p);
@@ -38,7 +38,7 @@ const dirs = [
 const migFiles = readdirSync(`${ROOT}/packages/db/migrations`)
   .filter((f) => /^00(8[7-9]|9\d)/u.test(f))
   .map((f) => `${ROOT}/packages/db/migrations/${f}`);
-// 保留历史编号的文档（旧版正文原样留档，新版仅升版本号 + 顶部附对照表）→ 不判合法性
+// 保留历史编号的文档（PDP V1.1 正文原样保留历史编号，归档文件已在 walk 中跳过）→ 不判合法性
 const LEGACY_DOCS =
   /(ICAP_PRD_V1\.5|ICAP_PRD_V2\.1|ICAP_PDP_V1\.0|ICAP_PDP_V1\.1|ICAP_SDD_V2\.0|ICAP_UTM_V2\.0|新加坡采集审核与跨境摆渡详解_V1\.0)\.md$/;
 if (withDocs) dirs.push(`${ROOT}/docs`);
@@ -52,7 +52,14 @@ for (const f of allFiles) {
   if (LEGACY_DOCS.test(f)) continue;
   const raw = readFileSync(f, 'utf8');
   // 行内标记 `code-refs:allow-legacy`：该行按旧串精确匹配改写数据（WHERE LIKE '%旧号%'），旧号必须原样写出，不参与合法性判定。
-  const t = raw.split('\n').filter((l) => !l.includes('code-refs:allow-legacy')).join('\n');
+  let inHistSection = false;
+  // 退役编号溯源说明行（如「原 M9-11 迁入」「曾在 M6-06…并入 M6-10 台账」）属历史事实留痕，非现行编号错配
+  const HIST_REF = /(原\s*`?M9-11|曾在\s*M\d+-\d+.*并入\s*M\d+-\d+|migration 0087 编号换算)/;
+  const t = raw.split('\n').filter((l) => {
+    if (l.includes('code-refs:allow-legacy') || HIST_REF.test(l)) return false;
+    if (/^#{1,4}\s+/.test(l)) inHistSection = /^#{2,4}\s+.*(修订记录|版本记录|编号口径对照)/.test(l);
+    return !inHistSection;
+  }).join('\n');
   for (const m of t.matchAll(/\bM(\d{1,2})(?:-(\d{1,2})(?:-(\d{1,2}))?)?\b/g)) {
     const tok = m[0];
     if (!valid.has(tok)) {

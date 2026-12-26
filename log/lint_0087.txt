@@ -1,0 +1,78 @@
+﻿
+> icap@0.1.0 lint E:\0-Qoder\0-ICAP
+> turbo run lint
+
+
+   • turbo 2.11.14
+   • Packages in scope: @icap/agent-core, @icap/api, @icap/contracts, @icap/crawler-worker, @icap/db, @icap/domain, @icap/web
+   • Running lint in 7 packages
+   • Remote caching disabled
+
+@icap/web:lint: cache miss, executing 2151441246d3d760
+@icap/contracts:build: cache hit, replaying logs 65ac6f984f505c63
+@icap/domain:lint: cache miss, executing 8b08be7050ee480c
+@icap/contracts:build: 
+@icap/contracts:build: > @icap/contracts@0.1.0 build E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:build: > tsc -p tsconfig.json
+@icap/contracts:build: 
+@icap/contracts:lint: cache hit, replaying logs 1588fd4603957b79
+@icap/contracts:lint: 
+@icap/contracts:lint: > @icap/contracts@0.1.0 lint E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:lint: > eslint src
+@icap/contracts:lint: 
+@icap/db:build: cache hit, replaying logs a73260a67304ac1d
+@icap/db:build: 
+@icap/db:build: > @icap/db@0.1.0 build E:\0-Qoder\0-ICAP\packages\db
+@icap/db:build: > tsc -p tsconfig.json
+@icap/db:build: 
+@icap/domain:build: cache hit, replaying logs 1f07bc1ee48d8d0f
+@icap/domain:build: 
+@icap/domain:build: > @icap/domain@0.1.0 build E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:build: > tsc -p tsconfig.json
+@icap/domain:build: 
+@icap/api:lint: cache miss, executing 9bd192766724e50c
+@icap/agent-core:lint: cache miss, executing 0962c36e3a74cbd8
+@icap/crawler-worker:lint: cache miss, executing 18ba3f91a99b02a1
+@icap/web:lint: 
+@icap/web:lint: > @icap/web@0.1.0 lint E:\0-Qoder\0-ICAP\apps\web
+@icap/web:lint: > eslint src
+@icap/web:lint: 
+@icap/domain:lint: 
+@icap/domain:lint: > @icap/domain@0.1.0 lint E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:lint: > eslint src
+@icap/domain:lint: 
+@icap/api:lint: 
+@icap/api:lint: > @icap/api@0.1.0 lint E:\0-Qoder\0-ICAP\apps\icap-api
+@icap/api:lint: > eslint src
+@icap/api:lint: 
+@icap/agent-core:lint: 
+@icap/agent-core:lint: > @icap/agent-core@0.1.0 lint E:\0-Qoder\0-ICAP\apps\agent-core
+@icap/agent-core:lint: > eslint src
+@icap/agent-core:lint: 
+@icap/crawler-worker:lint: 
+@icap/crawler-worker:lint: > @icap/crawler-worker@0.1.0 lint E:\0-Qoder\0-ICAP\apps\crawler-worker
+@icap/crawler-worker:lint: > eslint src
+@icap/crawler-worker:lint: 
+@icap/agent-core:lint: 
+@icap/agent-core:lint: E:\0-Qoder\0-ICAP\apps\agent-core\src\server.ts
+@icap/agent-core:lint:   23:3  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+@icap/agent-core:lint: 
+@icap/agent-core:lint: ✖ 1 problem (0 errors, 1 warning)
+@icap/agent-core:lint:   0 errors and 1 warning potentially fixable with the `--fix` option.
+@icap/agent-core:lint: 
+@icap/api:lint: 
+@icap/api:lint: E:\0-Qoder\0-ICAP\apps\icap-api\src\health.controller.ts
+@icap/api:lint:   15:7  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+@icap/api:lint: 
+@icap/api:lint: E:\0-Qoder\0-ICAP\apps\icap-api\src\main.ts
+@icap/api:lint:   13:3  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+@icap/api:lint:   18:3  warning  Unused eslint-disable directive (no problems were reported from 'no-console')
+@icap/api:lint: 
+@icap/api:lint: ✖ 3 problems (0 errors, 3 warnings)
+@icap/api:lint:   0 errors and 3 warnings potentially fixable with the `--fix` option.
+@icap/api:lint: 
+
+ Tasks:    9 successful, 9 total
+Cached:    4 cached, 9 total
+  Time:    4.271s 
+

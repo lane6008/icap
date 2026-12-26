@@ -13,7 +13,7 @@ const SLOT = 13; // 节点与列边界的水平内缩（同时是竖向走线通
 const NGAP = 22; // 同列节点垂直间距
 const ROW_H = 16; // 走线通道行高
 const GUT = 12; // 通道区上下留白
-const MAX_ROW = 9; // 单带可用通道行上限
+const MAX_ROW = 16; // 单带可用通道行上限（V3.0 为表达 S6/S8 并行分支适度放宽）
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const tw = (s, f) => { let w = 0; for (const ch of String(s)) w += ch.charCodeAt(0) > 255 ? f : f * 0.6; return w; };
@@ -32,7 +32,7 @@ const COLS = [
   { k: 'system_admin', name: '系统管理员', code: 'system_admin', who: '权限护栏 · 对账运维', tone: 'slate', w: 218 },
   { k: 'finance', name: '财务主管', code: 'signer · finance', who: '会签 · M1-04 工作台', tone: 'teal', w: 212 },
   { k: 'legal', name: '法务主管', code: 'signer · legal', who: '会签 · 红线联判', tone: 'cyan', w: 212 },
-  { k: 'product', name: '产品经理', code: 'signer · product', who: '会签 · 非标加签', tone: 'rose', w: 212 },
+  { k: 'product', name: '产品经理', code: 'signer · product', who: '会签 · 非标报价/PI', tone: 'rose', w: 212 },
 ];
 const CI = {}; COLS.forEach((c, i) => { CI[c.k] = i; });
 
@@ -45,8 +45,8 @@ const STAGES = [
   { k: 'S5', n: '商机跟进', own: '销售线', cap: 'draft:send', sla: '首响 A≤4h 其余≤24h' },
   { k: 'S6', n: '报价', own: '销售线 · 会签', cap: 'quotation:create', sla: '备报价 ≤2 工作日' },
   { k: 'S7', n: '寄样', own: '销售线', cap: 'sample:manage', sla: '样品决策 ≤5 工作日' },
-  { k: 'S8', n: '赢单', own: '严格上级', cap: 'won:confirm', sla: '6 项门禁全通过' },
-  { k: 'lost', n: '输单 / 唤醒', own: '销售主管', cap: 'lost:mark', sla: '复核 ≤2 工作日' },
+  { k: 'S8', n: '赢单', own: '主管/治理层', cap: 'won:confirm', sla: '状态机+凭证门' },
+  { k: 'lost', n: '输单 / 再开发', own: '销售线', cap: 'funnel:advance', sla: '终态不可再跃迁' },
 ];
 
 const TONE = {
@@ -108,19 +108,19 @@ add('n_send', 4, 'sales_rep', 'step', '530', 'S5-1 首响授权发送', ['draft:
 add('n_fu2', 4, 'sales_rep', 'step', '531', 'S5-2 二次跟进', ['审定后发送 followup_2 · 带新价值点', 'M6 默认 7 工作日 / 预警提前 3 工作日']);
 add('n_fu3', 4, 'sales_rep', 'step', '532', 'S5-3 三次跟进', ['审定后发送 followup_3 · 最后一封', 'M6 默认 14 工作日 / 预警提前 7 工作日']);
 add('n_cust5', 4, 'sales_rep', 'cust', '535', '客户回复 · 要素确认', ['任一轮回复即可备报价推进', '三次跟进发出本身不自动改档']);
-add('n_fill', 4, 'sales_rep', 'step', '540', '补全要素备报价', ['进 S6 凭证门：已批准报价单', 'S5→S8 跳级另须首响凭证']);
+add('n_fill', 4, 'sales_rep', 'step', '540', '补全要素备报价', ['S5→S6 门：已批准报价单', 'S5→S8 门：首响发出+已批报价']);
 add('n_guard', 4, 'system_admin', 'step', '550', '护栏 · 风控闸门 · 对账', ['guardrail:edit 护栏规则', 'funnel:reconcile 每日对账']);
 add('n_riskgate', 4, 'gm', 'step', '560', '风控闸门阈值变更审批', ['risk_gate.change', '可配 auto_apply / 必审']);
-// S6 报价
+// S6 报价（报价制作审批在 S5 备报价链路上完成；档位阈值实时读 M6-09 quotation.tier；非自决仅 1 个 supervisor 节点）
 add('n_create', 5, 'sales_rep', 'step', '610', '新建报价（版本链）', ['quotation:create', '已批准版本不可覆盖']);
-add('n_assist', 5, 'ai', 'ai', '620', '报价辅助 + 税则校验', ['要素 / 关税 / 成本链', '税则命中 → block_manual']);
-add('n_tier', 5, 'ai', 'dec', '', '审批档位？', ['≤5% 自决 · 5~10% 主管', '>10%/≥5万$/高风险→经理+gm']);
-add('n_sup', 5, 'sales_supervisor', 'step', '630', '主管审批', ['须为提交人严格上级', '自决档自动生成已批记录']);
-add('n_mgr', 5, 'sales_manager', 'step', '640', '经理审批（大额/高风险）', ['quotation:approve', '驳回 → 回草稿']);
-add('n_gm', 5, 'gm', 'step', '650', 'gm 终审', ['quotation:approve', '驳回 → 回草稿重报']);
+add('n_assist', 5, 'ai', 'ai', '620', '报价辅助 + 税则校验', ['要素 / 关税 / 成本链', '阈值读 M6-09 quotation.tier']);
+add('n_tier', 5, 'ai', 'dec', '', '审批档位？', ['默认 ≤5% 自决 · 5~10% 主管', '>10%/≥5万$/高风险→gm 档']);
+add('n_sup', 5, 'sales_supervisor', 'step', '630', '主管审批节点', ['required_role=sales_supervisor', '须为提交人严格上级']);
+add('n_gm', 5, 'gm', 'step', '650', '总经理审批节点', ['required_role=gm 节点', '驳回 → 回草稿重报']);
 add('n_fin', 5, 'finance', 'ext', '660', '财务会签（必签）', ['核价 / 退税 / 关税口径', 'M1-04 放行/否决+理由']);
 add('n_prod', 5, 'product', 'ext', '670', '产品会签（非标追加）', ['设计方案与成本核算', 'M1-04 放行/否决+理由']);
-add('n_legalq', 5, 'legal', 'ext', '680', '技术法务会签（红线）', ['税则命中禁运 / 管制', '判不过即拦截不放行']);
+add('n_qok', 5, 'ai', 'ai', '675', '报价单 approved', ['全部会签通过才终批', '作为 S5→S6 / S8 凭证']);
+add('n_legalq', 5, 'legal', 'ext', '680', '税则/禁运人工拦截', ['compliance.block_manual 项', '与常规报价会签相互独立']);
 // S7 寄样
 add('n_sample', 6, 'sales_rep', 'step', '710', '样品决策与申请', ['≤5 工作日 · sample:manage', '免费 / 收费 / 押金政策']);
 add('n_sapprove', 6, 'sales_manager', 'step', '720', '寄样审批 + 样品 PI', ['样品 PI 开立', '物流跟踪 · 凭证归档']);
@@ -128,27 +128,27 @@ add('n_sfollow', 6, 'ai', 'ai', '730', '寄样跟进 sample_followup', ['物流�
 add('n_cust7', 6, 'sales_rep', 'cust', '740', '客户测试样品', ['实测结果决定是否下单']);
 add('n_whitelist', 6, 'sales_supervisor', 'step', '750', '回退 / 跳级白名单确认', ['回退仅 S6→S5、S7→S6', '跳级仅 S6→S8、S5→S8']);
 add('n_recycle', 6, 'sales_supervisor', 'step', '760', '停滞 >14 工作日回收评估', ['交销售经理确认回收', '回收进公海可再认领']);
-// S8 赢单
-add('n_cust8', 7, 'sales_rep', 'cust', '805', '客户回签 PI / 下 PO', ['邮件或平台确认下单']);
-add('n_pi_cs_fin', 7, 'finance', 'ext', '812', 'PI/合同会签 · 财务', ['四方并行 pending', 'M1-04 放行/否决+理由']);
-add('n_pi_cs_legal', 7, 'legal', 'ext', '813', 'PI/合同会签 · 法务', ['红线与条款口径', 'M1-04 放行/否决+理由']);
-add('n_pi_cs_prod', 7, 'product', 'ext', '814', 'PI/合同会签 · 产品', ['规格与交期可达', 'M1-04 放行/否决+理由']);
-add('n_pi_cs_gm', 7, 'gm', 'ext', '815', 'PI/合同会签 · 总经理', ['直派总经理角色账号', '全部放行 → PI 生效']);
-add('n_won', 7, 'sales_rep', 'step', '810', '上传成交凭证（四类任一）', ['PI/PO/邮件/截图须可追溯', '主单据 + 已批准报价版本一致']);
-add('n_wgate', 7, 'ai', 'ai', '820', '赢单门禁校验（6 项）', ['合同·收款条款·定金·背调放行', '报价已批·交期物流方案']);
-add('n_wdec', 7, 'ai', 'dec', '', '6 项全通过？', ['否 → 回退补凭证', '是 → 上级确认']);
-add('n_confirm', 7, 'sales_supervisor', 'step', '830', '归属人严格上级验证', ['won.confirm 执行点', '确认人 ≠申报人 ≠归属人']);
-add('n_erp', 7, 'gm', 'step', '840', '赢单确认 → 移交 ERP', ['定金/收款/授信为履约事件', '不参与赢单判定']);
-add('n_ownerwon', 7, 'owner', 'step', '850', '经营口径终审 · 仲裁', ['owner 全开旁路可见', 'won.confirm 兜底确认']);
-add('n_project', 7, 'system_admin', 'step', '860', '事件投影 · 每日对账', ['funnel_stage 唯一写入者', '差异可一键重放修复']);
+// S8 赢单（PI 会签 → PI 生效 → 客户回签 → won:confirm 提交 → submitStageEvent 状态机+凭证门）
+add('n_won', 7, 'sales_rep', 'step', '800', 'PI 制作与提审', ['要素不全 400 PI_INCOMPLETE', '实时读 M6-09 pi.countersign']);
+add('n_pi_cs_fin', 7, 'finance', 'ext', '811', 'PI/合同会签 · 财务', ['同时生成 pending · 无先后', 'M5-04 指定 · M1-04 处置']);
+add('n_pi_cs_legal', 7, 'legal', 'ext', '812', 'PI/合同会签 · 法务', ['同时挂起 · 非串联流转', 'M5-04 指定 · M1-04 处置']);
+add('n_pi_cs_prod', 7, 'product', 'ext', '813', 'PI/合同会签 · 产品', ['同时挂起 · 本人处置', '规格与交期口径核对']);
+add('n_pi_cs_gm', 7, 'gm', 'ext', '814', 'PI/合同会签 · 总经理', ['直派系统 gm 角色账号', '缺位回落 owner']);
+add('n_cust8', 7, 'sales_rep', 'cust', '820', 'PI 生效 → 客户回签', ['全放行或未达门槛/免会签', 'PI 生效≠赢单 · 回签 PI/PO']);
+add('n_wgate', 7, 'ai', 'ai', '825', '赢单 Checklist 核对（6 项）', ['PI归档/报价已批/背调自动判', '收款·定金·交期未接源仅提示']);
+add('n_wdec', 7, 'ai', 'dec', '', '前进凭证门通过？', ['S7→S8/S6→S8 须已批报价', 'S5→S8 另须首响已发出']);
+add('n_confirm', 7, 'sales_supervisor', 'step', '830', '提交赢单确认', ['won:confirm：主管 team', 'gm/owner/admin 公司', '专员 deny · 必传 PI≤5MB']);
+add('n_erp', 7, 'gm', 'step', '840', 'S8 归档 · 移交 ERP', ['funnel_event + 只读投影', '定金/收款/生产在 ERP 履约']);
+add('n_ownerwon', 7, 'owner', 'step', '850', '治理层确认 · 经营仲裁', ['owner/gm/admin 公司范围', '同受 won:confirm 与凭证门约束']);
+add('n_project', 7, 'system_admin', 'step', '860', '事件投影 · 每日对账', ['inquiry.funnel_stage 投影列', '重放修投影不改事件事实']);
 add('n_advisory', 7, 'ai', 'ai', '870', '预警建议 advisory · BI', ['建议卡未采纳不产生写动作']);
 add('n_adopt', 7, 'gm', 'step', '880', '采纳经营预警', ['advisory:decide', 'M4-06 仅确认知悉']);
-// lost 输单 / 唤醒
-add('n_lost', 8, 'sales_rep', 'step', '910', '输单申报 + 原因码', ['仅人工标记 · 自动一律拒']);
+// lost 输单 / 再开发
+add('n_lost', 8, 'sales_rep', 'step', '910', '标记输单（写 lost 事件）', ['S1~S7 可自动或人工', 'S8 仅限人工手动 · 原因必填']);
 add('n_cust9', 8, 'sales_rep', 'cust', '940', '客户选别家 / 项目搁置', ['价格未达一致']);
-add('n_lostrev', 8, 'sales_supervisor', 'step', '920', '输单复核 ≤2 工作日', ['未复核不计赢单率分母']);
-add('n_lostmgr', 8, 'sales_manager', 'step', '930', '复核不通过 → 退回申诉', ['reject_appeal 待办']);
-add('n_wake', 8, 'sales_supervisor', 'step', '950', '唤醒重新激活', ['关联原客户档案', '走新一轮漏斗 → S2']);
+add('n_lostrev', 8, 'sales_supervisor', 'step', '920', '输单原因复盘与统计', ['带非空 reason 计入赢单率分母', '无独立复核状态字段']);
+add('n_lostmgr', 8, 'sales_manager', 'step', '930', '复盘争议 · 主管介入', ['人工跟进复盘结论', '原 lost 单不可改回阶段']);
+add('n_wake', 8, 'sales_supervisor', 'step', '950', '再开发 · 新一轮线索', ['新询盘或新线索关联原客户', '同键软删重采 revive 回 S1']);
 
 // ── 连线：ty = flow 主流程 | ai AI产出 | fb 反馈回路（红）| ext 会签流转（放行/否决链）──
 const E = [
@@ -199,48 +199,49 @@ const E = [
   { f: 'n_assist', t: 'n_tier', ty: 'flow' },
   { f: 'n_assist', t: 'n_legalq', ty: 'ext', lb: '税则命中' },
   { f: 'n_tier', t: 'n_sup', ty: 'flow', lb: '主管档' },
-  { f: 'n_tier', t: 'n_mgr', ty: 'flow', lb: '经理+gm 档' },
-  { f: 'n_sup', t: 'n_mgr', ty: 'flow', lb: '升档' },
-  { f: 'n_mgr', t: 'n_gm', ty: 'flow' },
-  { f: 'n_sup', t: 'n_fin', ty: 'ext', lb: '进入会签' },
-  { f: 'n_gm', t: 'n_fin', ty: 'ext', lb: '进入会签' },
-  { f: 'n_fin', t: 'n_prod', ty: 'ext', lb: '非标追加' },
-  { f: 'n_legalq', t: 'n_sample', ty: 'ext', lb: '红线放行 → approved' },
-  { f: 'n_prod', t: 'n_sample', ty: 'ext', lb: '全放行 → approved' },
+  { f: 'n_tier', t: 'n_gm', ty: 'flow', lb: 'gm 档' },
+  { f: 'n_tier', t: 'n_fin', ty: 'ai', lb: '自决留痕' },
+  { f: 'n_sup', t: 'n_fin', ty: 'ext', lb: '审批通过' },
+  { f: 'n_gm', t: 'n_fin', ty: 'ext' },
+  { f: 'n_fin', t: 'n_prod', ty: 'ext', lb: '非标加签' },
+  { f: 'n_fin', t: 'n_qok', ty: 'ext', lb: '标准品放行' },
+  { f: 'n_prod', t: 'n_qok', ty: 'ext', lb: '非标放行' },
   { f: 'n_fin', t: 'n_create', ty: 'fb', lb: '否决 → 回草稿' },
+  { f: 'n_prod', t: 'n_create', ty: 'fb', lb: '否决 → 回草稿' },
   { f: 'n_gm', t: 'n_create', ty: 'fb', lb: '驳回 → 回草稿' },
   { f: 'n_legalq', t: 'n_create', ty: 'fb', lb: '拦截 → 改条款' },
-  { f: 'n_mgr', t: 'n_fu3', ty: 'fb', lb: '回退 S6→S5 落 S5-3' },
-  { f: 'n_prod', t: 'n_won', ty: 'flow', lb: '免样 → S6→S8' },
+  { f: 'n_qok', t: 'n_sample', ty: 'flow', lb: 'S6→S7 寄样' },
   { f: 'n_sample', t: 'n_sapprove', ty: 'flow' },
   { f: 'n_sapprove', t: 'n_sfollow', ty: 'flow', lb: '寄出' },
   { f: 'n_sfollow', t: 'n_cust7', ty: 'ai', lb: '催反馈' },
   { f: 'n_cust7', t: 'n_whitelist', ty: 'flow', lb: '样品结果' },
   { f: 'n_whitelist', t: 'n_create', ty: 'fb', lb: '失败→S7→S6 重报价' },
-  { f: 'n_whitelist', t: 'n_won', ty: 'flow', lb: '通过 → 赢单' },
   { f: 'n_recycle', t: 'n_reassign', ty: 'fb', lb: '停滞 → 回收' },
-  { f: 'n_cust8', t: 'n_won', ty: 'flow' },
-  { f: 'n_won', t: 'n_wgate', ty: 'flow' },
-  { f: 'n_wgate', t: 'n_wdec', ty: 'flow' },
-  { f: 'n_wdec', t: 'n_confirm', ty: 'flow', lb: '全通过' },
-  { f: 'n_wdec', t: 'n_won', ty: 'fb', lb: '缺项 → 补凭证' },
+  { f: 'n_qok', t: 'n_won', ty: 'flow', lb: '免样 S6→S8 备 PI' },
+  { f: 'n_whitelist', t: 'n_won', ty: 'flow', lb: '通过备 PI' },
+  { f: 'n_won', t: 'n_pi_cs_fin', ty: 'ext', lb: '并行发起四方' },
+  { f: 'n_won', t: 'n_pi_cs_legal', ty: 'ext' },
+  { f: 'n_won', t: 'n_pi_cs_prod', ty: 'ext' },
+  { f: 'n_won', t: 'n_pi_cs_gm', ty: 'ext' },
+  { f: 'n_pi_cs_fin', t: 'n_cust8', ty: 'ext', lb: '四方全放行生效' },
+  { f: 'n_pi_cs_legal', t: 'n_cust8', ty: 'ext' },
+  { f: 'n_pi_cs_prod', t: 'n_cust8', ty: 'ext' },
+  { f: 'n_pi_cs_gm', t: 'n_cust8', ty: 'ext' },
+  { f: 'n_pi_cs_fin', t: 'n_won', ty: 'fb', lb: '任一否决整单退回' },
+  { f: 'n_won', t: 'n_cust8', ty: 'flow', lb: '免会签/未达门槛' },
+  { f: 'n_cust8', t: 'n_wgate', ty: 'flow', lb: '回签后核对' },
+  { f: 'n_wgate', t: 'n_confirm', ty: 'ai', lb: '核对后提交' },
+  { f: 'n_confirm', t: 'n_wdec', ty: 'flow' },
+  { f: 'n_wdec', t: 'n_erp', ty: 'flow', lb: '通过→S8' },
+  { f: 'n_wdec', t: 'n_create', ty: 'fb', lb: '缺已批报价补报价' },
   { f: 'n_wdec', t: 'n_lost', ty: 'fb', lb: '判输单' },
-  { f: 'n_confirm', t: 'n_erp', ty: 'flow', lb: '验证通过' },
-  { f: 'n_erp', t: 'n_ownerwon', ty: 'flow', lb: '置 S8 归档' },
-  { f: 'n_confirm', t: 'n_lost', ty: 'fb', lb: '上级不认可' },
+  { f: 'n_erp', t: 'n_ownerwon', ty: 'flow', lb: '同步' },
   { f: 'n_cust9', t: 'n_lost', ty: 'flow' },
-  { f: 'n_lost', t: 'n_lostrev', ty: 'flow' },
-  { f: 'n_lostrev', t: 'n_lostmgr', ty: 'fb', lb: '不通过' },
-  { f: 'n_lostmgr', t: 'n_lost', ty: 'fb', lb: '退回申诉' },
-  { f: 'n_lostrev', t: 'n_wake', ty: 'flow', lb: '复核通过' },
-  { f: 'n_wake', t: 'n_ledger', ty: 'fb', lb: '唤醒 → 新一轮漏斗' },
+  { f: 'n_lost', t: 'n_lostrev', ty: 'flow', lb: '留痕复盘' },
+  { f: 'n_lostrev', t: 'n_lostmgr', ty: 'fb', lb: '争议介入' },
+  { f: 'n_lostrev', t: 'n_wake', ty: 'flow', lb: '再开发' },
+  { f: 'n_wake', t: 'n_ledger', ty: 'fb', lb: '新线索入漏斗' },
   { f: 'n_advisory', t: 'n_adopt', ty: 'ai', lb: '建议卡' },
-  { f: 'n_won', t: 'n_pi_cs_fin', ty: 'ext', lb: '达门槛提交会签' },
-  { f: 'n_pi_cs_fin', t: 'n_pi_cs_legal', ty: 'ext' },
-  { f: 'n_pi_cs_legal', t: 'n_pi_cs_prod', ty: 'ext' },
-  { f: 'n_pi_cs_prod', t: 'n_pi_cs_gm', ty: 'ext' },
-  { f: 'n_pi_cs_gm', t: 'n_cust8', ty: 'ext', lb: '四方全放行' },
-  { f: 'n_pi_cs_fin', t: 'n_won', ty: 'fb', lb: '任一否决 → 整单退回重提' },
 ];
 
 // ── 红色批注（放在该带空泳道内，不压节点与连线）────────────────────
@@ -251,10 +252,11 @@ const NOTES = [
   { band: 3, col: 'marketing_manager', lines: ['※ 红线只提示、不自动放行', '须上级改判 + 法务会签', '深调与首响并行计时不叠加'] },
   { band: 4, col: 'sales_manager', lines: ['※ 首响总时限自有效询盘', '入库起算：A 级 ≤4 工作小时', '其余 ≤24 工作小时'] },
   { band: 4, col: 'ops_specialist', lines: ['※ 子阶段只许相邻推进', '首响→二次→三次 不跳档', '进入 S5 必须带跟进环节'] },
-  { band: 5, col: 'ops_specialist', lines: ['※ 会签人已纳入系统内', 'M5-04 其他管理人员入池', '开通 signer · 仅放行 / 否决'] },
+  { band: 5, col: 'ops_specialist', lines: ['※ 报价会签非税务拦截', '财务必签 · 非标加签产品', '指定人取 M5-04 / 台账'] },
   { band: 6, col: 'gm', lines: ['※ 回退 / 跳级是白名单', '回退仅 S6→S5、S7→S6', '跳级仅 S6→S8、S5→S8'] },
-  { band: 7, col: 'marketing_manager', lines: ['※ 阶段不可手改', '唯一写入者 = 事件投影器', '每日对账 · 差异一键重放'] },
-  { band: 8, col: 'ai', lines: ['※ 输单是终态不是阶段', '可从任意阶段进入', '唤醒后走新一轮漏斗 S2'] },
+  { band: 7, col: 'marketing_manager', lines: ['※ PI 四节点同时 pending', '并行无先后 · 连线为组示意', '任一否决退回其余取消'] },
+  { band: 7, col: 'ops_supervisor', lines: ['※ Checklist 仅核对展示', '3 项未接源不阻断提交', '硬闸=能力+PI+凭证门'] },
+  { band: 8, col: 'ai', lines: ['※ lost 终态非阶段', '事件链不可再跃迁', '软删同键重采回 S1'] },
 ];
 
 // ── 布局：先算列与节点几何（与 y 无关），再按目标带通道需求算带高 ────────
@@ -442,8 +444,8 @@ push(`  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#bg)"/>`);
 
 push(`  <text x="${ML}" y="52" font-size="29" font-weight="700" fill="#12203a">ICAP 询盘转化 8 级漏斗 · AI × 10 角色（含 signer 会签） 跨职能泳道流程图</text>`);
 push(`  <text x="${ML}" y="82" font-size="13" fill="#5a6779">横轴 13 条泳道 = AI 智能体 + 10 个系统角色（icap_role，signer 按财务主管 / 法务主管 / 产品经理三条职能泳道展示，按流程推进顺序排列）。会签人经 M5-04「其他管理人员」入池登记并开通账号，在 M1-04 工作台直接放行 / 否决；「PI/合同会签」（原 PI 会签与销售合同会签合并）为财务/法务/产品/总经理四方并行（总经理节点直派 gm 角色账号，不经 M5-04 台账）。</text>`);
-push(`  <text x="${ML}" y="101" font-size="13" fill="#5a6779">纵轴 = 漏斗阶段 S1-S8 + 输单/唤醒（lost 为终态非阶段）。流程闭环：阶段由事件投影器写入 + 每日对账一键重放；跳级/回退/驳回/改判/回收/唤醒全部回流，编号 110→950。</text>`);
-push(`  <text x="${W - MR}" y="52" font-size="14" font-weight="700" fill="#8896a9" text-anchor="end">V2.2 · 2026-12-25</text>`);
+push(`  <text x="${ML}" y="101" font-size="13" fill="#5a6779">纵轴 = 漏斗阶段 S1-S8 + 输单/再开发（lost 为终态非阶段、不可再跃迁）。funnel_event 唯一事实源 + 只读投影对账重放；跳级/回退/驳回/改判/回收闭环回流，编号 110→950。SOP 表2 前端本地 Mock 演示层不入正式漏斗。</text>`);
+push(`  <text x="${W - MR}" y="52" font-size="14" font-weight="700" fill="#8896a9" text-anchor="end">V3.0 · 2026-12-26</text>`);
 
 push(`  <rect x="${ML}" y="${HEAD_Y}" width="${SW - 8}" height="${HEAD_H}" rx="10" fill="#e7ecf4" stroke="#cdd7e6"/>`);
 push(`  <text x="${ML + (SW - 8) / 2}" y="${HEAD_Y + 36}" font-size="13.5" font-weight="700" fill="#44506a" text-anchor="middle">漏斗阶段 ↓</text>`);
@@ -533,24 +535,23 @@ const PANELS = [
   { title: '泳道与授权口径（10 角色，含 signer 会签岗）', color: '#1a5cb8', lines: [
     '· 10 个系统角色（icap_role）：owner / gm / system_admin + 市场线 3 + 销售线 3 + signer',
     '· capability 绑 role，PermissionGuard 每请求实时读 icap_role_permission',
-    '· 数据范围绑 person.class + 组织树：company / dept / team / self，多条取更窄',
-    '· deny 优先；一人一角色（兼任已全面取消）；signer 不参与身份页角色选择',
-    '· 全开旁路：system_admin / gm / owner 前端全可见可操作',
+    '· 数据范围：scope 四态 self / team / department / company，按 person.class 收紧，deny 优先',
+    '· 角色与兼任：身份页表单按主角色单选；后端兼容校验 ≤2 同线更低层级兼任（高层三角色不限线）',
     '· 升级链：专员 → 主管 → 经理 → gm → owner；系统异常固定 system_admin',
-    '· M5-04 其他管理人员：先选部门再从人员档案入池开通 / 补授 signer 账号（主角色保留），即 M6-09 人员指定候选池',
-    '· PI/合同会签四方并行：财务/法务/产品 + 总经理（直派 gm 账号），全部放行才生效、任一否决整单退回；规则读 M6-09 同名项',
-    '· 会签人在 M1-04 工作台对待会签节点直接 放行 / 否决（否决必填理由），无其他写权限',
-    '· M6-09 审批会签规则：内置 22 项按阶段分组，行内启/停（合规强制锁死）/ 详情 / 人员指定 / 委托/取消；原合同会签已并入 PI/合同会签',
+    '· M5-04 入池登记即开通/补授 signer 保留主角色；纯 signer（角色集仅 signer）只见 M1-04 / M10 与 countersign 接口',
+    '· PI/合同会签：达 minAmountUsd 门槛一次并行生成 4 节点，全放行 PI 生效、任一否决整单退回；停用/未达门槛直生效',
+    '· 会话双超时：空闲缺省 15 分钟（M9-09 可配 10–60 分钟，实库当前 60）+ 绝对 12 小时',
+    '· M6-09 审批会签规则：内置执行点 22 项（未删共 25 行含 3 条未绑执行点项），行内启停 / 详情 / 人员指定 / 委托',
   ] },
   { title: '八级漏斗闭环纪律（四条 + 白名单）', color: '#b42318', lines: [
-    '· 阶段不能手改：funnel_stage 唯一写入者是事件投影器，每日对账、差异可一键重放（860）',
-    '· 跳级白名单：仅 S6→S8（免样品）与 S5→S8（客户直接下单），且都要过赢单门禁',
-    '· 回退白名单：仅 S6→S5、S7→S6，须理由 + 主管确认；S6→S5 回退只落末档 S5-3 三次跟进',
-    '· 时限按工作日历：SLA 单位显式声明，节假日调休顺延；安全型时限与保护期为自然时间',
-    '· 赢单 ≠ 收到钱：只到成交凭证齐备；定金/收款/授信是移交 ERP 后的履约事件',
-    '· 确认人纪律：赢单由归属人严格上级验证，确认人 ≠ 申报人 ≠ 归属人',
-    '· 报价版本链：已批准版本不可覆盖（仅可作废），驳回一律回草稿重报',
-    '· 输单是终态不是阶段：可唤醒关联原客户走新一轮漏斗；未复核不计赢单率分母',
+    '· 阶段不能手改：funnel_event 事件链唯一事实源，inquiry.funnel_stage 为只读投影（对账重放修投影不改事件）',
+    '· 跳级白名单：仅 S6→S8 与 S5→S8；回退仅 S6→S5（落 S5-3）与 S7→S6；退单仅 S4~S7→S3',
+    '· 前进凭证门 stage-gate：S4→S5 背调放行+首响；S5→S6 已批报价；S6→S7 寄样；S6/S7→S8 已批报价；S5→S8 首响+已批报价',
+    '· 赢单提交 POST /won/confirm：须 won:confirm + 必传 PI≤5MB 归档 + reason + 状态机/stage-gate（不硬编码 strict-superior）',
+    '· 6 项 Checklist：PI归档/报价已批/背调自动判，收款/定金/交期 3 项未接源恒 false；弹窗面板仅核对展示不阻断提交',
+    '· 报价档位阈值读 M6-09 quotation.tier（默认 5%/10%/USD50k/高风险/含税升档），停用按自决留痕但仍须会签终批',
+    '· 输单统计：存在 to_stage=lost 且 reason 非空白事件即计赢单率分母；输单后走新询盘/新线索关联原客户再开发',
+    '· revive 事件真值：仅已软删询盘同 channel+external_ref 重采时清软删回 S1，不是输单复活回原阶段',
   ] },
   { title: 'AI 作用 · 人机边界 · 飞书提醒面', color: '#6633cc', lines: [
     '· S1 采集：过滤/识别/查重/PII 合规，判不了整条舍弃（fail-closed），不静默入库',
@@ -558,8 +559,8 @@ const PANELS = [
     '· S3 分派：按业务画像 100% 自动匹配，无人工入口，5 分钟兜底补扫',
     '· S4 背调：绿/黄/红分层；红线只提示不自动放行，须上级改判 + 法务会签',
     '· S5 三档子阶段：S5-1 首响 → S5-2 二次 → S5-3 三次只许相邻推进；首响/二次发出自动提事件改档，三次不改档',
-    '· S6 报价：辅助要素/关税/成本链；承诺类与赢单必须上级确认，税则命中转技术法务会签',
-    '· S7/S8：寄样提醒与预警建议；建议卡未采纳不产生任何写动作',
+    '· S6 报价：辅助要素/关税/成本链；非自决仅 1 个 supervisor 节点（主管或 gm）；税则禁运走独立 block_manual 项',
+    '· S8 赢单：报价获批 → PI 四方并行会签 → 客户回签 → won:confirm 提交 → 服务端凭证门推进 S8；建议卡未采纳不写库',
     '· 凡审核 / 审批 / 会签 / 超时 / 红线冻结，一律飞书提醒当事人（会签改为提示登录 M1-04 处理）；自动动作全写 agent_audit_event（trace_id 留痕）',
   ] },
 ];
@@ -604,7 +605,7 @@ LEG2.forEach((g, i) => {
   push(`  <line x1="${x}" y1="${LEG_Y + 66}" x2="${x + 34}" y2="${LEG_Y + 66}" stroke="${g.c}" stroke-width="1.9"${g.d ? ` stroke-dasharray="${g.d}"` : ''}/>`);
   push(`  <text x="${x + 42}" y="${LEG_Y + 70}" font-size="11.8" fill="#2c3646">${esc(g.t)}</text>`);
 });
-push(`  <text x="${W - MR - 16}" y="${LEG_Y + 98}" font-size="11" fill="#78859a" text-anchor="end">口径来源：packages/domain/src/{funnel/(state-machine,stage-timeout,stage-gate,status), followup/draft.ts, sla} · apps/icap-api/src/followup/followup.service.ts · packages/domain/src/{quotation/approval.ts, quotation/tariff.ts, approval/enforcer-spec.ts, toolbox, identity/duty.ts} · 迁移 0070/0071/0072/0076/0080/0081/0082/0083 · live 表 icap_role_permission · quotation_signer · pi_countersign_node · approval_item</text>`);
+push(`  <text x="${W - MR - 16}" y="${LEG_Y + 98}" font-size="11" fill="#78859a" text-anchor="end">口径来源：packages/domain/src/{funnel/(state-machine,stage-gate,status), quotation/approval.ts, toolbox/toolbox.ts, identity/(roles.ts,session-timeout.ts)} · apps/icap-api/src/{won/(won.service.ts,pi-form.service.ts), funnel/funnel.service.ts, quotation/quotation.service.ts} · live icap_role_permission · approval_item · won_pi_record</text>`);
 
 const TOTAL_H = LEG_Y + 112 + 30;
 push(`</svg>`);

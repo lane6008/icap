@@ -1,0 +1,127 @@
+﻿docs/ICAP_SDD_V2.2.md:104
+  - | 治理与决策 | `gm`、`owner` | M4、M6-08/09、M9-05/07、M3-07 代确认 |
+  + | 治理与决策 | `gm`、`owner` | M4、M6-07/09、M9-05/07、M3-07 代确认 |
+docs/ICAP_SDD_V2.2.md:240
+  - - **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-10 人员指定候选）
+  + - **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-09 人员指定候选）
+docs/ICAP_SDD_V2.2.md:530
+  - - **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-10 人员指定候选）
+  + - **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-09 人员指定候选）
+docs/ICAP_SDD_V2.2.md:540
+  - - 关键纪律：`person` / `department` 是**人事行政只读源**（应用账号仅 SELECT），ICAP 自建 `icap_user` 作为认证、状态与汇报层级的唯一落点，经 `person_id` 只读引用 `pers
+  + - 关键纪律：`person` / `department` 是**人事行政只读源**（应用账号仅 SELECT），ICAP 自建 `icap_user` 作为认证、状态与汇报层级的唯一落点，经 `person_id` 只读引用 `pers
+docs/ICAP_SDD_V2.2.md:574
+  - - 接口：`GET/PATCH /rules/assign`、`PATCH /rules/assign/directed`（定向规则整份保存，`rule:edit` + 销售部经理及上级）、`/rules/dedup`、`/rules/le
+  + - 接口：`GET/PATCH /rules/assign`、`PATCH /rules/assign/directed`（定向规则整份保存，`rule:edit` + 销售部经理及上级）、`/rules/dedup`、`/rules/le
+docs/ICAP_SDD_V2.2.md:575
+  - - 表：`compliance_rule`（M6-01/04 载体，jsonb + active + 版本）、`assign_rule`、`assign_profile`、`risk_gate_config`、`rule_change_re
+  + - 表：`compliance_rule`（M6-01/04 载体，jsonb + active + 版本）、`assign_rule`、`assign_profile`、`risk_gate_config`、`rule_change_re
+docs/ICAP_SDD_V2.2.md:578
+  - - **本页只定规则/定流程/定凭证，业务执行不回本页**：例如 M6-06 只定义各阶段时限，超时后的实际动作在 M1/M3/M4 发生；M6-08 只定义风控阈值与动作授权，报价校验在 M3-05 执行。
+  + - **本页只定规则/定流程/定凭证，业务执行不回本页**：例如 M6-06 只定义各阶段时限，超时后的实际动作在 M1/M3/M4 发生；M6-07 只定义风控阈值与动作授权，报价校验在 M3-05 执行。
+docs/ICAP_SDD_V2.2.md:736
+  - ### 6.4 SLA 计时与阶段超时（M6-06 / M6-07）
+  + ### 6.4 SLA 计时与阶段超时（M6-06 / M6-06）
+docs/ICAP_SDD_V2.2.md:738
+  - - **唯一数据侧**：`work_calendar` 定义工作日/节假日/半天；缺日期时应用层回落周一至周五 09:00–18:00 并告警 `source=fallback`（不入库）；周规则可在 M6-07 调整。
+  + - **唯一数据侧**：`work_calendar` 定义工作日/节假日/半天；缺日期时应用层回落周一至周五 09:00–18:00 并告警 `source=fallback`（不入库）；周规则可在 M6-06 调整。
+docs/ICAP_SDD_V2.2.md:764
+  - → 档位判定（三维门禁：折扣 / 金额 / 付款风险，阈值来自 M6-08 risk_gate_config，仍为预定价格政策与审批授权范围）
+  + → 档位判定（三维门禁：折扣 / 金额 / 付款风险，阈值来自 M6-07 risk_gate_config，仍为预定价格政策与审批授权范围）
+docs/ICAP_SDD_V2.2.md:785
+  - → 新加坡采集/背调取证 → Agent 初审（M6-09 规则）→ 合格结果写 sg_review_staging
+  + → 新加坡采集/背调取证 → Agent 初审（M6-08 规则）→ 合格结果写 sg_review_staging
+docs/ICAP_SDD_V2.2.md:855
+  - | 背调与境外审核（3） | `background_report`(31)、`agent_review_log`(14)、`sg_review_staging`(22) | M3-01 / M3-03 / M6-09 |
+  + | 背调与境外审核（3） | `background_report`(31)、`agent_review_log`(14)、`sg_review_staging`(22) | M3-01 / M3-03 / M6-08 |
+docs/ICAP_SDD_V2.2.md:856
+  - | 转化单据（10） | `inquiry_draft`(32)、`consent_record`(12)、`quotation`(39)、`approval_node`(18)、`quotation_signer`(15)、`sample
+  + | 转化单据（10） | `inquiry_draft`(32)、`consent_record`(12)、`quotation`(39)、`approval_node`(18)、`quotation_signer`(15)、`sample
+docs/ICAP_SDD_V2.2.md:857
+  - | 规则（8） | `compliance_rule`(9)、`assign_rule`(12)、`assign_profile`(13)、`risk_gate_config`(11)、`rule_change_request`(17)、`
+  + | 规则（8） | `compliance_rule`(9)、`assign_rule`(12)、`assign_profile`(13)、`risk_gate_config`(11)、`rule_change_request`(17)、`
+docs/ICAP_SDD_V2.2.md:917
+  - - **不改 RBAC 授予**：signer 仍持 `countersign:decide(self)` / `quotation:view(self)` / `workbench:view(self)` 三条（后两条是支撑 M1-04 
+  + - **不改 RBAC 授予**：signer 仍持 `countersign:decide(self)` / `quotation:view(self)` / `workbench:view(self)` 三条（后两条是支撑 M1-04 
+docs/ICAP_SDD_V2.2.md:1064
+  - - **风控闸门**（`security/riskgate.ts` / `riskgate-items.ts`）：折扣/金额/付款条款/红线/批量阈值分档判定，规则项可列表维护（M6-08）。
+  + - **风控闸门**（`security/riskgate.ts` / `riskgate-items.ts`）：折扣/金额/付款条款/红线/批量阈值分档判定，规则项可列表维护（M6-07）。
+docs/ICAP_SDD_V2.2.md:1125
+  - - DelegationController `/delegations`（原「事件委托」页已退役，0071 存量并入 M6-10 台账）：`GET / → list [delegation:view]`（旧表 `event_delegat
+  + - DelegationController `/delegations`（原「事件委托」页已退役，0071 存量并入 M6-09 台账）：`GET / → list [delegation:view]`（旧表 `event_delegat
+docs/ICAP_SDD_V2.2.md:1126
+  - - ApprovalController `/approval`（M6-10，唯一执行规则定义入口）：`GET / → list`、`GET /options → options`、`GET /enforcer-candidates → e
+  + - ApprovalController `/approval`（M6-09，唯一执行规则定义入口）：`GET / → list`、`GET /options → options`、`GET /enforcer-candidates → e
+docs/ICAP_SDD_V2.2.md:1140
+  - - QuotationSignerController `/system/signers`（M5-04 其他管理人员，见 §6.6）：`GET / → list`（登录态可读，含停用项；0082 后纯人员池只返回池登记行，不再合并 M6-1
+  + - QuotationSignerController `/system/signers`（M5-04 其他管理人员，见 §6.6）：`GET / → list`（登录态可读，含停用项；0082 后纯人员池只返回池登记行，不再合并 M6-0
+docs/ICAP_SDD_V2.2.md:1161
+  - 全部 257 路由（39 个控制器）中：声明能力点的共 241 条，涉及 **68** 个能力点（§8.2 的 85 个中有 17 个无 HTTP 入口，属权限目录预留位，清单见 §8.2 口径段）；未声明能力点的共 **16 条**，分三
+  + 全部 257 路由（39 个控制器）中：声明能力点的共 241 条，涉及 **68** 个能力点（§8.2 的 85 个中有 17 个无 HTTP 入口，属权限目录预留位，清单见 §8.2 口径段）；未声明能力点的共 **16 条**，分三
+docs/ICAP_SDD_V2.2.md:1193
+  - > 另：境外（region=sg）采集初审 Agent（A 询盘 / B 背调规则）在 M6-09 治理、落 `sg_review_staging`，判不了的按口径舍弃（询盘）/ 剔除字段（背调），仅含代表公司的身份信息——详见 §11 与
+  + > 另：境外（region=sg）采集初审 Agent（A 询盘 / B 背调规则）在 M6-08 治理、落 `sg_review_staging`，判不了的按口径舍弃（询盘）/ 剔除字段（背调），仅含代表公司的身份信息——详见 §11 与
+docs/ICAP_SDD_V2.2.md:1353
+  - - **审核三问归位**：“规则、流程、凭证”三个层面统一归 M6（只定规则），业务执行留在 M3/M2 对应页；风控设置（M6-08）与境外审核规则（M6-09）从原系统设置模块上提为业务规则。
+  + - **审核三问归位**：“规则、流程、凭证”三个层面统一归 M6（只定规则），业务执行留在 M3/M2 对应页；风控设置（M6-07）与境外审核规则（M6-08）从原系统设置模块上提为业务规则。
+docs/ICAP_UTM_V2.1.md:156
+  - 3. **发信要过三道门**。触达门（背调确认可开发）→ 发件权限（M6-10 台账委托行）→ 通道合规（SPF/DKIM/DMARC 与频控）（4.6）。
+  + 3. **发信要过三道门**。触达门（背调确认可开发）→ 发件权限（M6-09 台账委托行）→ 通道合规（SPF/DKIM/DMARC 与频控）（4.6）。
+docs/ICAP_UTM_V2.1.md:241
+  - - M5-04 其他管理人员：管理层人员池（添加人员统一先选部门，再从 person 人员档案表选择该部门下人员添加，登记启用即自动开通系统账号），不再按会签职能分类；本页已启用人员即 M6-10 人员指定（审批人 / 会签人）的候选池（指
+  + - M5-04 其他管理人员：管理层人员池（添加人员统一先选部门，再从 person 人员档案表选择该部门下人员添加，登记启用即自动开通系统账号），不再按会签职能分类；本页已启用人员即 M6-09 人员指定（审批人 / 会签人）的候选池（指
+docs/ICAP_UTM_V2.1.md:415
+  - ### 第二关：发件权限（M6-10 台账委托）
+  + ### 第二关：发件权限（M6-09 台账委托）
+docs/ICAP_UTM_V2.1.md:417
+  - 发件账号必须在白名单内，且收件客户须归本人才可直发。需要越归属发件时，在 M6-10「审批会签规则」列表找到「越归属发件例外审批」行（执行点 send.override），点击行内「委托/取消」在弹窗中登记一条锚定该执行点的委托，按「委托人
+  + 发件账号必须在白名单内，且收件客户须归本人才可直发。需要越归属发件时，在 M6-09「审批会签规则」列表找到「越归属发件例外审批」行（执行点 send.override），点击行内「委托/取消」在弹窗中登记一条锚定该执行点的委托，按「委托人
+docs/ICAP_UTM_V2.1.md:428
+  - - 工作日/节假日/半天由「M6-07 工作日历」定义；日历缺日期时应用层回落到周一至周五 09:00–18:00，并标注来源为"回落"（不入库）。周规则可在 M6-07 调整。
+  + - 工作日/节假日/半天由「M6-06 工作日历」定义；日历缺日期时应用层回落到周一至周五 09:00–18:00，并标注来源为"回落"（不入库）。周规则可在 M6-06 调整。
+docs/ICAP_UTM_V2.1.md:493
+  - 流程：广州入队 → 新加坡侧 worker 领取（带租约 90 秒与心跳）→ 采集/背调取证 → Agent 按「M6-09 境外审核规则」初审 → 合格结果写暂存 → 回调回传 → 成功 / 失败重试（最多 3 次，耗尽入死信队列 DLQ
+  + 流程：广州入队 → 新加坡侧 worker 领取（带租约 90 秒与心跳）→ 采集/背调取证 → Agent 按「M6-08 境外审核规则」初审 → 合格结果写暂存 → 回调回传 → 成功 / 失败重试（最多 3 次，耗尽入死信队列 DLQ
+docs/ICAP_UTM_V2.1.md:668
+  - **M3-05 报价**：创建是「待报价询盘」的**行内操作**（页面级已取消新建按钮），从工作台「去报价」会自动定位行并开单，开单时选产品类型（标准品 / 非标）。审批链：要素校验 → 提交 → 三维门禁定档（折扣/金额/付款风险，阈值来
+  + **M3-05 报价**：创建是「待报价询盘」的**行内操作**（页面级已取消新建按钮），从工作台「去报价」会自动定位行并开单，开单时选产品类型（标准品 / 非标）。审批链：要素校验 → 提交 → 三维门禁定档（折扣/金额/付款风险，阈值来
+docs/ICAP_UTM_V2.1.md:672
+  - - **PI 制作与会签（M3-07-04）**：行内「PI修改」打开制作表单（AI 初稿 → 归属人保存草稿或提交会签）；达触发门槛后一次生成财务/法务/产品/总经理四条并行待决节点（前三职能按报价会签职能配置账号，总经理节点直接指派系统
+  + - **PI 制作与会签（M3-07-04）**：行内「PI修改」打开制作表单（AI 初稿 → 归属人保存草稿或提交会签）；达触发门槛后一次生成财务/法务/产品/总经理四条并行待决节点（前三职能按报价会签职能配置账号，总经理节点直接指派系统
+docs/ICAP_UTM_V2.1.md:698
+  - | M5-04 | 其他管理人员 | 先选部门再从 person 人员档案表选择该部门管理层人员加入纯人员池（登记即开通账号），作为 M6-10 人员指定的候选；行内无框文字「启/停」即点即反向切换启停状态，不再按会签职能分类（原 M9-1
+  + | M5-04 | 其他管理人员 | 先选部门再从 person 人员档案表选择该部门管理层人员加入纯人员池（登记即开通账号），作为 M6-09 人员指定的候选；行内无框文字「启/停」即点即反向切换启停状态，不再按会签职能分类（原 M9-1
+docs/ICAP_UTM_V2.1.md:719
+  - | M6-07 | 工作日历 | 规格页（工作日/节假日/半天 + 周规则） |
+  + | M6-06 | 工作日历 | 规格页（工作日/节假日/半天 + 周规则） |
+docs/ICAP_UTM_V2.1.md:720
+  - | M6-08 | 风控设置 | 规格页（风控项列表 + 审批变更 + 动作授权试算） |
+  + | M6-07 | 风控设置 | 规格页（风控项列表 + 审批变更 + 动作授权试算） |
+docs/ICAP_UTM_V2.1.md:721
+  - | M6-09 | 境外审核规则 | 规格页（规则项 + 变更申请审核会签） |
+  + | M6-08 | 境外审核规则 | 规格页（规则项 + 变更申请审核会签） |
+docs/ICAP_UTM_V2.1.md:722
+  - | M6-10 | 审批会签规则 | 专用面板（事项全部系统内置，按 S1-S8 阶段分组展开子表单（下方不再单列委托清单，已撤销记录可在事项「详情」的委托记录中追溯），顶部不再设「添加委托事项」，委托统一走行内「委托/取消」：该行无生效委
+  + | M6-09 | 审批会签规则 | 专用面板（事项全部系统内置，按 S1-S8 阶段分组展开子表单（下方不再单列委托清单，已撤销记录可在事项「详情」的委托记录中追溯），顶部不再设「添加委托事项」，委托统一走行内「委托/取消」：该行无生效委
+docs/ICAP_UTM_V2.1.md:841
+  - 4. 结论已是"通过"仍发不出去 → 查发件账号是否在 M6-10 台账委托行放行；不在就走委托登记（留痕）。
+  + 4. 结论已是"通过"仍发不出去 → 查发件账号是否在 M6-09 台账委托行放行；不在就走委托登记（留痕）。
+docs/ICAP_UTM_V2.1.md:1067
+  - | ~~原「事件委托」页~~ | 事件委托（已退役并入 M6-10） | — | — |
+  + | ~~原「事件委托」页~~ | 事件委托（已退役并入 M6-09） | — | — |
+docs/ICAP_UTM_V2.1.md:1068
+  - | M6-07 | 工作日历 | `/app/M6/calendar` | SM / SMG |
+  + | M6-06 | 工作日历 | `/app/M6/sla-rule` | SM / SMG |
+docs/ICAP_UTM_V2.1.md:1069
+  - | M6-08 | 风控设置 | `/app/M6/risk` | GM / SMG / SA |
+  + | M6-07 | 风控设置 | `/app/M6/risk` | GM / SMG / SA |
+docs/ICAP_UTM_V2.1.md:1070
+  - | M6-09 | 境外审核规则 | `/app/M6/agent-rule` | GM / OS / SA |
+  + | M6-08 | 境外审核规则 | `/app/M6/agent-rule` | GM / OS / SA |
+docs/ICAP_UTM_V2.1.md:1071
+  - | M6-10 | 审批会签规则 | `/app/M6/approval-delegation` | 全员可见（会签人除外；可改：SM / SMG / GM / SA） |
+  + | M6-09 | 审批会签规则 | `/app/M6/approval-delegation` | 全员可见（会签人除外；可改：SM / SMG / GM / SA） |
+docs/ICAP_项目代码结构说明V2.1.md:130
+  - | `delegation/` | `delegation.ts` | 事件委托（规则已并入 M6-10 审批会签规则） |
+  + | `delegation/` | `delegation.ts` | 事件委托（规则已并入 M6-09 审批会签规则） |
+DRY files=3 hits=49

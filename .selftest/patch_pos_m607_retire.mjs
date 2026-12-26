@@ -1,4 +1,4 @@
-// 一次性补丁：docs/ICAP系统设计思维导图V2.2.pos —— 取消 M6-07 工作日历页并并入 M6-06，下游顺延 M6-08/09/10 → M6-07/08/09
+// 一次性补丁：docs/归档文件/ICAP系统设计思维导图V2.2.pos（V3.0 升版后已归档）—— 取消 M6-07 工作日历页并并入 M6-06，下游顺延 M6-08/09/10 → M6-07/08/09
 // 用法：node .selftest/patch_pos_m607_retire.mjs        （DRY，只打印 diff 预览与游离引用）
 //       node .selftest/patch_pos_m607_retire.mjs --write （落盘）
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = process.env.ICAP_ROOT ?? join(dirname(fileURLToPath(import.meta.url)), '..');
-const FILE = join(ROOT, 'docs/ICAP系统设计思维导图V2.2.pos');
+const FILE = join(ROOT, 'docs/归档文件/ICAP系统设计思维导图V2.2.pos');
 const WRITE = process.argv.includes('--write');
 const pos = JSON.parse(readFileSync(FILE, 'utf8'));
 const strip = (t) => String(t ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();

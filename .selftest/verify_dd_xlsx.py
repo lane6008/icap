@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""回读校验 ICAP_DD_V2.2.xlsx（可传argv指定其他版本），输出抽样到 .selftest/dd_verify.txt。"""
+"""回读校验 ICAP_DD_V3.0.xlsx（可传argv指定其他版本），输出抽样到 .selftest/dd_verify.txt。"""
 import sys
 from pathlib import Path
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parent.parent
-target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V2.2.xlsx"
+target = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V3.0.xlsx"
 wb = load_workbook(target)
 out = []
 for name in wb.sheetnames:

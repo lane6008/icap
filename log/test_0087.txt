@@ -1,0 +1,685 @@
+﻿
+> icap@0.1.0 test E:\0-Qoder\0-ICAP
+> turbo run test
+
+
+   • turbo 2.11.14
+   • Packages in scope: @icap/agent-core, @icap/api, @icap/contracts, @icap/crawler-worker, @icap/db, @icap/domain, @icap/web
+   • Running test in 7 packages
+   • Remote caching disabled
+
+@icap/domain:test: cache miss, executing bd6ea821029f84da
+@icap/db:build: cache hit, replaying logs a73260a67304ac1d
+@icap/db:build: 
+@icap/db:build: > @icap/db@0.1.0 build E:\0-Qoder\0-ICAP\packages\db
+@icap/db:build: > tsc -p tsconfig.json
+@icap/db:build: 
+@icap/contracts:build: cache hit, replaying logs 65ac6f984f505c63
+@icap/contracts:build: 
+@icap/contracts:build: > @icap/contracts@0.1.0 build E:\0-Qoder\0-ICAP\packages\contracts
+@icap/contracts:build: > tsc -p tsconfig.json
+@icap/contracts:build: 
+@icap/domain:build: cache hit, replaying logs 1f07bc1ee48d8d0f
+@icap/domain:build: 
+@icap/domain:build: > @icap/domain@0.1.0 build E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:build: > tsc -p tsconfig.json
+@icap/domain:build: 
+@icap/api:test: cache miss, executing f08e4198ed0d3d97
+@icap/agent-core:test: cache miss, executing 34430f32bccbe34e
+@icap/domain:test: 
+@icap/domain:test: > @icap/domain@0.1.0 test E:\0-Qoder\0-ICAP\packages\domain
+@icap/domain:test: > vitest run
+@icap/domain:test: 
+@icap/api:test: 
+@icap/api:test: > @icap/api@0.1.0 test E:\0-Qoder\0-ICAP\apps\icap-api
+@icap/api:test: > vitest run
+@icap/api:test: 
+@icap/agent-core:test: 
+@icap/agent-core:test: > @icap/agent-core@0.1.0 test E:\0-Qoder\0-ICAP\apps\agent-core
+@icap/agent-core:test: > vitest run
+@icap/agent-core:test: 
+@icap/domain:test: 
+@icap/domain:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mE:/0-Qoder/0-ICAP/packages/domain[39m
+@icap/domain:test: 
+@icap/api:test: 
+@icap/api:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mE:/0-Qoder/0-ICAP/apps/icap-api[39m
+@icap/api:test: 
+@icap/agent-core:test: 
+@icap/agent-core:test: [1m[7m[36m RUN [39m[27m[22m [36mv2.1.9 [39m[90mE:/0-Qoder/0-ICAP/apps/agent-core[39m
+@icap/agent-core:test: 
+@icap/agent-core:test:  [32m✓[39m src/guardrails.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 3[2mms[22m[39m
+@icap/agent-core:test: 
+@icap/agent-core:test: [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+@icap/agent-core:test: [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+@icap/agent-core:test: [2m   Start at [22m 10:17:27
+@icap/agent-core:test: [2m   Duration [22m 813ms[2m (transform 72ms, setup 0ms, collect 59ms, tests 3ms, environment 0ms, prepare 284ms)[22m
+@icap/agent-core:test: 
+@icap/domain:test:  [32m✓[39m src/rbac/roles.test.ts [2m([22m[2m25 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/compliance/agent-review.test.ts [2m([22m[2m20 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/rbac/authorize.test.ts [2m([22m[2m55 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/approval/registry.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/diligence/diligence.test.ts [2m([22m[2m40 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/followup/followup.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/security/riskgate-items.test.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 29[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/funnel/state-machine.test.ts [2m([22m[2m21 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/funnel/status.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/assign/assign.test.ts [2m([22m[2m33 tests[22m[2m)[22m[90m 16[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/inquiry/inquiry.test.ts [2m([22m[2m34 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/ferry/ferry.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 15[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/won/pi-pro.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 49[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/security/security.test.ts [2m([22m[2m22 tests[22m[2m)[22m[90m 18[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/channel-rules.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 13[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/toolbox/toolbox.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 42[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/accounts.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/funnel/stage-timeout.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/sla/sla.test.ts [2m([22m[2m18 tests[22m[2m)[22m[90m 41[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/approval/enforcer-spec.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/config/config.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/scenario.test.ts [2m([22m[2m13 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/sla/week-rule.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 34[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/compliance/country.test.ts [2m([22m[2m15 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/diligence/diligence.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m
+@icap/domain:test:  [32m✓[39m src/quotation/quote-pro.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 41[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/compliance/crossborder.test.ts [2m([22m[2m12 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/diligence/diligence.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m[90m 142[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/inquiry/dedup-rule.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/quotation/quotation.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 21[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/customer/contact-verification.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/identity/identity.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/approval/approval.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 17[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/gemini.test.ts [2m([22m[2m14 tests[22m[2m)[22m[90m 14[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/analytics/metrics.test.ts [2m([22m[2m29 tests[22m[2m)[22m[90m 55[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/won/pi.test.ts [2m([22m[2m8 tests[22m[2m)[22m[90m 10[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/delegation/delegation.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/assign/assign-rule.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/analytics/roi.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/knowledge/knowledge.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/collection.test.ts [2m([22m[2m16 tests[22m[2m)[22m[90m 12[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/inquiry/lead-level-rule.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 9[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/workbench/warning.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/funnel/stage-gate.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/collection/schedule.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 5[2mms[22m[39m
+@icap/domain:test:  [32m✓[39m src/feishu/digest.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 4[2mms[22m[39m
+@icap/domain:test: 
+@icap/domain:test: [2m Test Files [22m [1m[32m44 passed[39m[22m[90m (44)[39m
+@icap/domain:test: [2m      Tests [22m [1m[32m724 passed[39m[22m[90m (724)[39m
+@icap/domain:test: [2m   Start at [22m 10:17:27
+@icap/domain:test: [2m   Duration [22m 2.83s[2m (transform 4.82s, setup 0ms, collect 9.96s, tests 710ms, environment 12ms, prepare 10.31s)[22m
+@icap/domain:test: 
+@icap/api:test:  [31m❯[39m src/triplegate/triplegate.service.test.ts [2m([22m[2m13 tests[22m[2m | [22m[33m13 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/triplegate/triplegate.service.test.ts [2m([22m[2m13 tests[22m[2m | [22m[33m13 skipped[39m[2m)[22m[90m 94[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/analytics/analytics.service.test.ts [2m([22m[2m10 tests[22m[2m | [22m[33m10 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/analytics/analytics.service.test.ts [2m([22m[2m10 tests[22m[2m | [22m[33m10 skipped[39m[2m)[22m[90m 106[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/assign/assign.service.test.ts [2m([22m[2m7 tests[22m[2m | [22m[33m7 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/assign/assign.service.test.ts [2m([22m[2m7 tests[22m[2m | [22m[33m7 skipped[39m[2m)[22m[90m 114[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/quotation/quotation.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/quotation/quotation.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m[90m 111[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/workbench/workbench.service.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m9 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/workbench/workbench.service.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m9 skipped[39m[2m)[22m[90m 106[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/followup/followup.service.test.ts [2m([22m[2m11 tests[22m[2m | [22m[33m11 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/followup/followup.service.test.ts [2m([22m[2m11 tests[22m[2m | [22m[33m11 skipped[39m[2m)[22m[90m 95[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/identity/identity-master.service.test.ts [2m([22m[2m11 tests[22m[2m | [22m[33m11 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/identity/identity-master.service.test.ts [2m([22m[2m11 tests[22m[2m | [22m[33m11 skipped[39m[2m)[22m[90m 89[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/ferry/ferry.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/ferry/ferry.service.test.ts [2m([22m[2m12 tests[22m[2m | [22m[33m12 skipped[39m[2m)[22m[90m 96[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/funnel/funnel.service.test.ts [2m([22m[2m10 tests[22m[2m | [22m[33m10 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/funnel/funnel.service.test.ts [2m([22m[2m10 tests[22m[2m | [22m[33m10 skipped[39m[2m)[22m[90m 91[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/countersign/countersign-mine.service.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/countersign/countersign-mine.service.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m[90m 92[2mms[22m[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2866,"version":1,"supersedesId":null,"tier":"self","productType":"standard","pendingPricing":true,"tariff":"not_applicable"}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_doc_export","id":2866,"format":"docx","status":"draft","actorUserId":3632}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_doc_export","id":2866,"format":"xlsx","status":"draft","actorUserId":3632}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_created","id":2867,"version":1,"supersedesId":null,"tier":"self","productType":"standard","pendingPricing":true,"tariff":"not_applicable"}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_doc_export","id":2867,"format":"docx","status":"approved","actorUserId":3633}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_revise","fromId":"2867","newId":2868,"version":2,"actorUserId":3633}[39m
+@icap/api:test: [32m[Nest] 55140  - [39m2026/12/26 10:17:38 [32m    LOG[39m [38;5;3m[quotation] [39m[32m{"event":"quot_cancel","id":2868,"inquiryId":"7474","actorUserId":3633,"rolledBack":false,"reason":"客户取消需求"}[39m
+@icap/api:test:  [32m✓[39m src/quotation/quotation-doc.test.ts [2m([22m[2m2 tests[22m[2m)[22m[90m 221[2mms[22m[39m
+@icap/api:test: [33m[Nest] 48492  - [39m2026/12/26 10:17:39 [33m   WARN[39m [38;5;3m[feishu] [39m[33m{"event":"feishu_degrade","channel":"bot_p2p","error":"not_bound","to":"email/in-app"}[39m
+@icap/api:test:  [31m❯[39m src/feishu/feishu.service.test.ts [2m([22m[2m11 tests[22m[2m)[22m[90m 263[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/customer/customer.service.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/customer/customer.service.test.ts [2m([22m[2m6 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m[90m 93[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/guardrail/guardrail.service.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m15 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/guardrail/guardrail.service.test.ts [2m([22m[2m15 tests[22m[2m | [22m[33m15 skipped[39m[2m)[22m[90m 94[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/toolbox/toolbox.service.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m9 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/toolbox/toolbox.service.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m9 skipped[39m[2m)[22m[90m 94[2mms[22m[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":10,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":60,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"presence_config_update","ttlMinutes":1,"ttlSeconds":60,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"presence_config_update","ttlMinutes":60,"ttlSeconds":3600,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"presence_config_update","ttlMinutes":5,"ttlSeconds":300,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"identity_user_create","userId":3636,"roles":"sales_rep","actor":"system"}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":15,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":20,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":10,"actorUserId":1}[39m
+@icap/api:test: [32m[Nest] 59596  - [39m2026/12/26 10:17:42 [32m    LOG[39m [38;5;3m[identity] [39m[32m{"event":"session_idle_config_update","idleMinutes":60,"actorUserId":1}[39m
+@icap/api:test:  [31m❯[39m src/identity/session-config.test.ts [2m([22m[2m3 tests[22m[2m)[22m[90m 103[2mms[22m[39m
+@icap/api:test:  [32m✓[39m src/external-data/table-parser.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 8[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/knowledge/knowledge.service.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/knowledge/knowledge.service.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m[90m 103[2mms[22m[39m
+@icap/api:test:  [31m❯[39m src/compliance/compliance.service.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m
+@icap/api:test:  [31m❯[39m src/compliance/compliance.service.test.ts [2m([22m[2m8 tests[22m[2m | [22m[33m8 skipped[39m[2m)[22m[90m 95[2mms[22m[39m
+@icap/api:test: [32m[Nest] 59608  - [39m2026/12/26 10:17:44 [32m    LOG[39m [38;5;3m[ingest] [39m[32m{"event":"ingest_dedup","channel":"email","externalRef":"wp04-1798251464649-idem","rawId":3467,"traceId":"4f1e2563-2318-4187-aaf7-fe7a192c6fa1"}[39m
+@icap/api:test:  [31m❯[39m src/ingest/ingest.service.test.ts [2m([22m[2m6 tests[22m[2m)[22m[90m 123[2mms[22m[39m
+@icap/api:test:  [32m✓[39m src/auth/permissions.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 86[2mms[22m[39m
+@icap/api:test:  [32m✓[39m src/ingest/adapters.test.ts [2m([22m[2m7 tests[22m[2m)[22m[90m 6[2mms[22m[39m
+@icap/api:test: [33m[Nest] 61608  - [39m2026/12/26 10:17:46 [33m   WARN[39m [38;5;3m[authz] [39m[33m{"event":"authz_deny","userId":7,"capability":"won:confirm","scope":null,"reason":"deny 优先","path":"/api/system/settings","at":"2026-12-26T02:17:46.328Z"}[39m
+@icap/api:test:  [32m✓[39m src/auth/permission.guard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[90m 7[2mms[22m[39m
+@icap/api:test: [33m[Nest] 59632  - [39m2026/12/26 10:17:46 [33m   WARN[39m [38;5;3m[sla.calendar] [39m[33m{"event":"sla_calendar_fallback","years":[2099],"note":"工作日历未维护该年份的具体日期，按每周工作日规则计时","teamScope":"all"}[39m
+@icap/api:test:  [32m✓[39m src/sla/calendar.service.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 20[2mms[22m[39m
+@icap/api:test:  [32m✓[39m src/auth/password.test.ts [2m([22m[2m9 tests[22m[2m)[22m[90m 133[2mms[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m⎯⎯⎯⎯⎯⎯[1m[7m Failed Suites 19 [27m[22m⎯⎯⎯⎯⎯⎯[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/analytics/analytics.service.test.ts[2m [ src/analytics/analytics.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/analytics/analytics.service.test.ts:[2m50:13[22m[39m
+@icap/api:test:     [90m 48| [39m
+@icap/api:test:     [90m 49| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 50| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 51| [39m  [35mtry[39m {
+@icap/api:test:     [90m 52| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/analytics/analytics.service.test.ts:[2m67:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/analytics/analytics.service.test.ts[2m [ src/analytics/analytics.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/analytics/analytics.service.test.ts:[2m50:13[22m[39m
+@icap/api:test:     [90m 48| [39m
+@icap/api:test:     [90m 49| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 50| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 51| [39m  [35mtry[39m {
+@icap/api:test:     [90m 52| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/analytics/analytics.service.test.ts:[2m72:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/assign/assign.service.test.ts[2m [ src/assign/assign.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/assign/assign.service.test.ts:[2m100:13[22m[39m
+@icap/api:test:     [90m 98| [39m
+@icap/api:test:     [90m 99| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m100| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m101| [39m  [35mtry[39m {
+@icap/api:test:     [90m102| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/assign/assign.service.test.ts:[2m160:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/assign/assign.service.test.ts[2m [ src/assign/assign.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/assign/assign.service.test.ts:[2m100:13[22m[39m
+@icap/api:test:     [90m 98| [39m
+@icap/api:test:     [90m 99| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m100| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m101| [39m  [35mtry[39m {
+@icap/api:test:     [90m102| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/assign/assign.service.test.ts:[2m166:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/compliance/compliance.service.test.ts[2m [ src/compliance/compliance.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m resetGate src/compliance/compliance.service.test.ts:[2m25:13[22m[39m
+@icap/api:test:     [90m 23| [39m
+@icap/api:test:     [90m 24| [39m[35masync[39m [35mfunction[39m [34mresetGate[39m() {
+@icap/api:test:     [90m 25| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 26| [39m  [35mtry[39m {
+@icap/api:test:     [90m 27| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/compliance/compliance.service.test.ts:[2m41:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/compliance/compliance.service.test.ts[2m [ src/compliance/compliance.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m resetGate src/compliance/compliance.service.test.ts:[2m25:13[22m[39m
+@icap/api:test:     [90m 23| [39m
+@icap/api:test:     [90m 24| [39m[35masync[39m [35mfunction[39m [34mresetGate[39m() {
+@icap/api:test:     [90m 25| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 26| [39m  [35mtry[39m {
+@icap/api:test:     [90m 27| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/compliance/compliance.service.test.ts:[2m46:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/countersign/countersign-mine.service.test.ts[2m [ src/countersign/countersign-mine.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/countersign/countersign-mine.service.test.ts:[2m114:13[22m[39m
+@icap/api:test:     [90m112| [39m
+@icap/api:test:     [90m113| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m114| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m115| [39m  [35mtry[39m {
+@icap/api:test:     [90m116| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/countersign/countersign-mine.service.test.ts:[2m136:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/countersign/countersign-mine.service.test.ts[2m [ src/countersign/countersign-mine.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/countersign/countersign-mine.service.test.ts:[2m114:13[22m[39m
+@icap/api:test:     [90m112| [39m
+@icap/api:test:     [90m113| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m114| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m115| [39m  [35mtry[39m {
+@icap/api:test:     [90m116| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/countersign/countersign-mine.service.test.ts:[2m141:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/customer/customer.service.test.ts[2m [ src/customer/customer.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/customer/customer.service.test.ts:[2m21:13[22m[39m
+@icap/api:test:     [90m 19| [39m
+@icap/api:test:     [90m 20| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 21| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 22| [39m  [35mtry[39m {
+@icap/api:test:     [90m 23| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/customer/customer.service.test.ts:[2m34:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/customer/customer.service.test.ts[2m [ src/customer/customer.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/customer/customer.service.test.ts:[2m21:13[22m[39m
+@icap/api:test:     [90m 19| [39m
+@icap/api:test:     [90m 20| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 21| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 22| [39m  [35mtry[39m {
+@icap/api:test:     [90m 23| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/customer/customer.service.test.ts:[2m38:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/diligence/diligence.service.test.ts[2m [ src/diligence/diligence.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/diligence/diligence.service.test.ts:[2m47:13[22m[39m
+@icap/api:test:     [90m 45| [39m
+@icap/api:test:     [90m 46| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 47| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 48| [39m  [35mtry[39m {
+@icap/api:test:     [90m 49| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/diligence/diligence.service.test.ts:[2m64:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/diligence/diligence.service.test.ts[2m [ src/diligence/diligence.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/diligence/diligence.service.test.ts:[2m47:13[22m[39m
+@icap/api:test:     [90m 45| [39m
+@icap/api:test:     [90m 46| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 47| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 48| [39m  [35mtry[39m {
+@icap/api:test:     [90m 49| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/diligence/diligence.service.test.ts:[2m70:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/ferry/ferry.service.test.ts[2m [ src/ferry/ferry.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/ferry/ferry.service.test.ts:[2m25:13[22m[39m
+@icap/api:test:     [90m 23| [39m
+@icap/api:test:     [90m 24| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 25| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 26| [39m  [35mtry[39m {
+@icap/api:test:     [90m 27| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/ferry/ferry.service.test.ts:[2m37:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/ferry/ferry.service.test.ts[2m [ src/ferry/ferry.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/ferry/ferry.service.test.ts:[2m25:13[22m[39m
+@icap/api:test:     [90m 23| [39m
+@icap/api:test:     [90m 24| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 25| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 26| [39m  [35mtry[39m {
+@icap/api:test:     [90m 27| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/ferry/ferry.service.test.ts:[2m41:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/feishu/feishu.service.test.ts[2m [ src/feishu/feishu.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/feishu/feishu.service.test.ts:[2m62:13[22m[39m
+@icap/api:test:     [90m 60| [39m
+@icap/api:test:     [90m 61| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 62| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 63| [39m  [35mtry[39m {
+@icap/api:test:     [90m 64| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/feishu/feishu.service.test.ts:[2m86:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/followup/followup.service.test.ts[2m [ src/followup/followup.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/followup/followup.service.test.ts:[2m78:13[22m[39m
+@icap/api:test:     [90m 76| [39m
+@icap/api:test:     [90m 77| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 78| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 79| [39m  [35mtry[39m {
+@icap/api:test:     [90m 80| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/followup/followup.service.test.ts:[2m118:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/followup/followup.service.test.ts[2m [ src/followup/followup.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/followup/followup.service.test.ts:[2m78:13[22m[39m
+@icap/api:test:     [90m 76| [39m
+@icap/api:test:     [90m 77| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 78| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 79| [39m  [35mtry[39m {
+@icap/api:test:     [90m 80| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/followup/followup.service.test.ts:[2m140:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/funnel/funnel.service.test.ts[2m [ src/funnel/funnel.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/funnel/funnel.service.test.ts:[2m21:13[22m[39m
+@icap/api:test:     [90m 19| [39m
+@icap/api:test:     [90m 20| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 21| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 22| [39m  [35mtry[39m {
+@icap/api:test:     [90m 23| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/funnel/funnel.service.test.ts:[2m65:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/funnel/funnel.service.test.ts[2m [ src/funnel/funnel.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/funnel/funnel.service.test.ts:[2m21:13[22m[39m
+@icap/api:test:     [90m 19| [39m
+@icap/api:test:     [90m 20| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 21| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 22| [39m  [35mtry[39m {
+@icap/api:test:     [90m 23| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/funnel/funnel.service.test.ts:[2m69:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/guardrail/guardrail.service.test.ts[2m [ src/guardrail/guardrail.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/guardrail/guardrail.service.test.ts:[2m27:13[22m[39m
+@icap/api:test:     [90m 25| [39m
+@icap/api:test:     [90m 26| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 27| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 28| [39m  [35mtry[39m {
+@icap/api:test:     [90m 29| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/guardrail/guardrail.service.test.ts:[2m44:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/guardrail/guardrail.service.test.ts[2m [ src/guardrail/guardrail.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/guardrail/guardrail.service.test.ts:[2m27:13[22m[39m
+@icap/api:test:     [90m 25| [39m
+@icap/api:test:     [90m 26| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 27| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 28| [39m  [35mtry[39m {
+@icap/api:test:     [90m 29| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/guardrail/guardrail.service.test.ts:[2m47:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[21/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/identity/identity-master.service.test.ts[2m [ src/identity/identity-master.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/identity/identity-master.service.test.ts:[2m22:13[22m[39m
+@icap/api:test:     [90m 20| [39m
+@icap/api:test:     [90m 21| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 22| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 23| [39m  [35mtry[39m {
+@icap/api:test:     [90m 24| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/identity/identity-master.service.test.ts:[2m36:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[22/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/identity/identity-master.service.test.ts[2m [ src/identity/identity-master.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/identity/identity-master.service.test.ts:[2m22:13[22m[39m
+@icap/api:test:     [90m 20| [39m
+@icap/api:test:     [90m 21| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 22| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 23| [39m  [35mtry[39m {
+@icap/api:test:     [90m 24| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/identity/identity-master.service.test.ts:[2m40:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[23/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/identity/session-config.test.ts[2m [ src/identity/session-config.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m src/identity/session-config.test.ts:[2m58:15[22m[39m
+@icap/api:test:     [90m 56| [39m[34mafterAll[39m([35masync[39m () [33m=>[39m {
+@icap/api:test:     [90m 57| [39m  [35mif[39m (dbReady) {
+@icap/api:test:     [90m 58| [39m    [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m              [31m^[39m
+@icap/api:test:     [90m 59| [39m    [35mtry[39m {
+@icap/api:test:     [90m 60| [39m      [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[24/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/ingest/ingest.service.test.ts[2m [ src/ingest/ingest.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m src/ingest/ingest.service.test.ts:[2m34:15[22m[39m
+@icap/api:test:     [90m 32| [39m[34mafterAll[39m([35masync[39m () [33m=>[39m {
+@icap/api:test:     [90m 33| [39m  [35mif[39m (dbReady) {
+@icap/api:test:     [90m 34| [39m    [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m              [31m^[39m
+@icap/api:test:     [90m 35| [39m    [35mtry[39m {
+@icap/api:test:     [90m 36| [39m      [90m// 仅追加表：清理须临时禁用触发器（best-effort，属主会话）[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[25/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/knowledge/knowledge.service.test.ts[2m [ src/knowledge/knowledge.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/knowledge/knowledge.service.test.ts:[2m24:13[22m[39m
+@icap/api:test:     [90m 22| [39m
+@icap/api:test:     [90m 23| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 24| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 25| [39m  [35mtry[39m {
+@icap/api:test:     [90m 26| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/knowledge/knowledge.service.test.ts:[2m39:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[26/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/knowledge/knowledge.service.test.ts[2m [ src/knowledge/knowledge.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/knowledge/knowledge.service.test.ts:[2m24:13[22m[39m
+@icap/api:test:     [90m 22| [39m
+@icap/api:test:     [90m 23| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 24| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 25| [39m  [35mtry[39m {
+@icap/api:test:     [90m 26| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/knowledge/knowledge.service.test.ts:[2m43:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[27/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/quotation/quotation.service.test.ts[2m [ src/quotation/quotation.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/quotation/quotation.service.test.ts:[2m68:13[22m[39m
+@icap/api:test:     [90m 66| [39m
+@icap/api:test:     [90m 67| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 68| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 69| [39m  [35mtry[39m {
+@icap/api:test:     [90m 70| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/quotation/quotation.service.test.ts:[2m89:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[28/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/quotation/quotation.service.test.ts[2m [ src/quotation/quotation.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/quotation/quotation.service.test.ts:[2m68:13[22m[39m
+@icap/api:test:     [90m 66| [39m
+@icap/api:test:     [90m 67| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 68| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 69| [39m  [35mtry[39m {
+@icap/api:test:     [90m 70| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/quotation/quotation.service.test.ts:[2m95:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[29/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/toolbox/toolbox.service.test.ts[2m [ src/toolbox/toolbox.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/toolbox/toolbox.service.test.ts:[2m63:13[22m[39m
+@icap/api:test:     [90m 61| [39m
+@icap/api:test:     [90m 62| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 63| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 64| [39m  [35mtry[39m {
+@icap/api:test:     [90m 65| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/toolbox/toolbox.service.test.ts:[2m77:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[30/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/toolbox/toolbox.service.test.ts[2m [ src/toolbox/toolbox.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/toolbox/toolbox.service.test.ts:[2m63:13[22m[39m
+@icap/api:test:     [90m 61| [39m
+@icap/api:test:     [90m 62| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 63| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 64| [39m  [35mtry[39m {
+@icap/api:test:     [90m 65| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/toolbox/toolbox.service.test.ts:[2m82:3[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[31/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/triplegate/triplegate.service.test.ts[2m [ src/triplegate/triplegate.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/triplegate/triplegate.service.test.ts:[2m31:13[22m[39m
+@icap/api:test:     [90m 29| [39m
+@icap/api:test:     [90m 30| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 31| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 32| [39m  [35mtry[39m {
+@icap/api:test:     [90m 33| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m [90m// 绕过仅[39m…
+@icap/api:test: [90m [2m❯[22m src/triplegate/triplegate.service.test.ts:[2m93:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[32/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/triplegate/triplegate.service.test.ts[2m [ src/triplegate/triplegate.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/triplegate/triplegate.service.test.ts:[2m31:13[22m[39m
+@icap/api:test:     [90m 29| [39m
+@icap/api:test:     [90m 30| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 31| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 32| [39m  [35mtry[39m {
+@icap/api:test:     [90m 33| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m [90m// 绕过仅[39m…
+@icap/api:test: [90m [2m❯[22m src/triplegate/triplegate.service.test.ts:[2m100:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[33/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/workbench/workbench.service.test.ts[2m [ src/workbench/workbench.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/workbench/workbench.service.test.ts:[2m46:13[22m[39m
+@icap/api:test:     [90m 44| [39m
+@icap/api:test:     [90m 45| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 46| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 47| [39m  [35mtry[39m {
+@icap/api:test:     [90m 48| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/workbench/workbench.service.test.ts:[2m63:16[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[34/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[1m[7m FAIL [27m[22m[39m src/workbench/workbench.service.test.ts[2m [ src/workbench/workbench.service.test.ts ][22m
+@icap/api:test: [31m[1mError[22m: SASL: SCRAM-SERVER-FIRST-MESSAGE: client password must be a string[39m
+@icap/api:test: [90m [2m❯[22m ../../node_modules/.pnpm/pg-pool@3.14.0_pg@8.23.1/node_modules/pg-pool/index.js:[2m45:11[22m[39m
+@icap/api:test: [36m [2m❯[22m purge src/workbench/workbench.service.test.ts:[2m46:13[22m[39m
+@icap/api:test:     [90m 44| [39m
+@icap/api:test:     [90m 45| [39m[35masync[39m [35mfunction[39m [34mpurge[39m() {
+@icap/api:test:     [90m 46| [39m  [35mconst[39m c [33m=[39m [35mawait[39m ownerPool[33m.[39m[34mconnect[39m()[33m;[39m
+@icap/api:test:     [90m   | [39m            [31m^[39m
+@icap/api:test:     [90m 47| [39m  [35mtry[39m {
+@icap/api:test:     [90m 48| [39m    [35mawait[39m c[33m.[39m[34mquery[39m([32m`SET session_replication_role = replica`[39m)[33m;[39m
+@icap/api:test: [90m [2m❯[22m src/workbench/workbench.service.test.ts:[2m67:5[22m[39m
+@icap/api:test: 
+@icap/api:test: [31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[35/35]⎯[22m[39m
+@icap/api:test: 
+@icap/api:test: [2m Test Files [22m [1m[31m19 failed[39m[22m[2m | [22m[1m[32m7 passed[39m[22m[90m (26)[39m
+@icap/api:test: [2m      Tests [22m [1m[32m57 passed[39m[22m[2m | [22m[33m159 skipped[39m[90m (216)[39m
+@icap/api:test: [2m   Start at [22m 10:17:27
+@icap/api:test: [2m   Duration [22m 20.21s[2m (transform 1.05s, setup 0ms, collect 10.06s, tests 2.58s, environment 5ms, prepare 2.65s)[22m
+@icap/api:test: 
+@icap/api:test:  ELIFECYCLE  Test failed. See above for more details.
+node.exe : @icap/api#test:  ERROR  command (E:\0-Qoder\0-ICAP\apps\icap-api) C:
+\Users\lane6\AppData\Roaming\npm\pnpm.cmd run test exited (1)
+所在位置 C:\Users\lane6\AppData\Roaming\npm\pnpm.ps1:24 字符: 5
++     & "node$exe"  "$basedir/node_modules/pnpm/bin/pnpm.cjs" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (@icap/api#test:...test exited (1) 
+   :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+ Tasks:    5 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    21.633s 
+Failed:    @icap/api#test
+
+ WARNING  no output files found for task @icap/agent-core#test. Please check yo
+ur `outputs` key in `turbo.json`
+ ERROR  run failed: command  exited (1)
+ ELIFECYCLE  Test failed. See above for more details.

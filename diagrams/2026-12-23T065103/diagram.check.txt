@@ -1,3 +1,3 @@
 warnings=0
-lanes=13 bands=9 nodes=71 edges=89
-通道行数：S1=2 S2=4 S3=4 S4=5 S5=4 S6=7 S7=5 S8=7 lost=3
+lanes=13 bands=9 nodes=71 edges=90
+通道行数：S1=2 S2=4 S3=4 S4=5 S5=4 S6=11 S7=3 S8=14 lost=1

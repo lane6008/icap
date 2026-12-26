@@ -18,7 +18,7 @@ const walk = (d) => {
   }
 };
 for (const r of roots) if (fs.existsSync(r)) walk(r);
-for (const d of ['docs/ICAP_SDD_V2.0.md', 'docs/工作台任务定义说明.md', 'docs/询盘转化主流程8漏斗.md']) {
+for (const d of ['docs/ICAP_SDD_V3.0.md', 'docs/归档文件/工作台任务定义说明.md', 'docs/询盘转化主流程8漏斗.md']) {
   if (fs.existsSync(d)) corpus += fs.readFileSync(d, 'utf8');
 }
 

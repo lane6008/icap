@@ -1,0 +1,346 @@
+{
+  "approvalItems": [
+    {
+      "total": "25"
+    }
+  ],
+  "items": [
+    {
+      "id": "1",
+      "enforcer_key": "quotation.tier",
+      "name": "报价分级审批"
+    },
+    {
+      "id": "2",
+      "enforcer_key": "risk_gate.change",
+      "name": "风控闸门阈值变更审批"
+    },
+    {
+      "id": "3",
+      "enforcer_key": "sg_rule.change",
+      "name": "境外审核规则变更审批"
+    },
+    {
+      "id": "4",
+      "enforcer_key": "draft.review",
+      "name": "首响/跟进草稿人工审定"
+    },
+    {
+      "id": "5",
+      "enforcer_key": "inquiry.adjudicate",
+      "name": "有效询盘审核改判"
+    },
+    {
+      "id": "6",
+      "enforcer_key": "diligence.review",
+      "name": "背调结论复核"
+    },
+    {
+      "id": "7",
+      "enforcer_key": "escalation.chain",
+      "name": "提交上级升级审批"
+    },
+    {
+      "id": "8",
+      "enforcer_key": "sea.recycle_confirm",
+      "name": "公海回收确认"
+    },
+    {
+      "id": "9",
+      "enforcer_key": "won.confirm",
+      "name": "成交确认（赢单拍定）"
+    },
+    {
+      "id": "10",
+      "enforcer_key": "send.override",
+      "name": "越归属发件例外审批"
+    },
+    {
+      "id": "11",
+      "enforcer_key": "quotation.countersign.finance",
+      "name": "财务会签"
+    },
+    {
+      "id": "12",
+      "enforcer_key": "quotation.countersign.product",
+      "name": "产品会签"
+    },
+    {
+      "id": "13",
+      "enforcer_key": "compliance.block_manual",
+      "name": "技术法务会签"
+    },
+    {
+      "id": "14",
+      "enforcer_key": "pia.joint_sign",
+      "name": "PIA 联签（跨境上线门禁）"
+    },
+    {
+      "id": "15",
+      "enforcer_key": "sg_rule.countersign",
+      "name": "境外规则变更会签"
+    },
+    {
+      "id": "48",
+      "enforcer_key": "pi.countersign",
+      "name": "PI/合同会签"
+    },
+    {
+      "id": "63",
+      "enforcer_key": "restricted.release.approval",
+      "name": "受限对象例外放行审批"
+    },
+    {
+      "id": "64",
+      "enforcer_key": "quote.extend.approval",
+      "name": "报价延期与退款折让特批"
+    },
+    {
+      "id": "66",
+      "enforcer_key": "sample.fail.review",
+      "name": "样品失败回退重报价确认"
+    },
+    {
+      "id": "67",
+      "enforcer_key": "credit.grant.approval",
+      "name": "客户信用额度与授信审批"
+    },
+    {
+      "id": "68",
+      "enforcer_key": "sample.cost.approval",
+      "name": "样品费用与运费审批"
+    },
+    {
+      "id": "69",
+      "enforcer_key": "price.term.countersign",
+      "name": "汇率与贸易条款变更会签"
+    },
+    {
+      "id": "81",
+      "enforcer_key": null,
+      "name": "越归属发件例外审批"
+    },
+    {
+      "id": "82",
+      "enforcer_key": null,
+      "name": "越归属发件例外审批"
+    },
+    {
+      "id": "83",
+      "enforcer_key": null,
+      "name": "成交确认（赢单拍定）"
+    }
+  ],
+  "capSample": {
+    "id": "685",
+    "org_id": 1,
+    "role_code": "ops_specialist",
+    "capability": "escalation:create",
+    "effect": "allow",
+    "scope": "company",
+    "created_at": "2026-12-12T12:19:29.018Z",
+    "updated_at": "2026-12-12T12:19:29.018Z"
+  },
+  "wonCap": [
+    {
+      "id": "445",
+      "org_id": 1,
+      "role_code": "sales_rep",
+      "capability": "won:confirm",
+      "effect": "deny",
+      "scope": "self",
+      "created_at": "2026-12-11T15:57:39.650Z",
+      "updated_at": "2026-12-11T15:57:39.650Z"
+    },
+    {
+      "id": "448",
+      "org_id": 1,
+      "role_code": "sales_supervisor",
+      "capability": "won:confirm",
+      "effect": "allow",
+      "scope": "team",
+      "created_at": "2026-12-11T15:57:39.650Z",
+      "updated_at": "2026-12-11T15:57:39.650Z"
+    },
+    {
+      "id": "465",
+      "org_id": 1,
+      "role_code": "gm",
+      "capability": "won:confirm",
+      "effect": "allow",
+      "scope": "company",
+      "created_at": "2026-12-11T15:57:39.650Z",
+      "updated_at": "2026-12-11T15:57:39.650Z"
+    },
+    {
+      "id": "468",
+      "org_id": 1,
+      "role_code": "owner",
+      "capability": "won:confirm",
+      "effect": "allow",
+      "scope": "company",
+      "created_at": "2026-12-11T15:57:39.650Z",
+      "updated_at": "2026-12-11T15:57:39.650Z"
+    },
+    {
+      "id": "647",
+      "org_id": 1,
+      "role_code": "system_admin",
+      "capability": "won:confirm",
+      "effect": "allow",
+      "scope": "company",
+      "created_at": "2026-12-11T15:57:39.650Z",
+      "updated_at": "2026-12-11T15:57:39.650Z"
+    }
+  ],
+  "roles": [
+    {
+      "code": "gm",
+      "name": "总经理"
+    },
+    {
+      "code": "marketing_manager",
+      "name": "市场经理"
+    },
+    {
+      "code": "ops_specialist",
+      "name": "运营专员"
+    },
+    {
+      "code": "ops_supervisor",
+      "name": "运营主管"
+    },
+    {
+      "code": "owner",
+      "name": "老板/股东"
+    },
+    {
+      "code": "sales_manager",
+      "name": "销售经理"
+    },
+    {
+      "code": "sales_rep",
+      "name": "销售专员"
+    },
+    {
+      "code": "sales_supervisor",
+      "name": "销售主管"
+    },
+    {
+      "code": "signer",
+      "name": "会签人"
+    },
+    {
+      "code": "system_admin",
+      "name": "系统管理员"
+    }
+  ],
+  "sad": {
+    "totalTsTsx": 349,
+    "apiTs": 118,
+    "apiDirs": [
+      "advisory",
+      "analytics",
+      "approval",
+      "assign",
+      "auth",
+      "compliance",
+      "countersign",
+      "customer",
+      "dbcheck",
+      "delegation",
+      "diligence",
+      "external-data",
+      "feishu",
+      "ferry",
+      "followup",
+      "funnel",
+      "guardrail",
+      "identity",
+      "ingest",
+      "knowledge",
+      "middleware",
+      "quotation",
+      "rules",
+      "sample",
+      "sg-intake",
+      "sla",
+      "system",
+      "toolbox",
+      "triplegate",
+      "won",
+      "workbench"
+    ],
+    "webSrcFiles": 107,
+    "demoSopFiles": [
+      "apps/web/src/demo/sop/components/ApprovalCenter.tsx",
+      "apps/web/src/demo/sop/components/CasePicker.tsx",
+      "apps/web/src/demo/sop/components/Common.tsx",
+      "apps/web/src/demo/sop/fixtures.ts",
+      "apps/web/src/demo/sop/labels.ts",
+      "apps/web/src/demo/sop/panels/ApprovalDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/ApprovalParamDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/DiligenceDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/FollowupDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/KnowledgeDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/LeadRuleDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/QuoteDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/SampleDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/TimeoutDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/WonDemoPanel.tsx",
+      "apps/web/src/demo/sop/panels/WorkbenchDemoPanel.tsx",
+      "apps/web/src/demo/sop/rules.ts",
+      "apps/web/src/demo/sop/SopDemoSlot.tsx",
+      "apps/web/src/demo/sop/store.ts",
+      "apps/web/src/demo/sop/types.ts"
+    ],
+    "domainFiles": 109,
+    "domainDirs": [
+      "analytics",
+      "approval",
+      "assign",
+      "collection",
+      "compliance",
+      "config",
+      "customer",
+      "delegation",
+      "diligence",
+      "feishu",
+      "ferry",
+      "followup",
+      "funnel",
+      "identity",
+      "inquiry",
+      "knowledge",
+      "quotation",
+      "rbac",
+      "security",
+      "sla",
+      "toolbox",
+      "won",
+      "workbench"
+    ],
+    "testCount": 72,
+    "labelsLines": 1399,
+    "contractsLines": 53,
+    "menuLines": 1016,
+    "sharedLines": 1203,
+    "workbenchLines": 894,
+    "opsPageLines": 865,
+    "webTsx": 76,
+    "webTs": 30,
+    "apiTestFiles": 26,
+    "domainTestFiles": 44,
+    "opsFiles": 33,
+    "tsTsxLines": 78327,
+    "domainTestLines": 0,
+    "gitHead": "",
+    "envExampleKeys": 28,
+    "archiveDocsCount": 25,
+    "diagramsDirs": 5,
+    "sqlFiles": 7,
+    "dbSrcFiles": 3,
+    "migrationsFiles": 93,
+    "maxMigration": "0087_calendar_page_merged_into_sla_rule.sql"
+  }
+}

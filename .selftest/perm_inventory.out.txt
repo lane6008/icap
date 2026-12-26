@@ -154,3 +154,4 @@ sub_stage=null (17)
 {"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
 {"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
 {"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
+{"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
