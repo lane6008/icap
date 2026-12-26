@@ -266,6 +266,7 @@ export interface ActionDef {
     | 'whatsapp-config'
     | 'ferry-config'
     | 'gemini-config'
+    | 'customs-config'
     | 'risk-gate-item'
     | 'sample-voucher'
     /** M6-09 唯一执行规则定义：按执行点动态渲染结构化触发条件 + 动作枚举的修改弹窗（0072）。 */

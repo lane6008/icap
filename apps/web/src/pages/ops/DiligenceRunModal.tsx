@@ -349,6 +349,7 @@ export function DiligenceRunModal({ open, row, onClose, onDone }: DiligenceRunMo
                   <Tag>{valueLabel('channel_type', s.channel_type)}</Tag>
                   <Tag color={s.region === 'sg' ? 'blue' : 'default'}>{s.region === 'sg' ? '新加坡前置区' : '广州本地'}</Tag>
                   {s.channel_type === 'gemini_search' ? <Tag color="purple">联网检索</Tag> : null}
+                  {s.channel_type === 'customs_data' ? <Tag color="geekblue">海关提单</Tag> : null}
                   <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                     #{s.id}
                   </Typography.Text>

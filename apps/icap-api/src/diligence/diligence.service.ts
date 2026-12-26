@@ -199,7 +199,8 @@ function mockEvidence(input: RunDiligenceInput): EvidenceItem[] {
  */
 export function attributeToSources(evidence: EvidenceItem[], sources: DiligenceSourceSnapshot[]): EvidenceItem[] {
   const gemini = sources.find((s) => s.channel === 'gemini_search');
-  if (!gemini) return evidence;
+  const customs = sources.find((s) => s.channel === 'customs_data');
+  if (!gemini && !customs) return evidence;
   const angleOf = new Map<EvidenceLayer, string>();
   for (const angle of GEMINI_QUERY_ANGLES) {
     const layer = angle.layers[0];
@@ -207,6 +208,15 @@ export function attributeToSources(evidence: EvidenceItem[], sources: DiligenceS
   }
   return evidence.map((e) => {
     if (e.verified) return e;
+    // 海关数据只承担「贸易真实性（trade）」层补证，不越界改写其他证据层。
+    if (customs && e.layer === 'trade') {
+      return {
+        ...e,
+        conclusion: `待「${customs.label}」按目标企业名称查询海关提单/关单记录取证（本阶段未接入真实海关接口外呼）`,
+        source: 'customs_data:trade_history',
+      };
+    }
+    if (!gemini) return e;
     return {
       ...e,
       conclusion: `待「${gemini.label}」联网检索取证（本阶段未接入真实检索）`,

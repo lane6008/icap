@@ -1,0 +1,21 @@
+  PASS 健康检查 200 | status=200
+  PASS admin 登录取会话 cookie | status=200
+  PASS 实库已预置「海关数据」源（0088） | id=1184
+  PASS M9-01 列表含海关数据源
+  PASS 业务场景固定为背调采集 | ["background_check"]
+  PASS 初始未录入 apiKey 且列表无明文 | []
+  PASS M2 询盘采集场景列表不含海关数据
+  PASS M3 背调选源接口含海关数据
+  PASS 背调选源接口不下发 config/凭据字段
+  PASS PATCH 保存合法腾道配置返回 200 | {"ok":true,"warnings":["海关数据为背调专用源，业务场景已固定为「背调采集」"]}
+  PASS 录入 apiKey 后 secretsSet 含 apiKey 且 config 无明文
+  PASS PATCH 传 inquiry_collect 被后端纠正回背调专用
+  PASS 非敏感配置项已落库返回 | {"catalog":"us","hsCodes":"9403,8501","hsParam":"","authMode":"bearer","endParam":"endDate","pageSize":100,"provider":"tendata","apiKeyName":"Authorization","buyerParam":"importer","httpMethod":"POST","searchPath":"/openapi/trade","startParam":"startDate","timeoutSec":45,"apiEndpoint":"https://api.example-tendata.test","sellerParam":"exporter","lookbackDays":180,"minShipments":5,"productKeyword":"furniture","tradeDirection":"both","pullIntervalMin":null,"excludeForwarders":true}
+  PASS bearer 鉴权头固定 Authorization、POST 保留
+  PASS apiKey 留空沿用库中原值、非敏感字段正常更新
+  PASS http:// 非加密端点返回 400 拒存 | {"code":"CUSTOMS_CONFIG_INVALID","message":"API 基础地址必须以 https:// 开头（凭据不得明文跨网传输）"}
+  PASS 腾道缺 catalog 返回 400 拒存 | {"code":"CUSTOMS_CONFIG_INVALID","message":"腾道接口必须填写数据源目录 catalog（数据源类型/国家代码，按套餐文档填写）"}
+  PASS 同名重复登记走 upsert 返回同一 id | {"id":1184}
+  PASS 重复登记后密钥保留、场景与 access_mode 强制安全值
+  PASS 已恢复预置行原始配置（测试密钥未残留）
+TOTAL pass=20 fail=0

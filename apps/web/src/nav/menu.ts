@@ -800,7 +800,7 @@ export const MENU: MenuModule[] = [
         key: 'sources',
         code: 'M9-01',
         title: '数据源配置',
-        desc: '采集数据源接口参数（广州 / 新加坡），含询盘采集源与背调专用源（如 Gemini 联网搜索）。',
+        desc: '采集数据源接口参数（广州 / 新加坡），含询盘采集源与背调专用源（如 Gemini 联网搜索、海关数据）。',
         status: 'ready',
         features: [
           { code: 'M9-01-01', title: '新增数据源', status: 'ready' },

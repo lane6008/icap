@@ -166,8 +166,8 @@ export interface ChannelDiligenceRule {
   redlineList: string; // 红线清单标识
 }
 
-// 已知渠道集合（对齐 collection_source.channel_type）。gemini_search 为背调专用新增源（不参与询盘采集）。
-export const DILIGENCE_CHANNELS = ['alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'feishu_forward', 'gemini_search'] as const;
+// 已知渠道集合（对齐 collection_source.channel_type）。gemini_search / customs_data 为背调专用新增源（不参与询盘采集）。
+export const DILIGENCE_CHANNELS = ['alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'feishu_forward', 'gemini_search', 'customs_data'] as const;
 
 // 默认分渠道方案（PRD M3-01-01 / M6-04）：平台=快调（档案+官网），邮件/官网=快调，社媒（facebook/instagram/linkedin）/名片=深调（数据商补结构化）。
 export const DEFAULT_CHANNEL_DILIGENCE: Record<string, ChannelDiligenceRule> = {
@@ -182,6 +182,8 @@ export const DEFAULT_CHANNEL_DILIGENCE: Record<string, ChannelDiligenceRule> = {
   card: { channel: 'card', plan: 'quick', dataSources: ['domain_registry', 'business_registration'], trigger: 'on_new_inquiry', redlineList: 'sanction_basic' },
   // Gemini 联网搜索：面向已选定主体的按需取证（非询盘触发），全 8 层证据角度 + 全名单。
   gemini_search: { channel: 'gemini_search', plan: 'deep', dataSources: ['gemini_web_search', 'public_profile_render', 'domain_registry'], trigger: 'manual_on_demand', redlineList: 'sanction_full' },
+  // 海关数据：提单/关单级进出口记录，聚焦贸易真实性层；背调按需手动发起。
+  customs_data: { channel: 'customs_data', plan: 'deep', dataSources: ['customs_bol_search', 'customs_trade_history'], trigger: 'manual_on_demand', redlineList: 'sanction_full' },
 };
 
 /** 解析渠道背调方案：命中返回配置副本，未知渠道回落保守"深调 + 全名单"（不静默降级为不查）。 */

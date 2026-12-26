@@ -19,6 +19,7 @@ export const CHANNELS = [
   'manual',
   'feishu_forward',
   'gemini_search',
+  'customs_data',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 
@@ -51,6 +52,7 @@ export const SOURCE_CHANNEL_ORDER: readonly Channel[] = [
   'globalsources',
   'mic',
   'gemini_search',
+  'customs_data',
 ];
 
 /** 渠道在列表中的排序权重（越小越前；未知渠道给表长→落尾）。 */

@@ -747,6 +747,8 @@ const CHANNEL_LABELS: Record<string, string> = {
   feishu_forward: '飞书转发',
   // 背调新增数据源（0037）：Google Gemini + Google Search grounding 联网检索
   gemini_search: 'Gemini 联网搜索',
+  // 背调专用数据源（0088）：海关提单/关单数据
+  customs_data: '海关数据',
   // 背调弹窗「其他数据源」人工补充网址（只存报告快照，不是 collection_source 渠道）
   supplement: '人工补充网址',
   // 历史仅追加口径（旧渠道值，现已拆为 facebook/instagram/linkedin/whatsapp）

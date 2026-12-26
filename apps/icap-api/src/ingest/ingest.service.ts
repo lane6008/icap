@@ -10,15 +10,18 @@ import {
   buildInquiryRaw,
   buildSourceChannelRules,
   channelSortRank,
+  DEFAULT_CUSTOMS_CONFIG,
   DEFAULT_GEMINI_SEARCH,
   isChannel,
   isFerryScenario,
   isBlankConfigValue,
   maskConfigValue,
   mergeSourceConfig,
+  normalizeCustomsConfig,
   normalizeGeminiConfig,
   normalizeScenarios,
   scenarioLabelsOf,
+  validateCustomsConfig,
   validateGeminiConfig,
   type AccessMode,
   type Channel,
@@ -295,7 +298,10 @@ export class IngestService implements OnModuleInit {
   }): Promise<{ id: number }> {
     if (!isChannel(input.channelType)) throw new BadRequestException(`未知渠道: ${input.channelType}`);
     // 场景关联：未声明则走缺省（询盘采集）；归一后的告警留痕不阻断登记。
-    const { scenarios, warnings } = normalizeScenarios(input.scenarios);
+    // 海关数据（customs_data）为背调专用源：固定只关联背调采集场景，永不进入询盘采集与定时调度。
+    const normalizedScenarios = normalizeScenarios(input.scenarios);
+    const scenarios = input.channelType === 'customs_data' ? ['background_check'] : normalizedScenarios.scenarios;
+    const warnings = normalizedScenarios.warnings;
     if (warnings.length > 0) {
       this.logger.warn(JSON.stringify({ event: 'source_scenarios_normalized', channel: input.channelType, warnings }));
     }
@@ -315,6 +321,13 @@ export class IngestService implements OnModuleInit {
       const errs = validateGeminiConfig(normalized);
       if (errs.length > 0) throw new BadRequestException({ code: 'GEMINI_CONFIG_INVALID', message: errs.join('；') });
       config = normalized;
+    } else if (input.channelType === 'customs_data') {
+      // 海关数据：写入渠道默认接入参数（ImportYeti 预设），apiKey 留待配置弹窗录入；同 gemini 防抹密钥纪律。
+      const normalized = normalizeCustomsConfig({ ...DEFAULT_CUSTOMS_CONFIG, ...patch }) as unknown as Record<string, unknown>;
+      if (isBlankConfigValue(patch.apiKey)) delete normalized.apiKey;
+      const errs = validateCustomsConfig(normalized);
+      if (errs.length > 0) throw new BadRequestException({ code: 'CUSTOMS_CONFIG_INVALID', message: errs.join('；') });
+      config = normalized;
     } else if (Object.keys(patch).length > 0) {
       config = patch;
     }
@@ -332,7 +345,7 @@ export class IngestService implements OnModuleInit {
         input.channelType,
         input.label,
         input.region ?? 'cn',
-        input.accessMode,
+        input.channelType === 'customs_data' ? 'api' : input.accessMode,
         input.credentialRef ?? null, // 明文不落库，仅 KMS 引用
         input.quotaRps ?? null,
         input.termsNote ?? null,
@@ -385,13 +398,25 @@ export class IngestService implements OnModuleInit {
     };
     if (input.label !== undefined) add('label', input.label);
     if (input.region !== undefined) add('region', input.region);
-    if (input.accessMode !== undefined) add('access_mode', input.accessMode);
+    if (channelType === 'customs_data' && input.accessMode !== undefined) {
+      add('access_mode', 'api');
+      if (input.accessMode !== 'api') warnings.push('海关数据走 HTTPS API 接入，接入方式已固定为 api');
+    } else if (input.accessMode !== undefined) {
+      add('access_mode', input.accessMode);
+    }
     if (input.credentialRef !== undefined) add('credential_ref', input.credentialRef);
     if (input.quotaRps !== undefined) add('quota_rps', input.quotaRps);
     if (input.termsNote !== undefined) add('terms_note', input.termsNote);
     if (input.enabled !== undefined) add('enabled', input.enabled);
     // 业务场景：后端统一归一（去重/剔非法），全非法或空那么回落缺省场景并告警，不接受「无场景」静默入库。
-    if (input.scenarios !== undefined) {
+    // 海关数据固定背调专用：即使调用方显式传入询盘采集场景也强制纠正并告警，防误开定时采集。
+    if (channelType === 'customs_data') {
+      const requested = input.scenarios !== undefined ? normalizeScenarios(input.scenarios).scenarios : ['background_check'];
+      add('scenarios', ['background_check']);
+      if (!(requested.length === 1 && requested[0] === 'background_check')) {
+        warnings.push('海关数据为背调专用源，业务场景已固定为「背调采集」');
+      }
+    } else if (input.scenarios !== undefined) {
       const r = normalizeScenarios(input.scenarios);
       warnings.push(...r.warnings);
       add('scenarios', r.scenarios);
@@ -407,6 +432,12 @@ export class IngestService implements OnModuleInit {
         const normalized = normalizeGeminiConfig(merged);
         const keptApiKey = (merged as Record<string, unknown>).apiKey ?? normalized.apiKey ?? null;
         merged = { ...normalized, apiKey: keptApiKey } as Record<string, unknown>;
+      } else if (channelType === 'customs_data') {
+        const errs = validateCustomsConfig(merged);
+        if (errs.length > 0) throw new BadRequestException({ code: 'CUSTOMS_CONFIG_INVALID', message: errs.join('；') });
+        const normalized = normalizeCustomsConfig(merged) as unknown as Record<string, unknown>;
+        const keptApiKey = (merged as Record<string, unknown>).apiKey ?? normalized.apiKey ?? null;
+        merged = { ...normalized, pullIntervalMin: null, apiKey: keptApiKey };
       }
       vals.push(JSON.stringify(merged));
       cols.push(`config=$${vals.length}::jsonb`);

@@ -172,7 +172,9 @@ VALUES
  (1, 'card',        '展会名片录入',       'cn', 'webhook',    NULL,'ok',       (SELECT id FROM icap_user WHERE username='lisi'),     true, '人工拍照 OCR 上传回调', NULL, ARRAY['inquiry_collect','background_check']::varchar(32)[]),
  -- 背调新增数据源（0037）：Gemini 联网搜索，境外前置区 API 接入，仅背调场景，无自动采集间隔。
  -- apiKey 为敏感项不落明文（demo 亦留空，由 M9 配置弹窗录入，留空即不改）。
- (1, 'gemini_search', 'Gemini 联网搜索',  'sg', 'api',        2,  'ok',       (SELECT id FROM icap_user WHERE username='admin'),  true, 'Google Gemini generateContent + Google Search grounding 联网检索；背调按需单次调用，不参与定时自动采集', NULL, ARRAY['background_check']::varchar(32)[]);
+ (1, 'gemini_search', 'Gemini 联网搜索',  'sg', 'api',        2,  'ok',       (SELECT id FROM icap_user WHERE username='admin'),  true, 'Google Gemini generateContent + Google Search grounding 联网检索；背调按需单次调用，不参与定时自动采集', NULL, ARRAY['background_check']::varchar(32)[]),
+ -- 背调新增数据源（0088）：海关数据，默认境内本地直连 API，仅背调场景，无自动采集间隔。
+ (1, 'customs_data', '海关数据',          'cn', 'api',        NULL,'ok',       (SELECT id FROM icap_user WHERE username='admin'),  true, '海关提单/关单数据 API（参考 ImportYeti Data API / 腾道海关数据 API 接入规范）；专用于背调取证，仅 M3 选源单次手动发起，不参与询盘采集与定时调度', NULL, ARRAY['background_check']::varchar(32)[]);
 
 -- Gemini 联网搜索渠道专属参数（config jsonb）：非敏感项弹框回显可编辑；apiKey 敏感不回显。
 UPDATE collection_source SET config = '{
@@ -184,6 +186,31 @@ UPDATE collection_source SET config = '{
   "language": "en",
   "pullIntervalMin": null
 }'::jsonb WHERE channel_type = 'gemini_search';
+
+-- 海关数据渠道专属参数（config jsonb）：apiKey 敏感不回显，demo 亦不落明文。
+UPDATE collection_source SET config = '{
+  "provider": "importyeti",
+  "apiEndpoint": "https://data.importyeti.com",
+  "searchPath": "/v1.0/powerquery/us-import/bols",
+  "httpMethod": "GET",
+  "authMode": "header_key",
+  "apiKeyName": "IYApiKey",
+  "catalog": "",
+  "tradeDirection": "import",
+  "lookbackDays": 365,
+  "hsCodes": "",
+  "productKeyword": "",
+  "excludeForwarders": true,
+  "pageSize": 50,
+  "minShipments": 1,
+  "timeoutSec": 60,
+  "pullIntervalMin": null,
+  "buyerParam": "importer",
+  "sellerParam": "exporter",
+  "startParam": "startDate",
+  "endParam": "endDate",
+  "hsParam": ""
+}'::jsonb WHERE channel_type = 'customs_data';
 
 -- 阿里国际站渠道专属参数（config jsonb）：非敏感项弹框回显可编辑；
 -- appSecret/accessToken/refreshToken 为敏感项，接口侧掩码不回显、提交留空即不改（demo 以写后掩码近似托管）。

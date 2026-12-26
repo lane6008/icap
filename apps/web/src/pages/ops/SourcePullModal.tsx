@@ -59,7 +59,11 @@ export function SourcePullModal({ open, mode, onClose, onDone }: SourcePullModal
       try {
         const data = await apiGet<Record<string, unknown>[]>('/ingest/sources', { scenario: 'inquiry_collect' });
         const rows = (Array.isArray(data) ? data : []).filter(
-          (r) => r.enabled !== false && r.channel_type !== 'card' && r.channel_type !== 'gemini_search',
+          (r) =>
+            r.enabled !== false &&
+            r.channel_type !== 'card' &&
+            r.channel_type !== 'gemini_search' &&
+            r.channel_type !== 'customs_data',
         );
         setSources(
           rows.map((r) => ({ id: Number(r.id), label: String(r.label ?? ''), channelType: String(r.channel_type ?? '') })),

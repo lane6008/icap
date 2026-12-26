@@ -68,6 +68,7 @@ describe('数据源列表排序（SOURCE_CHANNEL_ORDER）', () => {
       'globalsources',
       'mic',
       'gemini_search',
+      'customs_data',
     ]);
   });
   it('表内渠道均为合法枚举', () => {

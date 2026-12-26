@@ -124,4 +124,43 @@ describe.skipIf(!dbReady)('IngestService（真实库）', () => {
     expect(cfg.model).toBe('gemini-2.5-pro');
     expect(cfg.timeoutSec).toBe(90);
   });
+
+  it('海关数据：登记/修改强制背调专用场景、apiKey 掩码与留空保留、非法配置拒存', async () => {
+    const label = `${RUN}-customs`;
+    const created = await svc.registerSource({
+      channelType: 'customs_data',
+      label,
+      region: 'cn',
+      accessMode: 'imap', // 即使误传 imap 也强制为 api，杜绝被定时调度扫描
+      scenarios: ['inquiry_collect'],
+      config: { apiKey: 'customs-secret-key' },
+    });
+    createdSourceIds.push(created.id);
+    const readRow = async (): Promise<{ scenarios: string[]; access_mode: string; config: Record<string, unknown> }> =>
+      (await appPool.query(`SELECT scenarios, access_mode, config FROM collection_source WHERE id=$1`, [created.id])).rows[0] as never;
+    let row = await readRow();
+    expect(row.scenarios).toEqual(['background_check']);
+    expect(row.access_mode).toBe('api');
+    expect(row.config.apiKey).toBe('customs-secret-key');
+
+    // 列表接口剥除 apiKey 且 secretsSet 标记已录入
+    const listed = (await svc.listSources()).find((r) => Number((r as { id: number }).id) === created.id) as Record<string, unknown>;
+    expect((listed.config as Record<string, unknown>).apiKey).toBeUndefined();
+    expect(listed.secretsSet).toContain('apiKey');
+    expect(listed.scenario_labels).toBe('背调采集');
+
+    // PATCH 留空 apiKey 不改 + 尝试改到 inquiry_collect 被强制纠正
+    const upd = await svc.updateSource(created.id, {
+      scenarios: ['inquiry_collect'],
+      config: { tradeDirection: 'both', apiKey: '' },
+    });
+    expect(upd.warnings.some((w) => w.includes('背调专用'))).toBe(true);
+    row = await readRow();
+    expect(row.scenarios).toEqual(['background_check']);
+    expect(row.config.apiKey).toBe('customs-secret-key');
+    expect(row.config.tradeDirection).toBe('both');
+
+    // 非法端点拒存
+    await expect(svc.updateSource(created.id, { config: { apiEndpoint: 'http://insecure.test' } })).rejects.toThrow();
+  });
 });

@@ -12,8 +12,8 @@ const LANG_SELECT_LABELS: Record<string, string> = {
 export const CHANNELS = [
   'alibaba', 'mic', 'globalsources', 'email', 'website', 'whatsapp', 'facebook', 'instagram', 'linkedin', 'card', 'manual', 'feishu_forward',
 ];
-// 数据源登记候选 = 可触达/可采集渠道 + 背调取证专用源（gemini_search 不作为询盘来源或触达通道）。
-export const SOURCE_CHANNELS = [...CHANNELS, 'gemini_search'];
+// 数据源登记候选 = 可触达/可采集渠道 + 背调取证专用源（gemini_search / customs_data 不作为询盘来源或触达通道）。
+export const SOURCE_CHANNELS = [...CHANNELS, 'gemini_search', 'customs_data'];
 // 摆渡业务场景（对齐 domain collection/scenario.ts）：询盘数据采集可定时自动 + 单次手动；背调采集只允许单次手动（后端硬拦）。
 export const FERRY_SCENARIOS = ['inquiry_collect', 'background_check'];
 export const SCENARIO_LABELS: Record<string, string> = { inquiry_collect: '询盘数据采集', background_check: '背调采集' };
@@ -306,7 +306,8 @@ export const ACT_EDIT_SOURCE_ROW: ActionDef = {
   submitText: '保存配置',
   // 阿里国际站走专属参数表单（见 ACT_EDIT_SOURCE_ALIBABA）、展会名片走提取字段表单（见 ACT_EDIT_SOURCE_CARD）、
   // 企业邮箱 / Facebook / Instagram / LinkedIn / WhatsApp 走自定义弹窗组件（见 ACT_EDIT_SOURCE_EMAIL / ACT_EDIT_SOURCE_FACEBOOK / ACT_EDIT_SOURCE_INSTAGRAM / ACT_EDIT_SOURCE_LINKEDIN / ACT_EDIT_SOURCE_WHATSAPP）、
-  // Gemini 联网搜索走模型/检索参数专属弹窗（见 ACT_EDIT_SOURCE_GEMINI），本通用表单对它们隐藏。
+  // Gemini 联网搜索走模型/检索参数专属弹窗（见 ACT_EDIT_SOURCE_GEMINI），
+  // 海关数据走接口接入与提单过滤专属弹窗（见 ACT_EDIT_SOURCE_CUSTOMS），本通用表单对它们隐藏。
   rowVisible: (row) =>
     row.channel_type !== 'alibaba' &&
     row.channel_type !== 'card' &&
@@ -315,7 +316,8 @@ export const ACT_EDIT_SOURCE_ROW: ActionDef = {
     row.channel_type !== 'instagram' &&
     row.channel_type !== 'linkedin' &&
     row.channel_type !== 'whatsapp' &&
-    row.channel_type !== 'gemini_search',
+    row.channel_type !== 'gemini_search' &&
+    row.channel_type !== 'customs_data',
 };
 
 // 阿里国际站开放平台参数选项
@@ -491,6 +493,16 @@ export const ACT_EDIT_SOURCE_GEMINI: ActionDef = {
   rowVisible: (row) => row.channel_type === 'gemini_search',
 };
 
+// 行内（背调专用数据源专属）：海关提单/关单 API 接入与查询过滤参数（敏感项 apiKey 不回显、留空即不改）。
+export const ACT_EDIT_SOURCE_CUSTOMS: ActionDef = {
+  key: 'edit-customs',
+  label: '修改配置',
+  path: '/ingest/sources/:id',
+  component: 'customs-config',
+  when: '海关数据接口参数：服务商预设（ImportYeti / 腾道 / 通用 REST）/ 接口地址与路径 / 鉴权与密钥 / catalog / 贸易方向与回溯时间窗 / HS 与货代过滤 / 连接超时',
+  rowVisible: (row) => row.channel_type === 'customs_data',
+};
+
 // 行内（测试摆渡）：不弹窗，直接对已配好的境外源做一次通道自测。
 // 口径：业务用户与管理员都不人工发起摆渡 —— 询盘采集由定时调度自动入队，背调取证由「发起背调」自动联动；
 // 本按钮只验证通道配置能否跑通：后端先做硬口径校验，再入队一条 tasks/probe/ 样本探测任务（出境清单为空）。
@@ -503,7 +515,7 @@ export const ACT_FERRY_PROBE_ROW: ActionDef = {
   direct: true,
   adminOnly: true,
   confirmText: '确认用该数据源做一次摆渡通道自测？只下发探测任务，不会采集或出境任何真实客户数据。',
-  rowVisible: (row) => row.region === 'sg',
+  rowVisible: (row) => row.region === 'sg' && row.channel_type !== 'customs_data',
   resultToast: (d) => {
     const r = (d ?? {}) as { taskId?: string; ready?: boolean; warnings?: string[]; code?: string; message?: string };
     if (!r.taskId) return { type: 'error', text: r.message ? `自测未发起：${r.message}` : '自测未发起：未返回任务编号' };
@@ -522,9 +534,10 @@ export const ACT_PULL_SOURCE_ROW: ActionDef = {
   direct: true,
   confirmText: '确认对该渠道立即拉取一次？',
   directQuery: { sourceId: 'id' },
-  // 展会名片走专属多步采集弹窗（ACT_CARD_PULL_ROW）；Gemini 联网搜索为背调取证源，不参与询盘采集，
+  // 展会名片走专属多步采集弹窗（ACT_CARD_PULL_ROW）；Gemini 联网搜索与海关数据为背调取证源，不参与询盘采集，
   // 本行内直执对它们隐藏。
-  rowVisible: (row) => row.channel_type !== 'card' && row.channel_type !== 'gemini_search',
+  rowVisible: (row) =>
+    row.channel_type !== 'card' && row.channel_type !== 'gemini_search' && row.channel_type !== 'customs_data',
   resultToast: (d) => {
     const r = (d ?? {}) as { ingested?: number; degraded?: boolean };
     return r.degraded
@@ -560,6 +573,7 @@ export const LIST_SOURCES: ListDef = {
     ACT_EDIT_SOURCE_WHATSAPP,
     ACT_EDIT_SOURCE_CARD,
     ACT_EDIT_SOURCE_GEMINI,
+        ACT_EDIT_SOURCE_CUSTOMS,
     ACT_PULL_SOURCE_ROW,
     ACT_CARD_PULL_ROW,
     ACT_FERRY_PROBE_ROW,

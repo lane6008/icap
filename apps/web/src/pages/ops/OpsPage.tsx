@@ -21,6 +21,7 @@ import { LinkedinConfigModal } from './LinkedinConfigModal.js';
 import { WhatsAppConfigModal } from './WhatsAppConfigModal.js';
 import { FerryConfigModal } from './FerryConfigModal.js';
 import { GeminiConfigModal } from './GeminiConfigModal.js';
+import { CustomsConfigModal } from './CustomsConfigModal.js';
 import { SourcePullModal } from './SourcePullModal.js';
 import { RiskGateItemModal } from './RiskGateItemModal.js';
 import { ApprovalEnforcerModal } from './ApprovalEnforcerModal.js';
@@ -512,6 +513,8 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   const [ferryCfg, setFerryCfg] = useState<{ row: Record<string, unknown> } | null>(null);
   // Gemini 联网搜索（背调新增数据源）专属配置弹窗。
   const [geminiCfg, setGeminiCfg] = useState<{ row: Record<string, unknown> } | null>(null);
+  // 海关数据（背调专用数据源）专属配置弹窗。
+  const [customsCfg, setCustomsCfg] = useState<{ row: Record<string, unknown> } | null>(null);
   // 背调选源弹窗不在此列：M3 背调页走专用组件 pages/ops/DiligencePage.tsx（直接挂 DiligenceRunModal）。
   // 风控闸门单项阈值修改（提交审批）：行即闸门项目。
   const [riskGateItem, setRiskGateItem] = useState<{ row: Record<string, unknown> } | null>(null);
@@ -584,6 +587,7 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     else if (a.component === 'whatsapp-config') setWaCfg({ row: r });
     else if (a.component === 'ferry-config') setFerryCfg({ row: r });
     else if (a.component === 'gemini-config') setGeminiCfg({ row: r });
+    else if (a.component === 'customs-config') setCustomsCfg({ row: r });
     else if (a.component === 'risk-gate-item') setRiskGateItem({ row: r });
     else if (a.component === 'approval-enforcer') setApprovalEnforcer({ row: r });
         else if (a.component === 'signer-registry') setSignerRegistry({ row: r });
@@ -797,6 +801,12 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
         open={geminiCfg != null}
         source={geminiCfg?.row ?? null}
         onClose={() => setGeminiCfg(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <CustomsConfigModal
+        open={customsCfg != null}
+        source={customsCfg?.row ?? null}
+        onClose={() => setCustomsCfg(null)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
       />
       <RiskGateItemModal
