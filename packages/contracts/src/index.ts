@@ -1,4 +1,4 @@
-// 共享契约：角色枚举（9 角色，owner/gm 分设）、通用 DTO、错误码。
+// 共享契约：角色枚举（10 角色，owner/gm 分设，signer 为独立会签职能岗）、通用 DTO、错误码。
 // 前后端与 agent-core 复用，保证类型一致（PDP B3 Monorepo contracts）。
 import { z } from 'zod';
 
@@ -12,6 +12,7 @@ export const ROLES = [
   'sales_rep',
   'sales_supervisor',
   'sales_manager',
+  'signer',
 ] as const;
 export type Role = (typeof ROLES)[number];
 

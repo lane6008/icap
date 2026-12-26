@@ -70,7 +70,7 @@
       "cat": "action.disabledHint",
       "where": "M3/diligence:lists[0].rowActions[1] [弹窗]",
       "field": "disabledHint",
-      "val": "S8 已成交 / 已丢单为终态，不可退单/回收"
+      "val": "S8 已成交 / 已输单为终态，不可退单/回收"
     },
     {
       "cat": "field.json_type",
@@ -79,20 +79,26 @@
       "val": "mode=fields placeholder=(默认) default=null"
     },
     {
+      "cat": "action.when",
+      "where": "M3/quotation:lists[0].rowActions[1] [自定义弹窗:quotation-studio]",
+      "field": "when",
+      "val": "打开专业外贸报价单工作台：按外贸 Quotation 与 CRM/ERP 标准生成单据头、买卖抬头、贸易条款、多行明细与大写金额，支持保存同步要素、提交会签、下载 Word/Excel 与打印另存 PDF"
+    },
+    {
       "cat": "field.json_type",
-      "where": "M3/quotation:lists[0].rowActions[1] [弹窗] 字段 elements",
+      "where": "M3/quotation:lists[0].rowActions[2] [弹窗] 字段 elements",
       "field": "json_type",
       "val": "mode=fields placeholder=(默认) default=null"
     },
     {
       "cat": "action.confirm",
-      "where": "M3/quotation:lists[0].rowActions[2] [弹窗]",
+      "where": "M3/quotation:lists[0].rowActions[3] [弹窗]",
       "field": "confirm",
       "val": "取消后该报价单作废、未决会签节点撤销；符合条件时询盘退回前一状态（S6→S5）。确认？"
     },
     {
       "cat": "action.when",
-      "where": "M3/quotation:lists[0].rowActions[2] [弹窗]",
+      "where": "M3/quotation:lists[0].rowActions[3] [弹窗]",
       "field": "when",
       "val": "作废该报价单并撤销其未决会签节点；若该询盘已进入 S6 已报价且无其它已批准报价单，一并退回 S5 线索跟进"
     },
@@ -103,8 +109,14 @@
       "val": "mode=fields placeholder=(默认) default=null"
     },
     {
+      "cat": "action.when",
+      "where": "M3/quotation:lists[2].rowActions[0] [自定义弹窗:quotation-studio]",
+      "field": "when",
+      "val": "打开该报价单的专业报价单纸面预览与 Word/Excel 下载工作台"
+    },
+    {
       "cat": "field.json_type",
-      "where": "M3/quotation:lists[2].rowActions[3] [弹窗] 字段 elements",
+      "where": "M3/quotation:lists[2].rowActions[4] [弹窗] 字段 elements",
       "field": "json_type",
       "val": "mode=fields placeholder=(默认) default=null"
     },
@@ -307,34 +319,52 @@
       "val": "LinkedIn 私信"
     },
     {
+      "cat": "action.when",
+      "where": "M5/customers:lists[0].rowActions[0] [自定义弹窗:contact-verify]",
+      "field": "when",
+      "val": "查看联系人邮箱/电话/WhatsApp 验证状态与依据；核验结果也可由客户真实来信回复自动回流"
+    },
+    {
       "cat": "field.option_shown",
-      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 level",
+      "where": "M5/customers:lists[0].rowActions[1] [弹窗] 字段 level",
       "field": "B",
       "val": "B 级"
     },
     {
       "cat": "field.option_shown",
-      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms",
+      "where": "M5/customers:lists[0].rowActions[1] [弹窗] 字段 paymentTerms",
       "field": "paypal",
       "val": "PayPal"
     },
     {
       "cat": "field.option_nonhan",
-      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 paymentTerms",
+      "where": "M5/customers:lists[0].rowActions[1] [弹窗] 字段 paymentTerms",
       "field": "paypal",
       "val": "PayPal"
     },
     {
       "cat": "field.json_type",
-      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 socialLinks",
+      "where": "M5/customers:lists[0].rowActions[1] [弹窗] 字段 socialLinks",
       "field": "json_type",
       "val": "mode=fields placeholder=(默认) default=null"
     },
     {
       "cat": "field.placeholder",
-      "where": "M5/customers:lists[0].rowActions[0] [弹窗] 字段 sourceDetail",
+      "where": "M5/customers:lists[0].rowActions[1] [弹窗] 字段 sourceDetail",
       "field": "placeholder",
       "val": "如 广交会 2026 春季 / 阿里国际站 XX 店铺"
+    },
+    {
+      "cat": "action.when",
+      "where": "M5/signers:actions[0] [自定义弹窗:signer-registry]",
+      "field": "when",
+      "val": "先选部门，再从人员档案（person 表）选择该部门下的人员；保存即进入 M6-10 人员指定的候选池（若无系统账号则自动开通）"
+    },
+    {
+      "cat": "action.confirm",
+      "where": "M5/signers:lists[0].rowActions[2] [弹窗]",
+      "field": "confirm",
+      "val": "删除后该人员不再出现在 M6-10 人员指定候选池（已在事项上指定的人员台账不受影响）。确认删除？"
     },
     {
       "cat": "action.label",
@@ -524,13 +554,13 @@
     },
     {
       "cat": "field.option_shown",
-      "where": "M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute",
+      "where": "M9/workbench-task:lists[0].rowActions[1] [弹窗] 字段 targetRoute",
       "field": "/app/M8/first-response",
       "val": "外贸工具箱 · 首响 SLA 倒计时"
     },
     {
       "cat": "field.option_shown",
-      "where": "M9/workbench-task:lists[0].rowActions[0] [弹窗] 字段 targetRoute",
+      "where": "M9/workbench-task:lists[0].rowActions[1] [弹窗] 字段 targetRoute",
       "field": "/app/M8/container",
       "val": "外贸工具箱 · CBM 与柜型估算"
     },
@@ -581,6 +611,12 @@
       "where": "pages/bi/ExternalImportPage.tsx:350 <Form.Item>",
       "field": "extra",
       "val": "支持 .xlsx / .csv（首行须为列名，最多 5000 行；.xls 请先另存为 .xlsx）或 .pdf / .doc / .docx / 图片文档，单个不超过 5MB。"
+    },
+    {
+      "cat": "custom.attr",
+      "where": "pages/ops/DelegationManageModal.tsx:389 <Input>",
+      "field": "placeholder",
+      "val": "YYYY-MM-DD"
     },
     {
       "cat": "custom.attr",
@@ -885,37 +921,86 @@
   ],
   "optionsFrom": [
     {
-      "where": "M3/assign-sea:actions[1] [弹窗] 字段 toPersonId",
+      "where": "M3/assign-sea:lists[0].rowActions[2] [弹窗] 字段 toDeptId",
+      "path": "/assign/candidates",
+      "labelKey": "dept_name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M3/assign-sea:lists[0].rowActions[2] [弹窗] 字段 toPersonId",
       "path": "/assign/candidates",
       "labelKey": "label",
       "sampleLabel": "undefined（负载 0）",
       "filter": null
     },
     {
-      "where": "M6/approval-delegation:actions[0] [弹窗] 字段 enforcerKey",
-      "path": "/approval/enforcer-candidates",
-      "labelKey": "label",
-      "sampleLabel": "",
-      "filter": "(row, values) => Boolean(values.kind) && row.kind === values.kind"
-    },
-    {
-      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 targetItemId",
-      "path": "/approval/options",
-      "labelKey": "label",
+      "where": "M3/assign-sea:lists[0].rowActions[3] [弹窗] 字段 toDeptId",
+      "path": "/assign/candidates",
+      "labelKey": "dept_name",
       "sampleLabel": "",
       "filter": null
     },
     {
-      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 delegatorId",
-      "path": "/system/signers/user-options",
+      "where": "M3/assign-sea:lists[0].rowActions[3] [弹窗] 字段 toPersonId",
+      "path": "/assign/candidates",
       "labelKey": "label",
+      "sampleLabel": "undefined（负载 0）",
+      "filter": null
+    },
+    {
+      "where": "M5/marketing-staff:lists[0].rowActions[0] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
       "sampleLabel": "",
       "filter": null
     },
     {
-      "where": "M6/approval-delegation:actions[2] [弹窗] 字段 delegateeId",
+      "where": "M5/marketing-staff:lists[0].rowActions[0] [弹窗] 字段 managerUserId",
       "path": "/system/signers/user-options",
-      "labelKey": "label",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/marketing-staff:lists[1].rowActions[1] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/marketing-staff:lists[1].rowActions[1] [弹窗] 字段 managerUserId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/sales-staff:lists[0].rowActions[0] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/sales-staff:lists[0].rowActions[0] [弹窗] 字段 managerUserId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/sales-staff:lists[1].rowActions[1] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M5/sales-staff:lists[1].rowActions[1] [弹窗] 字段 managerUserId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
       "sampleLabel": "",
       "filter": null
     },
@@ -925,6 +1010,34 @@
       "labelKey": "label",
       "sampleLabel": "code_label（无）",
       "filter": "(r) => r.region === 'sg' && r.enabled !== false"
+    },
+    {
+      "where": "M9/permission:actions[0] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M9/permission:actions[0] [弹窗] 字段 managerUserId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M9/permission:lists[0].rowActions[1] [弹窗] 字段 managerDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M9/permission:lists[0].rowActions[1] [弹窗] 字段 managerUserId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
     },
     {
       "where": "M9/model-selection:lists[0].rowActions[0] [弹窗] 字段 provider",
@@ -937,6 +1050,48 @@
       "where": "M9/home-jump:lists[0].rowActions[0] [弹窗] 字段 route",
       "path": "/identity/home-routes/options",
       "labelKey": "label",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/identity:actions[0] [弹窗] 字段 userDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/identity:actions[0] [弹窗] 字段 userId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/notify:actions[0] [弹窗] 字段 userDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/notify:actions[0] [弹窗] 字段 userId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/temp-password:actions[0] [弹窗] 字段 userDeptId",
+      "path": "/system/signers/user-options",
+      "labelKey": "department",
+      "sampleLabel": "",
+      "filter": null
+    },
+    {
+      "where": "M11/temp-password:actions[0] [弹窗] 字段 userId",
+      "path": "/system/signers/user-options",
+      "labelKey": "name",
       "sampleLabel": "",
       "filter": null
     }

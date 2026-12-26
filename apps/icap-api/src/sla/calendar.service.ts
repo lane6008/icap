@@ -1,4 +1,4 @@
-// 工作日历服务（WP-03 / M6-07）：把 libs/sla 接到 work_calendar 数据侧。
+// 工作日历服务（WP-03 / M6-06）：把 libs/sla 接到 work_calendar 数据侧。
 // - load：读取维护日历条目 → CalendarDay[]（供 libs/sla 纯函数）。
 // - calendar：load + 每周工作日规则（icap_setting），供全系统计时统一取用。
 // - computeDeadline：SLA 截止 = addWorkHours(锚点, 工作小时)；跨越"未维护年份"→ 触发告警（该年份按每周工作日规则计时，不入库）。
@@ -26,6 +26,9 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const DEFAULT_TZ = process.env.ICAP_TZ ?? 'Asia/Shanghai';
 /** 每周工作日规则设置键（未单独维护的日期按此计时）。 */
 const WEEK_RULE_KEY = 'calendar.week_rule';
+/** 日类型值域（与 work_calendar 的 chk_day_type 同源）：只有 work / makeup 计入 SLA 工时。 */
+const DAY_TYPES = new Set(['work', 'rest', 'holiday', 'makeup']);
+const RE_HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 @Injectable()
 export class CalendarService {
@@ -34,7 +37,7 @@ export class CalendarService {
   /** 加载维护日历（可按团队范围；all 团队条目始终纳入）。 */
   async load(teamScope = 'all'): Promise<CalendarDay[]> {
     const { rows } = await appPool.query(
-      `SELECT day::text AS date, day_type, tz, team_scope, work_start, work_end
+      `SELECT day::text AS date, day_type, tz, team_scope, work_start, work_end, note
          FROM work_calendar
         WHERE deleted_at IS NULL AND (team_scope = 'all' OR $1 = 'all' OR team_scope = $1)
         ORDER BY day`,
@@ -47,6 +50,7 @@ export class CalendarService {
       teamScope: r.team_scope as string,
       workStart: (r.work_start as string | null) ?? undefined,
       workEnd: (r.work_end as string | null) ?? undefined,
+      note: (r.note as string | null) ?? undefined,
     }));
   }
 
@@ -64,6 +68,17 @@ export class CalendarService {
   /** 纯逻辑：跨越但未维护的年份（触发回落告警）。 */
   static detectUnmaintained(traversedYears: Set<number>, maintained: Set<number>): number[] {
     return [...traversedYears].filter((y) => !maintained.has(y)).sort();
+  }
+
+  /** 纯逻辑：IANA 时区名校验（与 Intl 同源，不引入 dayjs / moment-timezone）；非法名会使墙钟解析错位。 */
+  static isValidTz(tz: string): boolean {
+    if (!/^[A-Za-z][A-Za-z0-9_+/-]{1,63}$/.test(tz)) return false;
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** 枚举 [from,to] 之间涉及的本地年份（按 tz）。 */
@@ -175,13 +190,36 @@ export class CalendarService {
   }
 
   // —— 维护 ——
+  /**
+   * 逐日标定（M6-06-01 节假日标定）与行内修改（M6-06-05）共用此入口：按 (org, day, team_scope) upsert。
+   * 非法入参一律 400 且不落库（日期主键只读由前端锁定，此处再校格式与值域，避免脏值打到 DB CHECK 变 500）。
+   */
   async upsert(entry: { day: string; dayType: CalendarDay['dayType']; tz?: string; teamScope?: string; workStart?: string; workEnd?: string; note?: string }): Promise<void> {
+    const day = String(entry.day ?? '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) {
+      throw new BadRequestException({ code: 'CALENDAR_DAY_INVALID', message: `日期格式非法（应为 YYYY-MM-DD）：${day || '空'}` });
+    }
+    if (!DAY_TYPES.has(String(entry.dayType))) {
+      throw new BadRequestException({ code: 'CALENDAR_DAY_TYPE_INVALID', message: `不支持的日类型：${entry.dayType ?? '空'}` });
+    }
+    for (const [k, v] of [
+      ['工作开始', entry.workStart],
+      ['工作结束', entry.workEnd],
+    ] as const) {
+      if (v != null && v !== '' && !RE_HHMM.test(String(v))) {
+        throw new BadRequestException({ code: 'CALENDAR_TIME_INVALID', message: `${k}格式非法（应为 HH:mm）：${v}` });
+      }
+    }
+    const tz = entry.tz ?? DEFAULT_TZ;
+    if (!CalendarService.isValidTz(tz)) {
+      throw new BadRequestException({ code: 'CALENDAR_TZ_INVALID', message: `时区名非法（应为 IANA 时区，如 Asia/Shanghai）：${tz}` });
+    }
     await appPool.query(
       `INSERT INTO work_calendar (org_id, day, day_type, tz, team_scope, work_start, work_end, note, source, deleted_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'manual',NULL)
        ON CONFLICT (org_id, day, team_scope)
        DO UPDATE SET day_type=$3, tz=$4, work_start=$6, work_end=$7, note=$8, deleted_at=NULL, source='manual'`,
-      [ORG_ID, entry.day, entry.dayType, entry.tz ?? DEFAULT_TZ, entry.teamScope ?? 'all', entry.workStart ?? null, entry.workEnd ?? null, entry.note ?? null],
+      [ORG_ID, day, entry.dayType, tz, entry.teamScope ?? 'all', entry.workStart || null, entry.workEnd || null, entry.note || null],
     );
   }
 

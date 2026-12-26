@@ -1,4 +1,4 @@
-// 风控闸门 + 安全护栏端点（WP-14 / M6-08/06）。仅 system_admin 可配置（能力 + 权限矩阵）。
+// 风控闸门 + 安全护栏端点（WP-14 / M6-07/06）。仅 system_admin 可配置（能力 + 权限矩阵）。
 // 注：入站注入安全检测与出境防泄漏扫描已迁至外贸工具箱（POST /toolbox/inbound-scan、/toolbox/outbound-scan，
 //     能力 guardrail:scan，业务人员可用）；本页只保留策略 / 快照 / 熔断等配置与治理操作。
 // - POST /guardrail/authorize         执行前三态授权（allow/ask/deny，硬规则不可降级）

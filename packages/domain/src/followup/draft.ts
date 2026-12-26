@@ -1,4 +1,4 @@
-// 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-04-01、M3-04-05、发件门控读 M6-10 台账）。
+// 首响/跟进草稿 + 发件门控纯逻辑（WP-12 / M3-04-01、M3-04-05、发件门控读 M6-09 台账）。
 // 唯一职责：草稿审核状态机、承诺类强制人工审定与知识门控、发件权限（收件客户归属=发件人，
 //   越权执行前拦截）、通道合规聚合（SPF/DKIM/DMARC + 许可 + IP/频率）、回执不计首响、首响达标判定。
 // 判定口径全部下沉此处（可 100% 单测）；承诺知识门控复用 @icap/domain knowledge/evidence。
@@ -192,7 +192,7 @@ export function effectiveTierOf(ref: KnowledgeRefInput): EvidenceTier {
   return effectiveTier(ref.tier, ref.confidence ?? null);
 }
 
-// —— 发件权限校验（M6-10 台账委托：收件客户归属=发件人，越权执行前拦截）———
+// —— 发件权限校验（M6-09 台账委托：收件客户归属=发件人，越权执行前拦截）———
 export interface SendAuthContext {
   ownerPersonId: number | null; // 客户/询盘归属权威源（NULL=公海）
   senderUserId: number;

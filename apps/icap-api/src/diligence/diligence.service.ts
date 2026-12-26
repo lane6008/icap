@@ -225,7 +225,7 @@ export class DiligenceService {
     @Optional() private readonly tripgate?: TripgateService,
     /** 「提交上级审核」复用工作台升级链（直接上级承接、≤4 工作小时），不另建一套升级路由。 */
     @Optional() private readonly workbench?: WorkbenchService,
-    /** M6-10 审批台账（唯一定义入口）：「背调结论复核」闸门启用状态从这里读。 */
+    /** M6-09 审批台账（唯一定义入口）：「背调结论复核」闸门启用状态从这里读。 */
     @Optional() private readonly registry?: ApprovalRegistryService,
     @Optional() private readonly feishu?: FeishuService,
   ) {}
@@ -566,7 +566,7 @@ export class DiligenceService {
     const nextStatus: ReviewStatus = assessment.redline && row.review_status === 'approved' ? 'pending' : row.review_status;
     const outreach = evaluateOutreach({ light: assessment.light, reviewStatus: nextStatus });
     const traceId = input.traceId ?? randomUUID();
-    // M6-10 台账：背调结论复核环节停用 → 不再产生复核待办（只告警留痕）；
+    // M6-09 台账：背调结论复核环节停用 → 不再产生复核待办（只告警留痕）；
     //   触达门（approved 才可发信）与红线回落属 domain 铁律，不受台账控制。
     const reviewGate = this.registry ? await this.registry.actionFor('diligence.review') : 'enforce';
 

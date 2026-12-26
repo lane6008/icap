@@ -12,7 +12,7 @@ describe('GATE_ACTIONS 词表', () => {
 });
 
 describe('ENFORCER_SPECS 覆盖', () => {
-  it('16 个执行点全有 spec，且 mandatory 集合与 registry 对齐', () => {
+  it('23 个执行点全有 spec，且 mandatory 集合与 registry 对齐', () => {
     for (const k of ENFORCER_KEYS) {
       expect(enforcerSpecOf(k)).toBeTruthy();
       const spec = ENFORCER_SPECS[k];
@@ -77,16 +77,16 @@ describe('normalizeEnforcerDefinition：会签与发件门', () => {
     expect(normalizeEnforcerDefinition('quotation.countersign.product', { when: { applyTo: 'all' } })).toMatchObject({ ok: true, value: { then: 'require_countersign' } });
     expect(normalizeEnforcerDefinition('quotation.countersign.product', { when: { signerFunction: 'finance', applyTo: 'all' } })).toMatchObject({ ok: false });
   });
-  it('PI会签：职能可选财务/产品、起签金额可配，动作可切自决/跳过；非法值被拒', () => {
+  it('PI会签（0081 起四方并行）：仅起签金额可配，旧 signerFunction 兼容忽略；动作可切自决/跳过；非法值被拒', () => {
     expect(normalizeEnforcerDefinition('pi.countersign', { when: { signerFunction: 'product', minAmountUsd: 10000 }, then: 'self_decide' })).toMatchObject({
       ok: true,
-      value: { when: { signerFunction: 'product', minAmountUsd: 10000 }, then: 'self_decide' },
+      value: { when: { minAmountUsd: 10000 }, then: 'self_decide' },
     });
     expect(normalizeEnforcerDefinition('pi.countersign', { when: { signerFunction: null, minAmountUsd: null }, then: null })).toMatchObject({
       ok: true,
-      value: { when: { signerFunction: 'finance', minAmountUsd: 0 }, then: 'require_countersign' },
+      value: { when: { minAmountUsd: 0 }, then: 'require_countersign' },
     });
-    expect(normalizeEnforcerDefinition('pi.countersign', { when: { signerFunction: 'legal' } })).toMatchObject({ ok: false });
+    expect(normalizeEnforcerDefinition('pi.countersign', { when: { foo: 'bar' } })).toMatchObject({ ok: false });
     expect(normalizeEnforcerDefinition('pi.countersign', { when: { minAmountUsd: -5 } })).toMatchObject({ ok: false });
     expect(normalizeEnforcerDefinition('pi.countersign', { then: 'block' })).toMatchObject({ ok: false });
   });

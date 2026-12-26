@@ -1,16 +1,20 @@
-// PI（形式发票）制作与会签服务（M3-07「PI修改」/ M3-01「赢单」跳转 PI 制作表单 / M6-10「PI会签」执行点）。
+// PI（形式发票）制作与会签服务（M3-07「PI修改」/ M3-01「赢单」跳转 PI 制作表单 / M6-09「PI会签」执行点）。
 // 业务链：Agent 初稿（buildPiDraft 纯函数，优先最近报价要素、绝不拿客户目标价当单价）
 //   → 归属人审核修改（可保存草稿 / 提交会签；草稿态绝不写 won_pi_record，不提前点亮赢单「合同/PI 已归档」门禁）
-//   → 提交会签时实时读 M6-10 `pi.countersign` 台账行：
+//   → 提交会签时实时读 M6-09 `pi.countersign` 台账行：
 //       · 停用（非强制行 enabled=false）或执行动作改为 self_decide / skip → 跳过会签直接生效 + 告警审计留痕；
-//       · 触发条件 when.minAmountUsd / when.signerFunction 实时决定触发面与会签职能（改 M6-10＝改行为）；
-//       · 会签节点人由 quotation_signer 指定（缺人升级 sales_manager→gm→owner），支持 M6-10 委托行受托代行决定；
-//       · 会签否决须附理由并退回 rejected（归属人可改后重新提交）；会签通过仅说明 PI 单据生效，赢单确认仍走既有严格上级+签署件归档。
+//       · 触发条件 when.minAmountUsd 实时决定触发面（改 M6-09＝改行为）；会签职能固定为财务/法务/产品/总经理四方并行（0081）；
+//       · 触发时一次生成四条待决节点：finance/legal/product 由 quotation_signer 台账指定（缺人升级 sales_manager→gm→owner），
+//         gm 直接解析系统总经理角色账号（缺位回落 owner，再无则治理层兜底）；支持 M6-09 委托行受托代行决定；
+//       · 四方全部放行 PI 才生效；任一否决须附理由并整单退回 rejected（其余待决节点自动取消，归属人可改后重新提交）；
+//         会签通过仅说明 PI 单据生效，赢单确认仍走既有严格上级+签署件归档。
 // 权限说明：不新增能力点；本组端点用登录态 + 服务端逐单硬校验（归属人按 icap_user.person_id 比对 inquiry.owner_person_id），
 //   因归属人为销售专员而 PI 会签人常为财务/产品运营岗（ops_specialist），单一报价能力点会误拦合法会签人。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { appPool } from '@icap/db';
 import {
+  PI_COUNTERSIGN_FUNCTION_LABELS,
+  PI_COUNTERSIGN_FUNCTIONS,
   PI_STATUS_LABELS,
   amountInWords,
   buildBulkProSheet,
@@ -23,6 +27,7 @@ import {
   normalizePiProFields,
   piCountersignTrigger,
   renderOfficeDoc,
+  type PiCountersignFunction,
   type PiProFields,
   type PiStatus,
 } from '@icap/domain';
@@ -35,8 +40,8 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 const PI_ENFORCER_KEY = 'pi.countersign';
 const APPROVAL_SLA_WORK_HOURS = 8;
 const GOVERNANCE_ROLES = ['gm', 'owner', 'system_admin'];
-const FN_LABEL: Record<'finance' | 'product', string> = { finance: '财务', product: '产品' };
-const SIGNER_FUNCTION_CN: Record<string, string> = { finance: '财务', product: '产品' };
+const FN_LABEL: Record<PiCountersignFunction, string> = PI_COUNTERSIGN_FUNCTION_LABELS;
+const SIGNER_FUNCTION_CN: Record<string, string> = PI_COUNTERSIGN_FUNCTION_LABELS;
 
 interface Actor {
   userId: number;
@@ -363,7 +368,7 @@ export class PiFormService {
     return { id: saved.id, inquiryId, status: 'draft', statusLabel: '草稿', message: 'PI 草稿已保存（未提交会签，不计入赢单归档门禁）' };
   }
 
-  /** 审核提交会签：要素齐全硬门 + 归属人校验 + 实时读 M6-10「PI会签」决定触发与否及会签职能。 */
+  /** 审核提交会签：要素齐全硬门 + 归属人校验 + 实时读 M6-09「PI会签」决定触发与否及会签职能。 */
   async submit(body: Record<string, unknown>, actor: Actor): Promise<Record<string, unknown>> {
     const inquiryId = this.#assertId(Number(body.inquiryId), '询盘编号');
     const inq = await this.#loadInquiry(inquiryId);
@@ -384,13 +389,13 @@ export class PiFormService {
     }
     fields.totalAmount = ready.totalAmount;
 
-    // —— M6-10 唯一定义入口实时读取（enforcer_key = pi.countersign）——
+    // —— M6-09 唯一定义入口实时读取（enforcer_key = pi.countersign）——
     const gate = this.registry ? await this.registry.getGate(PI_ENFORCER_KEY) : null;
     const action = this.registry ? await this.registry.actionFor(PI_ENFORCER_KEY) : 'enforce';
     if (action === 'skip') {
       const reason = gate?.enabled === false
-        ? 'M6-10「PI会签」内置行已停用，本次提交跳过会签直接生效（告警留痕）'
-        : 'M6-10「PI会签」执行动作设为自决放行/跳过该环节，本次提交免会签直接生效（告警留痕）';
+        ? 'M6-09「PI会签」内置行已停用，本次提交跳过会签直接生效（告警留痕）'
+        : 'M6-09「PI会签」执行动作设为自决放行/跳过该环节，本次提交免会签直接生效（告警留痕）';
       this.logger.warn(JSON.stringify({ event: 'pi_countersign_skipped', inquiryId, reason, actorUserId: actor.userId }));
       const saved = await this.#upsertPi(inquiryId, fields, {
         status: 'approved',
@@ -403,12 +408,12 @@ export class PiFormService {
         agentNotes: Array.isArray(existing?.agent_notes) ? (existing!.agent_notes as string[]) : null,
       });
       await this.#audit(actor.userId, inquiryId, 'ask', 'pi_countersign_skip', reason, { piId: saved.id, enforcerKey: PI_ENFORCER_KEY });
-      return { id: saved.id, inquiryId, status: 'approved', statusLabel: '已生效（免会签）', skipped: true, message: 'PI 已生效（按 M6-10「PI会签」设置跳过会签，已告警留痕）。赢单仍须归档签署件并由严格上级确认' };
+      return { id: saved.id, inquiryId, status: 'approved', statusLabel: '已生效（免会签）', skipped: true, message: 'PI 已生效（按 M6-09「PI会签」设置跳过会签，已告警留痕）。赢单仍须归档签署件并由严格上级确认' };
     }
 
     const def = this.registry ? await this.registry.definitionFor(PI_ENFORCER_KEY) : { when: {}, then: 'require_countersign' as const };
     const normWhen = normalizePiCountersignWhen(def.when);
-    const when = normWhen.ok ? normWhen.value : { signerFunction: 'finance' as const, minAmountUsd: 0 };
+    const when = normWhen.ok ? normWhen.value : { minAmountUsd: 0 };
     const trig = piCountersignTrigger(when, fields.currency, fields.totalAmount);
     if (!trig.required) {
       const saved = await this.#upsertPi(inquiryId, fields, {
@@ -425,9 +430,7 @@ export class PiFormService {
       return { id: saved.id, inquiryId, status: 'approved', statusLabel: '已生效（未达会签门槛）', skipped: true, message: `${trig.reason}。赢单仍须归档签署件并由严格上级确认` };
     }
 
-    // 触发会签：解析会签人（quotation_signer 指定 → 缺人升级链），写 PI pending + 会签节点
-    const signer = await this.#resolveSigner(when.signerFunction);
-    const external = signer.kind === 'external' ? { department: signer.department, name: signer.signerName, feishuAccount: signer.feishuAccount } : null;
+    // 触发会签：PI 置 pending 后一次并行生成 财务/法务/产品/总经理 四条待决节点（会签人已纳入系统内，不再写 external_signee）
     const nextVersion = (existing?.version ?? 0) + 1;
     const saved = await this.#upsertPi(inquiryId, fields, {
       status: 'pending_countersign',
@@ -447,29 +450,42 @@ export class PiFormService {
     } catch {
       sla = null;
     }
-    let nodeId: number;
+    // 防御清理：若该 PI 残留历史 pending 节点（旧单职能口径/异常中断），先取消，避免与本轮四方节点冲突职能唯一索引
+    await appPool.query(
+      `UPDATE pi_countersign_node SET status='cancelled',
+              reason=CASE WHEN reason IS NULL OR reason='' THEN '重新提交会签，残留待决节点自动取消' ELSE reason || '（重新提交会签，残留待决节点自动取消）' END,
+              updated_at=now() WHERE org_id=$1 AND pi_id=$2 AND status='pending'`,
+      [ORG_ID, piId],
+    );
+    const { rows: seqRows } = await appPool.query(`SELECT COALESCE(MAX(seq), 0) AS base FROM pi_countersign_node WHERE org_id=$1 AND pi_id=$2`, [ORG_ID, piId]);
+    let seq = Number(seqRows[0]?.base ?? 0);
+    const nodes: { fn: PiCountersignFunction; nodeId: number; signerUserId: number | null; feishuAccount: string | null }[] = [];
     try {
-      const { rows: seqRows } = await appPool.query(`SELECT COALESCE(MAX(seq), 0) + 1 AS seq FROM pi_countersign_node WHERE org_id=$1 AND pi_id=$2`, [ORG_ID, piId]);
-      const seq = Number(seqRows[0]?.seq ?? 1);
-      const { rows: nRows } = await appPool.query(
-        `INSERT INTO pi_countersign_node (org_id, pi_id, seq, signer_function, assignee_user_id, external_signee, status, reason, escalated, sla_deadline)
-         VALUES ($1,$2,$3,$4,$5,$6::jsonb,'pending',$7,$8,$9) RETURNING id`,
-        [ORG_ID, piId, seq, when.signerFunction, signer.userId, external ? JSON.stringify(external) : null, `${trig.reason}；${signer.reason}`, signer.escalated, sla],
-      );
-      nodeId = Number(nRows[0].id);
+      for (const fn of PI_COUNTERSIGN_FUNCTIONS) {
+        const signer = await this.#resolveSigner(fn);
+        seq += 1;
+        const { rows: nRows } = await appPool.query(
+          `INSERT INTO pi_countersign_node (org_id, pi_id, seq, signer_function, assignee_user_id, external_signee, status, reason, escalated, sla_deadline)
+           VALUES ($1,$2,$3,$4,$5,$6::jsonb,'pending',$7,$8,$9) RETURNING id`,
+          [ORG_ID, piId, seq, fn, signer.userId, null, `${trig.reason}；${FN_LABEL[fn]}：${signer.reason}`, signer.escalated, sla],
+        );
+        nodes.push({ fn, nodeId: Number(nRows[0].id), signerUserId: signer.userId, feishuAccount: signer.feishuAccount });
+        await this.#notifySigner(piId, inquiryId, signer, fn);
+      }
     } catch (e) {
       if ((e as { code?: string }).code === '23505') throw new ConflictException({ code: 'PI_IN_COUNTERSIGN', message: '该 PI 刚已被并发提交会签，请勿重复提交' });
       throw e;
     }
-    await this.#notifySigner(piId, inquiryId, signer, when.signerFunction);
-    // M6-10 授权会签人 + M9-11 登记 PI 会签事项的会签人同步飞书提醒
+    // M6-09 授权会签人 + M5-04 登记 PI 会签事项的会签人同步飞书提醒（剔除已逐职能单聊提醒过的对象）
     if (this.feishu) {
-      const extra = await this.feishu.findCountersignRecipients(PI_ENFORCER_KEY, { excludeUserIds: signer.userId != null ? [signer.userId] : [] });
-      const list = extra.filter((t) => !(t.userId == null && signer.feishuAccount != null && t.feishuAccount === signer.feishuAccount));
+      const excludeUserIds = nodes.map((n) => n.signerUserId).filter((v): v is number => v != null);
+      const notifiedAccounts = new Set(nodes.map((n) => n.feishuAccount).filter((v): v is string => v != null && v !== ''));
+      const extra = await this.feishu.findCountersignRecipients(PI_ENFORCER_KEY, { excludeUserIds });
+      const list = extra.filter((t) => !(t.userId == null && t.feishuAccount != null && notifiedAccounts.has(t.feishuAccount)));
       if (list.length > 0) {
         await this.feishu.notifyApprovalBatch(list, {
-          title: `会签提醒：PI 单 #${piId}（询盘 ${inquiryId}）待${when.signerFunction === 'finance' ? '财务' : '产品'}会签`,
-          body: `您已被授权/登记为 PI 会签人，PI 单 #${piId} 当前有${when.signerFunction === 'finance' ? '财务' : '产品'}会签待处理，请登录系统处理。`,
+          title: `会签提醒：PI 单 #${piId}（询盘 ${inquiryId}）待四方会签`,
+          body: `您已被授权/登记为 PI 会签人，PI 单 #${piId} 当前有财务/法务/产品/总经理四方会签节点待处理，请登录系统处理。`,
           link: '/app/M3/won',
         });
       }
@@ -479,21 +495,22 @@ export class PiFormService {
       inquiryId,
       via.via === 'fallback' ? 'ask' : 'allow',
       'pi_submit_countersign',
-      `提交 PI v${nextVersion} 会签（${FN_LABEL[when.signerFunction]}）${via.via === 'fallback' ? '（治理层兜底代办）' : '（归属人本人审核提交）'}`,
-      { piId, nodeId, signerFunction: when.signerFunction, assigneeUserId: signer.userId, external: external != null },
+      `提交 PI v${nextVersion} 四方会签（财务/法务/产品/总经理并行）${via.via === 'fallback' ? '（治理层兜底代办）' : '（归属人本人审核提交）'}`,
+      { piId, nodeIds: nodes.map((n) => n.nodeId), signers: Object.fromEntries(nodes.map((n) => [n.fn, n.signerUserId])) },
     );
     return {
       id: piId,
       inquiryId,
       status: 'pending_countersign',
       statusLabel: '待会签',
-      nodeId,
+      nodeId: nodes[0]?.nodeId ?? null,
+      nodeIds: nodes.map((n) => n.nodeId),
       skipped: false,
-      message: `PI 已提交${FN_LABEL[when.signerFunction]}会签，待会签人处理（会签进度见下方「PI 制作与会签」列表）`,
+      message: 'PI 已提交财务/法务/产品/总经理四方会签，全部放行后生效、任一否决整单退回（会签进度见下方「PI 制作与会签」列表）',
     };
   }
 
-  /** 会签决定（与报价 decideNode 同纪律：仅被指人/其 M6-10 受托人/治理层兜底；否决必填理由且整单 rejected）。 */
+  /** 会签决定（与报价 decideNode 同纪律：仅被指人/其 M6-09 受托人/治理层兜底；否决必填理由且整单 rejected）。 */
   async decideNode(nodeIdRaw: number, to: string, reason: string | undefined, actor: Actor): Promise<Record<string, unknown>> {
     const nodeId = this.#assertId(nodeIdRaw, '会签节点编号');
     if (to !== 'approved' && to !== 'rejected') throw new BadRequestException('决定结果须为放行（approved）或否决（rejected）');
@@ -514,17 +531,18 @@ export class PiFormService {
 
     const assignee = node.assignee_user_id != null ? Number(node.assignee_user_id) : null;
     const fallback = isGovernance(actor.roles);
-    const isExternal = node.external_signee != null;
     let delegatedFrom: number | null = null;
-    if (!isExternal && assignee !== null && assignee !== actor.userId && !fallback && this.registry) {
+    if (assignee !== null && assignee !== actor.userId && !fallback && this.registry) {
       const principals = await this.registry.principalsOf(PI_ENFORCER_KEY, actor.userId);
       if (principals.includes(assignee)) delegatedFrom = assignee;
     }
-    if (isExternal ? !fallback : assignee !== actor.userId && delegatedFrom == null && !fallback) {
+    // 会签人已纳入系统内（0080）：取消「治理层依飞书代录」口径；历史系统外节点（无被指账号）仅治理层可兜底结清。
+    const canDecide = assignee !== null ? assignee === actor.userId || delegatedFrom != null || fallback : fallback;
+    if (!canDecide) {
       await this.#audit(actor.userId, inquiryId, 'deny', 'pi_countersign_decide', `越权处理 PI 会签节点 #${nodeId} 被拒`, { nodeId, piId });
       throw new ForbiddenException({
-        code: isExternal ? 'PI_EXTERNAL_COUNTERSIGN_FALLBACK' : 'PI_NOT_ASSIGNEE',
-        message: isExternal ? '系统外会签节点的结论只能由总经理/负责人/系统管理员依飞书回复代为回录' : '仅该 PI 会签节点被指定的会签人（或其 M6-10 受托人）可处理，或由治理层兜底',
+        code: 'PI_NOT_ASSIGNEE',
+        message: '仅该 PI 会签节点被指定的会签人（或其 M6-09 受托人）可处理，或由治理层兜底',
       });
     }
 
@@ -538,11 +556,18 @@ export class PiFormService {
     if (upd.rowCount === 0) throw new ConflictException({ code: 'PI_NODE_DECIDED', message: '该 PI 会签节点已被他人处理，请刷新列表' });
 
     if (delegatedFrom != null) {
-      await this.#audit(actor.userId, inquiryId, 'ask', 'pi_countersign_delegate', `PI 会签经 M6-10 委托代行：委托人 #${delegatedFrom}`, { nodeId, piId, delegatedFrom });
+      await this.#audit(actor.userId, inquiryId, 'ask', 'pi_countersign_delegate', `PI 会签经 M6-09 委托代行：委托人 #${delegatedFrom}`, { nodeId, piId, delegatedFrom });
       this.logger.warn(JSON.stringify({ event: 'pi_countersign_delegated', nodeId, piId, actorUserId: actor.userId, delegatedFrom }));
     }
 
     if (to === 'rejected') {
+      // 任一否决整单失效：其余职能待决节点自动取消，避免残留 pending 阻碍完成判定或再提交
+      await appPool.query(
+        `UPDATE pi_countersign_node SET status='cancelled',
+                reason=CASE WHEN reason IS NULL OR reason='' THEN '整单否决，其余职能节点自动取消' ELSE reason || '（整单否决，其余职能节点自动取消）' END,
+                updated_at=now() WHERE org_id=$1 AND pi_id=$2 AND status='pending'`,
+        [ORG_ID, piId],
+      );
       await appPool.query(`UPDATE pi_record SET status='rejected', reject_reason=$3, updated_at=now() WHERE org_id=$1 AND id=$2`, [ORG_ID, piId, cleanReason]);
       await this.#audit(actor.userId, inquiryId, 'allow', 'pi_countersign_decide', `PI 会签否决：${cleanReason}`, { nodeId, piId });
       return { nodeStatus: to, piStatus: 'rejected', message: '已否决该 PI，单据退回归属人修改（否决理由已留痕）' };
@@ -574,19 +599,20 @@ export class PiFormService {
       `SELECT p.id, p.inquiry_id, p.version, p.status, p.pi_no, p.buyer_name, p.product_name, p.quantity, p.unit, p.currency, p.total_amount,
               p.owner_user_id, p.reject_reason, p.cs_skipped_reason, p.submitted_at, p.updated_at,
               i.external_ref, i.owner_person_id, COALESCE(pu.real_name, ou.display_name) AS owner_name,
-              n.id AS node_id, n.signer_function, n.assignee_user_id, n.external_signee,
-              COALESCE(nu.display_name, nu.username) AS assignee_name
+              n.nodes AS pending_nodes
          FROM pi_record p
          LEFT JOIN inquiry i ON i.org_id = p.org_id AND i.id = p.inquiry_id AND i.deleted_at IS NULL
          LEFT JOIN icap_user ou ON ou.org_id = p.org_id AND ou.person_id = i.owner_person_id AND ou.deleted_at IS NULL
          LEFT JOIN person pu ON pu.id = i.owner_person_id
          LEFT JOIN LATERAL (
-           SELECT n1.id, n1.signer_function, n1.assignee_user_id, n1.external_signee
+           SELECT json_agg(
+                    json_build_object('id', n1.id, 'fn', n1.signer_function, 'assignee', n1.assignee_user_id, 'external', n1.external_signee, 'name', COALESCE(nu1.display_name, nu1.username))
+                    ORDER BY n1.id
+                  ) AS nodes
              FROM pi_countersign_node n1
+             LEFT JOIN icap_user nu1 ON nu1.org_id = n1.org_id AND nu1.id = n1.assignee_user_id AND nu1.deleted_at IS NULL
             WHERE n1.org_id = p.org_id AND n1.pi_id = p.id AND n1.status = 'pending'
-            ORDER BY n1.id DESC LIMIT 1
          ) n ON true
-         LEFT JOIN icap_user nu ON nu.org_id = p.org_id AND nu.id = n.assignee_user_id AND nu.deleted_at IS NULL
         WHERE p.org_id = $1 AND p.deleted_at IS NULL
           AND ($2::bigint IS NULL OR p.inquiry_id = $2)
           AND ($3::varchar IS NULL OR p.status = $3)
@@ -613,14 +639,19 @@ export class PiFormService {
       if (seen.has(pid)) continue;
       seen.add(pid);
       const st = String(r.status) as PiStatus;
-      const assignee = r.assignee_user_id != null ? Number(r.assignee_user_id) : null;
-      const isExternal = r.external_signee != null;
-      const extName = isExternal ? ((r.external_signee as Record<string, unknown>)?.name ?? '系统外会签人') : null;
-      const canDecide = r.node_id == null
-        ? false
-        : isExternal
-          ? fallback
-          : assignee === actor.userId || delegatePrincipals.includes(assignee as number) || fallback;
+      // 四方多节点聚合：node_id 取本人可处理的首个待决节点；external 残留节点仅治理层可兜底
+      type PendingNode = { id: number; fn: string; assignee: number | null; external: unknown; name: string | null };
+      const rawNodes = r.pending_nodes;
+      const pendingNodes: PendingNode[] = Array.isArray(rawNodes)
+        ? (rawNodes as PendingNode[])
+        : typeof rawNodes === 'string'
+          ? (JSON.parse(rawNodes) as PendingNode[])
+          : [];
+      const handleable = pendingNodes.filter((nd) => {
+        if (nd.external != null || nd.assignee == null) return fallback;
+        return nd.assignee === actor.userId || delegatePrincipals.includes(nd.assignee) || fallback;
+      });
+      const first = handleable[0] ?? null;
       out.push({
         id: pid,
         inquiry_id: r.inquiry_id != null ? Number(r.inquiry_id) : null,
@@ -633,11 +664,19 @@ export class PiFormService {
         pi_version: `v${r.version}`,
         status: st,
         status_label: st === 'approved' && r.cs_skipped_reason ? '已生效（免会签）' : (PI_STATUS_LABELS[st] ?? st),
-        node_id: r.node_id != null ? Number(r.node_id) : null,
-        signer_function_cn: r.signer_function ? (SIGNER_FUNCTION_CN[String(r.signer_function)] ?? '') : '',
-        assignee_text: r.node_id != null ? `${r.signer_function === 'product' ? '产品' : '财务'}：${extName ?? r.assignee_name ?? (assignee != null ? `账号 #${assignee}` : '待指定（治理层兜底）')}` : '—',
+        node_id: first ? Number(first.id) : null,
+        signer_function_cn: pendingNodes.map((nd) => SIGNER_FUNCTION_CN[nd.fn] ?? nd.fn).join('、'),
+        assignee_text:
+          pendingNodes.length > 0
+            ? pendingNodes
+                .map(
+                  (nd) =>
+                    `${SIGNER_FUNCTION_CN[nd.fn] ?? nd.fn}：${(nd.external as { name?: string } | null)?.name ?? nd.name ?? (nd.assignee != null ? `账号 #${nd.assignee}` : '待指定（治理层兜底）')}`,
+                )
+                .join('；')
+            : '—',
         cs_note: r.cs_skipped_reason ?? r.reject_reason ?? null,
-        can_decide: canDecide,
+        can_decide: first != null,
         updated_text: fmtTime(r.updated_at as Date | string),
       });
     }
@@ -898,19 +937,37 @@ export class PiFormService {
     return rows[0] as Record<string, unknown>;
   }
 
-  /** 解析会签人：优先 quotation_signer 中该职能启用指定（系统内账号或系统外人员）；缺指定沿 sales_manager→gm→owner 升级链。 */
-  async #resolveSigner(fn: 'finance' | 'product'): Promise<{ kind: 'user' | 'external'; userId: number | null; feishuAccount: string | null; signerName: string | null; department: string | null; escalated: boolean; reason: string }> {
+  /** 解析会签人（0080 后统一为系统内账号）：gm 直查系统总经理角色账号（缺位回落 owner，再无则待治理层兜底）；finance/legal/product 优先 quotation_signer 该职能启用指定，缺指定沿 sales_manager→gm→owner 升级链。 */
+  async #resolveSigner(fn: PiCountersignFunction): Promise<{ kind: 'user'; userId: number | null; feishuAccount: string | null; signerName: string | null; department: string | null; escalated: boolean; reason: string }> {
     const label = FN_LABEL[fn];
+    if (fn === 'gm') {
+      for (const role of ['gm', 'owner']) {
+        const { rows: gRows } = await appPool.query(
+          `SELECT u.id FROM icap_user u JOIN icap_user_role ur ON ur.org_id=u.org_id AND ur.user_id=u.id
+            WHERE u.org_id=$1 AND ur.role_code=$2 AND u.status='active' AND u.deleted_at IS NULL ORDER BY u.id LIMIT 1`,
+          [ORG_ID, role],
+        );
+        if (gRows.length > 0) {
+          if (role === 'gm') {
+            return { kind: 'user', userId: Number(gRows[0].id), feishuAccount: null, signerName: null, department: null, escalated: false, reason: '总经理会签人解析系统总经理角色账号' };
+          }
+          this.logger.warn(JSON.stringify({ event: 'pi_signer_escalated', fn, escalateTo: role }));
+          return { kind: 'user', userId: Number(gRows[0].id), feishuAccount: null, signerName: null, department: null, escalated: true, reason: '无总经理角色账号 → 回落 owner 角色账号' };
+        }
+      }
+      this.logger.warn(JSON.stringify({ event: 'pi_signer_unassigned', fn }));
+      return { kind: 'user', userId: null, feishuAccount: null, signerName: null, department: null, escalated: true, reason: '无总经理/owner 角色账号（待治理层兜底处理）' };
+    }
     const { rows } = await appPool.query(
       `SELECT signer_kind, user_id, feishu_account, signer_name, department FROM quotation_signer WHERE org_id=$1 AND "function"=$2 AND enabled=true AND deleted_at IS NULL ORDER BY id LIMIT 1`,
       [ORG_ID, fn],
     );
     if (rows.length > 0) {
       const r = rows[0] as { signer_kind: string; user_id: string | number | null; feishu_account: string | null; signer_name: string | null; department: string | null };
-      if (r.signer_kind === 'external') {
-        return { kind: 'external', userId: null, feishuAccount: r.feishu_account ?? null, signerName: r.signer_name ?? null, department: r.department ?? null, escalated: false, reason: `${label}会签人依会签人台账指定（系统外：${r.signer_name ?? ''}／${r.feishu_account ?? ''}）` };
+      // 会签人已纳入系统内（M5-04 登记即开/关联账号），按 user_id 指派；残留无账号行回落升级链。
+      if (r.user_id != null) {
+        return { kind: 'user', userId: Number(r.user_id), feishuAccount: r.feishu_account ?? null, signerName: r.signer_name ?? null, department: r.department ?? null, escalated: false, reason: `${label}会签人依会签人台账指定` };
       }
-      return { kind: 'user', userId: r.user_id == null ? null : Number(r.user_id), feishuAccount: null, signerName: null, department: null, escalated: false, reason: `${label}会签人依会签人台账指定` };
     }
     for (const role of ['sales_manager', 'gm', 'owner']) {
       const { rows: eRows } = await appPool.query(
@@ -927,24 +984,15 @@ export class PiFormService {
     return { kind: 'user', userId: null, feishuAccount: null, signerName: null, department: null, escalated: true, reason: `未指定${label}会签人且无升级目标（待治理层兜底处理）` };
   }
 
-  async #notifySigner(piId: number, inquiryId: number, signer: { kind: 'user' | 'external'; userId: number | null; feishuAccount: string | null; signerName: string | null; escalated: boolean }, fn: 'finance' | 'product'): Promise<void> {
+  async #notifySigner(piId: number, inquiryId: number, signer: { kind: 'user'; userId: number | null; feishuAccount: string | null; signerName: string | null; escalated: boolean }, fn: PiCountersignFunction): Promise<void> {
     if (!this.feishu) return;
     const label = FN_LABEL[fn];
     try {
-      if (signer.kind === 'external') {
-        if (!signer.feishuAccount) return;
-        await this.feishu.notifyApprovalReminder({ feishuAccount: signer.feishuAccount }, {
-          title: `${signer.escalated ? '升级会签提醒：' : '会签提醒：'}PI 单 #${piId}（询盘 ${inquiryId}）待${label}会签`,
-          body: `${signer.signerName ?? '您'}有一条 PI 需${label}会签，请通过飞书回复会签结论（同意/否决+理由），由治理层回录入系统。`,
-          link: `/app/M3/won`,
-        });
-        return;
-      }
       if (signer.userId == null && !signer.feishuAccount) return;
       await this.feishu.notifyApprovalReminder({ userId: signer.userId, feishuAccount: signer.feishuAccount }, {
         title: `${signer.escalated ? '升级会签提醒：' : '会签提醒：'}PI 单 #${piId}（询盘 ${inquiryId}）待${label}会签`,
-        body: `您有一条 PI 需${label}会签${signer.escalated ? '（原会签账号缺人，已升级指派）' : ''}，请登录系统处理（M3-07 PI 列表行内「会签决定」）。`,
-        link: `/app/M3/won`,
+        body: `您有一条 PI 需${label}会签${signer.escalated ? '（原会签账号缺人，已升级指派）' : ''}，请登录系统至「会签工作台」处理。`,
+        link: `/app/M1/signer-workbench`,
       });
     } catch (e) {
       this.logger.warn(JSON.stringify({ event: 'pi_signer_notify_skip', piId, userId: signer.userId, error: (e as Error).message }));

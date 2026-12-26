@@ -43,7 +43,7 @@ export interface NotifyResult {
   degraded: boolean;
   messageId?: string;
 }
-/** 审批/会签/升级提醒的当事人：系统内账号 userId、人员主数据 personId 或直接飞书账号（M9-11 / 外部会签人）。 */
+/** 审批/会签/升级提醒的当事人：系统内账号 userId、人员主数据 personId 或直接飞书账号（M5-04 会签人管理登记）。 */
 export interface ApprovalRecipient {
   userId?: number | null;
   personId?: number | null;
@@ -55,7 +55,7 @@ interface ResolvedTarget {
   type: ReceiveIdType;
 }
 
-/** 按飞书账号形态推断 receive_id_type：ou_ 前缀按 open_id、含 @ 按邮箱、其余按 user_id（M9-11 手填飞书号/ID 兼容）。 */
+/** 按飞书账号形态推断 receive_id_type：ou_ 前缀按 open_id、含 @ 按邮箱、其余按 user_id（M5-04 手填飞书号/ID 兼容）。 */
 function accountReceiveType(account: string): ReceiveIdType {
   if (account.startsWith('ou_')) return 'open_id';
   if (account.includes('@')) return 'email';
@@ -110,16 +110,8 @@ export class FeishuService {
   }
 
   /**
-   * 出站通知 → 系统外人员飞书私信（M9-11 外部会签人）：无 icap_user 身份，直接按飞书账号（open_id）投递。
-   * 尽力投递：mock / 失败一律降级、绝不抛错，留痕 user_id 置空（仅 open_id）。
-   */
-  async notifyExternalAccount(openId: string, input: NotifyInput): Promise<NotifyResult> {
-    return this.#dispatchP2p(null, openId, input.title, this.#scrub(input.body), input.link, 'notify', input.traceId);
-  }
-
-  /**
    * 审批 / 会签 / 升级审核统一飞书提醒（当事人维度，尽力投递，绝不抛错阻断主业务）：
-   * 收件标识优先级：icap_user.feishu_open_id → 该人员 M9-11 登记的 feishu_account / 显式 feishuAccount
+   * 收件标识优先级：icap_user.feishu_open_id → 该人员 M5-04 登记的 feishu_account / 显式 feishuAccount
    * → person.email（receive_id_type=email 直发）。均无标识时落 degraded(no_feishu_account) 留痕。
    * 摘要经 maskDlp 脱敏，出站事件入 feishu_event（traceId 传业务幂等键时同键只记一次）。
    */
@@ -240,7 +232,7 @@ export class FeishuService {
     }
   }
 
-  /** M6-10 某执行点的生效受托人（可按委托人集合收窄），排除指定账号。 */
+  /** M6-09 某执行点的生效受托人（可按委托人集合收窄），排除指定账号。 */
   async findDelegateeUserIds(enforcerKey: string, opts: { delegatorIds?: number[]; excludeUserIds?: number[] } = {}): Promise<number[]> {
     try {
       const { rows } = await appPool.query(
@@ -268,9 +260,9 @@ export class FeishuService {
 
   /**
    * 会签事项的当事人集合（三源合一，去重）：
-   * ① M6-10 会签事项授权会签人（signer_person_ids，person.id）；
-   * ② M9-11 会签人登记中绑定该会签事项的启用人员（含手填 feishu_account）；
-   * ③ M6-10 该执行点生效委托的受托人。
+   * ① M6-09 会签事项授权会签人（signer_person_ids，person.id）；
+   * ② M5-04 会签人管理登记中绑定该会签事项的启用人员（含手填 feishu_account）；
+   * ③ M6-09 该执行点生效委托的受托人。
    */
   async findCountersignRecipients(enforcerKey: string, opts: { excludeUserIds?: number[] } = {}): Promise<ApprovalRecipient[]> {
     try {
@@ -536,7 +528,7 @@ export class FeishuService {
     return { mode: 'p2p', status, degraded: status === 'degraded', messageId: send.messageId };
   }
 
-  /** 解析当事人的飞书投递标识：open_id 优先，其次 M9-11 飞书账号/显式飞书账号，再次 person 邮箱。 */
+  /** 解析当事人的飞书投递标识：open_id 优先，其次 M5-04 飞书账号/显式飞书账号，再次 person 邮箱。 */
   async #resolveFeishuTarget(target: ApprovalRecipient): Promise<ResolvedTarget | null> {
     let personId = target.personId != null ? Number(target.personId) : null;
     if (target.userId != null) {

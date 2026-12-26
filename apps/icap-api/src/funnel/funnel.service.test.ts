@@ -1,6 +1,6 @@
 // WP-07 漏斗事件溯源/投影写保护/对账/阶段跃迁前置门集成测试（真实库；无库跳过）。
 // 覆盖：提交事件推进 + 投影回写、非法跳级拒、icap_app 直写 funnel_stage 被守卫拒、
-//   对账检测并修复被篡改的投影、对账 5 天时间窗（超窗默认不动）、合法跳级/回退（S6→S8/S7→S6）、lost 终态与 S8 人工丢单（自动触发仍拒）、
+//   对账检测并修复被篡改的投影、对账 5 天时间窗（超窗默认不动）、合法跳级/回退（S6→S8/S7→S6）、lost 终态与 S8 人工输单（自动触发仍拒）、
 //   角色阶段边界（市场线只允许 S1-S2）、阶段跃迁前置门（缺上一阶段凭证不得前进，回退不受门影响）。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appPool, ownerPool } from '@icap/db';
@@ -148,7 +148,7 @@ describe.skipIf(!dbReady)('FunnelService（真实库）', () => {
     });
   });
 
-  it('S8 赢单可由人工标记 lost（成交前一刻丢单）；自动触发一律拒且不留事件', async () => {
+  it('S8 赢单可由人工标记 lost（成交前一刻输单）；自动触发一律拒且不留事件', async () => {
     const id = await newInquiry(`${RUN}-e`, 'S8');
     const out = await svc.submitStageEvent(id, { toStage: 'lost', reason: '客户临时取消订单', triggerType: 'manual' });
     expect(out.eventType).toBe('lost');

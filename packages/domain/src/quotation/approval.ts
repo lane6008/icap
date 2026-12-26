@@ -10,8 +10,8 @@ export type ProductType = 'standard' | 'non_standard';
 export type QuotStatus = 'draft' | 'pending_review' | 'approved' | 'rejected' | 'voided';
 export type ApprovalNodeStatus = 'pending' | 'approved' | 'rejected';
 
-// 档位阈值（M6-10 唯一定义入口改造，迁移 0071）：下列常量为代码默认值（台账 rules 列为 NULL 时回退），
-// 内置行 quotation.tier 的 rules 可在 M6-10 页修改，执行点实时传入 resolveApprovalTier(input, rules)。
+// 档位阈值（M6-09 唯一定义入口改造，迁移 0071）：下列常量为代码默认值（台账 rules 列为 NULL 时回退），
+// 内置行 quotation.tier 的 rules 可在 M6-09 页修改，执行点实时传入 resolveApprovalTier(input, rules)。
 // 审批人合法性纪律（approverValid 铁律）不受台账控制，恒定在代码。
 
 const TIER_WIDTH: Record<ApprovalTier, number> = { self: 0, supervisor: 1, manager_gm: 2 };

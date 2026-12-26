@@ -84,7 +84,7 @@ describe('analytics.metrics (WP-15)', () => {
     expect(s.rate).toBeCloseTo(0.5, 4);
   });
 
-  it('赢单率：分母含复核后 lost，未复核丢单不入分母，公海未认领单列', () => {
+  it('赢单率：分母含复核后 lost，未复核输单不入分母，公海未认领单列', () => {
     const r = winRateStats([
       { claimed: true, quoted: true, won: true, lost: false, lostReviewed: false },
       { claimed: true, quoted: true, won: false, lost: true, lostReviewed: true }, // 入分母不入分子

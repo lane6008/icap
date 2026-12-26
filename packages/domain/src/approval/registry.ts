@@ -1,5 +1,5 @@
-// M6-10 唯一定义入口的执行关联注册表（迁移 0071 配套，纯逻辑、可 100% 单测）。
-// 口径（用户 2026-12-21 定）：M6-10 是审批规则与委托事项的唯一权威定义源，业务执行必从这里读取——
+// M6-09 唯一定义入口的执行关联注册表（迁移 0071 配套，纯逻辑、可 100% 单测）。
+// 口径（用户 2026-12-21 定）：M6-09 是审批规则与委托事项的唯一权威定义源，业务执行必从这里读取——
 //   · 执行点按 enforcer_key 实时取 approval_item 行的 enabled / rules / 生效委托行；
 //   · 阈值可配 + 铁律锁死：rules 只承载可配参数（本文件按 enforcer 分发校验），审批人合法性
 //     纪律（非自决禁自确认、严格上级、三方分离、PIA）恒定在各自 domain 模块，不受台账控制；
@@ -9,7 +9,7 @@
 //   工作台待办、审批链受托人展开等消费点复用（业务域禁裸时间常量：now 一律调用方传入）。
 import { DEFAULT_QUOT_TIER_RULES, type QuotTierRules } from '../quotation/approval.js';
 
-/** 内置行执行点关联键值域（16 个：0071 回填 15 个 + 0073 新增 pi.countersign；扩展须三处同步：DB 回填、此处、前端说明）。 */
+/** 内置行执行点关联键值域（23 个：0071 回填 15 个 + 0073 pi.countersign + 0082 补齐 S1-S8 全清单 7 个纯台账项；扩展须三处同步：DB 回填、此处、前端说明）。 */
 export const ENFORCER_KEYS = [
   'quotation.tier',
   'risk_gate.change',
@@ -27,6 +27,14 @@ export const ENFORCER_KEYS = [
   'pia.joint_sign',
   'sg_rule.countersign',
   'pi.countersign',
+  // —— 0082 补齐 S1-S8 全清单（纯台账定义，暂不接执行点消费）——
+  'restricted.release.approval',
+  'price.term.countersign',
+  'quote.extend.approval',
+  'sample.cost.approval',
+  'sample.fail.review',
+  'contract.countersign',
+  'credit.grant.approval',
 ] as const;
 export type EnforcerKey = (typeof ENFORCER_KEYS)[number];
 

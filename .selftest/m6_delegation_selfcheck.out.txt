@@ -1,31 +1,29 @@
-登录：admin=2767
+登录：admin=3555
 OK   ① GET /delegations 200 :: {"status":200}
-OK   ① 列表含种子 send_auth :: 3
-OK   ① 列表含种子 deal_confirm :: ["send_auth","deal_confirm","send_auth"]
-OK   ① 行形状带中文可用字段（delegator_name/delegatee_name/scope_text/until_text/status） :: ["id","matter","delegator_id","delegator_name","delegatee_id","delegatee_name","ref_type","ref_id","ref_name","scope_text","reason","starts_at","until_at","until_date","until_text","created_by","created_by_name","created_at","updated_at","status"]
+FAIL ① 列表含种子 send_auth :: 0
+FAIL ① 列表含种子 deal_confirm :: []
+FAIL ① 行形状带中文可用字段（delegator_name/delegatee_name/scope_text/until_text/status）
 OK   ⑤ POST /followup/exceptions 已下线（404） :: 404
 OK   ⑤ PATCH /identity/users/:id/delegated-confirmer 已下线（404） :: 404
-发件人=zhengshiyi(user 2780/person 14) 委托人=liushi(user 2779)
-OK   ② 自委托被拒（400 且中文原因） :: {"s":400,"t":"{\"message\":\"受托人不得为委托人本人（自委托会绕过门禁）\",\"error\":\"Bad Request\",\"statusCode\":400}"}
-OK   ② 发件授权未绑客户被拒（400） :: {"s":400,"t":"{\"message\":\"越归属发件授权必须指定客户编号（否则等于开放任意越权发件）\",\"error\":\"Bad Request\",\"statusCode\":400}"}
-OK   ② 事项不在值域被拒（400） :: {"s":400}
-候选：inquiry=5426 customer=2818(Sakura Display K.K.) channel=feishu_forward owner_person=13 ≠ 发件人 person=14
+发件人=zhengshiyi(user 3568/person 14) 委托人=liushi(user 3567)
+FAIL ② 自委托被拒（400 且中文原因） :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ② 发件授权未绑客户被拒（400） :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ② 事项不在值域被拒（400） :: {"s":404}
+候选：inquiry=7326 customer=3997(Sakura Display K.K.) channel=feishu_forward owner_person=13 ≠ 发件人 person=14
 OK   ③ 无委托时越归属发件被拦（403 SEND_FORBIDDEN） :: {"s":403,"t":"{\"code\":\"SEND_FORBIDDEN\",\"message\":\"越权发件：收件客户归属非发件人且无有效发件授权委托，拦截并审计\"}"}
-OK   ③ 登记 send_auth 成功 :: {"s":201,"t":"{\"id\":20,\"matter\":\"send_auth\",\"delegator_id\":2779,\"delegator_name\":\"刘十\",\"delegatee_id\":2780,\"delegatee_name\":\"郑十一\",\"ref_type\":\"customer\",\"ref_id\":2818,\"ref_name\":\"Sakura Display K.K.\",\"scope_text\":\"Sa"}
-OK   ② 同键重复登记被拒（409 且中文提示已有生效中委托） :: {"s":409,"t":"{\"message\":\"同一范围内已有生效中的相同委托（同一 委托人+受托人+客户 只能一条），请改期或先撤销\",\"error\":\"Conflict\",\"statusCode\":409}"}
-OK   ③ 委托生效后越归属发件放行（201/200 且 sent=true） :: {"s":201,"t":"{\"sent\":true,\"messageId\":\"msg-177b085d\",\"firstResponseMet\":\"breached\",\"workHours\":153.12751722222222}"}
-OK   ② PATCH 非法日期被拒（400） :: {"s":400,"t":"{\"message\":\"有效期不是合法日期：abc\",\"error\":\"Bad Request\",\"statusCode\":400}"}
-OK   ② PATCH 改原因成功 :: {"s":200}
-OK   ④ DELETE 撤销成功且状态转 revoked :: {"s":200,"t":"{\"id\":20,\"matter\":\"send_auth\",\"delegator_id\":2779,\"delegator_name\":\"刘十\",\"delegatee_id\":2780,\"delegatee_name\":\"郑十一\",\"ref_type\":\"customer\",\"ref_id\":2818,\"ref_name\":\"Sakura Display K.K.\",\"scope_text\":\"Sa"}
+FAIL ③ 登记 send_auth 成功 :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ② 同键重复登记被拒（409 且中文提示已有生效中委托） :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ③ 委托生效后越归属发件放行（201/200 且 sent=true） :: {"s":403,"t":"{\"code\":\"SEND_FORBIDDEN\",\"message\":\"越权发件：收件客户归属非发件人且无有效发件授权委托，拦截并审计\"}"}
+FAIL ② PATCH 非法日期被拒（400） :: {"s":404,"t":"{\"message\":\"Cannot PATCH /api/delegations/NaN\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ② PATCH 改原因成功 :: {"s":404}
+FAIL ④ DELETE 撤销成功且状态转 revoked :: {"s":404,"t":"{\"message\":\"Cannot DELETE /api/delegations/NaN\",\"error\":\"Not Found\",\"statusCode\":404}"}
 OK   ③ 撤销后恢复拦截（403 SEND_FORBIDDEN） :: {"s":403,"t":"{\"code\":\"SEND_FORBIDDEN\",\"message\":\"越权发件：收件客户归属非发件人且无有效发件授权委托，拦截并审计\"}"}
 OK   ③ 撤销行不再出现在生效列表 :: 0
-OK   ③ 撤销行可在「已撤销」筛选项回溯（历史留档） :: 200
-OK   ④ 登记 deal_confirm 成功 :: {"s":201,"t":"{\"id\":22,\"matter\":\"deal_confirm\",\"delegator_id\":2779,\"delegator_name\":\"刘十\",\"delegatee_id\":2780,\"delegatee_name\":\"郑十一\",\"ref_type\":null,\"ref_id\":null,\"ref_name\":null,\"scope_text\":\"不限范围（对该人全部单据）\",\"reason"}
-OK   ④ 登记写回派生列 icap_user.delegated_confirmer_id :: {"expected":"2780","actual":"2780"}
-OK   ④ 同一委托人第二条成交确认受托被拒（409，uq_ed_deal 对齐单列） :: {"s":409,"t":"{\"message\":\"委托人 刘十 已有生效中的成交确认受托，请先撤销原登记\",\"error\":\"Conflict\",\"statusCode\":409}"}
-OK   ④ 撤销 deal_confirm 成功 :: {"s":200}
-OK   ④ 撤销清空派生列 :: {"actual":null,"confirmerBefore":null}
+FAIL ③ 撤销行可在「已撤销」筛选项回溯（历史留档） :: 200
+FAIL ④ 登记 deal_confirm 成功 :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
+FAIL ④ 登记写回派生列 icap_user.delegated_confirmer_id :: {"expected":"3568","actual":null}
+FAIL ④ 同一委托人第二条成交确认受托被拒（409，uq_ed_deal 对齐单列） :: {"s":404,"t":"{\"message\":\"Cannot POST /api/delegations\",\"error\":\"Not Found\",\"statusCode\":404}"}
 OK   权限：销售专员（zhengshiyi）读委托列表被拒（403） :: {"user":"zhengshiyi","s":403}
-清理：删除委托 2 行、草稿 2 行
+清理：删除委托 0 行、草稿 2 行
 
-==== M6-06 事件委托自检全部通过 ====
+==== 失败 16 项：① 列表含种子 send_auth | ① 列表含种子 deal_confirm | ① 行形状带中文可用字段（delegator_name/delegatee_name/scope_text/until_text/status） | ② 自委托被拒（400 且中文原因） | ② 发件授权未绑客户被拒（400） | ② 事项不在值域被拒（400） | ③ 登记 send_auth 成功 | ② 同键重复登记被拒（409 且中文提示已有生效中委托） | ③ 委托生效后越归属发件放行（201/200 且 sent=true） | ② PATCH 非法日期被拒（400） | ② PATCH 改原因成功 | ④ DELETE 撤销成功且状态转 revoked | ③ 撤销行可在「已撤销」筛选项回溯（历史留档） | ④ 登记 deal_confirm 成功 | ④ 登记写回派生列 icap_user.delegated_confirmer_id | ④ 同一委托人第二条成交确认受托被拒（409，uq_ed_deal 对齐单列） ====

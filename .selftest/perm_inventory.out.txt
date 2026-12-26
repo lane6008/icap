@@ -8,6 +8,7 @@
 7 sales_rep | 销售专员 | system=true | 自私海跟进、首响、报价、赢单发起
 8 sales_supervisor | 销售主管 | system=true | 团队范围、折扣审批、首响兜底
 9 sales_manager | 销售经理 | system=true | 部门范围审批与看板
+12 signer | 会签人 | system=true | M5-04 登记的职能会签人（财务/法务/产品）系统账号，在 M1-04 会签工作台处理本人待会签节点，不参与业务线兼任
 
 == 能力点（distinct from icap_role_permission）==
 advisory:decide | allow=5 deny=0 scope=company,department
@@ -27,7 +28,7 @@ circuit_breaker:engage | allow=1 deny=0 scope=company
 collection:retry | allow=4 deny=0 scope=company
 compliance:manage | allow=3 deny=3 scope=company,department,self
 consent:manage | allow=4 deny=0 scope=company,self,team
-countersign:decide | allow=5 deny=0 scope=company,department,team
+countersign:decide | allow=6 deny=0 scope=company,department,self,team
 customer:blacklist | allow=5 deny=0 scope=company
 customer:import | allow=6 deny=0 scope=company,department
 customer:merge | allow=4 deny=0 scope=company
@@ -52,7 +53,7 @@ external_data:view | allow=5 deny=0 scope=company
 feishu:bind | allow=1 deny=0 scope=company
 ferry:callback | allow=1 deny=0 scope=company
 ferry:manage | allow=1 deny=0 scope=company
-funnel:advance | allow=7 deny=0 scope=company,department,self,team
+funnel:advance | allow=9 deny=0 scope=company,department,self,team
 funnel:reconcile | allow=1 deny=0 scope=company
 guardrail:edit | allow=1 deny=1 scope=company
 guardrail:scan | allow=9 deny=0 scope=company
@@ -78,7 +79,7 @@ publicsea:manage | allow=3 deny=0 scope=company
 quotation:approve | allow=5 deny=0 scope=company,department,team
 quotation:create | allow=3 deny=0 scope=company,self,team
 quotation:submit | allow=4 deny=0 scope=company,department,self,team
-quotation:view | allow=6 deny=0 scope=company,department,self,team
+quotation:view | allow=7 deny=0 scope=company,department,self,team
 review:approve | allow=2 deny=0 scope=company
 review:handle | allow=4 deny=0 scope=company
 risk_gate:edit | allow=4 deny=1 scope=company
@@ -94,18 +95,19 @@ snapshot:rollback | allow=1 deny=0 scope=company
 source:health | allow=3 deny=0 scope=company
 user:edit | allow=1 deny=0 scope=company
 won:confirm | allow=4 deny=1 scope=company,self,team
-workbench:view | allow=9 deny=0 scope=company,department,self,team
+workbench:view | allow=10 deny=0 scope=company,department,self,team
 能力点合计 85
 
 == 角色 × 能力 计数 ==
-gm: allow=39 deny=0
+gm: allow=40 deny=0
 marketing_manager: allow=35 deny=0
 ops_specialist: allow=15 deny=0
 ops_supervisor: allow=16 deny=0
-owner: allow=38 deny=0
+owner: allow=39 deny=0
 sales_manager: allow=45 deny=1
 sales_rep: allow=27 deny=6
 sales_supervisor: allow=31 deny=1
+signer: allow=3 deny=0
 system_admin: allow=85 deny=0
 
 == inquiry 关键列取值分布 ==
@@ -148,4 +150,7 @@ sub_stage=null (17)
 {"task_code":"reject_appeal","task_name":"废单申诉","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
 {"task_code":"low_confidence_triage","task_name":"低置信过滤复核","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
 {"task_code":"level_fix","task_name":"等级修正","category":"operation","source_kind":"review_queue","handler_roles":["marketing_manager","system_admin"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":true}
+{"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
+{"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
+{"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}
 {"task_code":"selftest_tmp","task_name":"自测临时业务改","category":"operation","source_kind":"review_queue","handler_roles":["gm"],"target_route":"/app/M2/ledger","action_key":"adjudicate","enabled":false}

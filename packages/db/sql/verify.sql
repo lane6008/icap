@@ -45,14 +45,24 @@ BEGIN
   END IF;
 END $$;
 
--- 5) WP-02 身份族：表存在、9 角色、RLS 开启、icap_app 可写 icap_user
+-- 5) WP-02 身份族：表存在、10 角色（含 0080 signer 会签人）、RLS 开启、icap_app 可写 icap_user
 DO $$
 BEGIN
   IF to_regclass('public.icap_user') IS NULL OR to_regclass('public.icap_role_permission') IS NULL THEN
     RAISE EXCEPTION 'verify: WP-02 身份表缺失';
   END IF;
-  IF (SELECT count(*) FROM icap_role) < 9 THEN
-    RAISE EXCEPTION 'verify: 角色种子不足 9';
+  IF (SELECT count(*) FROM icap_role) < 10 THEN
+    RAISE EXCEPTION 'verify: 角色种子不足 10';
+  END IF;
+  -- 0080 会签人纳入系统内：signer 角色及其能力双表授权必须就位
+  IF NOT EXISTS (SELECT 1 FROM icap_role WHERE code = 'signer') THEN
+    RAISE EXCEPTION 'verify: signer（会签人）角色缺失（0080）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE role_code='signer' AND capability='countersign:decide' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: signer 缺 countersign:decide 授权';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM icap_role_permission_default WHERE role_code='signer' AND capability='countersign:decide' AND effect='allow') THEN
+    RAISE EXCEPTION 'verify: signer 缺 countersign:decide 默认授权（恢复主表会被抹掉）';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_class WHERE relname='icap_user' AND relrowsecurity) THEN
     RAISE EXCEPTION 'verify: icap_user 未启用 RLS';
@@ -628,15 +638,19 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='countersign:decide' AND effect='allow') THEN
     RAISE EXCEPTION 'verify: 缺 countersign:decide 会签决定能力种子';
   END IF;
-  -- quotation_signer 表就绪（M9-11）：函数 CHECK + 唯一索引 + RLS
+  -- quotation_signer 表就绪（M5-04）：函数 CHECK + 唯一索引 + RLS
   IF to_regclass('public.quotation_signer') IS NULL THEN
     RAISE EXCEPTION 'verify: quotation_signer 表缺失';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='chk_qsig_function') THEN
     RAISE EXCEPTION 'verify: quotation_signer 缺 chk_qsig_function';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_qsig') THEN
-    RAISE EXCEPTION 'verify: quotation_signer 缺 uq_qsig 唯一索引';
+  -- 唯一索引按 0076 拆分后的两个并存索引名校验（旧 `uq_qsig` 已被 0076 DROP）
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_qsig_legacy_target') THEN
+    RAISE EXCEPTION 'verify: quotation_signer 缺 uq_qsig_legacy_target 唯一索引（系统内 user_id / 系统外飞书账号）';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname='uq_qsig_person_item') THEN
+    RAISE EXCEPTION 'verify: quotation_signer 缺 uq_qsig_person_item 唯一索引（M5-04 人员台账）';
   END IF;
   IF (SELECT relrowsecurity FROM pg_class WHERE relname='quotation_signer') IS NOT TRUE THEN
     RAISE EXCEPTION 'verify: quotation_signer 未启用 RLS';
@@ -888,9 +902,13 @@ BEGIN
   IF EXISTS (SELECT 1 FROM icap_role_permission WHERE capability LIKE 'toolbox%') THEN
     RAISE EXCEPTION 'verify: WP-18 不应新增任何 capability（发现 toolbox* 能力）';
   END IF;
-  -- 零新增角色：角色集仍为 9（首期基线）
-  IF (SELECT count(*) FROM icap_role) <> 9 THEN
-    RAISE EXCEPTION 'verify: WP-18 不应新增角色（icap_role 应仍为 9）';
+  -- 零新增角色：WP-18 沿用既有角色集（0080 开通独立 `signer` 后基线为 10 个内置角色）
+  IF (SELECT count(*) FROM icap_role) <> 10 THEN
+    RAISE EXCEPTION 'verify: WP-18 不应新增角色（icap_role 应为 0080 后的 10 个内置角色）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM icap_role WHERE code NOT IN
+      ('owner','gm','system_admin','marketing_manager','sales_manager','sales_supervisor','sales_rep','ops_supervisor','ops_specialist','signer')) THEN
+    RAISE EXCEPTION 'verify: icap_role 存在内置十角色之外的角色';
   END IF;
   -- 沿用既有能力（各授 ≥1 角色 allow）：won:confirm / workbench:view / quotation:view
   IF NOT EXISTS (SELECT 1 FROM icap_role_permission WHERE capability='won:confirm' AND effect='allow') THEN
@@ -1285,6 +1303,45 @@ BEGIN
   END IF;
 END $$;
 
-SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 + M6/M9 区隔（0045） + 通知留痕独立能力（0046） + 寄样登记（0051） + 分派与公海收口（0052） + 采集过滤国别判定（0064） + 客户黑名单（0065） + 采集频率上限退役（0066） + 客户画像（0067） + 客户入册闸门（0068）断言通过' AS result;
+-- ── 34) 工作日历并入超时规则（0087）──────────────────────────────────────
+-- 取消「工作日历」独立页（原 M6-07）后，计时基准与计时阈值同页维护：
+-- 编号快照（64 页 / 228 功能点）、库内注释、已灌数据里的旧页号文案必须同批次对齐。
+DO $$
+DECLARE v jsonb;
+BEGIN
+  SELECT value INTO v FROM icap_setting WHERE key = 'module.numbering' AND org_id = 1;
+  IF v IS NULL THEN
+    RAISE EXCEPTION 'verify: icap_setting(module.numbering) 快照缺失（0087）';
+  END IF;
+  IF v->>'version' <> 'V2.2' THEN
+    RAISE EXCEPTION 'verify: module.numbering.version=% 应为 V2.2（0087）', v->>'version';
+  END IF;
+  IF v->>'l2_pages' <> '64' OR v->>'l3_features' <> '228' THEN
+    RAISE EXCEPTION 'verify: module.numbering 规模口径 %/% 应为 64/228（0087）', v->>'l2_pages', v->>'l3_features';
+  END IF;
+  IF v->'pages'->>'M6' LIKE '%工作日历%' THEN
+    RAISE EXCEPTION 'verify: module.numbering.pages.M6 仍含已退役的「工作日历」独立页（0087）';
+  END IF;
+  IF v->>'m6_calendar_merged' IS NULL THEN
+    RAISE EXCEPTION 'verify: module.numbering 缺 m6_calendar_merged 说明（0087）';
+  END IF;
+  -- 表注释：工作日历改由 M6-06 页内维护，不得再指向已退役页号
+  IF obj_description('work_calendar'::regclass, 'pg_class') NOT LIKE '%M6-06%'
+     OR obj_description('work_calendar'::regclass, 'pg_class') LIKE '%M6-07%' THEN
+    RAISE EXCEPTION 'verify: work_calendar 表注释未随 0087 换算（仍引用退役页号）';
+  END IF;
+  IF obj_description('agent_policy'::regclass, 'pg_class') NOT LIKE '%M6-07 风控设置%' THEN
+    RAISE EXCEPTION 'verify: agent_policy 表注释未随 0087 换算（风控设置应为 M6-07）';
+  END IF;
+  -- 已灌数据里的旧页号文案应已改写（留痕表不在此列，属审计证据）；旧页号需原样写出才能比对
+  IF EXISTS (SELECT 1 FROM approval_item WHERE exec_note LIKE '%M6-10%' OR chain_desc LIKE '%M6-10%') THEN -- code-refs:allow-legacy
+    RAISE EXCEPTION 'verify: approval_item 仍残留 0087 前的旧审批会签页号文案（0087）';
+  END IF;
+  IF EXISTS (SELECT 1 FROM advisory WHERE detail::text LIKE '%工作日历（M6-07）%') THEN
+    RAISE EXCEPTION 'verify: advisory 仍残留「工作日历（M6-07）」旧页号文案（0087）';
+  END IF;
+END $$;
+
+SELECT 'verify.sql: WP-01 + WP-02 + WP-02A + WP-03 + WP-04 + WP-05 + WP-06 + WP-07 + WP-08 + WP-09 + WP-10 + WP-11 + WP-12A + WP-12 + WP-13 + WP-14 + WP-15 + WP-16 + WP-17 + WP-18 + WP-08R + 字段注释覆盖 + M6/M9 区隔（0045） + 通知留痕独立能力（0046） + 寄样登记（0051） + 分派与公海收口（0052） + 采集过滤国别判定（0064） + 客户黑名单（0065） + 采集频率上限退役（0066） + 客户画像（0067） + 客户入册闸门（0068） + 工作日历并入超时规则（0087）断言通过' AS result;
 
 ROLLBACK;

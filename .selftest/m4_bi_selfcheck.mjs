@@ -134,8 +134,12 @@ try {
   check('返回目的国码全部有中文映射', destMissing.length === 0, `returned=${destCodes.join(',')} missing=${destMissing.join(',')}`);
 
   // ⑥：sales_rep 一律 403
+  // 取号口径：只取 demo_seed 重建的 person 派生账号（口令统一 Demo@2026），并按 id 排序取首个，
+  //   避免无 ORDER BY 时抓到自检脚本经注册接口留下的临时号（person_id 为空、口令随机）而登录 401。
   const { rows: repRows } = await owner.query(
-    `SELECT u.username FROM icap_user u JOIN icap_user_role ur ON ur.user_id = u.id WHERE ur.role_code = 'sales_rep' LIMIT 1`,
+    `SELECT u.username FROM icap_user u JOIN icap_user_role ur ON ur.user_id = u.id
+      WHERE ur.role_code = 'sales_rep' AND u.person_id IS NOT NULL
+        AND u.deleted_at IS NULL AND u.status = 'active' ORDER BY u.id LIMIT 1`,
   );
   if (repRows.length) {
     const repSes = await login(repRows[0].username);

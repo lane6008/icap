@@ -7,6 +7,9 @@
 // ⑥ 演示数据自洽：全部 S5+ 询盘都有 approved 背调报告与已发出首响，S6+ 有 approved 报价单，S7+ 有寄样登记
 // ⑦ 前端 M3 行内五个阶段动作都按当前阶段收口（rowDisabled + disabledHint），与后端同一户口径
 // 临时询盘与单据由本脚本自建/自删（属主连接 + session_replication_role=replica 绕仅追加与投影守卫）。
+// 账号口径（migration 0086 后）：一人一角色，demo=gm；funnel:advance 授予销售三角色（self/team/department）
+//   + 市场三角色（company，服务层限 S1-S2）+ 治理层 gm/owner（company，0086 补齐）+ system_admin，
+//   故本自检的推进与只读列表统一走 demo（同时反证 0086 已生效：治理层可见的阶段动作不再 403）。
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -71,7 +74,11 @@ try {
   out(`health=${health.status}`);
   check('API 已加载新代码（健康检查 200）', health.status === 200);
   const ses = await login('demo');
-  check('登录 demo（gm + sales_supervisor）', ses.status === 200 || ses.status === 201, `status=${ses.status}`);
+  check('登录 demo（gm，推进与只读列表同一会话）', ses.status === 200 || ses.status === 201, `status=${ses.status}`);
+  const grant = await owner.query(
+    `SELECT scope FROM icap_role_permission WHERE role_code='gm' AND capability='funnel:advance' AND effect='allow'`,
+  );
+  check('migration 0086 已生效：gm 持有 funnel:advance（company）', grant.rows.length === 1 && grant.rows[0].scope === 'company', JSON.stringify(grant.rows));
 
   const { rows: ins } = await owner.query(
     `INSERT INTO inquiry (org_id, channel, external_ref, status, funnel_stage, source, owner_person_id)
@@ -178,18 +185,20 @@ try {
   );
   check(
     '列表「当前状态」全部中文结果值（不直出阶段码）',
-    rows.every((r) => /^S[1-8](已|待|背调未|审核未)|^已丢单|^—$/.test(String(r.current_status ?? ''))),
+    rows.every((r) => /^S[1-8](已|待|背调未|审核未)|^已输单|^—$/.test(String(r.current_status ?? ''))),
     [...new Set(rows.map((r) => r.current_status))].join('/'),
   );
 
   // ⑦ 前端行内阶段动作按阶段收口（源码级守卫，防止有人把 rowDisabled 摘掉）
   const spec = readFileSync('e:/0-Qoder/0-ICAP/apps/web/src/nav/specs/conversion.ts', 'utf8');
   check('gotoStage 统一带 rowDisabled + disabledHint', /rowDisabled: \(row\) => !ready\.includes/.test(spec) && /disabledHint: missing/.test(spec));
-  const gotoCalls = (spec.match(/gotoStage\('/g) ?? []).length;
+  const gotoCalls = (spec.match(/gotoStage\(\s*'/g) ?? []).length;
   check('五个阶段动作都传入收口状态集与中文提示', gotoCalls === 5, `count=${gotoCalls}`);
-  check('丢单终态行不出现在阶段动作（整行隐藏）', /includes\('丢单'\)/.test(spec));
+  // 2026-12-21 用户按状态重定：输单不再整行隐藏，而是照常显示、按状态可唤醒（不可点者虚化）
+  check('输单行可唤醒（ready 集含「已输单」/「S8已输单」）', /const READY_FOLLOWUP = \[[^\]]*'已输单'[^\]]*\]/.test(spec) && /const READY_QUOTATION = \[[^\]]*'S8已输单'[^\]]*\]/.test(spec));
+  check('赢单终态 S8已成交 不在任何可点集（不可再推进）', !/const READY_(FOLLOWUP|QUOTATION|SAMPLE_WON) = \[[^\]]*'S8已成交'/.test(spec));
   check('跟进动作前置为「S4已背调」集', /const READY_FOLLOWUP = \['S4已背调'/.test(spec));
-  check('寄样/赢单动作前置为「已报价」集', /const READY_SAMPLE_WON = \['S6已报价', 'S7已寄样', 'S8已成交'\]/.test(spec));
+  check('寄样/赢单动作前置为「已报价 / 已寄样 / S8已输单」集', /const READY_SAMPLE_WON = \['S6已报价', 'S7已寄样', 'S8已输单'\]/.test(spec));
 } catch (e) {
   fail++;
   out(`EXCEPTION ${(e && e.message) || e}`);

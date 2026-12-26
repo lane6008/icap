@@ -344,7 +344,7 @@ export class AnalyticsService {
     const { rows: mv } = await appPool.query(`SELECT stage, stock FROM mv_funnel_stage WHERE org_id=$1`, [ORG_ID]);
     const stockBuckets = orderBuckets(mv.map((r) => ({ key: r.stage as string, value: Number(r.stock) || 0 })), funnelOrder());
 
-    // 漏斗周趋势（A2）：入漏斗→S1 / 推进 move / 丢单→lost
+    // 漏斗周趋势（A2）：入漏斗→S1 / 推进 move / 输单→lost
     const { rows: ev } = await appPool.query(
       `SELECT to_stage, event_type, created_at FROM funnel_event WHERE org_id=$1 AND created_at >= $2`,
       [ORG_ID, since],

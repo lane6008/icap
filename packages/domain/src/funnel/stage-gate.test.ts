@@ -1,4 +1,4 @@
-// 阶段跃迁前置门：只拦前进边且缺凭证；回退 / 退单 / 丢单 / 未列出的边一律放行（无门）。
+// 阶段跃迁前置门：只拦前进边且缺凭证；回退 / 退单 / 输单 / 未列出的边一律放行（无门）。
 import { describe, expect, it } from 'vitest';
 import { evaluateStageGate, isDiligenceCleared, requiredStageEvidence } from './stage-gate.js';
 
@@ -17,7 +17,7 @@ describe('requiredStageEvidence（前进边凭证表）', () => {
     expect(requiredStageEvidence('S5', 'S8')).toEqual(['firstResponse', 'quotation']);
   });
 
-  it('S3→S4 与 S1→S2 / S2→S3 无前置单据；回退与丢单不设门', () => {
+  it('S3→S4 与 S1→S2 / S2→S3 无前置单据；回退与输单不设门', () => {
     expect(requiredStageEvidence('S3', 'S4')).toEqual([]);
     expect(requiredStageEvidence('S1', 'S2')).toEqual([]);
     expect(requiredStageEvidence('S6', 'S5')).toEqual([]);

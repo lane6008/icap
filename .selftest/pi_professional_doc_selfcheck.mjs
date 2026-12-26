@@ -3,7 +3,7 @@
 // ② /render 纯内存勾稽（行金额、运费保险费计入总额、英文大写金额，不写库）；
 // ③ 非归属人权限拦截（草稿/提交/带表单字段导出 403）；缺项导出 400 门禁与审计；
 // ④ PI/大货 × docx/xlsx 四种格式真实下载，并用 python-docx / openpyxl 独立打开核对；
-// ⑤ 保存草稿强制金额勾稽、M6-10「PI会签」实时触发（防重复提交/会签中禁改草稿/非会签人拦截/放行生效，且不写赢单归档）；
+// ⑤ 保存草稿强制金额勾稽、M6-09「PI会签」实时触发（防重复提交/会签中禁改草稿/非会签人拦截/放行生效，且不写赢单归档）；
 // ⑥ 自清理：删除测试单据、节点、本窗口审计与飞书日志，恢复原基线（不动 approval_item 配置）。
 import { createRequire } from 'node:module';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -275,14 +275,15 @@ try {
     check('python-docx / openpyxl 独立打开四份下载文件并校验标题、明细、数值与合并单元格', pyOk, pyOk ? py.stdout.trim() : `${py.stderr}`.slice(0, 400));
   }
 
-  // 7. 提交会签（M6-10「PI会签」实时规则，当前默认财务会签、门槛 0 → 触发会签）
+  // 7. 提交会签（M6-09「PI会签」实时规则，当前默认门槛 0 → 触发财务/法务/产品/总经理四方并行会签）
   const sub = await api('/won/pi-form/submit', { cookie: zs.cookie, method: 'POST', body: { ...validForm, totalAmount: 999 } });
   check('归属人审核提交会签返回成功（2xx）', is2xx(sub), `status=${sub.status} body=${JSON.stringify(sub.json)}`);
   countersignState.mode = sub.json?.status === 'pending_countersign' ? 'pending' : sub.json?.status === 'approved' ? 'approved' : 'other';
 
   if (countersignState.mode === 'pending') {
     const nodeId = Number(sub.json?.nodeId);
-    check('M6-10 触发会签生成 pending_countersign 与 nodeId', Number.isInteger(nodeId) && nodeId > 0, `nodeId=${nodeId}`);
+    const nodeIds = Array.isArray(sub.json?.nodeIds) ? sub.json.nodeIds.map(Number) : [];
+    check('M6-09 触发会签生成 pending_countersign 与四方并行节点', Number.isInteger(nodeId) && nodeId > 0 && nodeIds.length === 4, `nodeId=${nodeId} nodeIds=${JSON.stringify(nodeIds)}`);
     const dupSub = await api('/won/pi-form/submit', { cookie: zs.cookie, method: 'POST', body: validForm });
     const draftWhilePend = await api('/won/pi-form/draft', { cookie: zs.cookie, method: 'POST', body: validForm });
     check('会签中重复提交与保存草稿均被 409 拦截', dupSub.status === 409 && draftWhilePend.status === 409, `status=${dupSub.status}/${draftWhilePend.status}`);
@@ -292,10 +293,15 @@ try {
 
     const assignee = Number((await db.query(`SELECT assignee_user_id FROM pi_countersign_node WHERE id=$1`, [nodeId])).rows[0]?.assignee_user_id);
     const signerCookie = assignee === 2964 ? ww.cookie : ad.cookie;
-    const okDecide = await api(`/won/pi-form/nodes/${nodeId}/decide`, { cookie: signerCookie, method: 'POST', body: { to: 'approved', reason: '自检放行' } });
-    check('被指会签人放行后 PI 状态变为 approved', is2xx(okDecide) && okDecide.json?.piStatus === 'approved', `status=${okDecide.status} body=${JSON.stringify(okDecide.json)}`);
+    const okFirst = await api(`/won/pi-form/nodes/${nodeId}/decide`, { cookie: signerCookie, method: 'POST', body: { to: 'approved', reason: '自检放行' } });
+    check('单职能放行后仍待其余会签节点（整单未生效）', is2xx(okFirst) && okFirst.json?.piStatus === 'pending_countersign', `status=${okFirst.status} body=${JSON.stringify(okFirst.json)}`);
+    let lastDecide = okFirst;
+    for (const nid of nodeIds.filter((x) => x !== nodeId)) {
+      lastDecide = await api(`/won/pi-form/nodes/${nid}/decide`, { cookie: ad.cookie, method: 'POST', body: { to: 'approved', reason: '自检治理层兜底放行' } });
+    }
+    check('四方全部放行后 PI 状态变为 approved', is2xx(lastDecide) && lastDecide.json?.piStatus === 'approved', `body=${JSON.stringify(lastDecide.json)}`);
   } else {
-    check('M6-10 规则返回免会签直接 approved（分支留档）', countersignState.mode === 'approved', `mode=${countersignState.mode}`);
+    check('M6-09 规则返回免会签直接 approved（分支留档）', countersignState.mode === 'approved', `mode=${countersignState.mode}`);
   }
 
   const afterStatus = (await db.query(`SELECT status FROM pi_record WHERE inquiry_id=$1 AND deleted_at IS NULL`, [INQ])).rows[0]?.status;
@@ -333,7 +339,7 @@ try {
   const restAudit = Number((await db.query(`SELECT count(*)::int n FROM agent_audit_event WHERE tool_id='pi.agent' AND created_at >= $1`, [startedAt])).rows[0].n);
   const afterApproval = (await db.query(`SELECT enabled, rules FROM approval_item WHERE id=48`)).rows[0];
   check('自清理后 pi_record 恢复 0 行、测试审计清零', restCount === 0 && restAudit === 0, `pi=${restCount} audit=${restAudit}`);
-  check('M6-10「PI会签」配置未被改动', JSON.stringify(originalApproval?.rules) === JSON.stringify(afterApproval?.rules) && originalApproval?.enabled === afterApproval?.enabled);
+  check('M6-09「PI会签」配置未被改动', JSON.stringify(originalApproval?.rules) === JSON.stringify(afterApproval?.rules) && originalApproval?.enabled === afterApproval?.enabled);
   check('赢单归档 won_pi_record 数量与测试前一致', (await wonCountSafe()) === wonBefore, `before=${wonBefore} after=${await wonCountSafe()}`);
 
   out(`\nSUMMARY 通过 ${pass} 项，失败 ${fail} 项（Python 实文件校验：${pyOk ? '通过' : '未执行/未过'}；提交流程：${countersignState.mode}）`);

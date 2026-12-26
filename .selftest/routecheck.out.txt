@@ -1,10 +1,9 @@
-spec 声明接口 184 条；后端注册路由 231 条
+spec 声明接口 191 条；后端注册路由 262 条
 
-=== 前端声明但后端无对应路由（真实 404）：12 ===
+=== 前端声明但后端无对应路由（真实 404）：10 ===
 GET /ingest/pull/:channel_type   ← inquiry.ts
 GET /ingest/pull/:channel_type   ← inquiry.ts
 GET /guardrail/risk-gate/change   ← rules.ts
-GET /guardrail/risk-gate/change/:pending_id/approve   ← rules.ts
 GET /ingest/sources/:id   ← shared.ts
 GET /ingest/sources/:id   ← shared.ts
 GET /ingest/sources/:id   ← shared.ts
@@ -12,19 +11,22 @@ GET /ingest/sources/:id   ← shared.ts
 GET /ingest/sources/:id   ← shared.ts
 GET /ingest/card/ingest   ← shared.ts
 GET /ingest/sources/:id   ← shared.ts
-GET /guardrail/snapshot/:id/approve   ← system.ts
 
 === method 判定存疑（path 前有嵌套对象）：0 ===
 
-=== 后端有、前端未使用（仅参考，非 404）：92 ===
+=== 后端有、前端未使用（仅参考，非 404）：116 ===
 GET /analytics/overview   ← analytics.controller.ts
 GET /analytics/funnel   ← analytics.controller.ts
 GET /analytics/channels   ← analytics.controller.ts
+GET /analytics/marketing-roi   ← analytics.controller.ts
 GET /analytics/people   ← analytics.controller.ts
 GET /analytics/sales   ← analytics.controller.ts
 GET /analytics/recon   ← analytics.controller.ts
 POST /analytics/refresh   ← analytics.controller.ts
+GET /approval   ← approval.controller.ts
+GET /approval/enforcer-candidates   ← approval.controller.ts
 POST /assign/manual/:id   ← assign.controller.ts
+GET /assign/public   ← assign.controller.ts
 POST /assign/recycle-confirm/:id   ← assign.controller.ts
 POST /auth/login   ← auth.controller.ts
 POST /auth/logout   ← auth.controller.ts
@@ -39,12 +41,13 @@ POST /system/won-confirm   ← system.controller.ts
 GET /compliance/gate   ← compliance.controller.ts
 GET /compliance/rules   ← compliance.controller.ts
 POST /compliance/rules/collection   ← compliance.controller.ts
-POST /compliance/rules/diligence   ← compliance.controller.ts
 GET /compliance/rules/diligence-verdict   ← compliance.controller.ts
 POST /compliance/rules/diligence-verdict   ← compliance.controller.ts
 GET /compliance/export-manifest   ← compliance.controller.ts
 GET /compliance/rules/sg-agent-review   ← compliance.controller.ts
 GET /customer/:id/timeline   ← customer.controller.ts
+GET /customer/:id/contact-verifications   ← customer.controller.ts
+PATCH /customer/:id/contacts/:contactId/verify-state   ← customer.controller.ts
 GET /dbcheck   ← dbcheck.controller.ts
 GET /dbcheck/summary   ← dbcheck.controller.ts
 GET /delegations   ← delegation.controller.ts
@@ -55,6 +58,12 @@ GET /diligence/by-inquiry/:id   ← diligence.controller.ts
 POST /diligence/gate   ← diligence.controller.ts
 GET /diligence/:id   ← diligence.controller.ts
 POST /diligence/:id/review   ← diligence.controller.ts
+GET /analytics/external-datasets   ← external-data.controller.ts
+GET /analytics/external-datasets/summary   ← external-data.controller.ts
+GET /analytics/external-datasets/:id   ← external-data.controller.ts
+GET /analytics/external-datasets/:id/file   ← external-data.controller.ts
+POST /analytics/external-datasets   ← external-data.controller.ts
+DELETE /analytics/external-datasets/:id   ← external-data.controller.ts
 POST /ferry/enqueue   ← ferry.controller.ts
 POST /ferry/collect/:sourceId   ← ferry.controller.ts
 POST /ferry/claim   ← ferry.controller.ts
@@ -74,26 +83,34 @@ POST /followup/drafts/:id/send   ← followup.controller.ts
 POST /followup/consent   ← followup.controller.ts
 POST /funnel/reproject/:inquiryId   ← funnel.controller.ts
 POST /guardrail/risk-gate/change   ← guardrail.controller.ts
-POST /guardrail/risk-gate/change/:id/approve   ← guardrail.controller.ts
 GET /guardrail/risk-gate   ← guardrail.controller.ts
-POST /guardrail/snapshot/:id/approve   ← guardrail.controller.ts
 GET /health   ← health.controller.ts
 GET /identity/presence-config   ← identity.controller.ts
+GET /identity/session-idle-config   ← identity.controller.ts
 POST /ingest/webhook/:channel   ← ingest.controller.ts
 POST /ingest/manual   ← ingest.controller.ts
 GET /ingest/sources/scenario/:scenario   ← ingest.controller.ts
 POST /ingest/card/parse   ← ingest.controller.ts
 POST /ingest/card/ingest   ← ingest.controller.ts
+POST /quotation/doc-render   ← quotation.controller.ts
+POST /quotation/doc-save   ← quotation.controller.ts
+POST /quotation/doc-export   ← quotation.controller.ts
 GET /quotation/:id/edit-preview   ← quotation.controller.ts
 GET /rules/assign   ← assign.controller.ts
 PATCH /rules/assign   ← assign.controller.ts
 PATCH /rules/assign/directed   ← assign.controller.ts
 GET /rules/dedup   ← dedup.controller.ts
 PATCH /rules/dedup   ← dedup.controller.ts
+GET /rules/lead-level   ← lead-level.controller.ts
+PATCH /rules/lead-level   ← lead-level.controller.ts
 POST /sg-intake/inquiry   ← sg-intake.controller.ts
 POST /sg-intake/diligence   ← sg-intake.controller.ts
 GET /calendar/week-rule   ← calendar.controller.ts
 GET /system/signers/options   ← quotation-signer.controller.ts
+GET /system/signers/person-options   ← quotation-signer.controller.ts
+GET /system/signers/item-options   ← quotation-signer.controller.ts
+GET /system/signers/candidates   ← quotation-signer.controller.ts
+POST /system/signers   ← quotation-signer.controller.ts
 POST /toolbox/first-response   ← toolbox.controller.ts
 POST /toolbox/won-checklist   ← toolbox.controller.ts
 POST /toolbox/quotation-diff   ← toolbox.controller.ts
@@ -102,6 +119,11 @@ POST /toolbox/container   ← toolbox.controller.ts
 POST /toolbox/inbound-scan   ← toolbox.controller.ts
 POST /toolbox/outbound-scan   ← toolbox.controller.ts
 POST /triplegate/raw/:rawId/to-manual   ← triplegate.controller.ts
+GET /won/pi-form/preview   ← pi-form.controller.ts
+POST /won/pi-form/render   ← pi-form.controller.ts
+POST /won/pi-form/export   ← pi-form.controller.ts
+POST /won/pi-form/draft   ← pi-form.controller.ts
+POST /won/checklist   ← won.controller.ts
 GET /won/pi/:inquiryId   ← won.controller.ts
 GET /workbench/today   ← workbench.controller.ts
 POST /workbench/escalate   ← workbench.controller.ts
@@ -110,12 +132,13 @@ POST /workbench/retry/:refId   ← workbench.controller.ts
 POST /workbench/source/:id/health   ← workbench.controller.ts
 GET /workbench/stream   ← workbench.controller.ts
 
-=== M10/M11（account.ts）逐条核对：14 条 ===
+=== M10/M11（account.ts）逐条核对：15 条 ===
 OK   POST /auth/change-username
 OK   POST /auth/change-password
 OK   POST /identity/heartbeat
 OK   POST /feishu/verify/issue
 OK   POST /feishu/verify/verify
+OK   PATCH /identity/session-idle-config
 OK   PATCH /identity/presence-config
 OK   POST /feishu/password/reset
 OK   POST /feishu/bind

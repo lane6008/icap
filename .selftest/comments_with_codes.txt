@@ -1,7 +1,7 @@
 TABLE advisory: 预警与建议卡（M4-06）：规则扫描生成，人工确认采纳后才执行改派/回收/入队等动作；未采纳不产生任何业务动作
 TABLE agent_model_config: 按业务 Agent 配置大模型选择（M9-10 系统设置可维护）：12 类 Agent 各一行，维护所用模型/参数/降级/启停；编号见思维导图 V2.1
-TABLE agent_policy: Agent 动作授权策略（M9-05 安全护栏 / M6-08 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化
-TABLE approval_item: 审批与委托事项台账（M6-10）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）
+TABLE agent_policy: Agent 动作授权策略（M9-05 安全护栏 / M6-07 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化
+TABLE approval_item: 审批与委托事项台账（M6-09）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）
 TABLE assign_profile: 销售分派画像（M6-05 匹配输入）：区域/产品线/语言/资深级/负载上限，一人一条（未删除集合内唯一）
 TABLE assign_rule: 定向分派规则（M6-05-03 在线维护，仅销售部经理及上级可写）：命中信号（区域/产品线/语言/渠道）直接锁定目标人或候选组，可叠加资深组别门槛，优先于通用负载匹配
 TABLE background_report: 客户背调报告（M3-01 触发 / M3-03 报告）：8 层证据链 + 绿黄红判定 + 合规筛查 + 人工审核状态；命中红线可挂起首响计时
@@ -9,7 +9,7 @@ TABLE collection_source: 采集数据源配置（M2-03 / M9-01）：凭据只存
 TABLE compliance_rule: 可维护规则集：M6-01 采集过滤规则与 M6-04 背调规则（分渠道方案 + 通过判定），jsonb 配置 + active 上线标志 + 版本；合规强制项由 domain 校验把关，不可被关闭
 TABLE data_snapshot: 破坏性批量操作快照（M9-05 事后恢复）：软删除留前镜像、超阈值须审批、支持整轮回滚
 TABLE department: 组织部门表（人事只读源，应用账号仅 SELECT）：部门树 parent_id/level + region 区域标记，供 M6-05 分派规则匹配、M5 人员归属使用
-TABLE event_delegation: 事件委托登记（原「事件委托」页；0071 起并入 M6-10 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截
+TABLE event_delegation: 事件委托登记（原「事件委托」页；0071 起并入 M6-09 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截
 TABLE external_bi_dataset: M4-07 导入的外部资料库：存放本系统之外的外部表格数据与文档原件，仅供 BI 看板模块调用，不纳入知识库
 TABLE feishu_event: 飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key 保证幂等
 TABLE ferry_task: 跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用
@@ -19,27 +19,32 @@ TABLE icap_verify_challenge: 敏感操作一次性验证码表（M9-09 二次因
 TABLE inquiry_draft: AI 首响/跟进草稿（M3-04）：100% 人工审定后方可发送；承诺类（tier=commit）强制主管及以上审定且只能引用已验证知识
 TABLE inquiry_raw: 采集台账（原始件留痕，M2-02）：仅追加——icap_app 只有 SELECT / INSERT 权限，且 trg_inquiry_raw_append_only 拒绝 UPDATE 与 DELETE；三道关后的可改结论落在 inquiry，不在本表
 TABLE knowledge_entry: 知识主数据（M7）：多语言 + 结构化字段 + 字段级来源时间戳 + 附件 + 版本链（修订不覆盖已批准）；DB CHECK 保证无验证人不得 verified
-TABLE pi_countersign_node: PI 会签节点表：每次 PI 提交会签按 M6-10「PI会签」触发条件生成一条待决节点；决定纪律（仅被指人/受托人/治理层兜底、否决必填理由）与报价会签一致
 TABLE pi_record: PI（形式发票）制作单（M3-07 PI修改 / M3-01 赢单跳转）：Agent 初稿→归属人审核保存草稿或提交会签；与 won_pi_record 签署件归档分离，不直接点亮赢单「合同/PI 已归档」门禁
 TABLE quotation: 报价单（M3-05）：对外要素 + 内部成本链快照 + 版本链（取代不覆盖已批准）+ 审批档位；批准后且校验通过方可对外
-TABLE quotation_signer: 会签人登记（M9-11）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-10 会签人候选池；内部 signer_kind/user_id 按 person 关联启用账号自动落库以兼容报价/PI 派单链
+TABLE quotation_signer: 会签人管理（M5-04）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-09 会签人候选池，并开通/关联系统账号（signer 角色）以便本人在 M1-04 会签工作台直接处理待会签节点
 TABLE review_queue: 统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本
 TABLE rule_change_request: M6 规则变更申请：申请人 → 审核（不得自审）→ 会签（不得与审核同人）→ 生效写回 compliance_rule。未完成审核+会签的变更不生效。
-TABLE send_exception: 【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-10 审批与委托台账，发送门禁改读新表，本表不再写入
-TABLE work_calendar: 工作日历（M6-07）：SLA 计时的唯一数据侧；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）
+TABLE send_exception: 【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-09 审批与委托台账，发送门禁改读新表，本表不再写入
+TABLE work_calendar: 工作日历（M6-06 超时规则页内维护）：SLA 计时的唯一数据侧；逐日标定节假日 / 调休 / 单日时段（具体日期优先），未单独维护的日期按每周工作日规则计时；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）
 TABLE workbench_task_config: 工作台任务定义（M9-04 可维护）：一行一种待办，含展示名、类别、数据来源、处理角色、处理入口路由与启停；编号口径见 ICAP 思维导图 V2.1（一级 M1..M11 = 导航顺序，三级 = 页面区块顺序）
 COLUMN advisory.audience: 受众：workbench 运营级（迁入 M1 工作台面板）/ management 经营级（M4-06 管理层预警）
 COLUMN approval_item.exec_note: 执行入口（该事项在哪个页面被消费执行；M6 只登记定义，执行不回本页）
-COLUMN approval_item.signer_person_ids: M6-10 会签事项指定的会签人员 person.id 数组（候选取自 M9-11 已登记启用人员池，M9-11 列表同步回显，不分系统内外）
+COLUMN approval_item.signer_person_ids: M6-09 会签事项指定的会签人员 person.id 数组（候选取自 M5-04 已登记启用人员池，M5-04 列表同步回显）
+COLUMN approval_item.stage: 漏斗归属阶段（S1 询盘采集/S2 询盘审核/S3 线索分派/S4 背调/S5 线索跟进/S6 报价/S7 寄样/S8 赢单/LOST 输单/GOV 跨阶段治理）；M6-09-01 列表按此分组展开；委托行恒 NULL
+COLUMN approval_item.approver_person_ids: 审批人 person.id 数组（jsonb，仅台账：M6-09-01 行内「人员指定」维护，展示在列表/详情，不回写执行链鉴权；会签人另见 signer_person_ids）
+COLUMN approval_node.signer_function: 职能会签节点对应的职能（finance/legal/product），取自 M5-04 会签人管理台账
+COLUMN approval_node.external_signee: 历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消
 COLUMN assign_profile.load_cap: 私海活跃询盘上限，默认 50（M6-05）；达到上限即从候选中剔除
 COLUMN assign_rule.min_seniority: 资深组别门槛（M6-05-03）：命中本规则后候选池仅保留 assign_profile.seniority >= 本值者（1 初级…5 资深）；NULL=不限资深级。固定目标人同样受本门槛约束
 COLUMN compliance_rule.code: 规则代码：collection_filter（M6-01 采集过滤）/ diligence_channel（M6-04 分渠道背调方案）/ diligence_verdict（M6-04 通过与不通过判定规则）/ sg_agent_review（境外 Agent 审核 A/B 规则）
 COLUMN customer.target_markets: 目标销售市场（ISO 3166-1 alpha-2 大写码数组），与 M6-01 采集过滤国别同码值
 COLUMN customer.admitted_at: 入册时刻（进入 M5-03 客户主数据台账）：NULL=三道关已识别的线索，未背调通过，列表默认不展示；背调改判为「确认可开发」或「红线人工放行」时写入
 COLUMN department.region: 区域/BU 标记，供 M6-05 分派规则匹配
-COLUMN inquiry_draft.owner_person_id: 生成时刻的收件归属快照，发件授权（M6-10 台账委托）校验基准；归属变更后旧草稿仍按快照判定
+COLUMN inquiry_draft.owner_person_id: 生成时刻的收件归属快照，发件授权（M6-09 台账委托）校验基准；归属变更后旧草稿仍按快照判定
 COLUMN knowledge_entry.valid_until: 失效时间：到期自动失效、不可引用（M7-04），索引 idx_ke_expiry 支撑到期扫描
 COLUMN person.status: 状态（原字段保留）：1=在职 0=离职；离职触发客户交接（M5）
-COLUMN pi_countersign_node.signer_function: 会签职能：finance 财务 / product 产品（由 M6-10 PI会签 when.signerFunction 决定）
-COLUMN pi_record.cs_skipped_reason: M6-10「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL
-COLUMN quotation_signer.person_id: 会签人员 person.id（M9-11 表单从 person 表选择，部门与姓名以其为准）
+COLUMN pi_countersign_node.assignee_user_id: 被指会签人 icap_user(id)：finance/legal/product 取 M5-04 台账指定账号，gm 取系统总经理角色账号（缺位沿升级链/治理层兜底）
+COLUMN pi_countersign_node.external_signee: 历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消
+COLUMN pi_record.cs_skipped_reason: M6-09「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL
+COLUMN quotation_signer.signer_kind: 会签人账号形态：user 系统内账号（M5-04 登记后统一为此）；external 仅历史兼容位，新登记不再产生
+COLUMN quotation_signer.person_id: 会签人员 person.id（M5-04 表单从 person 表选择，部门与姓名以其为准）

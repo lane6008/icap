@@ -3,13 +3,13 @@
 // 字段渲染、payload 拼装与写接口调用口径与 ActionModal 完全同源（复用其导出函数），仅外壳不同。
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Alert, Button, Card, Form, Typography, message } from 'antd';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../api.js';
 import { queryClient } from '../../queryClient.js';
-import { buildOptions, buildPayload, filterFields, renderField, resolvePath, withQuery, type SelectOption } from './ActionModal.js';
+import { buildPayload, filterFields, renderField, resolvePath, useOptionsFrom, withQuery } from './ActionModal.js';
 import { errText } from './cells.js';
-import type { ActionDef, OptionsFromDef } from './types.js';
+import type { ActionDef } from './types.js';
 
 export interface ActionFormCardProps {
   action: ActionDef;
@@ -19,11 +19,13 @@ export interface ActionFormCardProps {
   userRoles?: string[];
   /** 是否走全开旁路（system_admin/gm/owner）。 */
   isFullAccess?: boolean;
+  /** 撑满外层列宽并等高（formsInline 左右并排时使用；缺省保持 maxWidth 520）。 */
+  fullWidth?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
-export function ActionFormCard({ action, onDone, userRoles = [], isFullAccess = false }: ActionFormCardProps): ReactElement {
+export function ActionFormCard({ action, onDone, userRoles = [], isFullAccess = false, fullWidth = false }: ActionFormCardProps): ReactElement {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,24 +36,8 @@ export function ActionFormCard({ action, onDone, userRoles = [], isFullAccess = 
   // 联动候选与确认字段（sameAs）需要当前表单值：任一字段变化即重算（与 ActionModal 同口径）
   const formValues = Form.useWatch([], form) as Record<string, unknown> | undefined;
 
-  // 声明了 optionsFrom 的下拉字段：进页面即各读一次只读列表接口作为候选（与弹窗同口径）
-  const dynFields = fields.filter((f) => f.optionsFrom);
-  const dynResults = useQueries({
-    queries: dynFields.map((f) => ({
-      queryKey: ['ops-options', f.optionsFrom?.path],
-      queryFn: () => apiGet(f.optionsFrom?.path ?? ''),
-      enabled: Boolean(f.optionsFrom?.path),
-      retry: false,
-    })),
-  });
-  const dynOptions: Record<string, { options: SelectOption[]; loading: boolean }> = {};
-  dynFields.forEach((f, i) => {
-    const res = dynResults[i];
-    dynOptions[f.name] = {
-      options: buildOptions(f.optionsFrom as OptionsFromDef, res?.data, formValues),
-      loading: res?.isLoading ?? false,
-    };
-  });
+  // 声明了 optionsFrom 的下拉字段（含「先选部门再选人员」级联）：进页面即读一次，与弹窗同源联动
+  const dynOptions = useOptionsFrom(fields, form, true, formValues);
 
   // 声明了 defaultsFrom 的表单：进页面读一次当前配置，把同名键预填进表单（保存后重拉回显，不整表清空）
   const defaultsQuery = useQuery({
@@ -100,7 +86,7 @@ export function ActionFormCard({ action, onDone, userRoles = [], isFullAccess = 
   };
 
   return (
-    <Card size="small" title={action.label} style={{ marginBottom: 16, maxWidth: 520 }}>
+    <Card size="small" title={action.label} style={fullWidth ? { marginBottom: 16, height: '100%' } : { marginBottom: 16, maxWidth: 520 }}>
       {action.when ? (
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: -4 }}>
           {action.when}

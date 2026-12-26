@@ -1,4 +1,4 @@
-// M6-10 唯一定义入口执行关联注册表单测：值域 / 停用许可 / rules 校验 / 委托解析 / 档位读源。
+// M6-09 唯一定义入口执行关联注册表单测：值域 / 停用许可 / rules 校验 / 委托解析 / 档位读源。
 import { describe, expect, it } from 'vitest';
 import {
   ENFORCER_KEYS,
@@ -18,9 +18,9 @@ import { DEFAULT_QUOT_TIER_RULES, resolveApprovalTier } from '../quotation/appro
 const NOW = new Date('2026-12-21T08:00:00Z');
 
 describe('执行点关联键值域', () => {
-  it('16 键唯一且与强制名单相容', () => {
-    expect(ENFORCER_KEYS).toHaveLength(16);
-    expect(new Set(ENFORCER_KEYS).size).toBe(16);
+  it('23 键唯一且与强制名单相容', () => {
+    expect(ENFORCER_KEYS).toHaveLength(23);
+    expect(new Set(ENFORCER_KEYS).size).toBe(23);
     expect(MANDATORY_ENFORCER_KEYS).toHaveLength(9);
     expect(MANDATORY_ENFORCER_KEYS.every(isEnforcerKey)).toBe(true);
     expect(RULES_ACCEPTING_ENFORCERS.every(isEnforcerKey)).toBe(true);

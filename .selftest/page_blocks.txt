@@ -1,3 +1,8 @@
+### M1/signer-workbench
+  [list#1] 待会签列表 — 指派给本人的报价 / PI 会签节点（PI 按财务/法务/产
+      · row cs-decide 放行 / 否决
+  [list#2] 已会签列表 — 本人已处理的会签记录（含结论 / 决定时间 / 理由），只读
+
 ### M10/change-password
   [form] change-password 修改密码
 
@@ -9,7 +14,7 @@
   [list#1] 人员列表 — 角色与在线状态
       · row detail 详情
       · row edit 修改
-      · row status 启停/离职
+      · row status 启/停
       · row delete 删除
       · detail 工作统计
 
@@ -40,19 +45,19 @@
   [action] pullall 手动全量拉取 (component=source-pull)
   [action] pullselect 手动选择渠道拉取 (component=source-pull)
   [list#1] 采集数据源 — 数据源的接入方式、凭据与渠道参数由系统管理员在「系统设置 →
-      · row togglesource 启用/停用
+      · row togglesource 启/停
       · row pullrow 手动拉取
       · row pull-card 手动拉取
       · row ferry-probe 测试摆渡
 
 ### M3/assign-sea
-  [action] assign-by-id 按询盘编号分派
-  [action] reassign-by-id 按询盘编号改派
-  [action] release-by-id 按询盘编号回收到公海
   [action] recycle-sweep 执行回收扫描
-  [list#1] 询盘线索公海列表 — 仅列公海（待分派）线索：主管在此行内「认领/分派」（智能分派
+  [list#1] 询盘线索列表 — 卡片式页签切换公海 / 私海（海别以归属记录为权威，公海线索
       · row timeline 事件时间轴
-      · row assign 认领/分派
+      · row claim-self 认领
+      · row assign-by-id 分派
+      · row reassign-by-id 改派
+      · row release-by-id 回收到公海
       · detail 询盘详情
 
 ### M3/diligence
@@ -71,6 +76,7 @@
 ### M3/quotation
   [list#1] 待报价询盘 — 一行一询盘：待出单（尚无已批准报价单）与待会签（最新单挂着待
       · row create 新建报价单
+      · row view-quot 报价单
       · row modify-quot 修改
       · row cancel-quot 取消
       · row decide 会签决定
@@ -80,7 +86,8 @@
       · row requote 重新报价
       · row decide 会签决定
       · detail 询盘详情
-  [list#3] 报价单（按编号查询后操作） — 报价单本身无列表接口：输入报价单编号查询，再执行提交 / 批
+  [list#3] 报价单（按编号查询后操作） — 报价单本身无列表接口：输入报价单编号查询，再执行报价单预览下
+      · row view-quot-doc 报价单
       · row submit 提交审批
       · row approve 批准
       · row reject 驳回
@@ -94,10 +101,10 @@
       · row voucher 查看凭证
 
 ### M3/won
-  [list#1] 可赢单询盘（PI修改 / 赢单 / 丢单操作） — 仅列处于可赢单阶段的询盘（S6已报价 / S7已寄样 / S
+  [list#1] 可赢单询盘（PI修改 / 赢单 / 输单操作） — 仅列处于可赢单阶段的询盘（S6已报价 / S7已寄样 / S
       · row pi-modify PI修改
       · row won 确认赢单
-      · row lost 标记丢单
+      · row lost 标记输单
       · row advance 推进/回退阶段
       · detail 事件时间轴
   [list#2] PI 制作与会签 — PI 草稿 / 待会签 / 会签通过 / 已否决全程留痕（不
@@ -114,6 +121,7 @@
   [action] create 新增客户
   [action] import 批量导入客户
   [list#1] 客户主数据 — 入册闸门=背调通过（改判「确认可开发」或「红线人工放行」）；
+      · row contactVerify 联系方式核验
       · row edit 修改
       · row blacklist 拉黑/解除
       · row unblacklist 拉黑/解除
@@ -127,7 +135,7 @@
   [list#2] 市场部人员列表 — 仅显示本部门（市场，含下属组）内的账号；角色与在线状态。行内
       · row detail 详情
       · row edit 修改
-      · row status 启停/离职
+      · row status 启/停
       · row delete 删除
 
 ### M5/sales-staff
@@ -136,8 +144,15 @@
   [list#2] 销售部人员列表 — 仅显示本部门（销售，含下属组）内的账号；角色与在线状态，并展
       · row detail 详情
       · row edit 修改
-      · row status 启停/离职
+      · row status 启/停
       · row delete 删除
+
+### M5/signers
+  [action] create-signer 添加管理层人员 (component=signer-registry)
+  [list#1] 其他管理人员列表 — 本页为纯人员池，不再区分职能岗位；启用的成员自动成为「规则设
+      · row toggle-signer 启/停
+      · row edit-signer 修改
+      · row remove-signer 删除
 
 ### M6/agent-rule
   [action] propose-agent-rule 提交规则变更申请
@@ -147,13 +162,6 @@
       · row rule-countersign 会签
 
 ### M6/approval-delegation
-  [action] approval-add 添加审批事项
-  [action] countersign-auth-add 添加会签 (component=countersign-auth)
-  [action] approval-deleg-add 添加委托事项
-  [list#1] 审批与委托事项列表 — 按 审批 → 会签 → 委托 三段排列（内置事项置顶）；「执
-      · row approval-edit 修改
-      · row approval-deleg-edit 修改
-      · detail 详情
 
 ### M6/calendar
   [action] week-rule 设置每周工作日
@@ -242,21 +250,16 @@
   [list#1] 人员列表 — 角色与在线状态
       · row detail 详情
       · row edit 修改
-      · row status 启停/离职
+      · row status 启/停
       · row delete 删除
       · detail 工作统计
 
 ### M9/session
   [form] presence-ttl 在线判定窗口设置
+  [form] session-idle-timeout 退回登录页时间设置（会话空闲超时）
   [action] heartbeat 会话心跳
   [action] verify-issue 下发验证码 (二期)
   [action] verify-verify 校验验证码 (二期)
-
-### M9/signers
-  [action] create-signer 新增会签人 (component=signer-registry)
-  [list#1] 会签人登记列表 — 含本页登记人员与 M6-10 同步的授权人员（「来源」列区分
-      · row edit-signer 修改
-      · row remove-signer 删除
 
 ### M9/sources
   [action] register 新增数据源
@@ -278,8 +281,9 @@
 ### M9/workbench-task
   [action] create-task 新增任务定义
   [list#1] 工作台任务定义 — 需审批 / 需操作的业务清单；处理角色决定哪些岗位在市场 /
+      · row toggle-task 启/停
       · row edit-task 编辑
       · row remove-task 删除
 
 TOTAL spec keys =
-37
+38

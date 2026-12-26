@@ -6,7 +6,7 @@
 // field.optionsFor / maxSelected：候选随本单其它字段联动（如「兼任角色」只列主食用的下属角色）+ 多选上限，前端就地校。
 // field.roles / field.adminOnly：字段级可见性（filterFields）——命中不了的字段既不渲染也不提交，避免预填值回传吃 403。
 // action.defaultsFrom：弹窗打开时读一个只读 GET，同名键预填进表单；路径支持 `:xxx` 行占位符（行操作按行取初值）。
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { cloneElement, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps, ReactElement } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Switch, Typography, Upload, message } from 'antd';
@@ -122,13 +122,114 @@ type FormRule = { required?: boolean; message?: string; validator?: (rule: unkno
 /** 把列表接口返回的行按 optionsFrom 口径转为下拉候选；filter 的第二参数为当前表单值（候选按其它字段联动时用）。 */
 export function buildOptions(def: OptionsFromDef, data: unknown, values?: Record<string, unknown>): SelectOption[] {
   const rows = Array.isArray(data) ? data.filter(isRecord) : [];
-  return rows
-    .filter((r) => !def.filter || def.filter(r, values ?? {}))
-    .map((r) => {
-      const value = String(r[def.valueKey ?? 'id'] ?? '');
-      return { value, label: def.label ? def.label(r) : String(r[def.labelKey ?? 'label'] ?? value) };
+  const vals = values ?? {};
+  const seen = new Set<string>();
+  const out: SelectOption[] = [];
+  for (const r of rows) {
+    // 部门级联：声明了 deptField 的人员字段必须先选部门（未选不出候选），再按候选行 deptKey 精确过滤
+    if (def.deptField) {
+      const dv = vals[def.deptField];
+      if (dv === undefined || dv === null || dv === '') continue;
+      if (String(r[def.deptKey ?? 'deptId'] ?? '') !== String(dv)) continue;
+    }
+    if (def.filter && !def.filter(r, vals)) continue;
+    const value = String(r[def.valueKey ?? 'id'] ?? '');
+    if (value === '') continue;
+    if (def.dedupe) {
+      if (seen.has(value)) continue;
+      seen.add(value);
+    }
+    out.push({ value, label: def.label ? def.label(r) : String(r[def.labelKey ?? 'label'] ?? value) });
+  }
+  return out;
+}
+
+/** 联动依赖字段集合：显式 dependsOn 与部门级联 deptField 合并去重。 */
+function optionDeps(f: FieldDef): string[] {
+  const d = [...(f.optionsFrom?.dependsOn ?? []), ...(f.optionsFrom?.deptField ? [f.optionsFrom.deptField] : [])];
+  return [...new Set(d)];
+}
+
+/**
+ * optionsFrom 动态候选 + 部门级联联动（ActionModal 与页面内表单 ActionFormCard 同源共用）：
+ * 1. 按 optionsFrom.path 拉取只读列表并 buildOptions（含 deptField 过滤与 dedupe）；
+ * 2. 依赖字段（含部门字段）变化时，清掉已不在新候选内的旧值（多选按元素过滤保留）；
+ * 3. 编辑/预填场景：人员已有值而对应部门字段尚未填时，从同一候选接口行反查部门自动回填。
+ */
+export function useOptionsFrom(
+  fields: FieldDef[],
+  form: { setFieldsValue: (v: Record<string, unknown>) => void },
+  enabled: boolean,
+  formValues: Record<string, unknown> | undefined,
+): Record<string, { options: SelectOption[]; loading: boolean }> {
+  const dynFields = fields.filter((f) => f.optionsFrom);
+  const dynResults = useQueries({
+    queries: dynFields.map((f) => ({
+      queryKey: ['ops-options', f.optionsFrom?.path],
+      queryFn: () => apiGet(f.optionsFrom?.path ?? ''),
+      enabled: enabled && Boolean(f.optionsFrom?.path),
+      retry: false,
+    })),
+  });
+  const dynOptions: Record<string, { options: SelectOption[]; loading: boolean }> = {};
+  dynFields.forEach((f, i) => {
+    const res = dynResults[i];
+    dynOptions[f.name] = {
+      options: buildOptions(f.optionsFrom as OptionsFromDef, res?.data, formValues),
+      loading: res?.isLoading ?? false,
+    };
+  });
+
+  const depSig = dynFields
+    .map((f) => optionDeps(f).map((d) => `${d}=${String(formValues?.[d] ?? '')}`).join('&'))
+    .join('|');
+  useEffect(() => {
+    if (!depSig) return;
+    const patch: Record<string, unknown> = {};
+    dynFields.forEach((f, i) => {
+      if (optionDeps(f).length === 0 || dynResults[i]?.isLoading) return;
+      const cur = formValues?.[f.name];
+      if (cur === undefined || cur === null || cur === '') return;
+      const valid = new Set(dynOptions[f.name]?.options.map((o) => o.value) ?? []);
+      if (Array.isArray(cur)) {
+        const kept = cur.map(String).filter((x) => valid.has(x));
+        if (kept.length !== cur.length) patch[f.name] = kept.length ? kept : undefined;
+      } else if (!valid.has(String(cur))) {
+        patch[f.name] = undefined;
+      }
+    });
+    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
+    // 仅在依赖字段变化时清洗一次（加载完成由 depSig 不变则不重复触发）
+  }, [depSig]);
+
+  const deptSyncFields = dynFields
+    .map((f, i) => ({ f, i }))
+    .filter(({ f }) => Boolean(f.optionsFrom?.deptField));
+  const deptSyncSig = deptSyncFields
+    .map(({ f, i }) => {
+      const df = f.optionsFrom!.deptField!;
+      return `${f.name}=${String(formValues?.[f.name] ?? '')}#${String(formValues?.[df] ?? '')}#${dynResults[i]?.dataUpdatedAt ?? 0}`;
     })
-    .filter((o) => o.value !== '');
+    .join('|');
+  useEffect(() => {
+    if (!deptSyncSig) return;
+    const patch: Record<string, unknown> = {};
+    for (const { f, i } of deptSyncFields) {
+      const def = f.optionsFrom as OptionsFromDef;
+      const df = def.deptField!;
+      const pv = formValues?.[f.name];
+      const dv = formValues?.[df];
+      if (pv === undefined || pv === null || pv === '' || (dv !== undefined && dv !== null && dv !== '')) continue;
+      const raw = dynResults[i]?.data;
+      const rows = Array.isArray(raw) ? raw.filter(isRecord) : [];
+      const hit = rows.find((r) => String(r[def.valueKey ?? 'id'] ?? '') === String(pv));
+      const deptVal = hit ? hit[def.deptKey ?? 'deptId'] : undefined;
+      if (deptVal !== undefined && deptVal !== null && String(deptVal) !== '') patch[df] = String(deptVal);
+    }
+    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
+  }, [deptSyncSig]);
+
+  return dynOptions;
 }
 
 /** 把 queryFields 拼到路径上（apiPost/apiPatch 本身不带 query，故在此统一拼接）。 */
@@ -158,7 +259,7 @@ export function buildPayload(
 
   for (const f of fields) {
     if (tokens.includes(f.name)) continue; // 已用于路径
-    if (f.sameAs) continue; // 确认字段（如「确认新密码」）只做前端一致性校验，不提交
+    if (f.sameAs || f.noSubmit) continue; // 确认字段 / 部门级联筛选字段只做前端校验与过滤，不提交
     let v = values[f.name];
     if (f.type === 'json') v = parseJson(v, f.label);
     const empty =
@@ -173,6 +274,9 @@ export function buildPayload(
         else body[f.name] = null;
       }
       continue;
+    }
+    if (f.valueAsNumber) {
+      v = Array.isArray(v) ? v.map(Number) : Number(v);
     }
     if (action.queryFields?.includes(f.name)) {
       query[f.name] = typeof v === 'number' ? v : String(v);
@@ -410,11 +514,22 @@ export function renderField(
         placeholder={f.placeholder ?? '请选择'}
         allowClear={!f.required}
         loading={dynamic?.loading}
-        notFoundContent={dynamic ? (dynamic.loading ? '加载中…' : '暂无符合条件的可选对象') : undefined}
+        notFoundContent={
+          dynamic
+            ? dynamic.loading
+              ? '加载中…'
+              : f.optionsFrom?.deptField && (values?.[f.optionsFrom.deptField] === undefined || values?.[f.optionsFrom.deptField] === null || values?.[f.optionsFrom.deptField] === '')
+                ? '请先选择部门'
+                : '暂无符合条件的可选对象'
+            : undefined
+        }
         options={options}
       />
     );
   } else if (f.type === 'switch') control = <Switch />;
+  // 日期字段用原生 date 输入（与报价工作台、工具箱一致）：表单值即 YYYY-MM-DD 字符串，
+  // 不引入 dayjs（antd 5.29 的 DatePicker 值为 Dayjs 对象，行内「修改」预填与提交都要额外转换）
+  else if (f.type === 'date') control = <Input type="date" style={{ width: '100%' }} />;
   else if (f.type === 'file') control = <FileField accept={f.accept} maxSizeMB={f.maxSizeMB} />;
   else if (f.type === 'password')
     control = f.noAutofill ? (
@@ -425,6 +540,8 @@ export function renderField(
   else if (f.type === 'textarea') control = <Input.TextArea rows={3} placeholder={f.placeholder} />;
   else if (f.type === 'json') control = <JsonFieldEditor def={f} />;
   else control = <Input placeholder={f.placeholder} />;
+  // 只读字段（如行内「修改」里的日期主键）：禁用控件但值仍在表单内，提交时照常带上
+  if (f.readOnly) control = cloneElement(control, { disabled: true });
 
   return (
     <Form.Item
@@ -472,7 +589,11 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, userR
     }
     for (const [field, rowKey] of Object.entries(action.rowDefaults ?? {})) {
       const v = getByPath(row, rowKey);
-      if (v !== undefined && v !== null) initial[field] = v;
+      if (v === undefined || v === null) continue;
+      const fd = fields.find((x) => x.name === field);
+      if (fd?.type === 'select') initial[field] = String(v);
+      else if (fd?.type === 'multiselect' && Array.isArray(v)) initial[field] = v.map(String);
+      else initial[field] = v;
     }
     appliedRef.current = null;
     form.resetFields();
@@ -492,7 +613,11 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, userR
     if (!open || !defaultsPath || !isRecord(data) || appliedRef.current === data) return;
     appliedRef.current = data;
     const patch: Record<string, unknown> = {};
-    for (const f of fields) if (f.name in data && data[f.name] !== undefined) patch[f.name] = data[f.name];
+    for (const f of fields) {
+      if (!(f.name in data) || data[f.name] === undefined || data[f.name] === null) continue;
+      const v = data[f.name];
+      patch[f.name] = f.type === 'select' ? String(v) : f.type === 'multiselect' && Array.isArray(v) ? v.map(String) : v;
+    }
     if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
   }, [open, defaultsQuery.data, action, form]);
 
@@ -567,42 +692,8 @@ export function ActionModal({ action, row, rowIdKey = 'id', initialValues, userR
   // 联动候选需要当前表单值：任一字段变化即重算（只影响下拉候选与校验，不改变提交形状）
   const formValues = Form.useWatch([], form) as Record<string, unknown> | undefined;
 
-  // 声明了 optionsFrom 的下拉字段：弹窗打开时各读一次只读列表接口作为候选
-  const dynFields = fields.filter((f) => f.optionsFrom);
-  const dynResults = useQueries({
-    queries: dynFields.map((f) => ({
-      queryKey: ['ops-options', f.optionsFrom?.path],
-      queryFn: () => apiGet(f.optionsFrom?.path ?? ''),
-      enabled: open && Boolean(f.optionsFrom?.path),
-      retry: false,
-    })),
-  });
-  const dynOptions: Record<string, { options: SelectOption[]; loading: boolean }> = {};
-  dynFields.forEach((f, i) => {
-    const res = dynResults[i];
-    dynOptions[f.name] = {
-      options: buildOptions(f.optionsFrom as OptionsFromDef, res?.data, formValues),
-      loading: res?.isLoading ?? false,
-    };
-  });
-
-  // 候选依赖其它字段的字段（如发件账号依赖通道）：依赖字段一变，把已不在新候选内的旧值就地清掉，
-  //   避免上一个通道的身份残留在框里（后端 resolveSenderAccount 同样会硬拦，但清在提交前更好懂）。
-  const depSig = dynFields
-    .map((f) => (f.optionsFrom?.dependsOn ?? []).map((d) => `${d}=${String(formValues?.[d] ?? '')}`).join('&'))
-    .join('|');
-  useEffect(() => {
-    if (!depSig) return;
-    const patch: Record<string, unknown> = {};
-    for (const f of dynFields) {
-      if (!f.optionsFrom?.dependsOn?.length) continue;
-      const cur = formValues?.[f.name];
-      if (cur === undefined || cur === null || cur === '') continue;
-      if (!dynOptions[f.name]?.options.some((o) => o.value === String(cur))) patch[f.name] = undefined;
-    }
-    if (Object.keys(patch).length > 0) form.setFieldsValue(patch);
-    // 依赖项有意只取 depSig：仅当被依赖字段变化时清洗一次，避免每次输入都回写表单
-  }, [depSig]);
+  // 声明了 optionsFrom 的下拉字段（含「先选部门再选人员」级联）：弹窗打开时拉候选、切依赖清脏值、预填人员自动带部门
+  const dynOptions = useOptionsFrom(fields, form, open, formValues);
 
   return (
     <Modal

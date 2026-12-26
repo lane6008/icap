@@ -1,6 +1,6 @@
 liushi login=200 roles=[]
 PASS 销售主管登录成功
-assign(sales_supervisor) status=201 body={"inquiryId":2177,"customerId":null,"result":{"sea":"private","personId":3,"method":"ai","matchScore":0.1,"reasons":["无定向命中，兜底择优"]},"protectionEnd":"2026-12-22T15:39:51.304Z","traceId":"f136595c-bb28-40bc-9c0f-a5a5058743de"}
+assign(sales_supervisor) status=201 body={"inquiryId":7334,"customerId":null,"result":{"sea":"private","personId":3,"method":"ai","matchScore":0.1,"reasons":["无定向命中，兜底择优"]},"protectionEnd":"2027-01-01T23:25:29.901Z","traceId":"6967c522-76ad-4698-b400-924f9646ed2d"}
 PASS 销售主管分派不再 403（200/201/409 皆算放行） | status=201
 ailing login=200 roles=[]
 assign(marketing_manager) status=403 body={"code":"FORBIDDEN","message":"无权访问该资源"}

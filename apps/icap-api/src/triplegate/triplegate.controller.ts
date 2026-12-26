@@ -135,7 +135,7 @@ export class TripgateController {
       mine: scope === 'mine',
       // includeReview=1：一并列出「转人工·待审核判断」（status=review），M2 列表用；缺省只列有效询盘。
       includeReview: includeReview === '1' || includeReview === 'true',
-      // wonReady=1：只列「可赢单集」（S6已报价 / S7已寄样 / S8已丢单），M3-07 赢单页用；缺省不启用。
+      // wonReady=1：只列「可赢单集」（S6已报价 / S7已寄样 / S8已输单），M3-07 赢单页用；缺省不启用。
       wonReady: wonReady === '1' || wonReady === 'true',
       actorUserId: req?.user?.userId,
     });

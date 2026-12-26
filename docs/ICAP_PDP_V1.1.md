@@ -2,7 +2,7 @@
 
 > **Export Inquiry Conversion Agent Platform — Project Development Plan**
 >
-> 2026年12月 · 依据《ICAP_PRD_V2.1.md》（唯一需求事实源，编制时为 V1.4，2026-12-12 同步至 V1.5，本轮随编号整理升版至 V2.1）
+> 2026年12月 · 依据《ICAP_PRD_V2.2.md》（唯一需求事实源，编制时为 V1.4，2026-12-12 同步至 V1.5，2026-12-22 随编号整理升版至 V2.1，2026-12-25 随术语归一同步至 V2.2）
 
 # 一、文档信息
 
@@ -11,9 +11,9 @@
 | 产品名称 | 外贸询盘转化智能平台 ICAP                                                                                                           |
 | 文档类型 | 项目开发文档（PDP）——技术架构 + 研发流程 + 安全内建 + 数据模型/数据字典 + 分阶段实施计划                                                                     |
 | 文档版本 | V1.1（由 V1.0 升版）                                                                                                          |
-| 撰写日期 | 2026-12-07（V1.0）；2026-12-22（V1.1 编号升版）                                                                                |
+| 撰写日期 | 2026-12-07（V1.0）；2026-12-22（V1.1 编号升版）；2026-12-25（同批术语与计数同步，本文版本号不变）                                                                                |
 | 升版口径 | **本版只升编号与版本号，不新增/不删减开发条目与数据模型**；Part D/Part E 及附录的正文编号仍为 V1.4/V1.5 口径（历史留痕），阅读时先对照本文开头的「V1.4/V1.5 → V2.1 编号对照表」 |
-| 需求基线 | 《ICAP_PRD_V2.1.md》（需求侧原按 **10 模块** / 8 级漏斗 S1–S8 / 9 角色 / 双地域 编制；V2.1 起界面导航事实源为 `apps/web/src/nav/menu.ts`，扩展为 **11 个一级模块 / 64 个二级页面 / 233 个三级功能点**，换算见下方对照表） |
+| 需求基线 | 《ICAP_PRD_V2.2.md》（需求侧原按 **10 模块** / 8 级漏斗 S1–S8 / 9 角色 / 双地域 编制；V2.1 起界面导航事实源为 `apps/web/src/nav/menu.ts`，当前为 **11 个一级模块 / 65 个二级页面 / 229 个三级功能点**，换算见下方对照表） |
 | 技术栈  | **全 TypeScript 统一技术栈**：前端 React + TS，后端 NestJS + TS，AI 内核 agent-core 亦为 TS（Qoder Agent SDK TS 运行时）；Node.js 单一运行时贯穿前后端与 AI |
 | 数据库  | **PostgreSQL 16.16 + pgvector 0.8.7**，库名 **ICAP_pg**；`person`/`department` 公司系统主数据只读                                      |
 | 目标读者 | 研发、架构、测试、运维、产品、外贸业务方                                                                                                      |
@@ -25,6 +25,7 @@
 | V1.0 | 2026-12-07 | 依据《ICAP_PRD_V1.4.md》编制：Part A 目标技术架构（技术栈选型、模块与部署单元划分、agent-core 运行时、数据架构、前后端与 API 要点、演进策略、部署拓扑与跨境数据流）；Part B 研发全流程与 CI/CD（单条 TS 流水线、测试金字塔与质量门禁、监控与 SLO、交付节奏）；Part C 安全内建与全流程安全门禁；Part D 数据模型与数据字典（ICAP_pg，37 张自建表 + 2 张人事只读表，逐表字段、约束与值域状态机，RLS 与不可变审计，向量与检索）；Part E 分阶段实施计划（P1.0/P1.1/P2/P3 共 30+ 个工作包，逐条映射 PRD 功能编号，含长周期外部依赖清单与人力口径）；Part F 验收、运行与回滚；附录 A 模块-功能-开发映射总表；附录 B 开工前待确认事项；附录 C 参考资料 |
 | V1.0（同步修订） | 2026-12-12 | 需求基线升级至《ICAP_PRD_V1.5.md》并同步本轮 M1 工作台重构：D3.20 `review_queue` 新增 `escalate_leader`/`escalate_admin` 队列与 `submitted_by_user_id`、`ref_type` 扩运维对象并放宽至 varchar(32)（迁移 0039/0040），新登记 `workbench_task_config`；D3.18 新登记 `icap_role_permission_default` 与**能力授予双表同步纪律**；D3.2 新增 `escalation:create` 能力、**`upperRole()` 升级链推导**与 scope 实际枚举（self/team/department/company）；A7 新增工作台升级与采集刷新接口纪律；WP-08 与需求-实现对照表 M1 全段重写；D2 自建表数 37→42（+ 迁移账本） |
 | V1.1 | 2026-12-22 | **仅做编号升版（开发条目与数据模型零增删）**：需求基线改引《ICAP_PRD_V2.1.md》；按一级/二级菜单与页面排布顺序重排模块编号（10→11 个一级模块、64 个二级页面、233 个三级功能点），M1-04 外贸工具箱上移为 M8、原 M8/M9/M10 平移为 M9/M10/M11，M6 规则页按导航归位；新增 `migration 0077_module_renumber_v2_1.sql`（表/列注释与存量编号快照重写字段、`icap_setting(key='module.numbering')` 写入 V2.1 快照）；Part D/Part E 正文历史编号一律保留，换算依下方对照表；同步《SDD V2.1》、《思维导图 V2.1.pos》、《数据字典 V2.1.xlsx》、《UTM V2.1》 |
+| V1.1（同批同步） | 2026-12-25 | **仅术语与计数同步，本文版本号仍为 V1.1，开发条目与数据模型零增删**：中文用词「丢单」全量归一为「输单」（英文枚举 `lost`、列名、CHECK 约束、接口契约不变，落库见 `migration 0085_term_lost_cn_shudan.sql`）；需求基线改引《ICAP_PRD_V2.2.md》；页面/功能点计数按 `menu.ts` 当前值刷新为 65 页 / 229 功能点（M3-02 分派页行内拆分后三级功能点 5→2）；同批交付改指《SDD V2.2》、《思维导图 V2.2.pos》（版本号不变、原位同步）、《数据字典 V2.2.xlsx》、《13 泳道流程图 V2.2》 |
 
 ---
 
@@ -36,16 +37,16 @@
 | --- | --- | --- |
 | M1 工作台（M1-01/02/03 三工作台 + M1-04 外贸工具箱） | **M1 今日工作台**（只剩 M1-01/02/03）+ **M8 外贸工具箱** | 工具箱上移为独立一级模块；原 M1-04-01…16 十六项小工具收敛为 M8-01~M8-10 十页（每页一个工具） |
 | M2 市场询盘 | **M2 市场询盘** | 模块号不变；页面序 list / ledger / sources |
-| M3 销售转化（01 背调 / 02 跟单 / 03 报价 / 04 寄样 / 05 赢单丢单） | **M3 销售转化**（01 转化漏斗 / 02 分派 / 03 背调 / 04 跟单 / 05 报价 / 06 寄样 / 07 赢单） | 新增漏斗视图与分派两页，原 01~05 整体顺延为 03~07 |
+| M3 销售转化（01 背调 / 02 跟单 / 03 报价 / 04 寄样 / 05 赢单输单） | **M3 销售转化**（01 转化漏斗 / 02 分派 / 03 背调 / 04 跟单 / 05 报价 / 06 寄样 / 07 赢单） | 新增漏斗视图与分派两页，原 01~05 整体顺延为 03~07 |
 | M4 BI 看板 | **M4 经营看板** | 名称收敛；新增 M4-07 资料导入 |
 | M5 信息管理 | **M5 信息管理** | 不变 |
-| M6 规则设置 | **M6 规则设置**（10 页） | V2.1 内部页序按导航归位：M6-03 线索等级规则、M6-04 背调规则、M6-05 分派规则、M6-06 超时规则；原「事件委托」页 0071 起并入 M6-10 台账并从菜单摘除 |
+| M6 规则设置 | **M6 规则设置**（9 页） | V2.1 内部页序按导航归位：M6-03 线索等级规则、M6-04 背调规则、M6-05 分派规则、M6-06 超时规则；原「事件委托」页 0071 起并入审批会签台账并从菜单摘除；**2026-12-26 起（migration 0087）取消 M6-07 工作日历独立页、并入 M6-06 超时规则页内**（M6-06-01 节假日标定、M6-06-02 每周工作日、M6-06-05 工作日历列表），原 M6-08/09/10 风控设置 / 境外审核规则 / 审批会签规则顺延为 **M6-07 / M6-08 / M6-09** |
 | M7 知识库 | **M7 知识库** | 不变 |
 | M8 系统设置 | **M9 系统设置** | 整体平移（11 页）；新增 M9-10 模型选择配置、M9-11 会签人登记 |
 | M9 登录页（01 账号-密码 / 02 角色化跳转首页 / 03 弱口令 / 04 密码重置与找回） | **M10 账户与安全**（M10-01 修改登录名 / M10-02 密码修改）+ **M9-08 角色化跳转首页** + **M9-09 登录防护与会话** + **M11-03 临时密码直发** | 登录页不再作为一级模块，能力按职责分拆到四处；弱口令提示保留在 M10-02-01 改密表单内校验 |
 | M10 飞书集成 | **M11 飞书集成** | 平移至末位 |
 
-使用规则：① 本文正文（尤其 Part D 逐表字段注释、Part E 工作包映射、附录 A 模块-功能-开发映射总表）的 `Mx-yy-zz` 均为 V1.4/V1.5 历史编号，按上表换算后才能与界面页头说明、功能点编号条对得上；② 架构决策、数据模型字段、工作包范围与验收口径仍以历史编号当时所述为准，V2.1 只改编号不改语义；③ 权威页面/功能点清单查《SDD V2.1》§3.4 或《数据字典 V2.1.xlsx》「三级功能点」sheet；库内编号快照见 `icap_setting(key='module.numbering')`（migration 0077）。
+使用规则：① 本文正文（尤其 Part D 逐表字段注释、Part E 工作包映射、附录 A 模块-功能-开发映射总表）的 `Mx-yy-zz` 均为 V1.4/V1.5 历史编号，按上表换算后才能与界面页头说明、功能点编号条对得上；② 架构决策、数据模型字段、工作包范围与验收口径仍以历史编号当时所述为准，V2.1 只改编号不改语义；③ 权威页面/功能点清单查《SDD V2.2》§3.4 或《数据字典 V2.2.xlsx》「三级功能点」sheet；库内 V2.1 编号快照见 `icap_setting(key='module.numbering')`（migration 0077，历史快照）。④ **本改动直接引起的编号变化例外（优先于①）**：正文中「工作日历」的维护落点一律按现行 **M6-06 超时规则页内**理解，「发件权限」落点一律按现行 **M6-09 审批会签规则台账「越归属发件例外审批」事项（`send.override`）**理解（`send_perm` 仅作 `rule_prompt.rule_type` 枚举保留）。
 
 ---
 
@@ -154,10 +155,10 @@
 | -------- | -------------------------------------------------------------------------------------------------- | ------------------------------ | ------------------- |
 | M1 工作台   | `workbench`（市场/销售/admin 三工作台队列聚合、升级链 `upperRole()` 落单、手动采集刷新、预警、规则全量提示、顶部统计、M1-04 外贸工具箱抽屉）                                                    | 无（读投影；工具箱默认纯本地确定性计算、不经大模型、不出域） | P1                  |
 | M2 市场询盘  | `ingest`（渠道适配器/采集台账/数据源）· `triplegate`（过滤-识别-查重）· `inquiry`（结构化/画像/漏斗跟踪入口）                         | 三道关 Agent · 画像 Agent           | P1                  |
-| M3 销售转化  | `diligence`（背调/合规/红线）· `followup`（首响/二三次跟进/SOP）· `quote`（报价/PI/审批/谈判）· `sample`（寄样）· `deal`（赢单/丢单） | 背调/分派匹配/首响跟进/报价/PI/谈判/寄样 Agent | P1/P2               |
+| M3 销售转化  | `diligence`（背调/合规/红线）· `followup`（首响/二三次跟进/SOP）· `quote`（报价/PI/审批/谈判）· `sample`（寄样）· `deal`（赢单/输单） | 背调/分派匹配/首响跟进/报价/PI/谈判/寄样 Agent | P1/P2               |
 | M4 BI 看板 | `analytics`（漏斗/运营/销售统计、洞察/预警/报告）                                                                   | 市场洞察/预警建议/BI 报告 Agent          | P1/P2               |
 | M5 信息管理  | `identity-admin`（ICAP 用户/角色/层级/工作统计）· `customer`（客户主数据/360°）                                       | 无（主数据 CRUD + 导入查重）             | P1                  |
-| M6 规则设置  | `rule`（七类规则即 prompt、版本链、试算）+ `work_calendar`（第八类：工作日历）                                             | 规则 prompt 引擎（解析执行）             | P1 贯穿               |
+| M6 规则设置  | `rule`（七类规则即 prompt、版本链、试算）+ `work_calendar`（第八类：工作日历，M6-06 页内维护）                                             | 规则 prompt 引擎（解析执行）             | P1 贯穿               |
 | M7 知识库   | `knowledge`（条目管理/证据分级与验证工作流/时效维护与复检/三库/引用溯源）+ agent-core `rag`（向量+全文混合检索、仅召回已验证、输出附引用清单）           | RAG 检索服务 + 证据门控（承诺类仅引用已验证）     | P1 贯穿（P2 三库、P3 健康度） |
 | M8 系统设置  | `settings`（数据源/摆渡/权限/风控）· `guardrail`（安全护栏）· `ferry`（跨境摆渡控制面）· `dbcheck`（DB 自检）                    | DLP/三态授权/注入清洗（护栏）              | P1 贯穿               |
 | M9 登录页   | `auth`（账号-密码/角色化跳转/弱口令/重置找回/登录防护与会话生命周期）                                                           | 无                              | P1                  |
@@ -326,7 +327,7 @@ CI 覆盖 ②→④→⑤；CD 覆盖 ⑤→⑥。安全门禁贯穿全节点（
 | 落点                                | 承载的安全能力                                                                                                                              | 实现                                                                                                   | 对应 PRD              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------------------- |
 | **网关层**（Nginx 入口 + AI 安全网关）       | 出站统一管控（模型/MCP）、投毒注入检测、敏感词、Tool 级粒度、访问/安全日志、技能/MCP 安装前准入                                                                              | Nginx/OpenResty + 应用侧策略 + 白/黑名单 + 威胁情报哈希                                                             | M8-06               |
-| **业务单体层**（Nest Guard/Interceptor） | 高危动作 `authorize()` 前置判定、RBAC 9 角色 + super_id 闭包字段级脱敏、幂等、软删除/快照触发、审计埋点（写 agent_audit_event）、发件权限校验（M6-07）、**知识验证权限与引用溯源写入（M7-02/03）** | Nest Guard/Interceptor + OPA/Cedar 客户端 + Prisma 事务/回收站 + OTel                                        | M8-04/06/07 · M7-02 |
+| **业务单体层**（Nest Guard/Interceptor） | 高危动作 `authorize()` 前置判定、RBAC 9 角色 + super_id 闭包字段级脱敏、幂等、软删除/快照触发、审计埋点（写 agent_audit_event）、发件权限校验（M6-09 send.override 事项）、**知识验证权限与引用溯源写入（M7-02/03）** | Nest Guard/Interceptor + OPA/Cedar 客户端 + Prisma 事务/回收站 + OTel                                        | M8-04/06/07 · M7-02 |
 | **AI 内核层**（agent-core Hooks）      | 生命周期钩子、权限三态、入站提示注入清洗、系统提示保护、沙箱 + 一键熔断、DLP（进上下文前本地识别、占位符使用点解密不出网）、**RAG 证据三级门控（承诺类仅召回已验证且未过期）**、意图→规划→工具→产出留痕                         | Qoder Agent SDK Hooks + permissionMode + canUseTool + interrupt + OPA/Cedar + TS 本地 DLP + 检索层过滤 + 审计 | M8-06 · M7-03       |
 | **跨境/地域层**（双地域·OSS CRR 摆渡）        | 出境数据最小化、跨境传输加密、按地域路由与出站收敛、海外采集 ToS/robots 合规、内部网络访问隔离                                                                                | 广州主库 + 新加坡采集区 OSS · CRR + 事件通知 · HTTPS 回调(mTLS+HMAC+IP 白名单) · 出境前 DLP · SSE-KMS · PIPL/GDPR/PDPA     | M8-03 / 第八章         |
 
@@ -446,9 +447,9 @@ CI 覆盖 ②→④→⑤；CD 覆盖 ⑤→⑥。安全门禁贯穿全节点（
 | 17  | `background_report`      | 背调报告            | M3-01       | P1/P2                   | 是   | 8 层证据链/绿黄红评级/来源+时间戳/审核状态(待审核/确认可开发/改判)/PDF 引用/合规筛查结果                                                                                                                                                                                       |
 | 18  | `quotation`              | 报价单（版本链）        | M3-03-01/06 | **P1**（随 PRD 10 章 P1.1） | 是   | 产品明细/币种/Incoterms/付款/交期/有效期/MOQ/审批状态/内部核价(脱敏)/版本链(不覆盖已批准)；**成本构成快照 cost_snapshot JSONB（采购含税价/退税额/运保费/目的国关税/佣金/落地成本/毛利率）+ 税则校验结论 tariff_check（反倾销命中/税表版本/待核价标记）**                                                                           |
 | 19  | `pi_contract`            | PI/合同           | M3-03-02    | P2（P1.1 仅人工归档）          | 是   | 类型(PI/合同)/报价版本引用/双语条款/governing_doc_ref/收款账户核验状态                                                                                                                                                                                           |
-| 20  | `approval_flow`          | 审批流实例           | M3-03-03/07 | **P1**                  | 是   | 报价/样品/高风险条款/丢单复核审批；**节点类型 node_kind=业务上级(supervisor)｜会签(countersign，signer_function=finance 必签·product 非标加签，账号取 quotation_signer 指定、飞书提醒，缺人升级 sales_manager→gm→owner)**；折扣/金额/付款风险阈值路由（多档命中取最严）；**自决单据亦生成已审批留痕节点（approver=self, reason=阈值内自决），但终批仍需财务会签通过**；意见留痕/驳回回草稿/批准锁定版本/SLA 升级                                                |
+| 20  | `approval_flow`          | 审批流实例           | M3-03-03/07 | **P1**                  | 是   | 报价/样品/高风险条款/输单复核审批；**节点类型 node_kind=业务上级(supervisor)｜会签(countersign，signer_function=finance 必签·product 非标加签，账号取 quotation_signer 指定、飞书提醒，缺人升级 sales_manager→gm→owner)**；折扣/金额/付款风险阈值路由（多档命中取最严）；**自决单据亦生成已审批留痕节点（approver=self, reason=阈值内自决），但终批仍需财务会签通过**；意见留痕/驳回回草稿/批准锁定版本/SLA 升级                                                |
 | 21  | `sample`                 | 样品              | M3-04       | P2                      | 是   | 费用档位/审批状态/样品 PI/物流单号/签收时间/反馈结论/成本归集                                                                                                                                                                                                        |
-| 22  | `deal_record`            | 赢单/丢单（成交记录）     | M3-05       | **P2**（停滞清单最小集 P1）      | 是   | won/lost、**`close_evidence`（成交确认凭证=唯一赢单门禁）**、governing_doc_ref、原因码、复核人、ERP 移交状态                                                                                                                                                            |
+| 22  | `deal_record`            | 赢单/输单（成交记录）     | M3-05       | **P2**（停滞清单最小集 P1）      | 是   | won/lost、**`close_evidence`（成交确认凭证=唯一赢单门禁）**、governing_doc_ref、原因码、复核人、ERP 移交状态                                                                                                                                                            |
 | 23  | `rule_prompt`            | 规则（七类统一）        | M6          | P1                      | 是   | rule_type(7 类)/rule_text(=prompt)/结构化阈值 JSONB/强键集合/版本/启用/更新人/试算报告引用；DB CHECK；**工作日历不入 prompt（独立表 34）**                                                                                                                                     |
 | 24  | `knowledge_entry`        | 知识条目主数据         | M7-01/02/04 | P1                      | 是   | 类型(商品/认证/FAQ/话术/价值点/条款模板/**税则·退税率**)/多语言内容/结构化字段+字段级来源与时间戳/证据等级(已验证·待验证·未验证)/验证人+验证时间/有效期/版本链/状态/embedding；**M7 唯一知识主数据，M3 引用不复制**                                                                                                         |
 | 25  | `knowledge_verification` | 知识验证流水          | M7-02       | P1                      | 是   | 提交→待验证→已验证/驳回（驳回附理由）/操作人/变更前后证据等级/时间戳；无验证人不得升为已验证；仅追加留痕                                                                                                                                                                                    |
@@ -460,7 +461,7 @@ CI 覆盖 ②→④→⑤；CD 覆盖 ⑤→⑥。安全门禁贯穿全节点（
 | 31  | `feishu_event`           | 飞书事件            | M10         | P1                      | 是   | 方向(出站/入站)/类型/message_id/event_id 幂等键/处理状态/关联用户/审计引用                                                                                                                                                                                        |
 | 32  | `consent_record`         | 同意台账（GDPR/PIPL） | M3-02-05    | P1                      | 是   | 营销许可与退订；退订按目的地址哈希生效                                                                                                                                                                                                                        |
 | 33  | `outbox_event`           | Outbox 事件       | 横切          | P1                      | 是   | 业务表同事务写入，relay 投递 BullMQ；保证状态变更与事件发布最终一致（含归属变更→投影同步、阶段事件→投影重放）                                                                                                                                                                             |
-| 34  | `work_calendar`          | 工作日历（SLA 计时基准）  | M6-08       | **P1**                  | 是   | date/type(work·rest·holiday·makeup)/tz/start_time/end_time/维护人/版本；提供加/减工作小时纯函数；缺失年份回落周一至周五 9–18 并告警                                                                                                                                        |
+| 34  | `work_calendar`          | 工作日历（SLA 计时基准）  | M6-06       | **P1**                  | 是   | date/type(work·rest·holiday·makeup)/tz/start_time/end_time/维护人/版本；提供加/减工作小时纯函数；缺失年份回落周一至周五 9–18 并告警                                                                                                                                        |
 | 35  | `icap_password_history`  | 口令历史            | M9-03       | P1                      | 是   | user_id/password_hash(算法版本)/created_at；滚动保留最近 5 条供"≠历史口令"校验；明文不入库                                                                                                                                                                          |
 | 36  | `icap_setting`           | 系统参数            | M8-04/M9-05 | P1                      | 是   | key/value(JSONB)/生效范围/更新人/版本：登录锁定阈值、会话空闲与绝对超时、CSRF 开关、二次因子能力清单、密码策略（长度/历史条数）、SLA 回落规则；越界回落默认并告警                                                                                                                                            |
 | 37  | `icap_user_closure`      | 层级闭包物化视图        | M8-04       | P1                      | 是   | (ancestor_id, descendant_id, depth) 由 super_id 递归展开（环保护、深度上限 16），支撑 subtree 范围过滤性能；层级变更后 5 分钟内重建                                                                                                                                           |
@@ -546,7 +547,7 @@ return ALLOW(eff_scope)
 | stage_entered_at  | timestamptz  | NO  |         | 当前阶段进入时间（投影回写；**SLA/停滞按 `work_calendar` 换算工作小时/工作日**）                                              |
 | owner_person_id   | bigint       | YES | FK→user | **归属只读投影列**（权威在 `ownership.owner_person_id`，由归属变更事件同事务同步；不一致以 ownership 为准并对账告警）                   |
 | first_response_at | timestamptz  | YES |         | 正式首响时间（**首响达标 = 有效询盘入库时刻 → 本字段，按工作小时计，A 级 ≤4h / 其余 ≤24h**）                                         |
-| lost_reason       | varchar(16)  | YES |         | 丢单原因码（PRICE/LEADTIME/CERT/NO_REPLY/COMPETITOR/BUDGET/RISK/SAMPLE/OTHER）                            |
+| lost_reason       | varchar(16)  | YES |         | 输单原因码（PRICE/LEADTIME/CERT/NO_REPLY/COMPETITOR/BUDGET/RISK/SAMPLE/OTHER）                            |
 | filter_state      | varchar(8)   | NO  |         | pass / review / reject（三道关①）                                                                       |
 | dedup_state       | varchar(16)  | NO  |         | different / same_inquiry / review（三道关③）                                                            |
 | embedding         | vector(1024) | YES | HNSW    | 语义相似询盘/去重                                                                                          |
@@ -601,12 +602,12 @@ return ALLOW(eff_scope)
 
 约束：`CHECK pool IN ('public','private')`；`CHECK owner_source IN ('manual','assign','ingest','claim')`；撞单全局查重前置（应用 + 唯一活跃归属约束）；索引支撑可见范围过滤。
 
-### D3.6 `rule_prompt` — 七类规则统一（M6-01…07，规则即 prompt；**第八类工作日历见 D3.15 `work_calendar`**）
+### D3.6 `rule_prompt` — 七类规则统一（`rule_type` 七类枚举，规则类型序号非页号；规则即 prompt；**第八类工作日历见 D3.15 `work_calendar`**）
 
 | 字段          | 类型          | 可空  | 键      | 说明                                                                               |
 | ----------- | ----------- | --- | ------ | -------------------------------------------------------------------------------- |
 | id          | bigint      | NO  | PK     |                                                                                  |
-| rule_type   | varchar(16) | NO  | UQ(组合) | **collect_filter/dedup/diligence/assign/pool/stage_timeout/send_perm**（M6-01…07） |
+| rule_type   | varchar(16) | NO  | UQ(组合) | **collect_filter/dedup/diligence/assign/pool/stage_timeout/send_perm**（7 类 `rule_type` 枚举值，非页面编号） |
 | rule_text   | text        | NO  |        | 规则文本 = 对应 Agent 用户 prompt（编号分条）                                                  |
 | params      | jsonb       | NO  |        | 结构化阈值/强键集合/纪律条（可执行参数）                                                            |
 | version     | int         | NO  |        | 版本链                                                                              |
@@ -634,7 +635,7 @@ return ALLOW(eff_scope)
 
 约束：`CHECK rating IN ('green','yellow','red')`；`CHECK review_status IN ('pending','approved','overridden')`；红线命中 → 冻结 + 审批；未 approved 不进入主动触达。
 
-### D3.8 `deal_record` — 赢单/丢单（M3-05）
+### D3.8 `deal_record` — 赢单/输单（M3-05）
 
 | 字段                 | 类型          | 可空  | 键     | 说明                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------ | ----------- | --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -644,7 +645,7 @@ return ALLOW(eff_scope)
 | governing_doc_ref  | bigint      | YES | FK    | 主成交单据引用（→pi_contract）                                                                                                                                                                                                                                                                                                                                         |
 | **close_evidence** | jsonb       | YES |       | **赢单唯一门禁依据**：`{kind（pi_countersign / customer_po / acceptance_email / platform_order，**四类均可**；IM 表态以截图归档计入 acceptance_email）, refs[]（扫描件/截图/导出件的 OSS 引用，**必须可归档留痕**）, confirmed_by_customer, received_at, **validated_by（须 sales_supervisor／sales_manager／gm 任一，且为归属人的严格上级；不设单证/商务专岗）**, validated_at, quotation_version_id, consistency_check（行项目与已批准版本一致）}` |
 | lost_reason        | varchar(16) | YES |       | 原因码（lost 必填）                                                                                                                                                                                                                                                                                                                                                  |
-| reviewed_by        | bigint      | YES | FK    | 丢单复核人（销售主管）                                                                                                                                                                                                                                                                                                                                                   |
+| reviewed_by        | bigint      | YES | FK    | 输单复核人（销售主管）                                                                                                                                                                                                                                                                                                                                                   |
 | erp_transfer       | varchar(16) | NO  |       | pending / success / failed（移交状态）                                                                                                                                                                                                                                                                                                                              |
 
 约束：`CHECK outcome IN ('won','lost')`；
@@ -662,7 +663,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 );
 ```
 
-**流程终点即本表**：`deal_record` 仅记录成交确认凭证、验证结论与丢单原因；成交后的定金到账、尾款、发货、生产通知、开票与额度释放均属外贸 ERP 履约，本平台不建表、不预留字段、不提供工作台（PRD 十章「本期不做」）。**验证人级别与自确认**：`close_evidence.validated_by` 的角色须 ∈ {sales_supervisor, sales_manager, gm, owner}（owner 仅作层级顶端的兜底/受托场景；服务层依 `icap_user_role` 判定，前端仅按判定结果渲染上传/确认按钮），且 **`validated_by` 必须是 inquiry 归属人的严格上级**（见 D3.2「严格上级校验」）——**归属人不得自确认，同级与他人平级确认同样无效**；归属人为 owner（无上级）时由 `delegated_confirmer` 确认并记「缺上级·受托确认」告警；`validated_by`、`validated_at`、`refs[]` 全量写 `agent_audit_event` 留痕。 lost 须 lost_reason + reviewed_by；未复核丢单不计入赢单率分母（口径见 PRD 9.1）。
+**流程终点即本表**：`deal_record` 仅记录成交确认凭证、验证结论与输单原因；成交后的定金到账、尾款、发货、生产通知、开票与额度释放均属外贸 ERP 履约，本平台不建表、不预留字段、不提供工作台（PRD 十章「本期不做」）。**验证人级别与自确认**：`close_evidence.validated_by` 的角色须 ∈ {sales_supervisor, sales_manager, gm, owner}（owner 仅作层级顶端的兜底/受托场景；服务层依 `icap_user_role` 判定，前端仅按判定结果渲染上传/确认按钮），且 **`validated_by` 必须是 inquiry 归属人的严格上级**（见 D3.2「严格上级校验」）——**归属人不得自确认，同级与他人平级确认同样无效**；归属人为 owner（无上级）时由 `delegated_confirmer` 确认并记「缺上级·受托确认」告警；`validated_by`、`validated_at`、`refs[]` 全量写 `agent_audit_event` 留痕。 lost 须 lost_reason + reviewed_by；未复核输单不计入赢单率分母（口径见 PRD 9.1）。
 
 ### D3.9 `agent_audit_event` — 全链路审计（仅追加，M8-06）
 
@@ -767,7 +768,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 
 约束：仅追加；索引 org+ref_target_type+ref_target_id、org+is_commitment+was_expired（监控查询）；指标"承诺类引用溯源率 100%"= 承诺类产物有引用记录的占比。
 
-### D3.15 `work_calendar` — 工作日历与 SLA 计时基准（M6-08）
+### D3.15 `work_calendar` — 工作日历与 SLA 计时基准（M6-06 页内）
 
 | 字段             | 类型          | 可空  | 键       | 说明                                                           |
 | -------------- | ----------- | --- | ------- | ------------------------------------------------------------ |
@@ -862,7 +863,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | `collection_source` | id, org_id, channel_type, region(cn/sg), access_mode(api/imap/webhook/playwright), credential_ref(占位符), quota_rps, health(ok/degraded/down), last_pull_at, terms_note(平台条款摘要), owner_user_id                                    | 凭据仅存 KMS 密文引用（`credential_ref`），明文不落库；健康度与异常事件供 M1-01-02 重试/上报                                                                                        |
 | `inquiry_raw`       | id, org_id, source_id, channel, external_ref, raw_subject, raw_body(text), attachments(jsonb), lang, received_at, fetched_at, triage_filter/triage_extract/triage_dedup(jsonb 结论), confidence, merged_into_inquiry_id, trace_id | **仅追加**（触发器拒绝 UPDATE/DELETE，纠错以补偿记录）；`fetched_at`（抓取）与 `received_at`（客户发出）分离，**SLA 锚点用有效询盘入库时刻**（`inquiry.created_at`）而非二者；`triage_filter` 内含 `category`（clean/噪声各类/`excluded_country`/`outside_target`/`blacklisted`）与 `countries`（归一后的 ISO-2 清单，M6-01-02 销售地区判定留痕）；`blacklisted` 为 M5-03 拉黑客户命中（M6-01-03）                            |
 | `customer`          | id, org_id, company_name, country, region, type, level(ABCD/价值分层), credit_score, source_channel, owner_ref(投影), rfm(jsonb), aliases(jsonb), website, tax_no, merged_into_id, dedup_key_hash, admitted_at(NULL=未入册线索), admitted_by, admitted_source(diligence/manual/import), blacklist_state(blacklisted/released，NULL=从未拉黑), blacklisted_at, blacklisted_by, blacklist_reason, released_at, released_by, release_reason, embedding(vector), deleted_at      | `UNIQUE(org_id, dedup_key_hash) WHERE deleted_at IS NULL AND dedup_key_hash IS NOT NULL`（部分唯一，与 inquiry 同纪律）；合并走 `merged_into_id` 指针 + 可回滚合并日志，不做物理删除；黑名单列族（见迁移 0065）：`chk_cust_blacklist` 定值域，`chk_cust_blacklist_pair` 要求状态与对应的时间/原因配对（拉黑中必带 `blacklisted_at`+`blacklist_reason`，已解除必带 `released_at`+`release_reason`），`idx_customer_blacklisted` 为 `blacklisted` 部分索引；状态变更写 `agent_audit_event`（`tool_id='customer:blacklist'`）。入册列族（见迁移 0068）：M5-03 台账只收「背调通过」的客户——询盘过三道关仅建**查重锚点**（`admitted_at` 为空，③查重关与 M6-02 同单判定依赖 `customer.dedup_key_hash`/`inquiry.customer_id`，所以行必须存在），`diligence.review` 改判为 `approved`/`overridden` 时写 `admitted_at`+`admitted_source='diligence'` 完成入册（幂等，不刷新首次时刻），人工新增/批量导入落库即入册（`manual`/`import`）；`chk_cust_admitted_source` 定值域，`chk_cust_admitted_pair` 要求三列成组，`idx_customer_pending_admit` 服务「待背调确认」筛选 |
-| `contact`           | id, org_id, customer_id, name, title, decision_role, email, phone, whatsapp, lang, tz, verify_state(jsonb 字段级：email/phone/wa 各 verification status·source·time), consent_state                                                  | 联系方式**字段级**验证状态（供 M2-01-07/M6-07 发件校验）；`UNIQUE(org_id, customer_id, lower(email)) WHERE deleted_at IS NULL AND email IS NOT NULL`                     |
+| `contact`           | id, org_id, customer_id, name, title, decision_role, email, phone, whatsapp, lang, tz, verify_state(jsonb 字段级：email/phone/wa 各 verification status·source·time), consent_state                                                  | 联系方式**字段级**验证状态（供 M2-01-07 与 M6-09 send.override 发件权限校验）；`UNIQUE(org_id, customer_id, lower(email)) WHERE deleted_at IS NULL AND email IS NOT NULL`                     |
 
 ### D3.20 沟通·草稿·队列表族（P1，指标事实源）
 
@@ -879,10 +880,10 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `agent_policy`    | id, org_id, action, scope_pattern, effect(allow/ask/deny), is_hard_rule, matcher(jsonb OPA/Cedar), priority, updated_by, version                                                                                          | **`is_hard_rule=true` 不可被终端用户或 Agent 会话降级**（写入时校验 + 启动自检）；deny 与三态判定顺序固定；变更即时生效并留痕              |
 | `data_snapshot`   | id, org_id, trace_id, round, table_name, row_pk, before(jsonb 密文), after(jsonb 密文), actor_id, batch_size, approver_id, created_at                                                                                         | 批量写阈值（默认 >50 行）需 `approver_id`；**整轮回滚以 trace_id+round 为单位**；快照密文存储（PII/成本不出域）                   |
-| `consent_record`  | id, org_id, purpose, channel, subject_type(email/phone/wa), subject_hash, state(granted/revoked), source, evidence_ref, ts, expires_at                                                                                    | 退订按 `subject_hash`（HMAC-SHA256，密钥来自 KMS）生效，跨表一致；`state='revoked'` 时发件前置校验拦截（M6-07 联动）           |
+| `consent_record`  | id, org_id, purpose, channel, subject_type(email/phone/wa), subject_hash, state(granted/revoked), source, evidence_ref, ts, expires_at                                                                                    | 退订按 `subject_hash`（HMAC-SHA256，密钥来自 KMS）生效，跨表一致；`state='revoked'` 时发件前置校验拦截（发送前发件权限校验联动）           |
 | `outbox_event`    | id, org_id, topic, payload(jsonb), dedup_key, created_at, dispatched_at, attempts, last_error, status(pending/dispatched/failed/dead)                                                                                     | 与业务表**同事务**写入（禁止先写后发）；relay 投递 BullMQ，指数退避 + DLQ；保证"归属变更→投影同步""阶段事件→投影重放"最终一致；积压量入监控（B4）        |
 | `pi_contract`（P2） | id, org_id, inquiry_id, type(PI/contract), quotation_id, quotation_version, doc_no, terms(jsonb 付款/交期/质保/索赔/不可抗力/管辖), bilingual_ref, governing_doc_ref, account_verify_state(pending/verified/flagged), file_ref, version | P1.1 仅人工上传归档（`file_ref` + 版本，AI 起草随 P2）；**收款账户变更需二次核验 + 会签**（防改账户诈骗）；`governing_doc_ref` 支撑赢单门禁 |
-| `sample`（P2）      | id, org_id, inquiry_id, fee_tier(free_cod/paid/offset), approval_id, sample_pi_id, carrier, tracking_no, shipped_at, signed_at, feedback_at, feedback_result, cost, cost_currency                                         | 签收事件自动写回漏斗（S6→S7）；签收后 3 工作日/7 工作日跟进任务（M6-08 计时）；成本归集到客户/询盘（供样品 ROI）                             |
+| `sample`（P2）      | id, org_id, inquiry_id, fee_tier(free_cod/paid/offset), approval_id, sample_pi_id, carrier, tracking_no, shipped_at, signed_at, feedback_at, feedback_result, cost, cost_currency                                         | 签收事件自动写回漏斗（S6→S7）；签收后 3 工作日/7 工作日跟进任务（M6-06 工作日历计时）；成本归集到客户/询盘（供样品 ROI）                             |
 
 ### D3.22 建表批次映射（消除"迁移时细化"悬空项）
 
@@ -915,7 +916,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | `quotation.pending_pricing` / `tariff_check.conclusion` | true·false / pass·block_manual（+ table_status fresh·stale·missing）                                       | 待核价时对外不渲染数字、AI 禁生成价格；block_manual 不可置 approved；税表 stale/missing → 强制人工确认                                                             |
 | `work_calendar.day_type`                                | work / rest / holiday / makeup                                                                           | SLA、停滞、预警、审批到期、公海回收计时的唯一基准；未维护年份回落"周一至五 9–18"并告警                                                                                     |
 | `ownership.pool`                                        | public / private                                                                                         | 公海全员可见、私海范围内可见；保护期/回收独立于漏斗阶段                                                                                                         |
-| `rule_prompt.rule_type`                                 | collect_filter/dedup/diligence/assign/pool/stage_timeout/send_perm                                       | 七类 prompt 规则（M6-01…07）；**第八类 M6-08 走 `work_calendar` 表，不入 prompt**                                                                   |
+| `rule_prompt.rule_type`                                 | collect_filter/dedup/diligence/assign/pool/stage_timeout/send_perm                                       | 七类 prompt 规则（`rule_type` 七类枚举）；**第八类工作日历走 `work_calendar` 表（维护入口 M6-06 页内），不入 prompt**                                                                   |
 | `time_unit`（rule_prompt 阈值字段 / `libs/sla`）              | work_hour / work_day / calendar_hour / calendar_day / realtime                                           | 每条限时规则显式声明单位；SLA 类默认 work_*；保护期=calendar_day、回收=calendar_hour、令牌与会话与安全项=calendar_hour、技术型=realtime                                   |
 | `agent_audit_event.stage`                               | intent / plan / authorize / tool / output                                                                | 全链路五阶段留痕，仅追加                                                                                                                         |
 | `ferry_task.status`                                     | pending → running → success / failed / dlq                                                               | 租约过期可重领；task_id+attempt 幂等                                                                                                           |
@@ -996,7 +997,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | WP-01  | 脚手架 + 治理基线          | M8 全量基线、M6 规则基线、Part B/C             | monorepo + GitHub Actions 单流水线 + Docker Compose 部署/回滚脚本 + 可观测 + Nginx 入口 + agent-core 骨架 + 安全基线（护栏/钩子/三态/注入/DLP/审计/软删除快照）            | 无              | 60  | 高危动作前置拦截 100%；非管理员访问设置 403；DB 自检不可用明确报错                                                          |
 | WP-02  | 身份与登录（含口令与会话加固）     | M9-01/02/03/04/**05**(P1)、M8-04      | M-01 迁移（icap_* 9 表）+ auth 模块（**Argon2id/bcrypt≥12、失败锁定与 IP 限流、空闲 30min/绝对 12h 双超时、CSRF、二次因子验证码**）+ 登录/改密/角色跳转/重置前端                   | WP-01          | 85  | 未登录不可访问业务；哈希不落明文；首登强制改密不可跳过；四类角色跳转正确；单点踢旧；重置旧会话失效 + 临时密码 24h + 审计 100%；**锁定/双超时/CSRF/二次因子用例全通过** |
 | WP-02A | 权限判定式与范围闭包          | PRD 3.2/3.3、M8-04                    | `authorize()` 纯函数 + `icap_user_closure` 闭包 + 中间件 + **≥40 例数据驱动用例矩阵（CI 阻断）** + 自决记录生成 + **`is_strict_superior()` 严格上级校验（自确认/同级确认拒绝）** | WP-02          | 45  | 多角色/deny 优先/scope 并集/默认拒绝 100% 通过；越范围 403 入审计；层级环保护单测通过；**同级确认与自确认用例各 ≥2 例全部被拒**                 |
-| WP-03  | 工作日历与 SLA 内核        | **M6-08**、M6-06                      | `work_calendar` 迁移 + `libs/sla` 纯函数（addWorkHours/diffWorkHours/pause）+ 回落告警 + 日历维护页                                                  | WP-01          | 30  | 跨节假日/调休/DST 用例与人工核算一致；未维护年份 100% 告警；业务域裸时间常量 lint 阻断生效                                           |
+| WP-03  | 工作日历与 SLA 内核        | **M6-06**（超时规则与页内工作日历）          | `work_calendar` 迁移 + `libs/sla` 纯函数（addWorkHours/diffWorkHours/pause）+ 回落告警 + M6-06 页内日历维护                                                  | WP-01          | 30  | 跨节假日/调休/DST 用例与人工核算一致；未维护年份 100% 告警；业务域裸时间常量 lint 阻断生效                                           |
 | WP-04  | 全渠道采集 + 台账          | M2-01-01、M2-03、M2-04、M8-01、M2-02(手动) | ingest 模块 + 渠道适配器（邮件 IMAP/平台 API/官网 Webhook）+ collection_source/inquiry_raw（M-02 迁移）+ 手动新增                                           | WP-01          | 95  | 新渠道消息 ≤1 分钟入库；台账只读留痕；手动新增不绕过三道关；异常重试幂等                                                           |
 | WP-05  | 三道关 + 分级 + 画像       | M2-01-02/03/04/06/07(P1)、M6-01/02    | triplegate 模块 + 三道关 Agent + 画像 Agent + inquiry/customer/contact + review_queue + 评分权重 + **部分唯一索引与同键复活流程（D3.3）**                      | WP-04          | 90  | 识别 ≥90%/召回 ≥95%；跨渠道合并 ≥95%；分级人工一致 ≥85%；每条结论附理由 + traceId；疑似不静默合并；**软删记录不阻塞同键复活**                 |
 | WP-06  | 智能分派 + 公私海（归属权威源）   | M6-04/05、M2-01(归属)                   | assign 逻辑 + 分派匹配 Agent + ownership（**唯一权威**）+ 撞单拦截 + 保护期/回收（按工作日历）                                                                   | WP-05          | 45  | 撞单拦截 100%；兜底入公海；保护期/回收按配置 + 回收前提醒；**ownership→inquiry 投影同步一致**                                   |
@@ -1015,7 +1016,7 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | ------ | ------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------ | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | WP-11  | 背调 + 合规 + 审核              | M3-01-01/02/03/04(P1)、M6-03、M8-02          | diligence 模块 + 背调 Agent + 合规筛查（名单源 D3）+ background_report + 审核状态机 + 红线冻结与**首响计时挂起**                                                                                                                                | WP-06              | 80  | 快调 ≤60 秒且每条结论附来源；红线拦截 100%；未确认可开发不进入触达；筛查覆盖率 100%（名单源未到位时明示人工清单并告警）                                                                                            |
 | WP-12A | **知识库最小集**                | **M7-01/02/03（P1）**                        | knowledge 模块（条目管理/多语言+附件/字段级来源/**税则·退税率条目类型**）+ 证据三级与验证工作流 + agent-core RAG 检索服务（向量+全文+重排+证据过滤）+ knowledge_entry/verification/reference 迁移 + 首批内容录入                                                                | WP-01/02/09        | 95  | 承诺类生成仅引用已验证知识（**绕过路径=0**）；未验证条目无验证人不得升已验证；每次引用可溯源（知识ID+版本+证据等级）；检索命中不足时降级不生成承诺                                                                                 |
-| WP-12  | AI 首响（知识门控 + 人工审定）        | M3-02-01/05(P1)、M6-07                      | followup 模块 + 首响 Agent + **M7 RAG 证据门控接入** + inquiry_draft + 发件权限校验 + 通道合规（D5 预热就绪）                                                                                                                                | WP-11、WP-12A、WP-03 | 50  | 首响草稿 100% 人工审定 + 执行前授权；承诺类强制审定且仅引用 M7 已验证知识；发件权限越权 100% 拦截；**首响达标按工作小时且锚点=有效询盘入库**；SPF/DKIM/DMARC 校验通过                                                         |
+| WP-12  | AI 首响（知识门控 + 人工审定）        | M3-02-01/05(P1)、M6-09（send.override）                      | followup 模块 + 首响 Agent + **M7 RAG 证据门控接入** + inquiry_draft + 发件权限校验 + 通道合规（D5 预热就绪）                                                                                                                                | WP-11、WP-12A、WP-03 | 50  | 首响草稿 100% 人工审定 + 执行前授权；承诺类强制审定且仅引用 M7 已验证知识；发件权限越权 100% 拦截；**首响达标按工作小时且锚点=有效询盘入库**；SPF/DKIM/DMARC 校验通过                                                         |
 | WP-13  | **报价单 + 审批流 + 成本链 + 会签**  | M3-03-01/03/**06(P1 切片)**/**07(P1 财务·法务)** | quotation（含 `cost_snapshot`/`pending_pricing`/`tariff_check`）+ approval_flow（含 node_kind、自决记录、多档取最严、缺会签人升级）+ 要素完整性校验 + 核价脱敏 + 待办队列与超时升级                                                                            | WP-02A/12A/03      | 95  | 缺要素禁止提审；**缺成本项 0 例含 AI 生成数字**；已批准版本不可覆盖；自决单据 100% 有已批记录；`approver=submitter` 且非自决档 0 例；反倾销/税表过期一律转人工                                                           |
 | WP-14  | 风控闸门 + 安全护栏全量             | M8-05/06                                   | 付款风险矩阵/折扣/大额/红线/高风险条款阈值配置与测试集；入站注入清洗、DLP、三态授权、审计回放与导出（**含权限判定式越权用例**）                                                                                                                                              | WP-02A/12          | 75  | 高危动作 100% 前置确认或拦截且不受多轮对话绕过；PII/凭据/成本 DLP 覆盖；测试集保存前 100% 跑通；审计可按 traceId 回放                                                                                     |
 | WP-15  | 基础 BI 看板（PRD 9.1 口径）      | M4-01/02/03                                | analytics 模块 + 物化视图 + 漏斗/运营/销售图表 + **首响达标率、3 次跟进覆盖率、成交周期（中位+P90）口径实现** + 每日对账差异看板                                                                                                                                  | WP-07/12/03        | 55  | 看板延迟 ≤5 分钟；口径与 PRD 9.1 一致（抽查 100 条无偏差）；**不新增第二套触达事实表**                                                                                                         |
@@ -1029,21 +1030,21 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 
 ## E2. P2 — 深化期（**≈10–12 周 · ≈795 人日 @7.5 FTE**；人日口径见 PRD 10.1）
 
-> **与 P1.1 的边界**：报价单、审批流、成本快照、财务·法务会签、PI 人工上传归档已在 **P1.1（WP-13/WP-17）** 交付；P2 只做**深化与自动化**（版本链、AI 起草、技术会签、反倾销自动校验、赢单/丢单门禁与 ERP 移交）。
+> **与 P1.1 的边界**：报价单、审批流、成本快照、财务·法务会签、PI 人工上传归档已在 **P1.1（WP-13/WP-17）** 交付；P2 只做**深化与自动化**（版本链、AI 起草、技术会签、反倾销自动校验、赢单/输单门禁与 ERP 移交）。
 
 | WP     | 工作包                       | 覆盖 PRD 功能号                             | 交付物                                                                                                                                    | 验收要点                                                                                                                                   |
 | ------ | ------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | WP-21  | 跟进 SOP 引擎                 | M3-02-02/03/04、M7-05(价值点库)             | 二/三次跟进草稿（锚定 last_touch_ref + 时区窗口）+ SOP 引擎 + BullMQ 延迟任务                                                                               | 跟进覆盖 ≥95%；草稿 100% 锚定上次触达；仅生成草稿待审不自动发送                                                                                                  |
 | WP-22  | 报价版本链深化 + PI/合同 AI 起草     | M3-03-01(深化)/02、M7-01(商品库)/M7-05(条款模板) | quotation 版本链与差异对比 + pi_contract AI 双语起草（引用 M7-05 条款模板）+ **收款账户变更二次核验与会签** + 反倾销/目的国税则自动校验（联动 M7 税则条目）                                 | 已批准版本不可覆盖；PI 收款账户变更 100% 双人复核；税表 stale/missing 时禁用自动生成并转人工                                                                             |
 | WP-23  | 寄样全流程                     | M3-04-01/02/03                         | sample 模块 + 费用政策矩阵 + 审批 + 样品 PI + 物流跟踪 + 签收写回                                                                                          | 样品签收事件自动写回；超成本阈值升级审批                                                                                                                   |
-| WP-24  | **赢单/丢单门禁 + 赢单档案 ERP 移交** | M3-05-01/02/03（含 P1.1 停滞清单最小集演进）       | `close_evidence` 四类凭证归档（扫描件/截图/导出件）+ 严格上级验证与受托确认兜底 + 赢单/丢单门禁 `chk_won_gate`（批次 M-07 增列）+ 丢单原因码与复核工作台 + **赢单档案单向移交 ERP API**            | **won 仅需成交确认凭证齐备（凭证可归档 + 版本一致 + 无未解除红线 + 验证人为严格上级）**；无凭证置 won 的写入违例=0；丢单 100% 原因码 + 复核；移交失败重试告警；**成交后的定金到账、尾款、发货与额度不在本平台登记（无字段、无工作台）** |
+| WP-24  | **赢单/输单门禁 + 赢单档案 ERP 移交** | M3-05-01/02/03（含 P1.1 停滞清单最小集演进）       | `close_evidence` 四类凭证归档（扫描件/截图/导出件）+ 严格上级验证与受托确认兜底 + 赢单/输单门禁 `chk_won_gate`（批次 M-07 增列）+ 输单原因码与复核工作台 + **赢单档案单向移交 ERP API**            | **won 仅需成交确认凭证齐备（凭证可归档 + 版本一致 + 无未解除红线 + 验证人为严格上级）**；无凭证置 won 的写入违例=0；输单 100% 原因码 + 复核；移交失败重试告警；**成交后的定金到账、尾款、发货与额度不在本平台登记（无字段、无工作台）** |
 | WP-25  | 深度背调 + 高风险条款              | M3-01-04(深调)、M6-03 深化                  | 大额/O/A/远期 L/C 强制深调 + 高风险条款审批 + 付款风险矩阵联动                                                                                                | 高风险背调 + 审批 100%                                                                                                                        |
 | WP-26  | 洞察/预警/报告 Agent            | M4-04/05/06                            | 市场洞察/预警建议/BI 报告 Agent + 建议卡（人工确认采纳）+ 周/月报 PDF                                                                                          | 洞察/建议 100% 附来源；建议未确认不产生业务动作；周/月报自动生成 100%                                                                                              |
 | WP-27  | 客户 360° + 联系方式验证          | M5-04、M2-01-07(P2)                     | 360° 只读时间线（共用组件）+ 第三方验证 API                                                                                                            | 360° ≤2 秒且画像引用 M5-03 主数据实时一致                                                                                                           |
 | WP-28  | 自助找回（OTP）                 | M9-04(P2)                              | 已验证邮箱/手机 OTP 自助找回                                                                                                                      | OTP 校验 + 旧会话失效                                                                                                                         |
 | WP-29  | 飞书 OAuth + 卡片审批 + 回流      | M10-04/05/06                           | OAuth 登录（IdP）+ 交互卡片审批（服务端判定）+ 消息材料回流（长连接订阅）                                                                                            | OAuth 映射 100% 正确；卡片审批 100% 服务端判定；回流幂等 + 注入清洗                                                                                           |
 | WP-30  | **知识维护时效 + 三库**           | **M7-04、M7-05（P2）**                    | 有效期/到期自动失效 + 复检任务（联动 M1 预警）+ 版本链留痕 + 知识健康度指标；话术库/价值点库/条款模板库上线并被 M3-02-04、M3-03-02、M3-03-04 引用                                          | 过期知识自动失效且**不可被引用**（引用数=0）；知识变更 100% 版本化留痕；三库引用与 M7 主数据实时一致（引用不复制）                                                                      |
-| WP-30A | **外贸工具箱扩展（10 项）**         | **M1-04-06…15**（PRD 10.1 计 **45 人日**）  | 客户当地时间与作息 · 跟进节奏试算 · 公海捡漏雷达 · 交接清单生成 · 贸易术语换算 · 毛利反推（引用 `cost_snapshot`） · 单证一致性体检 · 发送前体检 · 目标拆解试算 · 样品费用试算；仍**不新增表与能力点**，复用各所属模块只读接口 | 落库路径数=0；试算类输出 100% 标注出处（`cost_snapshot` stale/missing 时出数字例数=0）；节奏试算不改变 SOP 实际排程（排程版本不变用例通过）；发送前体检仅提示、不替代 M6-07 发件权限校验                 |
+| WP-30A | **外贸工具箱扩展（10 项）**         | **M1-04-06…15**（PRD 10.1 计 **45 人日**）  | 客户当地时间与作息 · 跟进节奏试算 · 公海捡漏雷达 · 交接清单生成 · 贸易术语换算 · 毛利反推（引用 `cost_snapshot`） · 单证一致性体检 · 发送前体检 · 目标拆解试算 · 样品费用试算；仍**不新增表与能力点**，复用各所属模块只读接口 | 落库路径数=0；试算类输出 100% 标注出处（`cost_snapshot` stale/missing 时出数字例数=0）；节奏试算不改变 SOP 实际排程（排程版本不变用例通过）；发送前体检仅提示、不替代发件权限校验（M6-09 send.override 事项）                 |
 
 **P2 里程碑验收**：跟进覆盖 ≥95%、高风险背调 + 审批 100%、**赢单门禁全部生效（成交确认凭证齐备 + 验证人为归属人严格上级），无凭证置 won 违例=0**、样品签收自动写回、看板延迟 ≤5 分钟、飞书 OAuth 登录可用且卡片审批 100% 服务端判定、**过期知识引用数 0 + 三库引用与主数据一致**、全部 SLA 与预警以 `work_calendar` 工作小时/工作日计算（跨节假日顺延用例通过）、**工具箱扩展项全部只回填草稿（落库路径=0）且试算类输出 100% 带出处标注**。
 
@@ -1203,8 +1204,8 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 | M6-04    | 分派规则                     | P1       | WP-06        | rule_prompt(assign)                    |
 | M6-05    | 询盘公私海规则                  | P1       | WP-06        | rule_prompt(pool)                      |
 | M6-06    | 转化阶段超时规则                 | P1       | WP-03/07     | rule_prompt(stage_timeout) + libs/sla  |
-| M6-07    | 发件权限设置                   | P1       | WP-12        | rule_prompt(send_perm)                 |
-| M6-08    | 工作日历与 SLA 计时口径           | P1       | WP-03        | work_calendar + libs/sla               |
+| M6-09（事项） | 发送权限与越归属发件例外（原 M6-07 发件权限设置） | P1 | WP-12 | M6-09 approval_item(send.override) + 发送前校验（`send_perm` 仅作 rule_type 枚举） |
+| M6-06（页内） | 工作日历与 SLA 计时口径（并入 M6-06 超时规则页） | P1 | WP-03 | work_calendar + libs/sla（M6-06-01/02/05） |
 | M7-01    | 知识条目管理（商品库/认证/FAQ）       | P1       | WP-12A       | knowledge + 多语言/附件/字段级来源               |
 | M7-02    | 证据分级与验证（三级 + 工作流 + 门控）   | P1       | WP-12A       | knowledge_verification + 系统门控          |
 | M7-03    | RAG 检索服务（仅召回已验证 + 溯源）    | P1       | WP-12A       | agent-core rag + knowledge_reference   |
@@ -1289,4 +1290,4 @@ ALTER TABLE deal_record ADD CONSTRAINT chk_won_gate CHECK (
 - 飞书开放平台文档（企业自建应用/消息/交互卡片/事件长连接/OAuth/Wiki）：https://open.feishu.cn/document/
 - ICC《Incoterms 2020》《UCP600》；《个人信息保护法》；EU GDPR；新加坡 PDPA；OFAC SDN 名单
 
-> 本 PDP V1.1 为技术方案与研发流程计划，依据 PRD V1.4 编制、2026-12-12 已同步至 PRD V1.5、2026-12-22 随模块编号整理升版至 PRD V2.1（本文只升编号，正文历史编号按开头对照表换算）；开发实施按 Part E 分阶段推进。
+> 本 PDP V1.1 为技术方案与研发流程计划，依据 PRD V1.4 编制、2026-12-12 已同步至 PRD V1.5、2026-12-22 随模块编号整理升版至 PRD V2.1、2026-12-25 随术语归一同步至 PRD V2.2（本文只升编号，正文历史编号按开头对照表换算）；开发实施按 Part E 分阶段推进。

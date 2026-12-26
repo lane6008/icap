@@ -1,4 +1,4 @@
-// M6-10「审批与委托规则」端到端自检（用户 2026-12-21 口径）：
+// M6-09「审批与委托规则」端到端自检（用户 2026-12-21 口径）：
 //   ① 全部人员可读：sales_rep / ops_specialist / sales_supervisor GET /approval、/approval/options 均 200；
 //   ② 部门经理及以上可写：sales_rep POST 403；sales_manager / marketing_manager 添加、委托、修改 2xx；
 //   ③ 内置台账 15 行（审批 10 + 会签 5）；未设委托的行委托状态显示「—」；

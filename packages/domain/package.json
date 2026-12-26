@@ -4,10 +4,22 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": { "types": "./src/index.ts", "default": "./dist/index.js" },
-    "./rbac": { "types": "./src/rbac/authorize.ts", "default": "./dist/rbac/authorize.js" },
-    "./sla": { "types": "./src/sla/index.ts", "default": "./dist/sla/index.js" },
-    "./funnel": { "types": "./src/funnel/state-machine.ts", "default": "./dist/funnel/state-machine.js" }
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./rbac": {
+      "types": "./src/rbac/authorize.ts",
+      "default": "./dist/rbac/authorize.js"
+    },
+    "./sla": {
+      "types": "./src/sla/index.ts",
+      "default": "./dist/sla/index.js"
+    },
+    "./funnel": {
+      "types": "./src/funnel/state-machine.ts",
+      "default": "./dist/funnel/state-machine.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -18,6 +30,7 @@
     "clean": "rm -rf dist .turbo coverage"
   },
   "devDependencies": {
+    "@vitest/coverage-v8": "2.1.9",
     "typescript": "^5.6.3",
     "vitest": "^2.1.2"
   }

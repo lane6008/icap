@@ -6,7 +6,7 @@
       "pgver": "16.16"
     }
   ],
-  "generatedAt": "2026-12-22T22:35:35.982Z",
+  "generatedAt": "2026-12-26T02:31:57.715Z",
   "tables": [
     {
       "oid": 26583,
@@ -19,8 +19,8 @@
       "oid": 25639,
       "name": "agent_audit_event",
       "comment": "全链路审计底座（仅追加，保留不少于 2 年）：意图 → 规划 → 授权 → 工具 → 产出；UPDATE/DELETE 被触发器拒绝，业务账号仅 SELECT + INSERT",
-      "size": "1184 kB",
-      "est_rows": "1721"
+      "size": "1408 kB",
+      "est_rows": "2103"
     },
     {
       "oid": 30521,
@@ -32,7 +32,7 @@
     {
       "oid": 25955,
       "name": "agent_policy",
-      "comment": "Agent 动作授权策略（M9-05 安全护栏 / M6-08 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化",
+      "comment": "Agent 动作授权策略（M9-05 安全护栏 / M6-07 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化",
       "size": "96 kB",
       "est_rows": "3"
     },
@@ -46,15 +46,15 @@
     {
       "oid": 38833,
       "name": "approval_item",
-      "comment": "审批与委托事项台账（M6-10）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）",
-      "size": "168 kB",
-      "est_rows": "19"
+      "comment": "审批与委托事项台账（M6-09）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）",
+      "size": "176 kB",
+      "est_rows": "26"
     },
     {
       "oid": 25923,
       "name": "approval_node",
       "comment": "报价审批流节点：业务上级 supervisor 与职能会签 countersign 两类，duty_tag 派单，审批 SLA 按工作日历推算",
-      "size": "112 kB",
+      "size": "128 kB",
       "est_rows": "16"
     },
     {
@@ -62,7 +62,7 @@
       "name": "assign_profile",
       "comment": "销售分派画像（M6-05 匹配输入）：区域/产品线/语言/资深级/负载上限，一人一条（未删除集合内唯一）",
       "size": "80 kB",
-      "est_rows": "6"
+      "est_rows": "9"
     },
     {
       "oid": 25572,
@@ -75,8 +75,8 @@
       "oid": 25657,
       "name": "background_report",
       "comment": "客户背调报告（M3-01 触发 / M3-03 报告）：8 层证据链 + 绿黄红判定 + 合规筛查 + 人工审核状态；命中红线可挂起首响计时",
-      "size": "264 kB",
-      "est_rows": "58"
+      "size": "200 kB",
+      "est_rows": "30"
     },
     {
       "oid": 25355,
@@ -117,7 +117,7 @@
       "oid": 25402,
       "name": "customer",
       "comment": "客户主数据：查重归一后的唯一经营主体；归属权威源在 ownership 表，本表 owner_ref 只是投影；合并用指针不物理删除",
-      "size": "280 kB",
+      "size": "264 kB",
       "est_rows": "14"
     },
     {
@@ -132,14 +132,14 @@
       "name": "department",
       "comment": "组织部门表（人事只读源，应用账号仅 SELECT）：部门树 parent_id/level + region 区域标记，供 M6-05 分派规则匹配、M5 人员归属使用",
       "size": "24 kB",
-      "est_rows": "0"
+      "est_rows": "3"
     },
     {
       "oid": 30935,
       "name": "event_delegation",
-      "comment": "事件委托登记（原「事件委托」页；0071 起并入 M6-10 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截",
+      "comment": "事件委托登记（原「事件委托」页；0071 起并入 M6-09 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截",
       "size": "112 kB",
-      "est_rows": "1"
+      "est_rows": "0"
     },
     {
       "oid": 39453,
@@ -152,15 +152,15 @@
       "oid": 26076,
       "name": "feishu_event",
       "comment": "飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key 保证幂等",
-      "size": "136 kB",
-      "est_rows": "34"
+      "size": "144 kB",
+      "est_rows": "66"
     },
     {
       "oid": 25616,
       "name": "ferry_task",
       "comment": "跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用",
-      "size": "288 kB",
-      "est_rows": "162"
+      "size": "408 kB",
+      "est_rows": "26"
     },
     {
       "oid": 25508,
@@ -188,70 +188,70 @@
       "name": "icap_role",
       "comment": "RBAC 角色字典：固定 9 个系统内置角色（owner/gm 分设，含 system_admin），不开放自建",
       "size": "64 kB",
-      "est_rows": "0"
+      "est_rows": "1"
     },
     {
       "oid": 25201,
       "name": "icap_role_permission",
       "comment": "角色权限矩阵：capability × effect × scope，决定能不能做与能做多大范围",
       "size": "168 kB",
-      "est_rows": "10"
+      "est_rows": "15"
     },
     {
       "oid": 27565,
       "name": "icap_role_permission_default",
       "comment": "角色权限默认基线快照：安装时冻结 icap_role_permission 全量，供 M9-03「恢复默认设置」整体回退；不随在线编辑变化",
       "size": "104 kB",
-      "est_rows": "10"
+      "est_rows": "15"
     },
     {
       "oid": 25028,
       "name": "icap_schema_migrations",
       "comment": "迁移执行记录表（由 packages/db/src/migrate.ts 自动建立与维护）",
       "size": "32 kB",
-      "est_rows": "9"
+      "est_rows": "19"
     },
     {
       "oid": 25220,
       "name": "icap_session",
       "comment": "登录会话表：双超时（空闲 30 分钟、绝对 12 小时）+ 同账号单点登录踢旧会话",
-      "size": "192 kB",
-      "est_rows": "328"
+      "size": "232 kB",
+      "est_rows": "316"
     },
     {
       "oid": 25270,
       "name": "icap_setting",
       "comment": "系统设置键值表（M9）：登录护栏、口令策略、组织默认时区等运行时配置",
-      "size": "120 kB",
-      "est_rows": "8"
+      "size": "112 kB",
+      "est_rows": "10"
     },
     {
       "oid": 25140,
       "name": "icap_user",
       "comment": "ICAP 自建用户主表：认证、状态、职责标签与汇报层级的唯一落点；人事信息经 person_id 只读引用 person，本表不由 HR 维护",
       "size": "136 kB",
-      "est_rows": "85"
+      "est_rows": "31"
     },
     {
       "oid": 25289,
       "name": "icap_user_closure",
       "comment": "用户汇报闭包表：每人与其全部祖先（含自身 depth=0）的映射，team/department 范围展开依据，变更后重建",
-      "size": "464 kB",
-      "est_rows": "110"
+      "size": "544 kB",
+      "est_rows": "95"
     },
     {
       "oid": 25176,
       "name": "icap_user_role",
       "comment": "用户-角色绑定表：一人 = 1 主角色 + 至多 2 个兼任（须为主角色同部门线且层级更低的下属角色，见 domain/rbac/roles.ts）；运行时权限取并集且 deny 优先",
-      "size": "72 kB",
-      "est_rows": "55"
+      "size": "96 kB",
+      "est_rows": "36"
     },
     {
       "oid": 26096,
       "name": "icap_verify_challenge",
       "comment": "敏感操作一次性验证码表（M9-09 二次因子）：经飞书私聊下发，仅存哈希、短 TTL、单次消费、限尝试次数",
       "size": "128 kB",
-      "est_rows": "187"
+      "est_rows": "217"
     },
     {
       "oid": 25469,
@@ -272,13 +272,13 @@
       "name": "inquiry_raw",
       "comment": "采集台账（原始件留痕，M2-02）：仅追加——icap_app 只有 SELECT / INSERT 权限，且 trg_inquiry_raw_append_only 拒绝 UPDATE 与 DELETE；三道关后的可改结论落在 inquiry，不在本表",
       "size": "144 kB",
-      "est_rows": "29"
+      "est_rows": "27"
     },
     {
       "oid": 25700,
       "name": "knowledge_entry",
       "comment": "知识主数据（M7）：多语言 + 结构化字段 + 字段级来源时间戳 + 附件 + 版本链（修订不覆盖已批准）；DB CHECK 保证无验证人不得 verified",
-      "size": "712 kB",
+      "size": "776 kB",
       "est_rows": "8"
     },
     {
@@ -300,7 +300,7 @@
       "name": "outbox_event",
       "comment": "Outbox 事务性事件表（横切一致性）：与业务变更同事务写入，禁止先写后发；由 relay 投递 BullMQ，指数退避重试并支持 DLQ",
       "size": "112 kB",
-      "est_rows": "10"
+      "est_rows": "5"
     },
     {
       "oid": 25447,
@@ -314,48 +314,48 @@
       "name": "person",
       "comment": null,
       "size": "32 kB",
-      "est_rows": "0"
+      "est_rows": "6"
     },
     {
       "oid": 39367,
       "name": "pi_countersign_node",
-      "comment": "PI 会签节点表：每次 PI 提交会签按 M6-10「PI会签」触发条件生成一条待决节点；决定纪律（仅被指人/受托人/治理层兜底、否决必填理由）与报价会签一致",
-      "size": "64 kB",
-      "est_rows": "3"
+      "comment": "PI 会签节点表：每次 PI 提交会签固定生成财务/法务/产品/总经理四方待决节点（gm 职能解析系统总经理账号）；同一 PI 同一职能至多一条 pending，四方全部放行整单生效、任一否决整单驳回；决定纪律与报价会签一致",
+      "size": "88 kB",
+      "est_rows": "0"
     },
     {
       "oid": 39342,
       "name": "pi_record",
       "comment": "PI（形式发票）制作单（M3-07 PI修改 / M3-01 赢单跳转）：Agent 初稿→归属人审核保存草稿或提交会签；与 won_pi_record 签署件归档分离，不直接点亮赢单「合同/PI 已归档」门禁",
-      "size": "80 kB",
-      "est_rows": "1"
+      "size": "112 kB",
+      "est_rows": "2"
     },
     {
       "oid": 25876,
       "name": "quotation",
       "comment": "报价单（M3-05）：对外要素 + 内部成本链快照 + 版本链（取代不覆盖已批准）+ 审批档位；批准后且校验通过方可对外",
-      "size": "128 kB",
+      "size": "184 kB",
       "est_rows": "9"
     },
     {
       "oid": 30546,
       "name": "quotation_signer",
-      "comment": "会签人登记（M9-11）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-10 会签人候选池；内部 signer_kind/user_id 按 person 关联启用账号自动落库以兼容报价/PI 派单链",
+      "comment": "会签人管理（M5-04）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-09 会签人候选池，并开通/关联系统账号（signer 角色）以便本人在 M1-04 会签工作台直接处理待会签节点",
       "size": "112 kB",
-      "est_rows": "2"
+      "est_rows": "4"
     },
     {
       "oid": 25527,
       "name": "review_queue",
       "comment": "统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本",
-      "size": "128 kB",
-      "est_rows": "76"
+      "size": "152 kB",
+      "est_rows": "34"
     },
     {
       "oid": 25976,
       "name": "risk_gate_config",
       "comment": "风控闸门阈值配置集：付款矩阵、折扣、大额、红线、高风险条款、批量阈值；仅测试集全通过的版本方可生效",
-      "size": "80 kB",
+      "size": "88 kB",
       "est_rows": "2"
     },
     {
@@ -375,7 +375,7 @@
     {
       "oid": 25851,
       "name": "send_exception",
-      "comment": "【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-10 审批与委托台账，发送门禁改读新表，本表不再写入",
+      "comment": "【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-09 审批与委托台账，发送门禁改读新表，本表不再写入",
       "size": "80 kB",
       "est_rows": "0"
     },
@@ -390,13 +390,13 @@
       "oid": 30891,
       "name": "won_pi_record",
       "comment": "赢单 PI / 合同凭证归档：赢单门禁校验与确认赢单必传的凭证，作为「合同/PI 已归档」门禁项的权威事实源",
-      "size": "64 kB",
-      "est_rows": "1"
+      "size": "32 kB",
+      "est_rows": "0"
     },
     {
       "oid": 25330,
       "name": "work_calendar",
-      "comment": "工作日历（M6-07）：SLA 计时的唯一数据侧；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）",
+      "comment": "工作日历（M6-06 超时规则页内维护）：SLA 计时的唯一数据侧；逐日标定节假日 / 调休 / 单日时段（具体日期优先），未单独维护的日期按每周工作日规则计时；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）",
       "size": "96 kB",
       "est_rows": "31"
     },
@@ -405,7 +405,7 @@
       "name": "workbench_task_config",
       "comment": "工作台任务定义（M9-04 可维护）：一行一种待办，含展示名、类别、数据来源、处理角色、处理入口路由与启停；编号口径见 ICAP 思维导图 V2.1（一级 M1..M11 = 导航顺序，三级 = 页面区块顺序）",
       "size": "96 kB",
-      "est_rows": "0"
+      "est_rows": "4"
     }
   ],
   "columns": [
@@ -1688,7 +1688,31 @@
       "type": "jsonb",
       "nullable": false,
       "default_expr": "'[]'::jsonb",
-      "comment": "M6-10 会签事项指定的会签人员 person.id 数组（候选取自 M9-11 已登记启用人员池，M9-11 列表同步回显，不分系统内外）",
+      "comment": "M6-09 会签事项指定的会签人员 person.id 数组（候选取自 M5-04 已登记启用人员池，M5-04 列表同步回显）",
+      "is_identity": false,
+      "attidentity": "",
+      "is_pk": false
+    },
+    {
+      "table_name": "approval_item",
+      "ord": 27,
+      "name": "stage",
+      "type": "character varying(8)",
+      "nullable": true,
+      "default_expr": null,
+      "comment": "漏斗归属阶段（S1 询盘采集/S2 询盘审核/S3 线索分派/S4 背调/S5 线索跟进/S6 报价/S7 寄样/S8 赢单/LOST 输单/GOV 跨阶段治理）；M6-09-01 列表按此分组展开；委托行恒 NULL",
+      "is_identity": false,
+      "attidentity": "",
+      "is_pk": false
+    },
+    {
+      "table_name": "approval_item",
+      "ord": 28,
+      "name": "approver_person_ids",
+      "type": "jsonb",
+      "nullable": false,
+      "default_expr": "'[]'::jsonb",
+      "comment": "审批人 person.id 数组（jsonb，仅台账：M6-09-01 行内「人员指定」维护，展示在列表/详情，不回写执行链鉴权；会签人另见 signer_person_ids）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -1892,7 +1916,7 @@
       "type": "character varying(12)",
       "nullable": true,
       "default_expr": null,
-      "comment": "会签职能：finance 财务（所有报价必签）/ product 产品（非标加签）；supervisor 节点必须为 NULL（DB CHECK 强制）",
+      "comment": "职能会签节点对应的职能（finance/legal/product），取自 M5-04 会签人管理台账",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -1904,7 +1928,7 @@
       "type": "jsonb",
       "nullable": true,
       "default_expr": null,
-      "comment": "系统外会签节点的被签人身份 {department,name,feishuAccount}（signer_kind=external 时写入，assignee_user_id 置空；结论由 gm/owner/system_admin 依飞书回复回录）",
+      "comment": "历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -4243,7 +4267,7 @@
       "name": "created_at",
       "type": "timestamp with time zone",
       "nullable": false,
-      "default_expr": null,
+      "default_expr": "CURRENT_TIMESTAMP",
       "comment": null,
       "is_identity": false,
       "attidentity": "",
@@ -4255,7 +4279,7 @@
       "name": "updated_at",
       "type": "timestamp with time zone",
       "nullable": false,
-      "default_expr": null,
+      "default_expr": "CURRENT_TIMESTAMP",
       "comment": null,
       "is_identity": false,
       "attidentity": "",
@@ -5264,7 +5288,7 @@
       "type": "character varying(6)",
       "nullable": true,
       "default_expr": null,
-      "comment": "变更前阶段；该询盘首条事件可为 NULL。末条事件为 lost 时，本列即「丢单前阶段」，用于派生结果值「S?已丢单」",
+      "comment": "变更前阶段；该询盘首条事件可为 NULL。末条事件为 lost 时，本列即「输单前阶段」，用于派生结果值「S?已输单」",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -6704,7 +6728,7 @@
       "type": "character varying(6)",
       "nullable": false,
       "default_expr": "'S1'::character varying",
-      "comment": "漏斗阶段只读投影（阶段名）：S1 询盘采集 / S2 询盘审核 / S3 线索分派 / S4 背调 / S5 商机跟进 / S6 报价 / S7 寄样 / S8 赢单 / lost。唯一写来源是 funnel_event 事件重放（icap_projection 角色），业务账号无该列 UPDATE 权限且受 trg_inquiry_projection_guard 守卫；人工改阶段须走漏斗事件接口。展示层的「当前状态」结果值（S5已二次跟进 / S4背调未通过 / S8已丢单 等）由 domain resolveFunnelStatus 按本列 + 状态派生，不落库",
+      "comment": "漏斗阶段只读投影（阶段名）：S1 询盘采集 / S2 询盘审核 / S3 线索分派 / S4 背调 / S5 商机跟进 / S6 报价 / S7 寄样 / S8 赢单 / lost。唯一写来源是 funnel_event 事件重放（icap_projection 角色），业务账号无该列 UPDATE 权限且受 trg_inquiry_projection_guard 守卫；人工改阶段须走漏斗事件接口。展示层的「当前状态」结果值（S5已二次跟进 / S4背调未通过 / S8已输单 等）由 domain resolveFunnelStatus 按本列 + 状态派生，不落库",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -7016,7 +7040,7 @@
       "type": "bigint",
       "nullable": true,
       "default_expr": null,
-      "comment": "生成时刻的收件归属快照，发件授权（M6-10 台账委托）校验基准；归属变更后旧草稿仍按快照判定",
+      "comment": "生成时刻的收件归属快照，发件授权（M6-09 台账委托）校验基准；归属变更后旧草稿仍按快照判定",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -8395,7 +8419,7 @@
       "name": "created_at",
       "type": "timestamp with time zone",
       "nullable": false,
-      "default_expr": null,
+      "default_expr": "CURRENT_TIMESTAMP",
       "comment": null,
       "is_identity": false,
       "attidentity": "",
@@ -8407,7 +8431,7 @@
       "name": "updated_at",
       "type": "timestamp with time zone",
       "nullable": false,
-      "default_expr": null,
+      "default_expr": "CURRENT_TIMESTAMP",
       "comment": null,
       "is_identity": false,
       "attidentity": "",
@@ -8456,7 +8480,7 @@
       "type": "integer",
       "nullable": false,
       "default_expr": "1",
-      "comment": "节点序号（同一 PI 内自增，便于追溯历次提交轮次）",
+      "comment": "节点序号（同一 PI 内自增，四方节点按 财务→法务→产品→总经理 顺序编号）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -8468,7 +8492,7 @@
       "type": "character varying(12)",
       "nullable": false,
       "default_expr": null,
-      "comment": "会签职能：finance 财务 / product 产品（由 M6-10 PI会签 when.signerFunction 决定）",
+      "comment": "会签职能：finance 财务 / legal 法务 / product 产品 / gm 总经理（四方并行，一次提交各生成一条待决节点）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -8480,7 +8504,7 @@
       "type": "bigint",
       "nullable": true,
       "default_expr": null,
-      "comment": "被指会签人 icap_user(id)（系统内账号；系统外会签为 NULL）",
+      "comment": "被指会签人 icap_user(id)：finance/legal/product 取 M5-04 台账指定账号，gm 取系统总经理角色账号（缺位沿升级链/治理层兜底）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -8492,7 +8516,7 @@
       "type": "jsonb",
       "nullable": true,
       "default_expr": null,
-      "comment": "系统外会签人快照（jsonb：{department, name, feishuAccount}）；非空时结论仅治理层/系统管理员依飞书回复代录",
+      "comment": "历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -8972,7 +8996,7 @@
       "type": "text",
       "nullable": true,
       "default_expr": null,
-      "comment": "M6-10「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL",
+      "comment": "M6-09「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -9914,6 +9938,42 @@
       "is_pk": false
     },
     {
+      "table_name": "quotation",
+      "ord": 37,
+      "name": "quote_no",
+      "type": "character varying(64)",
+      "nullable": true,
+      "default_expr": null,
+      "comment": "报价单编号（Quotation No.，格式 QUO-YYYYMMDD-XXXX，同一版本链可沿用并在单据标注 V 版本）",
+      "is_identity": false,
+      "attidentity": "",
+      "is_pk": false
+    },
+    {
+      "table_name": "quotation",
+      "ord": 38,
+      "name": "quote_date",
+      "type": "date",
+      "nullable": true,
+      "default_expr": null,
+      "comment": "报价日期（Quotation Date，YYYY-MM-DD，报价有效期起算日）",
+      "is_identity": false,
+      "attidentity": "",
+      "is_pk": false
+    },
+    {
+      "table_name": "quotation",
+      "ord": 39,
+      "name": "doc_profile",
+      "type": "jsonb",
+      "nullable": false,
+      "default_expr": "'{}'::jsonb",
+      "comment": "专业报价单单据资料快照 JSONB：卖方/买方抬头补充、原产国、装运港/目的港/运输方式/分批转运/保险、运保费、唛头、银行收款资料、对外备注及多行报价明细 items（对外单据不存内部成本/底价）",
+      "is_identity": false,
+      "attidentity": "",
+      "is_pk": false
+    },
+    {
       "table_name": "quotation_signer",
       "ord": 1,
       "name": "id",
@@ -10028,7 +10088,7 @@
       "type": "character varying(12)",
       "nullable": false,
       "default_expr": "'user'::character varying",
-      "comment": "会签人类别：user 系统内账号（下拉选择，取 user_id）/ external 系统外人员（手填部门+人名+飞书账号）",
+      "comment": "会签人账号形态：user 系统内账号（M5-04 登记后统一为此）；external 仅历史兼容位，新登记不再产生",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -10064,7 +10124,7 @@
       "type": "character varying(120)",
       "nullable": true,
       "default_expr": null,
-      "comment": "飞书账号 / open_id（表单选择姓名后自动带出关联账号 feishu_open_id，可修改或手填飞书号）",
+      "comment": "飞书账号 / open_id（用于投递「你有待会签，请登录处理」提醒，选姓名后自动带出关联账号，可修改或手填）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -10076,7 +10136,7 @@
       "type": "integer",
       "nullable": true,
       "default_expr": null,
-      "comment": "会签人员 person.id（M9-11 表单从 person 表选择，部门与姓名以其为准）",
+      "comment": "会签人员 person.id（M5-04 表单从 person 表选择，部门与姓名以其为准）",
       "is_identity": false,
       "attidentity": "",
       "is_pk": false
@@ -11933,6 +11993,11 @@
     },
     {
       "table_name": "approval_item",
+      "name": "chk_ai_approver_ids",
+      "definition": "CHECK ((jsonb_typeof(approver_person_ids) = 'array'::text))"
+    },
+    {
+      "table_name": "approval_item",
       "name": "chk_ai_bind_enforcer",
       "definition": "CHECK ((((kind)::text = 'delegation'::text) OR (enforcer_key IS NOT NULL)))"
     },
@@ -11980,6 +12045,16 @@
       "table_name": "approval_item",
       "name": "chk_ai_signer_person_ids",
       "definition": "CHECK ((jsonb_typeof(signer_person_ids) = 'array'::text))"
+    },
+    {
+      "table_name": "approval_item",
+      "name": "chk_ai_stage",
+      "definition": "CHECK (((stage IS NULL) OR ((stage)::text = ANY ((ARRAY['S1'::character varying, 'S2'::character varying, 'S3'::character varying, 'S4'::character varying, 'S5'::character varying, 'S6'::character varying, 'S7'::character varying, 'S8'::character varying, 'LOST'::character varying, 'GOV'::character varying])::text[]))))"
+    },
+    {
+      "table_name": "approval_item",
+      "name": "chk_ai_stage_plain",
+      "definition": "CHECK ((((kind)::text = 'delegation'::text) OR (stage IS NOT NULL)))"
     },
     {
       "table_name": "approval_node",
@@ -12434,7 +12509,7 @@
     {
       "table_name": "pi_countersign_node",
       "name": "chk_pi_cs_node_fn",
-      "definition": "CHECK (((signer_function)::text = ANY ((ARRAY['finance'::character varying, 'product'::character varying])::text[])))"
+      "definition": "CHECK (((signer_function)::text = ANY ((ARRAY['finance'::character varying, 'legal'::character varying, 'product'::character varying, 'gm'::character varying])::text[])))"
     },
     {
       "table_name": "pi_countersign_node",
@@ -13054,6 +13129,11 @@
       "table_name": "approval_node",
       "name": "approval_node_pkey",
       "definition": "CREATE UNIQUE INDEX approval_node_pkey ON public.approval_node USING btree (id)"
+    },
+    {
+      "table_name": "approval_node",
+      "name": "idx_an_countersign_assignee",
+      "definition": "CREATE INDEX idx_an_countersign_assignee ON public.approval_node USING btree (org_id, assignee_user_id, status) WHERE ((node_kind)::text = 'countersign'::text)"
     },
     {
       "table_name": "approval_node",
@@ -13687,6 +13767,11 @@
     },
     {
       "table_name": "pi_countersign_node",
+      "name": "idx_pi_cs_assignee",
+      "definition": "CREATE INDEX idx_pi_cs_assignee ON public.pi_countersign_node USING btree (org_id, assignee_user_id, status)"
+    },
+    {
+      "table_name": "pi_countersign_node",
       "name": "idx_pi_cs_node_assignee",
       "definition": "CREATE INDEX idx_pi_cs_node_assignee ON public.pi_countersign_node USING btree (org_id, assignee_user_id, status) WHERE ((status)::text = 'pending'::text)"
     },
@@ -13697,8 +13782,8 @@
     },
     {
       "table_name": "pi_countersign_node",
-      "name": "uq_pi_cs_node_pending",
-      "definition": "CREATE UNIQUE INDEX uq_pi_cs_node_pending ON public.pi_countersign_node USING btree (org_id, pi_id) WHERE ((status)::text = 'pending'::text)"
+      "name": "uq_pi_cs_node_pending_fn",
+      "definition": "CREATE UNIQUE INDEX uq_pi_cs_node_pending_fn ON public.pi_countersign_node USING btree (org_id, pi_id, signer_function) WHERE ((status)::text = 'pending'::text)"
     },
     {
       "table_name": "pi_record",
@@ -13729,6 +13814,11 @@
       "table_name": "quotation",
       "name": "idx_quot_pending",
       "definition": "CREATE INDEX idx_quot_pending ON public.quotation USING btree (org_id, status, created_at) WHERE (((status)::text = 'pending_review'::text) AND (deleted_at IS NULL))"
+    },
+    {
+      "table_name": "quotation",
+      "name": "idx_quot_quote_no",
+      "definition": "CREATE INDEX idx_quot_quote_no ON public.quotation USING btree (org_id, quote_no) WHERE ((quote_no IS NOT NULL) AND (deleted_at IS NULL))"
     },
     {
       "table_name": "quotation",

@@ -1,4 +1,4 @@
-// 审批与委托规则（M6-10）纯逻辑单测：类型值域 / 添加校验 / 委托登记校验 / 状态与委托状态列推导。
+// 审批与委托规则（M6-09）纯逻辑单测：类型值域 / 添加校验 / 委托登记校验 / 状态与委托状态列推导。
 import { describe, expect, it } from 'vitest';
 import { approvalDelegText, delegationState, isApprovalKind, parseUntilDate, validateApprovalItem } from './approval.js';
 

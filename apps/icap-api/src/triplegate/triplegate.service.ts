@@ -23,6 +23,9 @@ import {
   strongKeys,
   normalizeCompanyName,
   normalizeEmail,
+  buildInitialVerifyState,
+  mergeVerifyEntry,
+  normalizeVerifyState,
   scoreIdentitySimilarity,
   subjectSimilarity,
   type Scope,
@@ -165,7 +168,7 @@ export class TripgateService {
         country: analysis.countries[0] ?? null,
         website: inferWebsite(analysis.identity.domain),
       });
-      if (customerId) await this.ensureContact(customerId, analysis.identity, raw.channel);
+      if (customerId) await this.ensureContact(customerId, analysis.identity, raw.channel, raw.id);
     }
 
     // 同单判定（M6-02）：查重归一命中客户 + 主题近似达线 → 复用既有询盘（inquiry_raw 仅追加，不回写归并指针）
@@ -405,7 +408,7 @@ export class TripgateService {
       website: inferWebsite(analysis.identity.domain),
     });
     if (!customerId) return { customerId: null, reused: false };
-    await this.ensureContact(customerId, analysis.identity, channel);
+    await this.ensureContact(customerId, analysis.identity, channel, rawId);
     return { customerId, reused: dedup.matchedCustomerId != null && Number(dedup.matchedCustomerId) === customerId };
   }
 
@@ -430,15 +433,55 @@ export class TripgateService {
     return resolved.customerId;
   }
 
-  private async ensureContact(customerId: number, identity: IdentitySignals, channel: string): Promise<void> {
+  /** 采集/三道关只记录联系方式，初始一律 unverified（不把进库当验证）；
+   *  若该联系人已存在且本次是 email 通道的新客户来信（From 地址），属真实互动回流 → 回流 email=valid(method=reply)。 */
+  private async ensureContact(customerId: number, identity: IdentitySignals, channel: string, rawId?: number): Promise<void> {
     if (!identity.email) return;
-    await appPool.query(
+    const nowIso = new Date().toISOString();
+    const vs = buildInitialVerifyState({ email: identity.email, phone: identity.phone ?? null }, channel, nowIso);
+    const { rows } = await appPool.query(
       `INSERT INTO contact (org_id, customer_id, email, phone, source_channel, verify_state)
        VALUES ($1,$2,$3,$4,$5,$6::jsonb)
        ON CONFLICT (org_id, customer_id, lower(email)) WHERE deleted_at IS NULL AND email IS NOT NULL
-       DO NOTHING`,
-      [ORG_ID, customerId, identity.email, identity.phone ?? null, channel, JSON.stringify({ email: { status: 'unverified', source: channel, time: new Date().toISOString() } })],
+       DO NOTHING RETURNING id`,
+      [ORG_ID, customerId, identity.email, identity.phone ?? null, channel, JSON.stringify(vs)],
     );
+    if (rows.length > 0 || channel !== 'email' || rawId == null) return;
+
+    // 同一 inquiry_raw 重跑（尚未落 inquiry 前的重复触发除外）不重复刷新验证时间；若已落 inquiry 则非新互动。
+    const { rows: ingested } = await appPool.query(
+      `SELECT 1 FROM inquiry WHERE org_id=$1 AND raw_id=$2 LIMIT 1`,
+      [ORG_ID, rawId],
+    );
+    if (ingested.length > 0) return;
+
+    let changed: { id: number; from: string } | null = null;
+    await tx(async (q) => {
+      const cur = await q(
+        `SELECT id, verify_state FROM contact WHERE org_id=$1 AND customer_id=$2 AND lower(email)=lower($3) AND deleted_at IS NULL LIMIT 1 FOR UPDATE`,
+        [ORG_ID, customerId, identity.email],
+      );
+      const row = cur.rows[0] as { id: number; verify_state: unknown } | undefined;
+      if (!row) return;
+      const prev = normalizeVerifyState(row.verify_state).email;
+      if (prev?.status === 'valid') return;
+      const next = mergeVerifyEntry(
+        row.verify_state,
+        'email',
+        { status: 'valid', method: 'reply', source: channel, note: '客户来信回复回流（From 地址真实来信）' },
+        nowIso,
+      );
+      await q(`UPDATE contact SET verify_state=$2::jsonb WHERE id=$1`, [Number(row.id), JSON.stringify(next)]);
+      changed = { id: Number(row.id), from: prev?.status ?? 'unverified' };
+    });
+    if (changed) {
+      const info = changed as { id: number; from: string };
+      await appPool.query(
+        `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
+         VALUES ($1,$2,'agent',NULL,'contact_verify_reply','triplegate.contact','allow',$3,$4::jsonb)`,
+        [ORG_ID, randomUUID(), String(info.id), JSON.stringify({ customerId, contactId: info.id, fieldKey: 'email', fromStatus: info.from, toStatus: 'valid', method: 'reply', rawId })],
+      ).catch((e) => this.logger.warn(JSON.stringify({ event: 'audit_skip', error: (e as Error).message })));
+    }
   }
 
   /** 落 inquiry：同 external_ref 命中软删 → 复活；命中 active → 复用（不新建重复）；
@@ -562,7 +605,7 @@ export class TripgateService {
     };
   }
 
-  /** 人工队列入队（due 按工作日历）。M6-10 台账：inquiry.adjudicate 停用 → 自动路径不再产生复核待办（只告警留痕）。 */
+  /** 人工队列入队（due 按工作日历）。M6-09 台账：inquiry.adjudicate 停用 → 自动路径不再产生复核待办（只告警留痕）。 */
   private async enqueueReview(refId: number, tri: TriageResult): Promise<void> {
     if (this.registry && (await this.registry.actionFor('inquiry.adjudicate')) === 'skip') {
       this.logger.warn(
@@ -606,7 +649,7 @@ export class TripgateService {
    * - gates：可同时更正三道关各自的当前结论（过滤/识别/查重），原结论记入 adjudication.gates.from。
    * - 已分派线索一律不能改判（含提交上级判定）：改判只针对未分派线索，避免改动已进入销售转化的结论；
    *   例外：仍挂着未闭环人工判断队列项（转人工·待审核）时结论本就未定，必须允许人工判别。
-   * - 已进入转化流程（S3+）不允许改废单，应走「丢单」（funnel event）。
+   * - 已进入转化流程（S3+）不允许改废单，应走「输单」（funnel event）。
    * - 未过三道关（无关联询盘）的原始件：只支持人工直接放行入有效询盘（不重跑三道关），见 releaseUnprocessedRaw。
    */
   async adjudicate(input: {
@@ -708,12 +751,12 @@ export class TripgateService {
     const traceId = randomUUID();
     const reason = input.reason.trim();
     const isEscalate = input.to === 'escalate';
-    // M6-10 台账：escalation.chain 停用 → 提前拒收「提交上级」，避免先写 manualTransfer 留痕再被工作台 400 拒掉
+    // M6-09 台账：escalation.chain 停用 → 提前拒收「提交上级」，避免先写 manualTransfer 留痕再被工作台 400 拒掉
     if (isEscalate && this.registry && (await this.registry.actionFor('escalation.chain')) === 'skip') {
       this.logger.warn(
         JSON.stringify({ event: 'workbench_escalate_gate_skipped', by: input.actorUserId, refType: 'inquiry', refId: inq.id, enforcerKey: 'escalation.chain' }),
       );
-      throw new BadRequestException('「提交上级」环节已在审批台账（M6-10）停用，本次不受理提交上级，请按本人权限直接下结论');
+      throw new BadRequestException('「提交上级」环节已在审批台账（M6-09）停用，本次不受理提交上级，请按本人权限直接下结论');
     }
     // 转人工（to=review）属「待审核判断」，不算人工判断结论：只写 manualTransfer 留痕，不写 adjudication，
     //   否则列表会把「转人工」误显示成「改判」。人工判断（active / rejected）才写 adjudication。
@@ -1162,15 +1205,18 @@ export class TripgateService {
    *  - review_mode/reviewer：审核方式三态——pending=转人工（待审核判断，存在未闭环人工判断队列项）/
    *    manual=改判（人工已判断，inquiry.triage.adjudication 为权威信号）/ ai=AI 判定；reviewer 为处理人留痕，
    *    transfer_by 为转人工 / 提交上级的发起人（两者都不算改判）。
-   *  - assigner：未分派（无归属人）=「未分派」；自主领取（owner_source=claim）=「认领」；
+   *  - assigner：公海（权威归属不在私海）一律「未分派」；私海内未落到人=「未分派」；自主领取（owner_source=claim）=「认领」；
    *    人工分派 / 改派（ownership.actor_user_id 有值，如销售部主管 / 经理）= 操作人姓名；其余（自动分派 / 回收 / 继承）=「AI」；
-   *  - owner_name：归属人显示姓名而非 person 编号（person 为 HR 只读主数据）。
+   *  - owner_name：归属人显示姓名而非 person 编号（person 为 HR 只读主数据）；
+   *    海别是归属的权威口径（ownership.sea），公海线索没有归属人，即使 inquiry.owner_person_id 投影有
+   *    历史残留（释放 / 演示数据未同步）也不得带出，否则列表会把公海线索显示成已分派。
    *  - sea / assign_note / manual_assignable：AI 分派结论与「手动分派」可见性——未分派且 AI 未落到人
    *    （公海兜底 / 无任何归属记录）时才允许人工指定归属销售，已分派线索不显示（不夺单）。
    *  - subject：原始件主题（inquiry_raw.raw_subject），列表直接展示便于按内容识别。
-   *  - assigned_at：分派时间（当前归属记录最近一次写入时刻，M3 线索列表末列用；无归属记录为空）。
-   *  - current_status：当前状态（结果值，与阶段名一一对应，如 S5已二次跟进 / S4背调未通过 / S8已丢单）；
-   *    派生口径在 domain resolveFunnelStatus，本层只负责把三道关状态、归属人、最新背调报告与丢单前阶段取齐。
+   *  - assigned_at：分派时间（私海归属记录最近一次写入时刻，M3 线索列表末列用）；公海无归属人故为空，
+   *    不拿释放时刻冒充分派时刻。
+   *  - current_status：当前状态（结果值，与阶段名一一对应，如 S5已二次跟进 / S4背调未通过 / S8已输单）；
+   *    派生口径在 domain resolveFunnelStatus，本层只负责把三道关状态、归属人、最新背调报告与输单前阶段取齐。
    * mine=true：只返回「本人有权查看」的询盘（M3 转化漏斗线索列表用）——按 inquiry:view 的授予范围并按职级收紧：
    *   company 全量 / department 归属人同部门 / team 本人及全部下级 / self 仅本人；
    *   公海线索（无归属人）全员可见，一并列出（认领仍在 M3-02 分派与公海页操作）。缺省（不传 mine）保持全量，M2 市场部视图不受影响。
@@ -1228,9 +1274,9 @@ export class TripgateService {
     //   缺省仍只列有效询盘（M3 线索列表 / M6 分派规则页口径不变）。
     const statusCond = filter.includeReview ? `i.status IN ('active','review')` : `i.status='active'`;
     let where = `i.org_id=$1 AND i.deleted_at IS NULL`;
-    // wonReady：只列「可赢单集」——S6已报价 / S7已寄样（活跃）+ S8已丢单（funnel_stage=lost 且末条事件 from_stage=S8，可唤醒）。
-    //   与页面 M3-07 赢单/丢单操作用途对齐；S8已成交（终态）与 S5及更早、废单（from_stage≠S8 的 lost）不在此列。
-    //   lost 行的 inquiry.status 不因标记丢单而改变（跃迁只重投影 funnel_stage），故统一按 funnel_stage + le.from_stage 命中。
+    // wonReady：只列「可赢单集」——S6已报价 / S7已寄样（活跃）+ S8已输单（funnel_stage=lost 且末条事件 from_stage=S8，可唤醒）。
+    //   与页面 M3-07 赢单/输单操作用途对齐；S8已成交（终态）与 S5及更早、废单（from_stage≠S8 的 lost）不在此列。
+    //   lost 行的 inquiry.status 不因标记输单而改变（跃迁只重投影 funnel_stage），故统一按 funnel_stage + le.from_stage 命中。
     if (filter.wonReady) {
       where += ` AND ((i.funnel_stage IN ('S6','S7') AND i.status='active') OR (i.funnel_stage='lost' AND le.from_stage='S8'))`;
     } else {
@@ -1258,7 +1304,7 @@ export class TripgateService {
       `SELECT i.id, i.raw_id, i.channel, i.external_ref, i.customer_id, i.score, i.level, i.funnel_stage, i.funnel_sub_stage,
               i.owner_person_id, i.sla_due_at, i.created_at, i.stage_entered_at, i.status,
               r.raw_subject                                               AS subject,
-              -- 当前状态（结果值）派生所需：丢单前阶段 + 最新背调报告结论
+              -- 当前状态（结果值）派生所需：输单前阶段 + 最新背调报告结论
               le.from_stage                                               AS lost_from_stage,
               br.review_status                                            AS diligence_review_status,
               br.redline                                                  AS diligence_redline,
@@ -1274,27 +1320,34 @@ export class TripgateService {
                    WHEN i.triage ? 'adjudication' THEN COALESCE(adj.display_name, '人工')
                    ELSE 'AI' END                                        AS reviewer,
               mt.display_name                                            AS transfer_by,
+              -- 分派人 / 分派时间 / 归属人三列统一以海别为纲：公海线索没有归属人（详见方法头注释）；
+              -- o.in_private 无归属记录时为 NULL，IS NOT TRUE 一并归入公海分支。
               CASE
+                WHEN o.in_private IS NOT TRUE THEN '未分派'
                 WHEN i.owner_person_id IS NULL THEN '未分派'
                 WHEN o.owner_source = 'claim' THEN '认领'
                 WHEN au.display_name IS NOT NULL THEN au.display_name
                 ELSE 'AI'
               END                                                          AS assigner,
-              -- 分派时间：归属记录最近一次写入时刻（分派 / 改派 / 认领 / 回收均会刷新）；无归属记录时为空
-              o.updated_at                                               AS assigned_at,
+              -- 分派时间：私海归属记录最近一次写入时刻（分派 / 改派 / 认领会刷新）；公海无归属人故为空
+              CASE WHEN o.in_private THEN o.updated_at END                 AS assigned_at,
               o.owner_source,
               o.sea                                                      AS sea,
               o.note                                                     AS assign_note,
               -- 手动分派可见性：有效且未分派且 AI 未落到人（公海兜底 / 无任何归属记录：分派异常、撞单待仲裁）；
               -- 「转人工·待审核判断」（status=review）不在此列，结论未出不得分派
               (i.status='active' AND i.owner_person_id IS NULL AND (o.sea IS NULL OR o.sea = 'public')) AS manual_assignable,
-              COALESCE(ow.real_name, '未分配')                            AS owner_name,
+              -- 归属人只在私海行带出；公海行恒为「未分配」（inquiry.owner_person_id 只是可漂移的投影列）
+              CASE WHEN o.in_private THEN COALESCE(ow.real_name, '未分配') ELSE '未分配' END AS owner_name,
               -- 最新一版报价单产品类型（standard / non_standard）：M2-01 / M3-01「标品/非标」列；无报价单则 NULL
               qp.quotation_product_type
          FROM inquiry i
          LEFT JOIN LATERAL (
            -- owner_person_id 存 person 编号；同一客户的询盘共享一条归属记录（客户级为权威）
-           SELECT o2.owner_source, o2.actor_user_id, o2.sea, o2.note, o2.updated_at FROM ownership o2
+           -- in_private：海别是否私海（权威判定）；无归属记录时本列为 NULL，与 sea IS NULL 同义（都按公海处理）
+           SELECT o2.owner_source, o2.actor_user_id, o2.sea, o2.note, o2.updated_at,
+                  (o2.sea = 'private') AS in_private
+             FROM ownership o2
             WHERE o2.org_id=i.org_id AND o2.deleted_at IS NULL
               AND ((i.customer_id IS NOT NULL AND o2.entity_type='customer' AND o2.entity_id=i.customer_id)
                 OR (i.customer_id IS NULL     AND o2.entity_type='inquiry'  AND o2.entity_id=i.id))
@@ -1321,7 +1374,7 @@ export class TripgateService {
                 AND rq.queue_type IN ('low_confidence_triage','dedup_review','missing_elements','level_fix','reject_appeal','region_review','escalate_leader','escalate_admin')
            ) AS open_review
          ) rv ON true
-         -- 末条漏斗事件：丢单时用它的 from_stage 拼「S?已丢单」（如 S5已丢单 / S8已丢单）
+         -- 末条漏斗事件：输单时用它的 from_stage 拼「S?已输单」（如 S5已输单 / S8已输单）
          LEFT JOIN LATERAL (
            SELECT fe.from_stage FROM funnel_event fe
             WHERE fe.org_id=i.org_id AND fe.inquiry_id=i.id

@@ -80,7 +80,7 @@ export const FIELD_LABELS: Record<string, string> = {
   manager_name: '直属上级姓名',
   delegated_confirmer_id: '受托确认人编号（派生快照）',
   delegated_confirmer_name: '受托确认人',
-  // 委托字段（M6-10 委托行与旧表归档共用）：一行＝某事项上一次「委托人 → 受托人」授权
+  // 委托字段（M6-09 委托行与旧表归档共用）：一行＝某事项上一次「委托人 → 受托人」授权
   matter: '委托事项',
   delegator_id: '委托人编号',
   delegator_name: '委托人',
@@ -91,7 +91,7 @@ export const FIELD_LABELS: Record<string, string> = {
   until_date: '有效期（日）',
   until_text: '有效期至',
   created_by_name: '登记人',
-  // 审批与委托规则（M6-10）：approval_item 台账行与详情弹窗字段
+  // 审批与委托规则（M6-09）：approval_item 台账行与详情弹窗字段
   kind_cn: '事项类型',
   trigger_desc: '触发场景',
   chain_desc: '审批链',
@@ -193,7 +193,7 @@ export const FIELD_LABELS: Record<string, string> = {
   funnel_sub_stage: '跟进环节',
   // 当前状态（结果值）：与阶段名一一对应，后端已派生为中文，列表直接展示
   current_status: '当前状态',
-  lost_from_stage: '丢单前阶段',
+  lost_from_stage: '输单前阶段',
   diligence_review_status: '背调审核状态',
   diligence_redline: '背调红线命中',
   // M3 背调工作台：后端已派生中文背调状态（待确认 / 已背调 / 背调不通过 / 上级审核中 / 已改判 / 红线待处理），页面不直出 review_status 码值
@@ -458,7 +458,11 @@ export const FIELD_LABELS: Record<string, string> = {
   contact_id: '联系人编号',
   consent_state: '许可状态',
   decision_role: '采购角色',
-  verify_state: '验核状态',
+  verify_state: '联系方式验证状态',
+  verifiedAt: '验证时间',
+  updatedBy: '操作人',
+  wa: 'WhatsApp',
+  method: '验证方式',
   payment_type: '付款方式',
   payment_risk: '付款风险',
   deep_diligence: '深度背调',
@@ -593,7 +597,7 @@ export const FIELD_LABELS: Record<string, string> = {
   stats: '统计概览',
   user: '账号',
   reasons: '拦截原因',
-  // 风控闸门列表 + 修改弹窗（M6-08）
+  // 风控闸门列表 + 修改弹窗（M6-07）
   item: '闸门项目',
   threshold: '闸门阈值',
   hardRule: '是否硬规则',
@@ -643,7 +647,7 @@ export const FIELD_LABELS: Record<string, string> = {
   dealCycle: '成交周期',
   touchCoverage: '触达覆盖率',
   firstResponse: '首响表现',
-  lostCount: '丢单数',
+  lostCount: '输单数',
   owned: '本人归属',
   unclaimed: '未认领',
   responded: '已响应',
@@ -716,7 +720,7 @@ export const FIELD_LABELS: Record<string, string> = {
 /** 漏斗阶段码值（询盘当前阶段与事件原/新阶段共用）。 */
 const FUNNEL_STAGES: Record<string, string> = {
   S1: 'S1 询盘采集', S2: 'S2 询盘审核', S3: 'S3 线索分派', S4: 'S4 背调',
-  S5: 'S5 商机跟进', S6: 'S6 报价', S7: 'S7 寄样', S8: 'S8 赢单', lost: '已丢单',
+  S5: 'S5 商机跟进', S6: 'S6 报价', S7: 'S7 寄样', S8: 'S8 赢单', lost: '已输单',
 };
 
 /** S5 商机跟进的跟进环节码值（询盘投影与事件原/新跟进环节共用）。 */
@@ -887,12 +891,12 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   handlerRoles: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   handler_roles: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   targetRoute: MENU_ROUTE_LABELS,
   target_route: MENU_ROUTE_LABELS,
@@ -955,17 +959,17 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   role: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   role_code: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   roles: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   concurrentRoles: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
@@ -1032,7 +1036,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   verdict: { pass_disclaimer: '放行（附免责）', block_manual: '阻断转人工', manual_confirm: '需人工确认', not_applicable: '不适用' },
   event_type: {
     created: '创建', qualified: '合格', assigned: '分派', diligenced: '背调完成', first_response: '首响',
-    quoted: '报价', sampled: '寄样', won: '赢单', lost: '丢单', revived: '唤醒', reconciled: '对账修复',
+    quoted: '报价', sampled: '寄样', won: '赢单', lost: '输单', revived: '唤醒', reconciled: '对账修复',
     in: '入库', move: '阶段推进', flag: '人工标记', revert: '阶段回退', skip: '跳级推进', revive: '恢复跟进',
     auto: '系统自动', manual: '人工操作',
     // 状态机跃迁类型（classifyTransition / classifySubTransition / classifyReturn 写入，事件时间轴「事件类型」列）
@@ -1045,7 +1049,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     cross_border_export: '跨境数据导出', ferry_dlq_requeue: '死信重投', customer_merge: '客户合并',
     knowledge_edit: '知识条目修改', snapshot_rollback: '快照回滚', toolbox: '外贸工具箱调用',
     inquiry_flag: '人工标记', stage_move: '阶段推进', feishu: '飞书通知',
-    // 护栏 / 风控闸门 / 快照（M6-08 / M9-05）
+    // 护栏 / 风控闸门 / 快照（M6-07 / M9-05）
     inbound_scan: '入站注入安全检测', outbound_scan: '出境数据防泄漏扫描', authorize: '动作授权判定',
     policy_save: '保存动作策略', risk_gate_save: '保存闸门阈值',
     risk_gate_change_propose: '提交闸门变更申请', risk_gate_change_approve: '审批闸门变更',
@@ -1059,7 +1063,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   required_role: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   assigned_role: {
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
@@ -1107,7 +1111,8 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   // 许可 / 联系人
   state: { granted: '已许可', withdrawn: '已撤回', unknown: '未登记', revoked: '已退订', pending: '待确认' },
   consent_state: { granted: '已许可', withdrawn: '已撤回', unknown: '未登记', revoked: '已退订', pending: '待确认' },
-  verify_state: { verified: '已验证', pending: '待验证', unverified: '未验证' },
+  verify_state: { verified: '已验证', pending: '待验证', unverified: '未验证', reachable: '渠道可达', valid: '有效', invalid: '失效' },
+  method: { intake: '采集初始记录', delivery: '渠道送达回执', reply: '客户回复', bounce: '退信/通道失败', manual: '人工核验', legacy_import: '历史数据归档' },
   decision_role: { economic_buyer: '经济买家', technical_buyer: '技术买家', user_buyer: '使用买家', decision_maker: '决策人' },
   lawful_basis: LAWFUL_BASES_CN,
   lawfulBasis: LAWFUL_BASES_CN,
@@ -1200,7 +1205,7 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
     commit_requires_review: '承诺类强制审定', default: '默认阈值', 'peak-season': '旺季从严阈值',
     owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
     sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-    ops_supervisor: '运营主管', ops_specialist: '运营专员',
+    ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
   },
   type: {
     product: '产品规格', cert: '认证合规', faq: '常见问答', tariff: '关税', value_point: '价值主张',
@@ -1274,9 +1279,10 @@ export const FIELD_VALUE_LABELS: Record<string, Record<string, string>> = {
   status: {
     active: '生效中', inactive: '未启用', disabled: '已停用', resigned: '已离职', pending: '待处理',
     draft: '草稿', approved: '已批准', rejected: '已驳回', sent: '已发送', voided: '已作废',
-    overridden: '已改判', lost: '已丢单', won: '已赢单', closed: '已关闭', open: '未关闭',
+    overridden: '已改判', lost: '已输单', won: '已赢单', closed: '已关闭', open: '未关闭',
     done: '已完成', failed: '失败', success: '成功', running: '执行中', queued: '排队中',
     paused: '已暂停', completed: '已完成', verified: '已验证', unverified: '未验证',
+    reachable: '渠道可达', valid: '有效', invalid: '失效',
     withdrawn: '已撤回', breached: '已越权', expired: '已过期', review: '待人工复核',
     received: '已接收', degraded: '降级发送', dead: '死信（DLQ）', dispatched: '已投递',
     warn: '告警',
@@ -1309,7 +1315,7 @@ export const VALUE_LABELS: Record<string, string> = {
   unclear: '未明确', missing: '缺失', complete: '完整',
   clear: '未命中', none: '无命中',
   blocked: '已拦截', granted: '已授权', resigned: '已离职', disabled: '已停用', active: '生效中',
-  inactive: '未启用', voided: '已作废', overridden: '已改判', won: '已赢单', lost: '已丢单',
+  inactive: '未启用', voided: '已作废', overridden: '已改判', won: '已赢单', lost: '已输单',
   clean: '未见噪声', spam: '垃圾', phishing: '钓鱼', price_fishing: '套价', freight: '货代',
   excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户',
   blue: '蓝', passed: '已通过', rejected: '已驳回', approved: '已批准',
@@ -1337,7 +1343,7 @@ const DIMENSION_LABELS: Record<string, string> = {
   ...COUNTRY_LABELS,
   pending: '待处理', running: '执行中', success: '成功', failed: '失败', dead: '死信',
   blocked: '已拦截', allowed: '已放行', archived: '已归档',
-  won: '赢单', lost: '丢单', phishing: '钓鱼', spam: '垃圾', price_fishing: '套价', freight: '货代',
+  won: '赢单', lost: '输单', phishing: '钓鱼', spam: '垃圾', price_fishing: '套价', freight: '货代',
   excluded_country: '剔除国家', outside_target: '非目标国', blacklisted: '拉黑客户', region_review: '非目标国复核',
   valid_inquiry: '有效询盘', low_confidence: '低置信分级', spam_price_fishing: '垃圾/套价',
   new: '新客户建档', merge: '合并既有客户', unknown: '未判定', other: '其他', unassigned: '未归属',

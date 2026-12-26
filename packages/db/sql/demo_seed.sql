@@ -23,6 +23,14 @@ UPDATE icap_user_role SET granted_by = NULL WHERE granted_by IS NOT NULL;
 DELETE FROM icap_user_role
  WHERE user_id IN (SELECT id FROM icap_user WHERE person_id IS NOT NULL);
 DELETE FROM icap_user WHERE person_id IS NOT NULL;
+-- 0.1.1 自检残留账号清理：自检脚本经注册接口创建的临时账号（crud_* / wp16-* / m909-* 等）person_id 为空，
+--       不会被 0.1 覆盖；留在库里会让「按角色取一个账号」的取样语句（无 ORDER BY）抓到口令非 Demo@2026
+--       的临时号而复跑 401。仅保留 bootstrap 超管 admin01 与演示 gm 账号 demo（无 person，手写演示号）。
+--       icap_user_role / icap_session / icap_password_reset / icap_password_history / icap_user_closure
+--       对 user_id 均为 ON DELETE CASCADE，一次删除即回收（非级联的 granted_by/updated_by 已在 0.0 摘除，
+--       manager_user_id / delegated_confirmer_id 经核实在残留号上全为 NULL）。
+DELETE FROM icap_user
+ WHERE person_id IS NULL AND username NOT IN ('demo', 'admin01');
 -- 0.2 历史遗留孤儿角色授予（对应用户已不存在）
 DELETE FROM icap_user_role
  WHERE user_id NOT IN (SELECT id FROM icap_user);
@@ -42,7 +50,7 @@ DELETE FROM sample_record;
 DELETE FROM background_report;
 DELETE FROM consent_record;
 DELETE FROM send_exception;   -- 0063 起退役归档只读，不再灌数据
-DELETE FROM event_delegation; -- 0071 起退役（已并入 M6-10 台账），归档只读，不再灌数据
+DELETE FROM event_delegation; -- 0071 起退役（已并入 M6-09 台账），归档只读，不再灌数据
 -- 台账非内置行引用 icap_user，重建账号前先清全部委托行（内置审批/会签行由迁移维护，不动）
 DELETE FROM approval_item WHERE kind = 'delegation';
 DELETE FROM ownership;
@@ -71,18 +79,28 @@ SELECT p.id, p.username, p.real_name, lower(p.username) || '@icap.demo', :'demo_
   FROM person p
  ORDER BY p.id;
 
--- 1.1 报价会签人指定（migration 0059 的守卫需 icap_user 已存在，而本脚本重建 icap_user 会换新 id，
+-- 1.1 会签人指定（M5-04 会签人管理，migration 0080 已纳入系统内）：本脚本重建 icap_user 会换新 id，
 --     故先清空 quotation_signer 旧行再按新 id 重种，避免会签节点 assignee 指向已失效旧 id）：
 --     finance 对所有报价必签、product 仅非标加签；缺指定账号运行时升级 sales_manager→ gm→ owner 并告警。
+--     被指定的账号同步授予 signer 角色（与 M5-04 登记时 #ensureSignerAccount 同口径），
+--     使其登录后可在 M1-04 会签工作台直接处理本人待会签节点。
+--     冲突仲裁谓词须与唯一索引 uq_qsig_legacy_target 的 WHERE 完全一致（0076_signer_registry 拆索引后
+--     多了 `person_id IS NULL`），否则 ON CONFLICT 推断不到索引直接报错。
 DELETE FROM quotation_signer WHERE org_id = 1;
 INSERT INTO quotation_signer (org_id, "function", user_id, note)
 SELECT 1, 'finance', u.id, '演示：财务会签人'
   FROM icap_user u WHERE u.org_id = 1 AND u.username = 'wangwu' AND u.deleted_at IS NULL
-ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL DO NOTHING;
+ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL AND person_id IS NULL DO NOTHING;
 INSERT INTO quotation_signer (org_id, "function", user_id, note)
 SELECT 1, 'product', u.id, '演示：产品会签人（非标加签）'
   FROM icap_user u WHERE u.org_id = 1 AND u.username = 'hushisan' AND u.deleted_at IS NULL
-ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL DO NOTHING;
+ON CONFLICT (org_id, "function", COALESCE(user_id::text, 'ext:' || lower(feishu_account))) WHERE deleted_at IS NULL AND person_id IS NULL DO NOTHING;
+-- 1.1.1 signer 角色授予（仅当前已被指为启用会签人的账号；主角色保留，与 M5-04 开通行为一致）
+INSERT INTO icap_user_role (org_id, user_id, role_code)
+SELECT DISTINCT s.org_id, s.user_id, 'signer'
+  FROM quotation_signer s
+ WHERE s.org_id = 1 AND s.deleted_at IS NULL AND s.enabled AND s.user_id IS NOT NULL
+ON CONFLICT (org_id, user_id, role_code) DO NOTHING;
 
 -- 1.2 上级闭包：manager_user_id = super_id 对应 person 的 icap_user.id
 UPDATE icap_user u
@@ -750,7 +768,7 @@ SELECT 1, i.id, 'S' || (g - 1), 'S' || g,
           FROM inquiry WHERE funnel_stage ~ '^S[2-8]$' AND deleted_at IS NULL) i
  CROSS JOIN LATERAL generate_series(2, CASE WHEN i.funnel_stage = 'S8' THEN i.num - 1 ELSE i.num END) AS g;
 
--- 8.3 终局事件（赢单 / 丢单）
+-- 8.3 终局事件（赢单 / 输单）
 INSERT INTO funnel_event (org_id, inquiry_id, from_stage, to_stage, event_type, actor_user_id, reason, created_at)
 SELECT 1, i.id, 'S7', 'S8', 'won',
        (SELECT u.id FROM icap_user u WHERE u.person_id = i.owner_person_id),
@@ -759,7 +777,7 @@ SELECT 1, i.id, 'S7', 'S8', 'won',
  UNION ALL
 SELECT 1, i.id, 'S1', 'lost', 'lost',
        (SELECT u.id FROM icap_user u WHERE u.person_id = i.owner_person_id),
-       '判定为垃圾/低质询盘，丢单关闭', i.stage_entered_at
+       '判定为垃圾/低质询盘，输单关闭', i.stage_entered_at
   FROM inquiry i WHERE i.funnel_stage = 'lost' AND i.deleted_at IS NULL;
 
 -- 8.4 人工干预样例（flag / revert / skip / revive / manual）
@@ -1394,7 +1412,7 @@ SELECT 1, c.id,
   JOIN customer c ON c.dedup_key = lower(v.cname || '|' || c.country);
 
 -- =============================================================================
--- 22. 委托登记（M6-10 台账 approval_item：越归属发件例外 / 成交确认受托）
+-- 22. 委托登记（M6-09 台账 approval_item：越归属发件例外 / 成交确认受托）
 --     0071 起本表是发件放行与成交兜底确认的唯一事实源，委托行锚定内置行
 --     enforcer_key='send.override' / 'won.confirm'；旧表 event_delegation 退役归档只读，
 --     icap_user.delegated_confirmer_id 为 won.confirm 委托行联动写回的派生快照。
@@ -1427,7 +1445,7 @@ VALUES
 INSERT INTO approval_item (org_id, kind, name, target_item_id, delegator_id, delegatee_id,
   reason, until_at, enabled, builtin, note, created_by, created_at, updated_at)
 SELECT 1, 'delegation', t.name, t.id, o.id, g.id,
-       '老板无上级，成交凭证兜底确认人预先指定为总经理', now() - interval '2 days', NULL, true, false, '演示委托（0071 并台账，取代原事件委托 deal_confirm）', a.id,
+       '老板无上级，成交凭证兜底确认人预先指定为总经理', NULL, true, false, '演示委托（0071 并台账，取代原事件委托 deal_confirm）', a.id,
        now() - interval '2 days', now() - interval '2 days'
   FROM approval_item t
  CROSS JOIN LATERAL (SELECT id FROM icap_user WHERE deleted_at IS NULL
@@ -1517,7 +1535,7 @@ SELECT 1, v.kind, v.ref_type, r.ref_id, r.ref_key,
  ('sla_breach','inquiry','DEMO-4007|DEMO-4007',
   '询盘（WhatsApp 商务号 · C 级 · 归属 郑十一）',
   '询盘 首响已超时（归属人未发出首响），建议催办跟进',
-  '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-06 分档）","source":"inquiry.sla_due_at × 工作日历（M6-07）"}',
+  '{"overdueWorkHours":6,"threshold":"24 工作小时（M6-06 分档）","source":"inquiry.sla_due_at × 工作日历（M6-06）"}',
   0.90,'followup_prompt','{"inquiryId":{inq}}',2),
  ('stage_stall','inquiry','DEMO-4014|DEMO-4014',
   '询盘（S5 线索跟进·三次跟进 · 归属 郑十一）',

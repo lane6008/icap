@@ -1,4 +1,4 @@
-// 自测：M6-10「唯一执行规则定义」（迁移 0072）——台账结构化 {when, then} 编辑闭环 + 执行侧实时读改行为。
+// 自测：M6-09「唯一执行规则定义」（迁移 0072）——台账结构化 {when, then} 编辑闭环 + 执行侧实时读改行为。
 // 直连 ApprovalService / ApprovalRegistryService（不经 HTTP），跑完复原。
 // 运行：pnpm exec node --env-file=.env .selftest/approval_param_selfcheck.mjs（需 @icap/domain 与 icap-api 已 build）
 const { appPool } = await import('file:///e:/0-Qoder/0-ICAP/packages/db/dist/index.js');
@@ -27,7 +27,7 @@ const expectThrow = async (fn, want) => {
   }
 };
 
-console.log(`\n[M6-10 0072] 结构化执行定义 {when,then} / 动作枚举 / 执行侧实时读（actor=${ACTOR}）`);
+console.log(`\n[M6-09 0072] 结构化执行定义 {when,then} / 动作枚举 / 执行侧实时读（actor=${ACTOR}）`);
 
 const list = await svc.list({ limit: 500 });
 

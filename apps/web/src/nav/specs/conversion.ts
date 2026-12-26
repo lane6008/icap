@@ -1,8 +1,7 @@
-// M3 销售转化：转化漏斗（本人有权查看的询盘线索）→ 背调审核 → 跟单草稿审定发送 → 报价审批会签 → 赢单/丢单。
+// M3 销售转化：转化漏斗（本人有权查看的询盘线索）→ 背调审核 → 跟单草稿审定发送 → 报价审批会签 → 赢单/输单。
 import type { ActionDef, ColumnDef, FieldDef, JsonSubFieldDef, ListDef, PageSpec } from '../../pages/ops/types.js';
 import {
   ACT_ADVANCE_STAGE,
-  ACT_ASSIGN_ROW,
   ACT_CLAIM_ROW,
   INQUIRY_COLUMNS,
   PAYMENT_RISKS,
@@ -27,15 +26,15 @@ const ACT_WON: ActionDef = {
 
 const ACT_LOST: ActionDef = {
   key: 'lost',
-  label: '标记丢单',
+  label: '标记输单',
   when: '须填原因；主管复核后可唤醒',
   path: '/funnel/event/:id',
   danger: true,
   fields: [
     { name: 'toStage', label: '目标阶段', type: 'select', options: ['lost'], required: true, defaultValue: 'lost' },
-    { name: 'reason', label: '丢单原因', type: 'textarea', required: true },
+    { name: 'reason', label: '输单原因', type: 'textarea', required: true },
   ],
-  submitText: '标记丢单',
+  submitText: '标记输单',
 };
 
 /**
@@ -59,8 +58,9 @@ const M3_LEAD_COLUMNS: ColumnDef[] = [
   ...M3_BASE_COLUMNS.filter((c) => M3_TAIL_KEYS.includes(c.key)),
 ];
 
-// ── M3-02 分派与公海（承接 M6-05 分派与公私海规则的执行入口）──────────────
-// 口径（2026-12-15）：本页仅「销售部主管及以上」可见可操作（菜单 leaf roles 收窄 + 后端能力点收口）。
+// ── M3-02 分派（承接 M6-05 分派与公私海规则的执行入口）────────────────────
+// 口径（2026-12-15 收窄可见性；2026-12-25 操作落点调整）：本页仅「销售部主管及以上」可见可操作；
+// 分派 / 改派 / 回收到公海不再做成页面级「按询盘编号填表」，全部落到列表行内（列表可切换公海 / 私海）。
 // 后端能力点持有者（0004b_assign / 0039_workbench_escalation / 0052_assign_sea_sales_only）：
 //  assign:execute  → 销售主管（本组，0052 补授）/ 销售部经理（全公司）；市场/运营岗已撤销
 //  ownership:manage→ 销售主管（本组）/ 销售部经理（全公司）
@@ -69,48 +69,87 @@ const M3_LEAD_COLUMNS: ColumnDef[] = [
 // 本就看不到本页；其历史遗留的分派能力已由 0052 撤销（M2「有效询盘列表」行内已无「分派」）。
 const OWNERSHIP_MANAGE_ROLES = ['sales_supervisor', 'sales_manager'];
 
-const ACT_ASSIGN_BY_ID: ActionDef = {
-  key: 'assign-by-id',
-  label: '按询盘编号分派',
-  when: '按区域/产品线/语言智能匹配；无可用候选人自动入公海',
-  path: '/assign/inquiry/:id',
-  roles: OWNERSHIP_MANAGE_ROLES,
-  fields: [{ name: 'id', label: '询盘编号', type: 'number', required: true }],
-  submitText: '执行分派',
-};
-
-const ACT_REASSIGN_BY_ID: ActionDef = {
+/**
+ * 行内「改派」（原页面级「按询盘编号改派」）：询盘编号取本行，弹窗只填「原归属人（只带出）→ 先选部门再选人」。
+ * key 沿用 reassign-by-id，使「转化漏斗」行内「改派」的跨页深链（act=reassign-by-id）继续命中本行弹窗。
+ */
+const ACT_REASSIGN_SEA_ROW: ActionDef = {
   key: 'reassign-by-id',
-  label: '按询盘编号改派',
-  when: '主管把已分派询盘改派给指定人员；归属与投影同事务同步',
+  label: '改派',
+  when: '把私海线索改派给他人：先选部门再选新归属人（候选含当前私海负载），归属与投影同事务同步并留痕',
   path: '/assign/reassign/:id',
-  closeOnSuccess: true, // 与行内「改派」同一端点：回体只是你刚选定的新归属人，无回读价值，关窗后列表刷新即显示
+  closeOnSuccess: true, // 回体只是刚选定的新归属人，无回读价值，关窗刷列表即显示
   roles: OWNERSHIP_MANAGE_ROLES,
+  rowDefaults: { ownerName: 'owner_name' },
   fields: [
-    { name: 'id', label: '询盘编号', type: 'number', required: true, hint: '从「转化漏斗」行内点「改派」跳来时自动带入，也可手动输入' },
-    { name: 'ownerName', label: '原归属人', type: 'text', hint: '当前归属人（仅供参考，从「转化漏斗」行内跳来时自动带入）' },
+    { name: 'ownerName', label: '原归属人', type: 'text', noSubmit: true, hint: '本行当前归属人（只供核对，不参与提交）' },
+    {
+      name: 'toDeptId',
+      label: '新归属人部门',
+      type: 'select',
+      required: true,
+      noSubmit: true,
+      optionsFrom: { path: '/assign/candidates', valueKey: 'dept_id', labelKey: 'dept_name', dedupe: true },
+      placeholder: '请先选择部门',
+    },
     {
       name: 'toPersonId',
       label: '选择新归属人',
       type: 'select',
       required: true,
-      optionsFrom: { path: '/assign/candidates', valueKey: 'person_id', label: (r) => `${String(r.real_name ?? r.person_id)}（负载 ${String(r.current_load ?? 0)}）` },
-      hint: '候选取自分派候选池（含当前私海负载）',
+      valueAsNumber: true,
+      optionsFrom: { path: '/assign/candidates', valueKey: 'person_id', label: (r) => `${String(r.real_name ?? r.person_id)}（负载 ${String(r.current_load ?? 0)}）`, deptField: 'toDeptId', deptKey: 'dept_id' },
+      placeholder: '先选部门，再选新归属人',
+      hint: '候选取自分派候选池（含当前私海负载），按上方所选部门过滤',
     },
   ],
   submitText: '改派',
+  rowVisible: (row) => row.sea === 'private',
 };
 
-const ACT_RELEASE_BY_ID: ActionDef = {
+/**
+ * 公海行内「认领」：不选人、不填表，行内确认后直接把线索归入操作人本人私海。
+ * 后端 POST /assign/claim-self/:id（ownership:manage）复用 claim() 同一套口径：
+ * 撞单拦截（主管可越他人私海）+ 本人私海负载上限 + 保护期起算；账号未关联人员档案会被拒。
+ */
+const ACT_CLAIM_SEA_ROW: ActionDef = {
+  key: 'claim-self',
+  label: '认领',
+  when: '行内确认即把该线索归入本人私海（不走弹窗选人）；受本人私海负载上限约束，账号须已关联人员档案',
+  path: '/assign/claim-self/:id',
+  direct: true, // 无待填字段：行内直接执行 + 行内提示 + 刷列表
+  confirmText: '认领后该线索直接归入你的私海，确认？',
+  roles: OWNERSHIP_MANAGE_ROLES,
+  rowVisible: (row) => row.sea !== 'private',
+  resultToast: () => ({ type: 'success', text: '已认领入本人私海' }),
+};
+
+/**
+ * 公海行内「分派」：弹窗表单与「改派」完全一致（原归属人只带出 → 先选部门再选人），
+ * 同样走 POST /assign/reassign/:id（公海行无归属人，后端留痕自动记为「主管分派」）。
+ * 不用 POST /assign/manual/:id：那个端点只给「AI 未落到人」的线索且强填说明，对已带残留归属人的行会直接被拒。
+ */
+const ACT_ASSIGN_SEA_ROW: ActionDef = {
+  ...ACT_REASSIGN_SEA_ROW,
+  key: 'assign-by-id',
+  label: '分派',
+  when: '把公海线索分派给指定归属：先选部门再选归属人（候选含当前私海负载），归属与投影同事务同步并留痕',
+  submitText: '分派',
+  rowVisible: (row) => row.sea !== 'private',
+};
+
+/** 行内「回收到公海」（原页面级「按询盘编号回收到公海」）：只给私海行，确认即回公海待分派。 */
+const ACT_RELEASE_SEA_ROW: ActionDef = {
   key: 'release-by-id',
-  label: '按询盘编号回收到公海',
+  label: '回收到公海',
+  when: '把私海线索收回公海（待分派），回收后可被他人认领',
   path: '/assign/release/:id',
-  closeOnSuccess: true, // 后端只返 {ok:true}：与行内「回收到公海」同口径，确认后直接关窗刷列表
+  closeOnSuccess: true, // 后端只返 {ok:true}：确认后直接关窗刷列表
   roles: OWNERSHIP_MANAGE_ROLES,
   danger: true,
   confirm: '回收后该询盘回到公海，可被他人认领。确认回收？',
-  fields: [{ name: 'id', label: '询盘编号', type: 'number', required: true }],
   submitText: '回收',
+  rowVisible: (row) => row.sea === 'private',
 };
 
 const ACT_RECYCLE_SWEEP: ActionDef = {
@@ -125,12 +164,14 @@ const ACT_RECYCLE_SWEEP: ActionDef = {
 
 // ── M3 转化漏斗行操作（顺序即用户口径：详情 → 认领 → 退单/回收 → 改派 → 事件时间轴 → 背调 → 跟进 → 报价 → 寄样 → 赢单）──────
 /**
- * 行内「认领」：销售线都显示；已派单（已有归属人）的行按钮虚化不可点，
- * 未派单（公海 / 待分派）的行可点——实际只有持 ownership:claim 的销售专员能认领成功。
+ * 行内「认领」：销售线都显示；已在私海（已派单）的行按钮虚化不可点，
+ * 还在公海的行可点——实际只有持 ownership:claim 的销售专员能认领成功。
+ * 判定一律用 row.sea（后端 claim() 的撞单也只看归属记录），不用 row.owner_person_id：
+ * 那只是 inquiry 上的投影列，公海行也可能有历史残留值。
  */
 const ACT_CLAIM_LEAD_ROW: ActionDef = {
   ...ACT_CLAIM_ROW,
-  rowDisabled: (row) => row.owner_person_id != null,
+  rowDisabled: (row) => row.sea === 'private',
   disabledHint: '该线索已派单，不能再认领；如需转给他人请用「改派」，或用「退单/回收」退回公海',
 };
 
@@ -159,24 +200,26 @@ const ACT_RETURN_ROW: ActionDef = {
     },
   ],
   submitText: '确认退回公海',
-  rowVisible: (row) => row.owner_person_id != null,
+  // 只给私海行：公海行无归属人，不存在「退回公海」（按海别而非投影列判定）
+  rowVisible: (row) => row.sea === 'private',
   rowDisabled: (row) => row.funnel_stage === 'S8' || row.funnel_stage === 'lost',
-  disabledHint: 'S8 已成交 / 已丢单为终态，不可退单/回收',
+  disabledHint: 'S8 已成交 / 已输单为终态，不可退单/回收',
 };
 
 /**
- * 行内「改派」：不就地执行，跳到 M3-02「分派」页并自动弹开页面级「按询盘编号改派」表单，
- * 用 goto.fill 把本行询盘编号(id)与原归属人(owner_name)带过去预填；仅持 ownership:manage 的主管及以上可见（与退单同权限）。
+ * 行内「改派」：不就地弹表单，跳到 M3-02「分派」页的私海列表，按本行询盘编号定位并自动弹开行内「改派」表单
+ *（goto.fill 的 sea 会直接把列表切到私海页签）；仅持 ownership:manage 的主管及以上可见（与退单同权限）。
  */
 const ACT_REASSIGN_LEAD_ROW: ActionDef = {
   key: 'goto-reassign',
   label: '改派',
-  when: '把已派单线索改派给他人：跳到「分派」页弹开「按询盘编号改派」表单，已带入本询盘编号与原归属人，选新归属人后提交',
+  when: '把已派单线索改派给他人：跳到「分派」页私海列表定位本行并弹开「改派」表单，选新归属人后提交',
   // 站内 SPA 跳转占位路径（与 gotoStage 同款模板串写法，不发 API 请求，故不计入 routecheck 比对）
   path: `/app/M3/assign-sea`,
-  goto: { path: `/app/M3/assign-sea`, focusKey: 'id', act: 'reassign-by-id', fill: { id: 'id', ownerName: 'owner_name' } },
+  goto: { path: `/app/M3/assign-sea`, focusKey: 'id', act: 'reassign-by-id', fill: { id: 'id', ownerName: 'owner_name', sea: 'sea' } },
   roles: OWNERSHIP_MANAGE_ROLES,
-  rowVisible: (row) => row.owner_person_id != null,
+  // 只给私海行：公海行无归属人，应走「认领 / 分派」（按海别而非投影列判定）
+  rowVisible: (row) => row.sea === 'private',
 };
 
 /**
@@ -197,7 +240,7 @@ const ACT_TIMELINE_ROW: ActionDef = {
  * 这类动作不弹窗、不调接口，ActionDef.path 仅作占位（不会发请求）。
  * 可点判定基准 = 列表「当前状态」结果值（domain resolveFunnelStatus 的闭集），命中 ready 集才可点，否则虚化并给悬停提示。
  * 阶段按钮可操作集（2026-12-21 用户按状态重定，见下方 READY_* 表）：背调在 S3（已分派）与 S4 待背调做，S4待背调 不可跟进；
- * 丢单不再整行隐藏，而是照常显示、按各自状态可唤醒（不可点者为虚）。
+ * 输单不再整行隐藏，而是照常显示、按各自状态可唤醒（不可点者为虚）。
  */
 function gotoStage(label: string, key: string, itemKey: string, ready: string[], missing: string, act?: string, fill?: Record<string, string>): ActionDef {
   return {
@@ -212,14 +255,14 @@ function gotoStage(label: string, key: string, itemKey: string, ready: string[],
 
 // 各阶段动作的「可点」状态集（2026-12-21 用户按状态重定（覆盖 12-18 版），不能操作者虚化）：
 //   背调：S3已分派 与 S4待背调 可点（S4 就是背调环节，背调尚未出终论时必须能做）；S4已背调 / S4背调未通过 及后续阶段虚化（无需再做）；
-//   跟进：S4已背调 / S4*（未通过）/ S5*（含 S5已丢单）/ S8已丢单 / 已丢单（丢单可唤醒）；**S4待背调 不可点**（背调未完不得先跟进）；S6、S7、S8已成交不可点；
-//   报价：S5*（含 S5已丢单）/ S6 / S7 / S8已丢单 / 已丢单；S4、S8已成交不可点；
-//   寄样 / 赢单：S6 / S7 / S8已丢单；其余不可点（S6→S8 属合法跳级，故二者同集）；
+//   跟进：S4已背调 / S4*（未通过）/ S5*（含 S5已输单）/ S8已输单 / 已输单（输单可唤醒）；**S4待背调 不可点**（背调未完不得先跟进）；S6、S7、S8已成交不可点；
+//   报价：S5*（含 S5已输单）/ S6 / S7 / S8已输单 / 已输单；S4、S8已成交不可点；
+//   寄样 / 赢单：S6 / S7 / S8已输单；其余不可点（S6→S8 属合法跳级，故二者同集）；
 //   S8已成交为赢单终态，四个推进按钮全部不可点。
 const READY_DILIGENCE = ['S3已分派', 'S4待背调'];
-const READY_FOLLOWUP = ['S4已背调', 'S4背调未通过', 'S5已首响', 'S5已二次跟进', 'S5已三次跟进', 'S5已丢单', '已丢单', 'S8已丢单'];
-const READY_QUOTATION = ['S5已首响', 'S5已二次跟进', 'S5已三次跟进', 'S5已丢单', '已丢单', 'S6已报价', 'S7已寄样', 'S8已丢单'];
-const READY_SAMPLE_WON = ['S6已报价', 'S7已寄样', 'S8已丢单'];
+const READY_FOLLOWUP = ['S4已背调', 'S4背调未通过', 'S5已首响', 'S5已二次跟进', 'S5已三次跟进', 'S5已输单', '已输单', 'S8已输单'];
+const READY_QUOTATION = ['S5已首响', 'S5已二次跟进', 'S5已三次跟进', 'S5已输单', '已输单', 'S6已报价', 'S7已寄样', 'S8已输单'];
+const READY_SAMPLE_WON = ['S6已报价', 'S7已寄样', 'S8已输单'];
 
 // 「背调」与「报价 / 寄样」同理：跳 M3-03 背调页时带 act=run，除按本询盘 focus 定位外，页面自动弹开「背调」（选数据源 → 取证 → 生成报告）表单；
 // 同时带 f_channel / f_customerId（漏斗行已有值），使表单弹出即按本询盘渠道与客户预填，不必再手选（渠道影响快/深调方案）。
@@ -232,17 +275,17 @@ const ACT_GOTO_DILIGENCE = gotoStage(
   'run',
   { channel: 'channel', customerId: 'customer_id' },
 );
-const ACT_GOTO_FOLLOWUP = gotoStage('跟进', 'goto-followup', 'followup', READY_FOLLOWUP, '当前状态不可「跟进」：需背调环节出结果后（S4已背调/S4背调未通过）起、S5 全阶段，及可唤醒的丢单可用（S4 待背调请先做背调）');
+const ACT_GOTO_FOLLOWUP = gotoStage('跟进', 'goto-followup', 'followup', READY_FOLLOWUP, '当前状态不可「跟进」：需背调环节出结果后（S4已背调/S4背调未通过）起、S5 全阶段，及可唤醒的输单可用（S4 待背调请先做背调）');
 // 「报价」特殊：跳报价页同时带 act=create，使页面自动按本询盘定位并弹开「新建报价单」表单（而非仅定位）。
-const ACT_GOTO_QUOTATION = gotoStage('报价', 'goto-quotation', 'quotation', READY_QUOTATION, '当前状态不可「报价」：仅 S5 起（S5/S6/S7）及可唤醒的丢单可用', 'create');
+const ACT_GOTO_QUOTATION = gotoStage('报价', 'goto-quotation', 'quotation', READY_QUOTATION, '当前状态不可「报价」：仅 S5 起（S5/S6/S7）及可唤醒的输单可用', 'create');
 // 「寄样」与「报价」同理：跳寄样页时带 act=create + fill（本行询盘编号 → 表单 inquiryId），
 // 使页面级「登记寄样」表单自动弹开并按本询盘预填询盘编号（而非仅定位列表）。
-const ACT_GOTO_SAMPLE = gotoStage('寄样', 'goto-sample', 'sample', READY_SAMPLE_WON, '当前状态不可「寄样」：仅 S6 已报价 / S7 已寄样 / S8已丢单可用', 'create', { inquiryId: 'id' });
+const ACT_GOTO_SAMPLE = gotoStage('寄样', 'goto-sample', 'sample', READY_SAMPLE_WON, '当前状态不可「寄样」：仅 S6 已报价 / S7 已寄样 / S8已输单可用', 'create', { inquiryId: 'id' });
 // 「赢单」：跳 M3-07 赢单页时带 act=pi-modify，使页面按本询盘 focus 定位并直接弹开 PI 制作表单（Agent 初稿 → 归属人审核提交会签）；
 // 原「确认赢单」（act=won）仍保留在 M3-07 行内，待 PI 会签通过、签署件归档后由严格上级确认。
-const ACT_GOTO_WON = gotoStage('赢单', 'goto-won', 'won', READY_SAMPLE_WON, '当前状态不可「赢单」：仅 S6 已报价 / S7 已寄样 / S8已丢单可用（跳转后打开 PI 制作表单，提交会签）', 'pi-modify');
+const ACT_GOTO_WON = gotoStage('赢单', 'goto-won', 'won', READY_SAMPLE_WON, '当前状态不可「赢单」：仅 S6 已报价 / S7 已寄样 / S8已输单可用（跳转后打开 PI 制作表单，提交会签）', 'pi-modify');
 
-// ── M3-07 PI 制作与会签（Agent 初稿 → 归属人审核提交 → M6-10「PI会签」执行链）─────────────────
+// ── M3-07 PI 制作与会签（Agent 初稿 → 归属人审核提交 → M6-09「PI会签」执行链）─────────────────
 const PI_STATUS_LABELS: Record<string, string> = { draft: '草稿', pending_countersign: '待会签', approved: '会签通过', rejected: '已否决' };
 
 /**
@@ -255,6 +298,7 @@ const ACT_PI_MODIFY: ActionDef = {
   key: 'pi-modify',
   label: 'PI修改',
   when: '打开专业 PI 与大货单制作工作台：AI 初稿（含明细行与大货生产要素），归属人可保存草稿、下载标准 Word/Excel 文档或审核提交会签',
+  method: 'POST',
   path: '/won/pi-form/submit',
   component: 'pi-studio',
 };
@@ -263,7 +307,7 @@ const ACT_PI_EDIT: ActionDef = { ...ACT_PI_MODIFY, key: 'pi-edit' };
 const ACT_PI_CS_DECIDE: ActionDef = {
   key: 'pi-cs-decide',
   label: '会签决定',
-  when: 'PI 会签人本人（或其已授权受托人）作出放行 / 否决结论；否决须填理由，通过后 PI 单据生效',
+  when: '财务 / 法务 / 产品 / 总经理四方并行会签，由该职能会签节点被指人本人（或其已授权受托人）作出放行 / 否决结论；否决须填理由并整单退回（其余待决节点自动取消），四方全部放行后 PI 单据生效',
   path: '/won/pi-form/nodes/:node_id/decide',
   rowVisible: (r) => r.node_id != null && r.can_decide === true,
   closeOnSuccess: true,
@@ -276,7 +320,7 @@ const ACT_PI_CS_DECIDE: ActionDef = {
 
 const LIST_PI_RECORDS: ListDef = {
   title: 'PI 制作与会签',
-  note: 'PI 草稿 / 待会签 / 会签通过 / 已否决全程留痕（不写赢单归档门禁）；会签规则与会签人委托在「规则设置 → 审批与委托规则」的「PI会签」行维护；赢单确认请回上方列表操作',
+  note: 'PI 草稿 / 待会签 / 会签通过 / 已否决全程留痕（不写赢单归档门禁）；PI 按财务/法务/产品/总经理四方并行会签，全部放行生效、任一否决整单退回；触发门槛与会签人委托在「规则设置 → 审批会签规则」的「PI/合同会签」行维护；赢单确认请回上方列表操作',
   path: '/won/pi-form/list',
   query: { limit: 100 },
   search: [
@@ -314,23 +358,41 @@ const LIST_PI_RECORDS: ListDef = {
 //  （draft:view 只读，一行一账号带所属通道），由 ActionModal 的 optionsFrom.filter/dependsOn 按已选通道联动过滤，
 //  并自动清掉切通道后残留的上一通道账号；未选则服务端按清单首个兜底，同样写 sender_account 留痕。
 
-// M3-02 只列「询盘线索公海列表」（不再列全部询盘线索）：公海线索行内 询盘详情 / 事件时间轴 / 认领-分派；
-// 改派走页面级「按询盘编号改派」（供「转化漏斗」行内「改派」深链命中），回收走页面级「按询盘编号回收到公海」。
-const LIST_PUBLIC_SEA: ListDef = {
-  title: '询盘线索公海列表',
-  note: '仅列公海（待分派）线索：主管在此行内「认领/分派」（智能分派落到合适归属，无候选则仍入公海）；销售专员自行领取请到「转化漏斗」行内「认领」（受负载上限约束，撞单会被拦截）',
-  path: '/assign/public',
-  query: { limit: 50 },
+// M3-02 只列一个「询盘线索列表」，顶部卡片式页签切换公海 / 私海（GET /assign/sea?sea=）：
+// 公海行内 询盘详情 / 事件时间轴 / 认领 / 分派；私海行内 询盘详情 / 事件时间轴 / 改派 / 回收到公海。
+// 行级差异由 rowActions 的 rowVisible 按 row.sea 控制，两个页签共用同一套列与弹窗。
+const LIST_SEA_LEADS: ListDef = {
+  title: '询盘线索列表',
+  note: '卡片式页签切换公海 / 私海（海别以归属记录为权威，公海线索无归属人：归属人列显示「未分配」、分派时间留空）：公海行内「认领」（行内确认即归入本人私海，受本人负载上限约束）与「分派」（先选部门再选归属人）；私海行内「改派」「回收到公海」；销售专员自行领取请到「转化漏斗」行内「认领」（撞单会被拦截）',
+  path: '/assign/sea',
+  query: { limit: 100 },
+  segmented: {
+    param: 'sea',
+    options: [
+      { value: 'public', label: '公海' },
+      { value: 'private', label: '私海' },
+    ],
+    default: 'public',
+  },
   columns: [
     { key: 'id', label: '询盘编号', width: 80 },
-    { key: 'channel', label: '渠道', width: 110 },
-    { key: 'level', label: '等级', status: true, width: 80 },
+    { key: 'subject', label: '主题', width: 180 },
+    { key: 'channel', label: '渠道', width: 100 },
+    { key: 'level', label: '等级', status: true, width: 70 },
     { key: 'customer_id', label: '客户编号', width: 80 },
-    { key: 'created_at', label: '入库时间', width: 150 },
+    { key: 'owner_name', label: '归属人', width: 90 },
+    { key: 'assigned_at', label: '分派时间', width: 140 },
+    { key: 'created_at', label: '入库时间', width: 140 },
   ],
   detail: { label: '询盘详情', path: '/ingest/raw/:raw_id', rowVisible: (row) => row.raw_id != null },
-  rowActions: [ACT_TIMELINE_ROW, { ...ACT_ASSIGN_ROW, label: '认领/分派', roles: OWNERSHIP_MANAGE_ROLES }],
-  emptyText: '公海暂无询盘',
+  rowActions: [
+    ACT_TIMELINE_ROW,
+    ACT_CLAIM_SEA_ROW,
+    ACT_ASSIGN_SEA_ROW,
+    ACT_REASSIGN_SEA_ROW,
+    ACT_RELEASE_SEA_ROW,
+  ],
+  emptyText: '该页签暂无线索（可切换上方公海 / 私海页签查看）',
 };
 
 // ── M3-05 报价：待报价询盘待办（一行一询盘）───────────────────────────────────
@@ -520,7 +582,7 @@ const ACT_COUNTERSIGN_ROW: ActionDef = {
 };
 
 // ── M3-05 报价：已报价商机列表（页面下部，一行一询盘：已出过报价单的商机）─────────────
-// 与上方「待报价询盘」互补：这里给出标品/非标与报价单概况，行内「报价单」看单详情、「重新报价」另起新版本。
+// 与上方「待报价询盘」互补：这里给出标品/非标与报价单概况，行内「报价单」打开专业报价单工作台预览/下载、「重新报价」另起新版本。
 const QUOT_LISTED_COLUMNS: ColumnDef[] = [
   { key: 'inquiry_id', label: '询盘编号', width: 80 },
   { key: 'channel', label: '渠道', width: 110 },
@@ -561,13 +623,14 @@ const ACT_REQUOTE_ROW: ActionDef = {
   submitText: '生成新版本',
 };
 
-/** 报价单：只读弹窗查看该询盘最新报价单详情（含待决会签节点），不写库。 */
+/** 报价单：打开专业外贸报价单工作台（生成与编辑单据资料、纸面预览、保存提审与 Word/Excel/PDF 下载）。 */
 const ACT_VIEW_QUOT_ROW: ActionDef = {
   key: 'view-quot',
   label: '报价单',
-  when: '只读查看该询盘最新报价单（要素 / 成本快照 / 版本 / 待决会签节点）',
-  path: '/quotation/:quotation_id',
-  openDetail: { title: '报价单详情', path: '/quotation/:quotation_id' },
+  when: '打开专业外贸报价单工作台：按外贸 Quotation 与 CRM/ERP 标准生成单据头、买卖抬头、贸易条款、多行明细与大写金额，支持保存同步要素、提交会签、下载 Word/Excel 与打印另存 PDF',
+  path: '/quotation/doc-preview',
+  component: 'quotation-studio',
+  rowVisible: (r) => r.quotation_id != null,
 };
 
 
@@ -600,9 +663,9 @@ export const M3_SPECS: Record<string, PageSpec> = {
   },
 
   'M3/assign-sea': {
-    note: '本页是分派与公私海的业务操作入口，仅销售部主管及以上（销售主管 / 销售部经理）可见可操作：智能分派 / 改派 / 回收到公海 / 超时回收扫描；规则口径（匹配策略、保护期、认领上限）见「规则设置 → 分派规则」（两类规则已合并为一页）；销售专员的公海认领在「转化漏斗」行内「认领」。',
-    actions: [ACT_ASSIGN_BY_ID, ACT_REASSIGN_BY_ID, ACT_RELEASE_BY_ID, ACT_RECYCLE_SWEEP],
-    lists: [LIST_PUBLIC_SEA],
+    note: '本页是分派与公私海的业务操作入口，仅销售部主管及以上（销售主管 / 销售部经理）可见可操作：列表顶部卡片式页签切换公海 / 私海，分派 / 改派 / 回收到公海均在各自行内执行；另有超时回收扫描手动入口；规则口径（匹配策略、保护期、认领上限）见「规则设置 → 分派规则」（两类规则已合并为一页）；销售专员的公海认领在「转化漏斗」行内「认领」。',
+    actions: [ACT_RECYCLE_SWEEP],
+    lists: [LIST_SEA_LEADS],
   },
 
   // 'M3/followup' 已改走专用组件 FollowupPage（menu.ts render='followup'）：AI 草稿弹窗、待跟进询盘列表、
@@ -619,12 +682,12 @@ export const M3_SPECS: Record<string, PageSpec> = {
         idKey: 'inquiry_id',
         columns: QUOT_PENDING_COLUMNS,
         detail: { label: '询盘详情', path: '/ingest/raw/:raw_id', rowVisible: (row) => row.raw_id != null },
-        rowActions: [ACT_QUOTE_CREATE_ROW, ACT_MODIFY_QUOT_ROW, ACT_CANCEL_QUOT_ROW, ACT_COUNTERSIGN_ROW],
+        rowActions: [ACT_QUOTE_CREATE_ROW, ACT_VIEW_QUOT_ROW, ACT_MODIFY_QUOT_ROW, ACT_CANCEL_QUOT_ROW, ACT_COUNTERSIGN_ROW],
         emptyText: '当前没有处于报价环节的待办询盘（已出单并走完审批的询盘不在此列）',
       },
       {
         title: '已报价询盘',
-        note: '一行一询盘：本人有权查看、且已出过报价单（任意版本）的商机，以最新一版报价单展示标品/非标、版本、状态与待决会签；行内可看报价单详情、另起新版本重新报价',
+        note: '一行一询盘：本人有权查看、且已出过报价单（任意版本）的商机，以最新一版报价单展示标品/非标、版本、状态与待决会签；行内可打开专业报价单工作台预览与下载 Word/Excel、另起新版本重新报价',
         path: '/quotation/quoted-inquiries',
         idKey: 'inquiry_id',
         columns: QUOT_LISTED_COLUMNS,
@@ -634,12 +697,20 @@ export const M3_SPECS: Record<string, PageSpec> = {
       },
       {
         title: '报价单（按编号查询后操作）',
-        note: '报价单本身无列表接口：输入报价单编号查询，再执行提交 / 批准 / 驳回 / 修订；待决会签节点随行带出，可在此兜底会签（上方待办列表未含该询盘时用这里）',
+        note: '报价单本身无列表接口：输入报价单编号查询，再执行报价单预览下载 / 提交 / 批准 / 驳回 / 修订；待决会签节点随行带出，可在此兜底会签（上方待办列表未含该询盘时用这里）',
         path: '/quotation/:id',
         needsId: '报价单编号',
         columns: [],
         detail: { label: '成本链（脱敏）', path: '/quotation/:id/cost' },
         rowActions: [
+          {
+            key: 'view-quot-doc',
+            label: '报价单',
+            when: '打开该报价单的专业报价单纸面预览与 Word/Excel 下载工作台',
+            path: '/quotation/doc-preview',
+            component: 'quotation-studio',
+            rowVisible: (r) => r.id != null,
+          },
           {
             key: 'submit',
             label: '提交审批',
@@ -747,8 +818,8 @@ export const M3_SPECS: Record<string, PageSpec> = {
     // 「需要做什么操作」按钮已下沉到列表行内操作；PI 制作/会签闭环：行内「PI修改」（及下方 PI 列表）+ 会签决定。
     lists: [
       {
-        title: '可赢单询盘（PI修改 / 赢单 / 丢单操作）',
-        note: '仅列处于可赢单阶段的询盘（S6已报价 / S7已寄样 / S8已丢单可唤醒）；「PI修改」打开专业 PI 与大货单制作工作台（Agent 初稿、多行明细、大货要素填写、标准 Word/Excel 下载，归属人保存草稿或提交会签）；赢单门禁校验已并入「确认赢单」表单内，PI 会签通过后仍需归档签署件并由严格上级确认赢单',
+        title: '可赢单询盘（PI修改 / 赢单 / 输单操作）',
+        note: '仅列处于可赢单阶段的询盘（S6已报价 / S7已寄样 / S8已输单可唤醒）；「PI修改」打开专业 PI 与大货单制作工作台（Agent 初稿、多行明细、大货要素填写、标准 Word/Excel 下载，归属人保存草稿或提交会签）；赢单门禁校验已并入「确认赢单」表单内，PI 会签通过后仍需归档签署件并由严格上级确认赢单',
         path: '/triplegate/inquiries',
         query: { limit: 50, wonReady: 1 },
         columns: INQUIRY_COLUMNS,

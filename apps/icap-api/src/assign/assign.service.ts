@@ -40,7 +40,7 @@ export class AssignService {
 
   constructor(
     @Optional() private readonly assignRules?: AssignRuleService,
-    /** M6-10 审批台账（唯一定义入口）：「公海回收确认」闸门启用状态从这里读。 */
+    /** M6-09 审批台账（唯一定义入口）：「公海回收确认」闸门启用状态从这里读。 */
     @Optional() private readonly registry?: ApprovalRegistryService,
     @Optional() private readonly feishu?: FeishuService,
   ) {}
@@ -227,10 +227,12 @@ export class AssignService {
   async listCandidates(): Promise<unknown[]> {
     const { rows } = await appPool.query(
       `SELECT p.person_id, COALESCE(per.real_name, '人员 ' || p.person_id) AS real_name,
+              COALESCE(per.dept_id, 0)::int AS dept_id, COALESCE(d.name, '未分配部门') AS dept_name,
               p.region, p.product_lines, p.languages, p.seniority, p.load_cap, p.enabled,
               COALESCE(l.n, 0)::int AS current_load
          FROM assign_profile p
          LEFT JOIN person per ON per.id = p.person_id AND per.status = 1
+         LEFT JOIN department d ON d.id = per.dept_id
          LEFT JOIN (
            SELECT owner_person_id, count(*)::int n FROM ownership
             WHERE org_id=$1 AND entity_type='customer' AND sea='private' AND deleted_at IS NULL
@@ -273,7 +275,9 @@ export class AssignService {
     return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId: randomUUID() };
   }
 
-  /** 主管改派（需 ownership:manage，越他人私海亦放行但留痕）。 */
+  /** 主管指派归属人（需 ownership:manage，越他人私海亦放行但留痕）；
+   *  同一端点服务 M3-02 两个行内入口：公海行「分派」与私海行「改派」，
+   *  留痕文案按当前归属海别区分（公海 → 主管分派 / 私海 → 主管改派）。 */
   async reassign(inquiryId: number, toPersonId: number, actorUserId: number | null = null): Promise<AssignDecision> {
     const { rows } = await appPool.query(`SELECT id, customer_id, level, channel FROM inquiry WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, inquiryId]);
     const inq = rows[0];
@@ -281,7 +285,15 @@ export class AssignService {
     if (toPersonId <= 0) throw new BadRequestException('非法目标归属人');
     const entityType = inq.customer_id ? 'customer' : 'inquiry';
     const entityId = inq.customer_id ?? inq.id;
-    const result: AssignResult = { sea: 'private', personId: toPersonId, method: 'rule', matchScore: 1, reasons: ['主管改派'] };
+    const cur = await this.currentOwnership(entityType, entityId);
+    const wasPrivate = cur?.sea === 'private' && cur?.owner_person_id != null;
+    const result: AssignResult = {
+      sea: 'private',
+      personId: toPersonId,
+      method: 'rule',
+      matchScore: 1,
+      reasons: [wasPrivate ? '主管改派' : '主管分派'],
+    };
     const protectionEnd = computeProtectionEnd(new Date(), 'newAssign', await this.#rule());
     await this.commitOwnership(entityType, entityId, inq.customer_id, inquiryId, result, protectionEnd, 'manual', actorUserId);
     return { inquiryId, customerId: inq.customer_id, result, protectionEnd, traceId: randomUUID() };
@@ -316,7 +328,7 @@ export class AssignService {
 
   /**
    * 定时回收扫描（自然日保护期到期 / 认领 48h 未首触）。返回处理计数。
-   * M6-10 台账（sea.recycle_confirm）唯一定义入口：
+   * M6-09 台账（sea.recycle_confirm）唯一定义入口：
    *  · 启用（enforce）——确认前不释放：只落 / 刷新 recycle_confirm 待办，等人工会收或确认回收；
    *  · 停用（skip）——跳过确认环节直接释放回公海，并出告警留痕（registry_gate_skipped）。
    */

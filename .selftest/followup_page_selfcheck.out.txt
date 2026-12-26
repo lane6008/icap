@@ -4,9 +4,9 @@ zhangsan login=200
 PASS zhangsan（销售部经理）登录成功 | status=200
 mashier login=200
 PASS mashier（销售专员）登录成功 | status=200
-person 编号={"zhangsan":5,"mashier":15} 专员user=1504
+person 编号={"zhangsan":5,"mashier":15} 专员user=3569
 PASS 两账号均已绑定 person（发件归属按 person 编号判）
-临时数据 A=2528 B=2529 C=2530 D=2531 E=2532 F=2533 G=2534
+临时数据 A=7337 B=7338 C=7339 D=7340 E=7341 F=7342 G=7343
 draft-preview A => 200 kind=first_response pending=S5-1/first_response tier=info
 PASS 待首响询盘预览返回 200 且档为首响 | status=200
 PASS 当前状态为中文结果值（S4已背调） | current_status=S4已背调
@@ -14,7 +14,7 @@ PASS AI 正文非空且要求确认需求（可改） | len=581
 PASS AI 正文按询盘要素点名产品与数量
 PASS 称呼取联系人姓名 | Re: 30ml glass cosmetic bottle RFQ
 PASS 主题回显原始询盘主题 | draft_subject=Re: 30ml glass cosmetic bottle RFQ
-PASS raw_id 随预览回传（页面「询盘详情」可用） | raw_id=1296
+PASS raw_id 随预览回传（页面「询盘详情」可用） | raw_id=3420
 PASS 模板正文判为信息类（不触发承诺门） | tier=info
 PASS 预览已带回触达门结果（可开发 → 允许主动触达） | gate={"canOutreach":true,"freeze":false,"reason":"已确认可开发，允许进入主动触达"}
 PASS 弹窗改档「三次跟进」按该档重生成话术 | kind=followup_3
@@ -27,12 +27,12 @@ PASS 未完成背调不可生成跟进草稿（400 中文原因） | E=400 F=400
 PASS 不存在的询盘 → 404 | status=404
 PASS 非法询盘编号 → 400 中文提示 | status=400
 PASS 未登录不可读待跟进列表 | status=401
-pending-inquiries => 200 行数=3
+pending-inquiries => 200 行数=7
 PASS 待跟进列表返回 200 且非空
-PASS 待首响 / 待二次 / 待三次三档均在列 | A/B/C=2528/2529/2530
+PASS 待首响 / 待二次 / 待三次三档均在列 | A/B/C=7337/7338/7339
 PASS 已完成三次跟进（S5-3 → 待报价）不列入
 PASS 未分派环节（S3 待背调 / S4 待背调）不列入
-PASS 每行待执行环节只可能是跟进三档 | followup_3/followup_2/first_response
+PASS 每行待执行环节只可能是跟进三档 | first_response/followup_3/followup_2
 PASS 每行当前状态为中文结果值（不直出码值） | S4已背调
 PASS 每行可否触达为布尔且带中文原因 | 已确认可开发
 PASS 已背调行允许主动触达 | note=已确认可开发
@@ -43,18 +43,18 @@ PASS 登记通道许可成功（发送前置） | status=201
 PASS 无发件能力点的角色被后端硬拦（页面按钮同口径置灰） | status=403
 PASS 空正文不可发（400 中文提示） | status=400
 PASS 专员可读自己归属线索的 AI 草稿 | status=200
-POST /followup/compose => 201 {"draftId":751,"tier":"info","reviewed":"approved","sent":true,"messageId":"msg-fc698a16","firstResponseMet":"met","workHours":0}
-PASS 弹窗一次动作完成 生成→审定→发送 | status=201 body={"draftId":751,"tier":"info","reviewed":"approved","sent":true,"messageId":"msg-fc698a16","firstResponseMet":"met","work
+POST /followup/compose => 201 {"draftId":2576,"tier":"info","reviewed":"approved","sent":true,"messageId":"msg-21f765d3","firstResponseMet":"met","workHours":0,"contactVerifyHint":"尚未登记该客户的邮箱联系方式验证记录，发送前请核对收件信息"}
+PASS 弹窗一次动作完成 生成→审定→发送 | status=201 body={"draftId":2576,"tier":"info","reviewed":"approved","sent":true,"messageId":"msg-21f765d3","firstResponseMet":"met","wor
 PASS 首响发送返回工作小时与达标结论 | met=met
-草稿落库={"status":"approved","reviewed_by":"1504","sendable":true,"sent":true,"met":true}
+草稿落库={"status":"approved","reviewed_by":"3569","sendable":true,"sent":true,"met":true}
 PASS 弹窗发送仍写人工审定留痕（reviewed_by / reviewed_at / sendable）
 PASS 发送成功回写 sent_at
 发送后环节=S5/S5-2
 PASS 首响发送后从 S4 推进到 S5 商机跟进 | S5/S5-2
 发送后列表档位=followup_3
 PASS 发送后本条仍留在待跟进清单且不再要求首响 | kind=followup_3 行数=2
-直插承诺类待审草稿 id=752
-专员审定承诺类 => 403 {"code":"REVIEW_NOT_AUTHORIZED","message":"承诺类审定权限不足（承诺类须销售主管及以上）"}
+直插承诺类待审草稿 id=2577
+专员审定承诺类 => 403 {"code":"REVIEW_NOT_AUTHORIZED","message":"承诺类审定权限不足（承诺类须销售主管及以上；如需代行请到 M6-10 台账登记委托）"}
 PASS 承诺类草稿专员自审定被拒（须主管及以上） | status=403
 专员发送未审承诺类 => 409 {"code":"NOT_APPROVED","message":"未经人工审定，禁止发送（首响草稿 100% 人工审定）"}
 PASS 未过人工审定的草稿不得发出 | status=409

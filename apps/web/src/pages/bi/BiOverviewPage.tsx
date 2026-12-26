@@ -59,7 +59,7 @@ export function BiOverviewPage() {
       { key: 'quotationCount', label: '报价单数', value: k.quotationCount, format: 'int' },
       { key: 'quoteAmount', label: '报价金额 USD', value: k.quoteAmount, format: 'money', hint: '报价单金额合计（USD）' },
       { key: 'wonCount', label: '赢单数', value: k.wonCount, format: 'int', tone: 'good' },
-      { key: 'winRate', label: '赢单率', value: k.winRate, format: 'pct', tone: 'good', hint: '分母含复核后丢单（PRD 9.1）' },
+      { key: 'winRate', label: '赢单率', value: k.winRate, format: 'pct', tone: 'good', hint: '分母含复核后输单（PRD 9.1）' },
       { key: 'firstResponseRate', label: '首响达标率', value: k.firstResponseRate, format: 'pct', tone: k.firstResponseRate == null ? 'neutral' : 'info', hint: 'A≤4h、其余≤24h 工作小时' },
       { key: 'touchRate', label: '跟进覆盖率', value: k.touchRate, format: 'pct', hint: 'S4+ 三档跟进均覆盖' },
       { key: 'reviewPending', label: '待办队列', value: k.reviewPending, format: 'int', tone: 'warn' },
@@ -73,7 +73,7 @@ export function BiOverviewPage() {
     return timeLineOption([
       { name: '入漏斗（→S1）', points: t.inflow },
       { name: '阶段推进', points: t.move },
-      { name: '丢单（→lost）', points: t.lost },
+      { name: '输单（→lost）', points: t.lost },
     ]);
   }, [d]);
 
@@ -124,7 +124,7 @@ export function BiOverviewPage() {
       <KpiRow items={kpi} />
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col xs={24} xl={16}>
-          <ChartCard title="漏斗周趋势" note="按周分桶：入漏斗 / 阶段推进 / 丢单（funnel_event）" option={trendOption} loading={q.isLoading} empty="暂无样本（时间轴内无阶段事件）" height={300} />
+          <ChartCard title="漏斗周趋势" note="按周分桶：入漏斗 / 阶段推进 / 输单（funnel_event）" option={trendOption} loading={q.isLoading} empty="暂无样本（时间轴内无阶段事件）" height={300} />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="漏斗存量分布" note="各阶段当前存量（mv_funnel_stage）" option={funnelOpt} loading={q.isLoading} height={300} />

@@ -1,4 +1,4 @@
-// 审批与委托规则服务（M6-10）：approval_item 台账的读、添加事项、登记委托与修改。
+// 审批与委托规则服务（M6-09）：approval_item 台账的读、添加事项、登记委托与修改。
 // 纯判定逻辑（类型值域、四要素校验、委托状态与「委托状态」列推导）在 @icap/domain/approval，本层只管取数、落库与存在性核对。
 // 权限口径（用户 2026-12-21 定）：全部人员可读（控制器 GET 不挂能力点，登录态即可）；
 //   写操作挂既有 rule:edit（部门经理及以上 + 治理层/系统管理员），不新增能力点；每次写留 agent_audit_event。
@@ -13,7 +13,7 @@ const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
 
 const KIND_CN: Record<string, string> = { approval: '审批', countersign: '会签', delegation: '委托' };
 const DELEG_STATE_CN: Record<string, string> = { active: '生效中', expired: '已过期', revoked: '已撤销' };
-// 执行点关联键中文（M6-10 列表「执行点关联」列展示；值域同 @icap/domain ENFORCER_KEYS 16 项）。
+// 执行点关联键中文（M6-09 列表「执行点关联」列展示；值域同 @icap/domain ENFORCER_KEYS 23 项）。
 const ENFORCER_CN: Record<string, string> = {
   'quotation.tier': '报价档位判定',
   'risk_gate.change': '风控阈值变更',
@@ -31,6 +31,13 @@ const ENFORCER_CN: Record<string, string> = {
   'pia.joint_sign': 'PIA 会签',
   'sg_rule.countersign': '境外规则会签',
   'pi.countersign': 'PI会签',
+  'restricted.release.approval': '受限对象放行',
+  'price.term.countersign': '汇率与贸易条款会签',
+  'quote.extend.approval': '报价延期与折让特批',
+  'sample.cost.approval': '样品费用审批',
+  'sample.fail.review': '样品失败回退确认',
+  'contract.countersign': '销售合同会签',
+  'credit.grant.approval': '客户授信审批',
 };
 function enforcerText(key: unknown): string {
   return key ? (ENFORCER_CN[String(key)] ?? String(key)) : '—';
@@ -103,15 +110,21 @@ function toView(row: Record<string, unknown>): Record<string, unknown> {
       exec_note: null,
       signer_person_ids: [],
       signer_names: '—',
+      stage: null,
+      approver_person_ids: [],
+      approver_names: '—',
       deleg_text: st === 'active' ? `${DELEG_STATE_CN.active}（至 ${row.until_text ?? '长期'}）` : DELEG_STATE_CN[st],
       state: st,
       state_text: st === 'revoked' ? '已撤销' : row.enabled === true ? '启用' : '停用',
       source: 'manual',
       source_cn: '手工登记',
+      delegator_id: row.delegator_id == null ? null : Number(row.delegator_id),
+      delegatee_id: row.delegatee_id == null ? null : Number(row.delegatee_id),
       delegator_name: row.delegator_name ?? null,
       delegatee_name: row.delegatee_name ?? null,
       reason: row.reason ?? null,
       until_text: row.until_text ?? '长期',
+      until_date: row.until_at ? String(row.until_text ?? '') : '',
       note: row.note ?? null,
       enabled: row.enabled === true,
       builtin: false,
@@ -136,10 +149,15 @@ function toView(row: Record<string, unknown>): Record<string, unknown> {
     trigger_desc: row.trigger_desc ?? null,
     chain_desc: row.chain_desc ?? null,
     exec_note: row.exec_note ?? null,
+    stage: (row.stage as string | null) ?? null,
     signer_person_ids: Array.isArray(row.signer_person_ids) ? (row.signer_person_ids as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0) : [],
     signer_names: (row.signer_names as string | null) || '—',
-    // 用户口径：所有事项均可委托；未设置委托的行委托状态显示「—」
+    approver_person_ids: Array.isArray(row.approver_person_ids) ? (row.approver_person_ids as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0) : [],
+    approver_names: (row.approver_names as string | null) || '—',
+    // 用户口径：所有事项均可委托；未设置委托的行委托状态显示「—」；列表「委托」列只展示受托人姓名
     deleg_text: approvalDelegText(names),
+    deleg_names: names.length > 0 ? [...new Set(names)].join('、') : '—',
+    delegation_ids: Array.isArray(row.active_delegation_ids) ? (row.active_delegation_ids as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n > 0) : [],
     state: row.enabled === true ? 'active' : 'inactive',
     state_text: row.enabled === true ? '启用' : '停用',
     source: row.builtin === true ? 'builtin' : 'manual',
@@ -162,13 +180,16 @@ function toView(row: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
-const SELECT_COLS = `a.id, a.kind, a.name, a.trigger_desc, a.chain_desc, a.exec_note,
+const SELECT_COLS = `a.id, a.kind, a.name, a.stage, a.trigger_desc, a.chain_desc, a.exec_note,
   a.target_item_id, a.delegator_id, a.delegatee_id, a.reason, a.until_at, a.enabled, a.builtin, a.note,
-  a.enforcer_key, a.mandatory, a.rules, a.ref_type, a.ref_id, a.signer_person_ids,
+  a.enforcer_key, a.mandatory, a.rules, a.ref_type, a.ref_id, a.signer_person_ids, a.approver_person_ids,
   a.created_by, a.created_at, a.updated_at,
   (SELECT string_agg(p.real_name, '、' ORDER BY p.id)
      FROM jsonb_array_elements_text(COALESCE(a.signer_person_ids, '[]'::jsonb)) AS sp(pid)
      JOIN person p ON p.id = sp.pid::int) AS signer_names,
+  (SELECT string_agg(p.real_name, '、' ORDER BY p.id)
+     FROM jsonb_array_elements_text(COALESCE(a.approver_person_ids, '[]'::jsonb)) AS ap(pid)
+     JOIN person p ON p.id = ap.pid::int) AS approver_names,
   COALESCE(to_char(a.until_at, 'YYYY-MM-DD'), '长期') AS until_text,
   COALESCE(gu.display_name, gu.username) AS delegator_name,
   COALESCE(du.display_name, du.username) AS delegatee_name,
@@ -181,7 +202,13 @@ const SELECT_COLS = `a.id, a.kind, a.name, a.trigger_desc, a.chain_desc, a.exec_
       LEFT JOIN icap_user d2u ON d2u.org_id = d2.org_id AND d2u.id = d2.delegatee_id AND d2u.deleted_at IS NULL
      WHERE d2.org_id = a.org_id AND d2.kind = 'delegation' AND d2.enabled AND d2.deleted_at IS NULL
        AND d2.target_item_id = a.id AND (d2.until_at IS NULL OR d2.until_at >= now())
-  ) END AS delegated_names`;
+  ) END AS delegated_names,
+  CASE WHEN a.kind <> 'delegation' THEN (
+    SELECT array_agg(d3.id ORDER BY d3.id)
+      FROM approval_item d3
+     WHERE d3.org_id = a.org_id AND d3.kind = 'delegation' AND d3.enabled AND d3.deleted_at IS NULL
+       AND d3.target_item_id = a.id AND (d3.until_at IS NULL OR d3.until_at >= now())
+  ) END AS active_delegation_ids`;
 
 const SELECT_FROM = `FROM approval_item a
   LEFT JOIN icap_user du ON du.org_id = a.org_id AND du.id = a.delegatee_id AND du.deleted_at IS NULL
@@ -272,7 +299,18 @@ export class ApprovalService {
     return ids;
   }
 
-  /** 账号合法性：存在、未删、启用（口径与委托登记（现 M6-10 台账）一致）；personId 供成交确认受托代行校验。 */
+  /** 审批人 person.id 数组校验与去重（0082：仅台账，不回写执行链鉴权）。 */
+  async #validateApproverPersonIds(raw: unknown): Promise<number[]> {
+    if (!Array.isArray(raw)) throw new BadRequestException('审批人须为人员编号数组');
+    const ids = [...new Set(raw.map((x) => Number(x)))];
+    if (ids.some((n) => !Number.isInteger(n) || n <= 0)) throw new BadRequestException('审批人人员编号不合法');
+    if (ids.length === 0) return [];
+    const { rows } = await appPool.query(`SELECT id FROM person WHERE id = ANY($1::int[])`, [ids]);
+    if (rows.length !== ids.length) throw new BadRequestException('所选审批人中有人员不在人员档案中，请重新从下拉选择');
+    return ids;
+  }
+
+  /** 账号合法性：存在、未删、启用（口径与委托登记（现 M6-09 台账）一致）；personId 供成交确认受托代行校验。 */
   async #resolveUser(userId: number): Promise<{ id: number; name: string; personId: number | null; active: boolean } | null> {
     const { rows } = await appPool.query(`SELECT id, username, display_name, person_id, status FROM icap_user WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, userId]);
     if (rows.length === 0) return null;
@@ -285,6 +323,8 @@ export class ApprovalService {
     // 委托表单不显式传 kind：锚定了事项而缺省类型时按委托行推断（事项不写死，用户 2026-12-21 定）；
     // 两者皆缺 → validateApprovalItem 会以「未知事项类型」拒绝，不静默兜底成审批。
     const kind = String(raw.kind ?? '').trim() || (raw.targetItemId != null && raw.targetItemId !== '' ? 'delegation' : '');
+    // 0082 用户定：审批/会签事项全部系统内置，不再开放新增入口（后端硬拦兜底），只在列表行内修改；仅委托行可登记。
+    if (kind !== 'delegation') throw new BadRequestException('审批/会签事项全部系统内置，不支持新增；请在列表中对现有事项行内修改');
     const check = validateApprovalItem({ ...raw, kind });
     if (!check.ok) throw new BadRequestException(check.message);
     const v = check.value;
@@ -413,7 +453,7 @@ export class ApprovalService {
 
   /**
    * 行内修改：审批/会签行改 名称/触发场景/口径/执行入口/备注/启用开关；
-   * 委托行改 原因/有效期/启用开关（取消勾选＝撤销委托，行仍保留可对账）；行类型不可改，换人或换事项需重新登记。
+   * 委托行改 委托人/受托人/原因/有效期/备注/启用开关（取消委托＝停用，行仍保留可对账）；行类型与被委托事项不可改。
    */
   async update(id: number, opts: Record<string, unknown>, actorUserId: number): Promise<Record<string, unknown>> {
     const cur = await this.#loadRaw(id);
@@ -433,10 +473,27 @@ export class ApprovalService {
         if (!r) throw new BadRequestException('委托原因不能清空');
         reason = r;
       }
-      const delegatorId = Number(cur.delegator_id);
-      const delegateeId = Number(cur.delegatee_id);
+      const oldDelegatorId = Number(cur.delegator_id);
+      const oldDelegateeId = Number(cur.delegatee_id);
+      const delegatorId = opts.delegatorId !== undefined ? Number(opts.delegatorId) : oldDelegatorId;
+      const delegateeId = opts.delegateeId !== undefined ? Number(opts.delegateeId) : oldDelegateeId;
+      if (!Number.isInteger(delegatorId) || delegatorId <= 0 || !Number.isInteger(delegateeId) || delegateeId <= 0) {
+        throw new BadRequestException('委托人 / 受托人账号编号不合法');
+      }
+      if (delegatorId === delegateeId) throw new BadRequestException('受托人不得为委托人本人');
+      if (delegatorId !== oldDelegatorId) {
+        const delegator = await this.#resolveUser(delegatorId);
+        if (!delegator) throw new BadRequestException(`委托人账号 ${delegatorId} 不存在`);
+        if (!delegator.active) throw new BadRequestException(`委托人 ${delegator.name} 已停用，无法作为委托方`);
+      }
+      const nextDelegatee = await this.#resolveUser(delegateeId);
+      if (!nextDelegatee) throw new BadRequestException(`受托人账号 ${delegateeId} 不存在`);
+      if (!nextDelegatee.active) throw new BadRequestException(`受托人 ${nextDelegatee.name} 已停用，无法代行`);
+      if (cur.target_enforcer_key === 'won.confirm' && !nextDelegatee.personId) {
+        throw new BadRequestException(`受托人 ${nextDelegatee.name} 未关联业务人员，无法受托成交确认`);
+      }
       if (cur.target_enforcer_key === 'won.confirm' && enabled) {
-        // 重新启用也要守住「同一委托人只有一条生效中成交确认受托」（镜像旧 uq_ed_deal）
+        // 重新启用或换委托人也要守住「同一委托人只有一条生效中成交确认受托」（镜像旧 uq_ed_deal）
         const { rows: dup } = await appPool.query(
           `SELECT d.id FROM approval_item d JOIN approval_item t2 ON t2.org_id=d.org_id AND t2.id=d.target_item_id AND t2.deleted_at IS NULL
             WHERE d.org_id=$1 AND d.kind='delegation' AND d.enabled AND d.deleted_at IS NULL AND d.id <> $2 AND d.delegator_id=$3 AND t2.enforcer_key='won.confirm'
@@ -445,17 +502,24 @@ export class ApprovalService {
         );
         if (dup.length > 0) throw new ConflictException('该委托人已有生效中的成交确认受托，请先撤销原委托');
       }
-      const { rows } = await appPool.query(
-        `UPDATE approval_item SET reason=$3, until_at=$4, enabled=$5, note=COALESCE($6, note)
-          WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL RETURNING id`,
-        [ORG_ID, id, reason, until, enabled, opts.note != null ? String(opts.note).trim() || null : null],
-      );
-      if (rows.length === 0) throw new NotFoundException(`审批与委托事项 ${id} 不存在或已删除`);
+      const note = opts.note === undefined ? ((cur.note as string | null) ?? null) : String(opts.note).trim() || null;
+      try {
+        const { rows } = await appPool.query(
+          `UPDATE approval_item SET reason=$3, until_at=$4, enabled=$5, note=$6, delegator_id=$7, delegatee_id=$8
+            WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL RETURNING id`,
+          [ORG_ID, id, reason, until, enabled, note, delegatorId, delegateeId],
+        );
+        if (rows.length === 0) throw new NotFoundException(`审批与委托事项 ${id} 不存在或已删除`);
+      } catch (e) {
+        if ((e as { code?: string }).code === '23505') {
+          throw new ConflictException('同一事项上已有相同的生效中委托（同一 委托人+受托人 只能一条），请改期或先撤销原委托');
+        }
+        throw e;
+      }
       if (cur.target_enforcer_key === 'won.confirm') {
-        // 快照列联动：撤销/过期→清空（仅当现值指向本受托人）；启用且未过期→写回
-        if (!enabled || (until != null && until.getTime() <= Date.now())) {
-          await appPool.query(`UPDATE icap_user SET delegated_confirmer_id=NULL WHERE org_id=$1 AND id=$2 AND delegated_confirmer_id=$3`, [ORG_ID, delegatorId, delegateeId]);
-        } else {
+        // 快照列联动：先按旧关系清（换人时清掉原受托人），启用且未过期再按新关系写回
+        await appPool.query(`UPDATE icap_user SET delegated_confirmer_id=NULL WHERE org_id=$1 AND id=$2 AND delegated_confirmer_id=$3`, [ORG_ID, oldDelegatorId, oldDelegateeId]);
+        if (enabled && (until == null || until.getTime() > Date.now())) {
           await this.#syncConfirmerColumn(delegatorId, delegateeId);
         }
       }
@@ -496,12 +560,19 @@ export class ApprovalService {
       if (kind !== 'countersign' && ids.length > 0) throw new BadRequestException('只有会签事项可配置会签人');
       nextSignerIds = kind === 'countersign' ? ids : [];
     }
+    const prevApproverIds: number[] = Array.isArray(cur.approver_person_ids) ? (cur.approver_person_ids as unknown[]).map(Number) : [];
+    let nextApproverIds: number[] = [...prevApproverIds];
+    if (opts.approverPersonIds !== undefined) {
+      const ids = await this.#validateApproverPersonIds(opts.approverPersonIds);
+      if (kind !== 'approval' && ids.length > 0) throw new BadRequestException('只有审批事项可配置审批人（会签事项请配置会签人）');
+      nextApproverIds = kind === 'approval' ? ids : [];
+    }
     let id2: number;
     try {
       const { rows } = await appPool.query(
-        `UPDATE approval_item SET name=$3, trigger_desc=$4, chain_desc=$5, exec_note=$6, note=$7, enabled=$8, rules=$9::jsonb, signer_person_ids=$10::jsonb
+        `UPDATE approval_item SET name=$3, trigger_desc=$4, chain_desc=$5, exec_note=$6, note=$7, enabled=$8, rules=$9::jsonb, signer_person_ids=$10::jsonb, approver_person_ids=$11::jsonb
           WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL RETURNING id`,
-        [ORG_ID, id, name, text('triggerDesc', cur.trigger_desc) ?? text('trigger_desc', cur.trigger_desc), text('chainDesc', cur.chain_desc) ?? text('chain_desc', cur.chain_desc), text('execNote', cur.exec_note) ?? text('exec_note', cur.exec_note), text('note', cur.note), enabled, rules == null ? null : JSON.stringify(rules), JSON.stringify(nextSignerIds)],
+        [ORG_ID, id, name, text('triggerDesc', cur.trigger_desc) ?? text('trigger_desc', cur.trigger_desc), text('chainDesc', cur.chain_desc) ?? text('chain_desc', cur.chain_desc), text('execNote', cur.exec_note) ?? text('exec_note', cur.exec_note), text('note', cur.note), enabled, rules == null ? null : JSON.stringify(rules), JSON.stringify(nextSignerIds), JSON.stringify(nextApproverIds)],
       );
       if (rows.length === 0) throw new NotFoundException(`审批与委托事项 ${id} 不存在或已删除`);
       id2 = Number(rows[0].id);

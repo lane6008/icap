@@ -1,4 +1,4 @@
-// 风控闸门 + 安全护栏编排（WP-14 / M6-08/06）。
+// 风控闸门 + 安全护栏编排（WP-14 / M6-07/06）。
 // 四道防线落地：事前识别（入站注入清洗 + DLP）、事中拦截（执行前三态授权 + 熔断，硬规则不可降级）、
 //   事后恢复（批量阈值审批 + 软删除留快照 + 整轮回滚）、全程留痕（agent_audit_event 仅追加，traceId 回放）。
 // 判定口径全部下沉 @icap/domain security/*；本服务串联策略加载 + 配置"保存前跑通才生效" + 审计。
@@ -222,7 +222,7 @@ export class GuardrailService {
     return rows[0];
   }
 
-  // —— 闸门项目清单 + 变更审批（M6-08 列表 + 操作）——
+  // —— 闸门项目清单 + 变更审批（M6-07 列表 + 操作）——
   // 纪律：阈值只能经「申请 → 审批（不得自审）→ 跑测试集全通过才生效」变更；整包直存接口已从控制器撤下。
   /** 逐项列出闸门阈值（项目 / 阈值 / 状态），供列表页逐行操作。 */
   async listRiskGateItems(): Promise<Array<Record<string, unknown>>> {
@@ -281,7 +281,7 @@ export class GuardrailService {
     if (dupRow) {
       throw new ConflictException({ code: 'ITEM_CHANGE_PENDING', message: `该项目已有待审批变更（#${Number(dupRow.id)}），请先审批或驳回` });
     }
-    // M6-10 台账：risk_gate.change 停用 → 跳过审批环节，变更跑测试集后直接生效（申请行仍落库留痕 + 告警）
+    // M6-09 台账：risk_gate.change 停用 → 跳过审批环节，变更跑测试集后直接生效（申请行仍落库留痕 + 告警）
     if (this.registry && (await this.registry.actionFor('risk_gate.change')) === 'skip') {
       const ins = await appPool.query<{ id: number }>(
         `INSERT INTO rule_change_request (org_id, rule_code, proposed_config, reason, status, requested_by)

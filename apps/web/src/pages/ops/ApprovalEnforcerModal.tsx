@@ -1,4 +1,4 @@
-// M6-10「唯一执行规则定义」的结构化修改弹窗（迁移 0072 配套）。
+// M6-09「唯一执行规则定义」的结构化修改弹窗（迁移 0072 配套）。
 // 口径（用户 2026-12-22 定）：触发条件（when）与执行动作（then）均按执行点动态渲染为类型化枚举控件，
 //   不再是自由文本；合规强制行的动作锁定为只读。改这里＝改执行行为（保存后执行链实时读取）。
 // 纪律：只呈现可填参数，不放只读摘要块；口径说明用浅色文字（非蓝框 Alert）；枚举一律显示中文、提交归一回码。
@@ -60,13 +60,32 @@ export function ApprovalEnforcerModal({ open, row, onClose, onDone }: ApprovalEn
 
   const { data: candData, isLoading: candLoading } = useQuery({
     queryKey: ['signer-candidates'],
-    queryFn: () => apiGet<{ value: string; label: string }[]>('/system/signers/candidates'),
+    queryFn: () => apiGet<{ value: string; label: string; department?: string; deptId?: number | null; name?: string }[]>('/system/signers/candidates'),
     enabled: open && isCountersign,
   });
-  const signerOptions = useMemo(
-    () => (Array.isArray(candData) ? candData.map((c) => ({ value: String(c.value), label: String(c.label) })) : []),
-    [candData],
-  );
+  const candidateRows = useMemo(() => (Array.isArray(candData) ? candData : []), [candData]);
+  const [signerDeptId, setSignerDeptId] = useState<string | undefined>(undefined);
+  const signerIdsWatch = Form.useWatch('signerPersonIds', form) as string[] | undefined;
+  const deptOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const c of candidateRows) map.set(String(c.deptId ?? 0), c.department || '未分配部门');
+    return [...map.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, 'zh-CN'));
+  }, [candidateRows]);
+  const signerOptions = useMemo(() => {
+    const fullById = new Map(candidateRows.map((c) => [String(c.value), { value: String(c.value), label: String(c.name ?? c.label) }]));
+    const out = new Map<string, { value: string; label: string }>();
+    for (const id of signerIdsWatch ?? []) {
+      if (fullById.has(String(id))) out.set(String(id), fullById.get(String(id))!);
+    }
+    if (signerDeptId != null && signerDeptId !== '') {
+      for (const c of candidateRows) {
+        if (String(c.deptId ?? 0) !== String(signerDeptId)) continue;
+        const v = String(c.value);
+        if (!out.has(v)) out.set(v, { value: v, label: String(c.name ?? c.label) });
+      }
+    }
+    return [...out.values()];
+  }, [candidateRows, signerIdsWatch, signerDeptId]);
 
   useEffect(() => {
     if (!open || !spec) return;
@@ -80,6 +99,7 @@ export function ApprovalEnforcerModal({ open, row, onClose, onDone }: ApprovalEn
     for (const f of whenFields) init[`w_${f.key}`] = toFieldValue(f);
     form.resetFields();
     form.setFieldsValue(init);
+    setSignerDeptId(undefined);
   }, [open, spec, whenFields, row, form]);
 
   const submit = async (): Promise<void> => {
@@ -207,22 +227,41 @@ export function ApprovalEnforcerModal({ open, row, onClose, onDone }: ApprovalEn
           </Form.Item>
 
           {isCountersign ? (
-            <Form.Item
-              name="signerPersonIds"
-              label="会签人"
-              style={{ marginBottom: 12 }}
-              extra={<Text type="secondary" style={{ fontSize: 12 }}>候选来自「系统设置 → 会签人登记」已启用人员，保存后同步显示在会签人登记列表</Text>}
-            >
-              <Select
-                mode="multiple"
-                showSearch
-                optionFilterProp="label"
-                allowClear
-                placeholder={signerOptions.length === 0 && !candLoading ? '暂无候选，请先在「会签人登记」登记会签人' : '选择会签人（可多选）'}
-                options={signerOptions}
-                loading={candLoading}
-              />
-            </Form.Item>
+            <>
+              <Form.Item label="会签人部门" style={{ marginBottom: 12 }}>
+                <Select
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear
+                  value={signerDeptId}
+                  options={deptOptions}
+                  placeholder="请先选择部门，再选人员"
+                  onChange={(v?: string) => setSignerDeptId(v)}
+                />
+              </Form.Item>
+              <Form.Item
+                name="signerPersonIds"
+                label="会签人"
+                style={{ marginBottom: 12 }}
+                extra={<Text type="secondary" style={{ fontSize: 12 }}>候选来自「其他管理人员」已启用人员；先选部门再选人员，可切换部门继续添加，已选人员自动保留</Text>}
+              >
+                <Select
+                  mode="multiple"
+                  showSearch
+                  optionFilterProp="label"
+                  allowClear
+                  placeholder={
+                    signerDeptId == null || signerDeptId === ''
+                      ? '请先选择上方部门，再选择会签人'
+                      : candidateRows.length === 0 && !candLoading
+                        ? '暂无候选，请先在「其他管理人员」添加人员'
+                        : '选择该部门下的会签人（可多选）'
+                  }
+                  options={signerOptions}
+                  loading={candLoading}
+                />
+              </Form.Item>
+            </>
           ) : null}
 
           <Form.Item name="enabled" label="启用（关闭＝停用该环节，保留台账可查）" valuePropName="checked" style={{ marginBottom: 12 }}>

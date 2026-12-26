@@ -5,17 +5,20 @@ import {
   ROLE_LEVEL,
   concurrentRoleOptions,
   isKnownRole,
+  isSignerOnly,
   normalizeRoleAssignment,
   primaryRole,
   roleLine,
+  SIGNER_ONLY_API_PREFIXES,
+  signerScopeAllowed,
   sortRoles,
   upperRole,
   type RoleCode,
 } from './roles.js';
 
 describe('角色层级与部门线', () => {
-  it('严格 9 角色，全部有层级与线归属', () => {
-    expect(ROLES).toHaveLength(9);
+  it('严格 10 角色，全部有层级与线归属', () => {
+    expect(ROLES).toHaveLength(10);
     for (const r of ROLES) {
       expect(isKnownRole(r)).toBe(true);
       expect(Number.isInteger(ROLE_LEVEL[r as RoleCode])).toBe(true);
@@ -25,6 +28,8 @@ describe('角色层级与部门线', () => {
     expect(roleLine('sales_rep')).toBe('sales');
     expect(roleLine('gm')).toBeNull();
     expect(roleLine('system_admin')).toBeNull();
+    // 会签人为独立职能岗：不属市场线也不属销售线
+    expect(roleLine('signer')).toBeNull();
   });
 
   it('按层级由高到低排序，同级取声明序；主角色 = 首元素', () => {
@@ -65,6 +70,15 @@ describe('concurrentRoleOptions 兼任候选', () => {
     expect(concurrentRoleOptions('owner')).toContain('gm');
     expect(concurrentRoleOptions('system_admin')).toContain('marketing_manager');
     expect(concurrentRoleOptions('ghost')).toEqual([]);
+  });
+
+  it('会签人为独立职能岗：既不被人兼、也不兼别人', () => {
+    for (const r of ROLES) expect(concurrentRoleOptions(r)).not.toContain('signer');
+    expect(concurrentRoleOptions('signer')).toEqual([]);
+    // 作为主角色单独授予合法（一人一角色）
+    expect(normalizeRoleAssignment(['signer'])).toMatchObject({ ok: true, primary: 'signer', concurrent: [] });
+    // 不可与业务线角色同持（兼任只能取部门线内下属角色）
+    expect(normalizeRoleAssignment(['sales_rep', 'signer']).ok).toBe(false);
   });
 });
 
@@ -150,5 +164,46 @@ describe('upperRole 提交上级的承接角色', () => {
   it('多角色取最高一级推导（兼任不改变升级目标）', () => {
     expect(upperRole(['marketing_manager', 'ops_specialist'])).toBe('gm');
     expect(upperRole(['sales_manager', 'sales_rep'])).toBe('gm');
+  });
+});
+
+describe('纯会签人最小访问面（M1-04）', () => {
+  it('只有 signer 为纯会签人；叠加其他角色即不限', () => {
+    expect(isSignerOnly(['signer'])).toBe(true);
+    expect(isSignerOnly(['ops_specialist', 'signer'])).toBe(false);
+    expect(isSignerOnly(['signer', 'sales_rep'])).toBe(false);
+    expect(isSignerOnly(['sales_rep'])).toBe(false);
+    expect(isSignerOnly([])).toBe(false); // 空角色集不属本口径（交由能力判定拒绝）
+  });
+
+  it('最小面只放行 countersign 前缀', () => {
+    expect(SIGNER_ONLY_API_PREFIXES).toEqual(['countersign']);
+    expect(signerScopeAllowed('/api/countersign/my?status=pending')).toBe(true);
+    expect(signerScopeAllowed('/api/countersign/decide')).toBe(true);
+    expect(signerScopeAllowed('/countersign/my')).toBe(true);
+  });
+
+  it('其他业务端点前缀一律不在面内', () => {
+    for (const p of [
+      '/api/quotation',
+      '/api/won/pi-form/submit',
+      '/api/knowledge/entries',
+      '/api/toolbox/container',
+      '/api/workbench/today',
+      '/api/system/signers',
+      '/api/approval',
+      '/api/identity/users',
+      '/api/analytics/funnel',
+      '/',
+      '',
+    ]) {
+      expect(signerScopeAllowed(p)).toBe(false);
+    }
+  });
+
+  it('只比首段路径，不当子串匹配', () => {
+    expect(signerScopeAllowed('/api/countersignx/my')).toBe(false);
+    expect(signerScopeAllowed('/api/x/countersign')).toBe(false);
+    expect(signerScopeAllowed('/api//countersign/decide')).toBe(true);
   });
 });

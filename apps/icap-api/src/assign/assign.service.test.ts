@@ -280,7 +280,7 @@ describe.skipIf(!dbReady)('AssignService（真实库）', () => {
     const inqId = await newInquiry('C', `${RUN}-i9`, custId);
     await svc.assignInquiryFor(inqId);
     await appPool.query(`UPDATE ownership SET protection_start = now() - interval '30 days', protection_end = now() - interval '23 days' WHERE org_id=1 AND entity_type='customer' AND entity_id=$1`, [custId]);
-    // stub 台账：只模拟 actionFor 返回 skip（M6-10 停用该闸门时的执行链行为）
+    // stub 台账：只模拟 actionFor 返回 skip（M6-09 停用该闸门时的执行链行为）
     const skipSvc = new AssignService(undefined, { actionFor: async () => 'skip' } as unknown as ConstructorParameters<typeof AssignService>[1]);
     const sweep = await skipSvc.runRecycleSweep();
     expect(sweep.recycled).toBeGreaterThanOrEqual(1);

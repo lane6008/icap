@@ -121,6 +121,14 @@ const pickPending = async (exclude) =>
     )
   ).rows[0];
 const p1 = await pickPending(redRec?.id);
+if (!p1) {
+  // 前置数据不足而非代码回归：本脚本 3–6 会把黄灯 pending 报告改判为终态（不自动回滚），
+  //   演示基线需重跑 demo_seed.sql 恢复（种子只给少量挂询盘的黄灯 pending 行）。
+  console.log('   ！SKIP 3–6：库内无「黄灯 + pending + 非红线 + 挂询盘」的背调报告（本脚本会消耗种子行，需重跑 demo_seed.sql 恢复基线）');
+  console.log('\n接口调用序列：\n   ' + calls.join('\n   '));
+  await ownerPool.end();
+  process.exit(0);
+}
 console.log('   用例报告 =', p1.id, '灯色 =', p1.light, '红线 =', p1.redline);
 const noReason = await api('POST', `/diligence/${p1.id}/review`, { to: 'rejected', reason: '  ' }, reviewer);
 console.log('   无理由 ->', noReason.status, msg(noReason.json), '（应 400）');
@@ -147,29 +155,33 @@ console.log('   审计 =', JSON.stringify(audit.rows[0]));
 console.log('\n== 5) 改判「提交上级审核」：落 escalate_leader 待办 ==');
 console.log('   改判人 =', JSON.stringify(reviewer.user?.roles ?? reviewer.user ?? null));
 const p2 = await pickPending(p1.id);
-const esc = await api('POST', `/diligence/${p2.id}/review`, { to: 'escalated', reason: '同名 PEP 无法排除，请上级判定' }, reviewer);
-console.log('   ->', esc.status, JSON.stringify(esc.json));
-const q = await ownerPool.query(
-  `SELECT id, queue_type, assigned_role, assigned_user_id, submitted_by_user_id, closed_at, due_at
-     FROM review_queue WHERE org_id=1 AND queue_type='escalate_leader' AND ref_id=$1 ORDER BY id DESC LIMIT 2`,
-  [p2.inquiry_id],
-);
-console.table(q.rows.map((r) => ({ ...r, due_at: String(r.due_at) })));
-const gate2 = await api('POST', '/diligence/gate', { inquiryId: Number(p2.inquiry_id) });
-console.log('   上级审核中触达门 =', JSON.stringify(gate2.json), '（应 canOutreach=false，不冻结不挂起）');
-const repBack = await api('GET', `/diligence/${p2.id}`);
-console.log('   报告状态回显 =', repBack.json?.review_status, repBack.json?.diligence_status ?? '');
+if (!p2) {
+  console.log('   ！SKIP 5–6：黄灯 pending 行已被本轮消耗（同上，需重跑 demo_seed.sql 恢复基线）');
+} else {
+  const esc = await api('POST', `/diligence/${p2.id}/review`, { to: 'escalated', reason: '同名 PEP 无法排除，请上级判定' }, reviewer);
+  console.log('   ->', esc.status, JSON.stringify(esc.json));
+  const q = await ownerPool.query(
+    `SELECT id, queue_type, assigned_role, assigned_user_id, submitted_by_user_id, closed_at, due_at
+       FROM review_queue WHERE org_id=1 AND queue_type='escalate_leader' AND ref_id=$1 ORDER BY id DESC LIMIT 2`,
+    [p2.inquiry_id],
+  );
+  console.table(q.rows.map((r) => ({ ...r, due_at: String(r.due_at) })));
+  const gate2 = await api('POST', '/diligence/gate', { inquiryId: Number(p2.inquiry_id) });
+  console.log('   上级审核中触达门 =', JSON.stringify(gate2.json), '（应 canOutreach=false，不冻结不挂起）');
+  const repBack = await api('GET', `/diligence/${p2.id}`);
+  console.log('   报告状态回显 =', repBack.json?.review_status, repBack.json?.diligence_status ?? '');
 
-// ---------- 6) 还原（还原后请重跑 demo_seed 恢复基线） ----------
-console.log('\n== 6) 还原改判 ==');
-await api('POST', `/diligence/${p1.id}/review`, { to: 'approved', reason: '自测还原：确认可开发' }, reviewer);
-await api('POST', `/diligence/${p2.id}/review`, { to: 'approved', reason: '自测还原：上级判定可开发' }, reviewer);
-const restore = await ownerPool.query(
-  `UPDATE review_queue SET closed_at=NULL, outcome=NULL
-    WHERE org_id=1 AND queue_type='escalate_leader' AND ref_id IN ($1,$2) AND created_at >= now() - interval '30 minutes'`,
-  [p1.inquiry_id, p2.inquiry_id],
-);
-console.log('   自测新落上级待办清理', restore.rowCount, '条（种子 DEMO-4010 待办不受影响）');
+  // ---------- 6) 还原（还原后请重跑 demo_seed 恢复基线） ----------
+  console.log('\n== 6) 还原改判 ==');
+  await api('POST', `/diligence/${p1.id}/review`, { to: 'approved', reason: '自测还原：确认可开发' }, reviewer);
+  await api('POST', `/diligence/${p2.id}/review`, { to: 'approved', reason: '自测还原：上级判定可开发' }, reviewer);
+  const restore = await ownerPool.query(
+    `UPDATE review_queue SET closed_at=NULL, outcome=NULL
+      WHERE org_id=1 AND queue_type='escalate_leader' AND ref_id IN ($1,$2) AND created_at >= now() - interval '30 minutes'`,
+    [p1.inquiry_id, p2.inquiry_id],
+  );
+  console.log('   自测新落上级待办清理', restore.rowCount, '条（种子 DEMO-4010 待办不受影响）');
+}
 const dist2 = await ownerPool.query(`SELECT review_status, count(*)::int AS n FROM background_report WHERE org_id=1 GROUP BY review_status ORDER BY review_status`);
 console.table(dist2.rows);
 console.log('\n接口调用序列：\n   ' + calls.join('\n   '));

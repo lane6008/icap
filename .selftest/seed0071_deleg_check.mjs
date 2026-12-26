@@ -1,4 +1,4 @@
-// 检查 demo_seed 第 22 节改造后果：M6-10 台账委托行存在且字段完整，旧表不再新增行，派生快照列回填。
+// 检查 demo_seed 第 22 节改造后果：M6-09 台账委托行存在且字段完整，旧表不再新增行，派生快照列回填。
 const { ownerPool } = await import('file:///e:/0-Qoder/0-ICAP/packages/db/dist/index.js');
 
 const deleg = await ownerPool.query(

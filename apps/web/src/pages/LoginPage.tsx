@@ -5,8 +5,8 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { apiForgotPassword, apiLogin, useSession, type SessionUser } from '../session.js';
 
-// 登录落地页只由本系统的 9 个角色（icap_user_role.code）决定：owner / gm / system_admin / marketing_manager /
-// sales_manager / sales_supervisor / sales_rep / ops_supervisor / ops_specialist。
+// 登录落地页只由本系统的 10 个角色（icap_user_role.code）决定：owner / gm / system_admin / marketing_manager /
+// sales_manager / sales_supervisor / sales_rep / ops_supervisor / ops_specialist / signer。
 // 与公司 HR 的 person 表无关：person 仅在初始化种子时用来推导初始角色，运行时的身份/权限一律取 icap_user / icap_user_role。
 // 口径（2026-12-12 改版）：一线岗与主管/经理落到**本部门工作台**（市场线→市场工作台、销售线→销售工作台），
 // 经理/主管的待审批待办就在本部门工作台的「下属升级 / 待我处理」区，不再统一进管理工作台；
@@ -21,10 +21,11 @@ const ROLE_HOME: Record<string, string> = {
   sales_manager: '/app/M1/today-sales',
   sales_supervisor: '/app/M1/today-sales',
   sales_rep: '/app/M1/today-sales',
+  signer: '/app/M1/signer-workbench',
 };
 
-// 多角色（含兼任）时的优先级（取靠前的角色决定首页）：老板/总经理 > admin > 销售线 > 市场线。
-const ROLE_PRIORITY = ['owner', 'gm', 'system_admin', 'sales_manager', 'sales_supervisor', 'sales_rep', 'marketing_manager', 'ops_supervisor', 'ops_specialist'];
+// 多角色（含兼任）时的优先级（取靠前的角色决定首页）：老板/总经理 > admin > 销售线 > 市场线 > 会签人。
+const ROLE_PRIORITY = ['owner', 'gm', 'system_admin', 'sales_manager', 'sales_supervisor', 'sales_rep', 'marketing_manager', 'ops_supervisor', 'ops_specialist', 'signer'];
 
 /**
  * 角色化跳转首页（M9-08）：owner/gm→BI 看板；system_admin→admin工作台；市场线→市场工作台；销售线→销售工作台。

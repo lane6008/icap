@@ -4,7 +4,7 @@
 //  - 列表只展示主要字段与当前进行状态，细节交给「查看详情」弹窗，避免整屏原始字段。
 //  - BI 看板类页面仅展示（raw 面板），不挂操作。
 
-export type FieldType = 'text' | 'textarea' | 'number' | 'select' | 'multiselect' | 'switch' | 'json' | 'password' | 'file';
+export type FieldType = 'text' | 'textarea' | 'number' | 'date' | 'select' | 'multiselect' | 'switch' | 'json' | 'password' | 'file';
 
 /** type='json' 时的结构化子字段定义：界面只展示中文标签，提交给后端的仍是原英文键与编码值。 */
 export interface JsonSubFieldDef {
@@ -37,6 +37,12 @@ export interface OptionsFromDef {
   dependsOn?: string[];
   /** 自定义选项文本（如拼上渠道名）；缺省用 labelKey。 */
   label?: (row: Record<string, unknown>) => string;
+  /** 按 value 去重（部门下拉复用人员接口行时用，避免同部门重复出现）。 */
+  dedupe?: boolean;
+  /** 部门级联：本人员字段依赖的「部门筛选字段」表单名（部门字段通常配 noSubmit + dedupe）。未选部门时本下拉不出候选。 */
+  deptField?: string;
+  /** 候选行里的部门键名（缺省 'deptId'；snake_case 接口可传 'dept_id'），与 deptField 的表单值比对。 */
+  deptKey?: string;
 }
 
 export interface FieldDef {
@@ -59,6 +65,10 @@ export interface FieldDef {
   maxSelected?: number;
   /** multiselect 清空为空数组时视为「未填写」不提交（用于「留空=不改」类可选覆盖字段）。 */
   skipEmptyArray?: boolean;
+  /** 纯前端级联筛选字段（如「先选部门」的部门下拉）：参与渲染与校验，但 buildPayload 不提交给后端。 */
+  noSubmit?: boolean;
+  /** select 候选 value 统一为字符串时，提交前把选中值转回数值（如 managerUserId / userId / toPersonId）。 */
+  valueAsNumber?: boolean;
   required?: boolean;
   placeholder?: string;
   /** type='json' 的结构化录入方式：fields 固定子字段 / kv 键值对 / rows 行式对象数组 / tags 编号标签；缺省 fields。 */
@@ -96,6 +106,11 @@ export interface FieldDef {
   roles?: string[];
   /** 字段级仅 system_admin 可见可填，**不受全开旁路影响**（对应后端仅授 system_admin 的能力点，如 identity:delegate:manage）。 */
   adminOnly?: boolean;
+  /**
+   * 只读展示：控件禁用但仍随表单提交（如行内「修改」弹窗里的日期——它是主键，改日期须走删除后重建，故锁死）。
+   * 与 `required` 可共存：预填值仍在，校验自然通过。
+   */
+  readOnly?: boolean;
 }
 
 export type HttpMethod = 'POST' | 'PATCH' | 'DELETE';
@@ -208,22 +223,15 @@ export interface ActionDef {
   /** 按钮虚化时悬停提示（说明为何不可操作）。 */
   disabledHint?: string;
   /**
-   * 行内直接执行：点击不弹窗，（可选 Popconfirm 确认后）直接调写接口，
-   * 按 resultToast 反馈成功/失败并刷新列表。用于「手动拉取」这类无参数即触发动作，
-   * 也用于「启用 / 停用」这类开关动作（directControl='toggle' + toggleOn/toggleText）。
+   * 行内直接执行：渲染无框文字按钮（Button type="link"），点击不弹窗直接调写接口，
+   * 按 resultToast 反馈成功/失败并刷新列表。用于「手动拉取」这类无参数即触发动作；
+   * 启停切换统一用 label='启/停' + directNoConfirm=true（当前启用点变停用、当前停用点变启用）。
    */
   direct?: boolean;
-  /** direct 动作的二次确认文案（仅文字按钮形态）；给出则用 Popconfirm 包裹按钮。 */
+  /** direct 文字按钮的二次确认文案（缺省「确认执行该操作？」；directNoConfirm=true 时不弹确认）。 */
   confirmText?: string;
-  /**
-   * direct 动作控件形态：'toggle' = 行内圆形启停钮（中间一个字，开=浅红底、关=浅灰底），
-   * 点击即执行（不套二次确认，撤销 = 再点一次），钮旁不再放状态文字；缺省 'button' 为文字按钮。
-   */
-  directControl?: 'button' | 'toggle';
-  /** toggle 形态：本行当前是否处于「开 / 启用」态（决定圆钮配色）。 */
-  toggleOn?: (row: Record<string, unknown>) => boolean;
-  /** toggle 形态：圆钮中间的字（如「启」/「停」）。 */
-  toggleText?: (row: Record<string, unknown>) => string;
+  /** direct 文字按钮免二次确认：为 true 时不套 Popconfirm，点击即直接执行（撤销 = 再点一次）。 */
+  directNoConfirm?: boolean;
   /** direct 动作：拼到 URL 的 query 参数名 → 取值行字段。 */
   directQuery?: Record<string, string>;
   /** direct 动作：请求体随行取值（如采集计划开关 `{ enabled: false }`）；缺省为空体。 */
@@ -260,18 +268,22 @@ export interface ActionDef {
     | 'gemini-config'
     | 'risk-gate-item'
     | 'sample-voucher'
-    /** M6-10 唯一执行规则定义：按执行点动态渲染结构化触发条件 + 动作枚举的修改弹窗（0072）。 */
+    /** M6-09 唯一执行规则定义：按执行点动态渲染结构化触发条件 + 动作枚举的修改弹窗（0072）。 */
     | 'approval-enforcer'
-    /** M9-11 会签人登记（部门/姓名/飞书账号/系统中会签事项，人员取自 person）。 */
+    /** M5-04 其他管理人员（人员直接下拉查自 person 表，部门自动带出、飞书账号选填；登记即开通 signer 账号）。 */
     | 'signer-registry'
-    /** M6-10 添加会签（候选取自 M9-11 已登记人员池，不分系统内外）。 */
+    /** M6-09 添加会签（候选取自 M5-04 已登记人员池，不分系统内外）。 */
     | 'countersign-auth'
     /** M7-01 知识条目多媒体附件查看（图片 / 音视频 / 文档预览与下载）。 */
     | 'knowledge-attachment'
     /** M2-03 页面级「手动全量 / 选择渠道」批量拉取：一个组件按 action.key 分 all/select 两模式。 */
     | 'source-pull'
     /** M3-07 专业 PI 与大货单制作工作台：明细行编辑 + 大货要素填写 + 同源纸面预览 + Word/Excel 标准文档下载。 */
-    | 'pi-studio';
+    | 'pi-studio'
+    /** M3-05 专业外贸报价单工作台：报价单生成与多行明细、同源纸面预览、保存提审与 Word/Excel 下载。 */
+    | 'quotation-studio'
+    /** M5-03 客户行「联系方式核验」：四态验证状态列表与人工核验登记弹窗（M3-04-11 同组件复用）。 */
+    | 'contact-verify';
 }
 
 /** 列表搜索栏一个字段：name=query 参数名；text=模糊包含，select=精确（带下拉候选）。 */
@@ -330,6 +342,12 @@ export interface ListDef {
   emptyText?: string;
   /** 每页行数（缺省 10）：行数较多的配置/任务列表需调大，避免末行被翻到第 2 页而看不到。 */
   pageSize?: number;
+  /**
+   * 列表顶部卡片式页签切换（如 M3-02「公海 / 私海」）：选中的 value 作为 query 参数（param）下发给接口，
+   * 切换即重查同一列表（列与行操作不变，行级差异由 rowActions 的 rowVisible 按行字段控制）。
+   * 初始值取深链 `f_<param>`（如「转化漏斗」行内改派跳过来直接落在私海页签），否则用 default。
+   */
+  segmented?: { param: string; options: { value: string; label: string }[]; default?: string };
 }
 
 /** 只读展示面板（BI 统计、自检报告、门禁状态等非操作型内容）。 */
@@ -365,6 +383,8 @@ export interface PageSpec {
    * （如 M10 修改登录名 / 密码修改）——页面即表单，填完直接提交。与 actions 二选一使用。
    */
   forms?: ActionDef[];
+  /** 页面内表单横向并排渲染（每列占半宽，窄屏自动折行）；用于两个并列设置表单左右放置。 */
+  formsInline?: boolean;
   /**
    * 页面级操作不渲染「需要做什么操作」卡片，只在列表上方留一排按钮（说明文字收进按钮悬停提示）。
    * 用于页面级只剩一个低频兜底动作的页面（如 M2 有效询盘列表只留「漏斗对账修复」）。

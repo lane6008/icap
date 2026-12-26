@@ -28,11 +28,11 @@ const signerSvc = read('apps/icap-api/src/system/quotation-signer.service.ts');
 const signerCtl = read('apps/icap-api/src/system/quotation-signer.controller.ts');
 const appmod = read('apps/icap-api/src/app.module.ts');
 const menu = read('apps/web/src/nav/menu.ts');
-const spec = read('apps/web/src/nav/specs/system.ts');
+const specMaster = read('apps/web/src/nav/specs/master.ts'); // 0080 后会签人登记页规格由 specs/system.ts 迁入 master.ts（'M5/signers'）
 const conv = read('apps/web/src/nav/specs/conversion.ts');
 const shared = read('apps/web/src/nav/specs/shared.ts');
 const labels = read('apps/web/src/pages/ops/labels.ts');
-const sdd = read('docs/ICAP_SDD_V2.0.md');
+const sdd = read('docs/ICAP_SDD_V2.2.md');
 
 // ── A. 迁移 0059（去 duty_tag / 增 product_type / signer_function / quotation_signer）──
 check('A1 icap_user 去 duty_tag（DROP COLUMN）', /ALTER TABLE icap_user DROP COLUMN IF EXISTS duty_tag/.test(mig));
@@ -98,7 +98,7 @@ check('D5 duty.ts 保留受托确认 isDelegatedConfirmerValid', /isDelegatedCon
 check('E1 quotation.service 用 signer_function 取代 duty_tag',
   !/duty_tag/.test(quotSvc) && /signer_function/.test(quotSvc));
 check('E2 quotation.service 取 quotation_signer 指定账号 + 缺人升级 + 飞书提醒',
-  /FROM quotation_signer/.test(quotSvc) && /sales_manager/.test(quotSvc) && /notifyUser/.test(quotSvc));
+  /FROM quotation_signer/.test(quotSvc) && /sales_manager/.test(quotSvc) && /#notifySigner/.test(quotSvc) && /notifyApprovalBatch/.test(quotSvc));
 check('E3 quotation.service product_type 落库', /product_type/.test(quotSvc));
 check('E4 identity.service/controller 无 dutyTag / setDutyTag',
   !/dutyTag/.test(identitySvc) && !/setDutyTag/.test(identitySvc) &&
@@ -111,13 +111,14 @@ check('E6 quotation-signer service 用 "function" 且校验 finance/product',
 check('E7 app.module 注册 QuotationSignerController + QuotationSignerService',
   /QuotationSignerController/.test(appmod) && /QuotationSignerService/.test(appmod));
 
-// ── F. 前端（menu M9-11 / spec / conversion / shared / labels）──
-check('F1 menu M9-11 叶子（signers / 报价会签人指定 / sysOnly）+ feature M9-11-01',
-  /key: 'signers'/.test(menu) && /code: 'M9-11'/.test(menu) &&
-  /title: '报价会签人指定'/.test(menu) && /code: 'M9-11-01'/.test(menu));
-check('F2 spec LIST_QUOTATION_SIGNERS + M9/signers 挂载',
-  /const LIST_QUOTATION_SIGNERS: ListDef =/.test(spec) && /'M9\/signers':/.test(spec) &&
-  /path: '\/system\/signers'/.test(spec));
+// ── F. 前端（menu M5-04 / spec / conversion / shared / labels）──
+// 0080 后原 M9-11「会签人登记」整体迁入 M5-04，菜单标题改为「其他管理人员」（管理层人员池）
+check('F1 menu M5-04 叶子（signers / 其他管理人员 / sysOnly）+ feature M5-04-01',
+  /key: 'signers'/.test(menu) && /code: 'M5-04'/.test(menu) &&
+  /title: '其他管理人员'/.test(menu) && /sysOnly: true/.test(menu) && /code: 'M5-04-01'/.test(menu));
+check('F2 spec LIST_QUOTATION_SIGNERS + M5/signers 挂载',
+  /const LIST_QUOTATION_SIGNERS: ListDef =/.test(specMaster) && /'M5\/signers':/.test(specMaster) &&
+  /path: '\/system\/signers'/.test(specMaster));
 check('F3 conversion productType select + SIGNER_LABELS + node_signer_function',
   /name: 'productType'/.test(conv) && /'standard', 'non_standard'/.test(conv) &&
   /const SIGNER_LABELS: Record<string, string> = \{ finance: '财务', product: '产品' \}/.test(conv) &&
@@ -136,8 +137,10 @@ check('G2 SDD §9 接口清单加 QuotationSignerController /system/signers',
   /QuotationSignerController `\/system\/signers`/.test(sdd));
 check('G3 SDD §9 IdentityController 去 duty-tag 端点',
   !/users\/:id\/duty-tag/.test(sdd) && !/setDutyTag/.test(sdd));
-check('G4 SDD 能力矩阵去 duty_tag:edit / identity:duty_tag:manage',
-  !/^\| duty_tag:edit \|/m.test(sdd) && !/^\| identity:duty_tag:manage \|/m.test(sdd));
+// duty_tag:edit 已无 HTTP 入口（机制于 0059 取消），但仍作为 17 个「权限目录预留位」之一列在 SDD §7.2 能力矩阵（供 M9-03 可见可授），
+// 而 identity:duty_tag:manage 端点型能力必须不再出现。
+check('G4 SDD 已去 identity:duty_tag:manage，duty_tag:edit 仅作权限目录预留位无 HTTP 入口',
+  !/^\| identity:duty_tag:manage \|/m.test(sdd) && /^\| duty_tag:edit \|/m.test(sdd) && /\*\*17\*\* 个只在迁移种子/.test(sdd));
 
 console.log(`quotation_signing_selfcheck: fails=${fail}`);
 process.exit(fail === 0 ? 0 : 1);

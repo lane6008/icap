@@ -73,6 +73,7 @@ function objectText(t, m, idx) {
  *   1. path 之前显式写了 method → 采用；
  *   2. 对象是列表 / 只读面板（含 columns / rowActions / needsId / idLabel）→ GET，忽略其行操作里的 method；
  *   3. 其余为操作型对象 → 对象内显式 method（可能写在 path 之后）→ 采用，否则 POST。
+ *      写动作标志含 direct 家族（OpsPage runDirect 里 method 默认 'POST'）。
  */
 function methodOf(objText, before) {
   const bm = /method:\s*'(POST|PATCH|DELETE|PUT)'/.exec(before);
@@ -80,7 +81,7 @@ function methodOf(objText, before) {
   if (/\bcolumns\s*:|\browActions\s*:|\bneedsId\s*:|\bidLabel\s*:/.test(objText)) return 'GET';
   const m = /method:\s*'(POST|PATCH|DELETE|PUT)'/.exec(objText);
   if (m) return m[1];
-  return /submitText|fields:|confirm:|danger:|rowIdKey|bodyField/.test(objText) ? 'POST' : 'GET';
+  return /submitText|fields:|confirm:|danger:|\bdirect\w*\s*:|rowIdKey|bodyField/.test(objText) ? 'POST' : 'GET';
 }
 
 const specs = [];

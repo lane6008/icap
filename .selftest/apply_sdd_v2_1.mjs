@@ -2,9 +2,11 @@
 // 与页头功能点编号条、思维导图末级、数据字典「三级功能点」sheet 同源（编号事实源唯一）。
 // 运行：node .selftest/apply_sdd_v2_1.mjs [目标md路径]
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = 'e:/0-Qoder/0-ICAP';
-const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V2.1.md`;
+const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
+const target = process.argv[2] ?? `${ROOT}/docs/ICAP_SDD_V2.2.md`;
 const mt = readFileSync(`${ROOT}/apps/web/src/nav/menu.ts`, 'utf8');
 
 // 解析：一级 key+title → 二级 code+title → 三级 code+title+status

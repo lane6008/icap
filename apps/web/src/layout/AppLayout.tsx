@@ -74,6 +74,16 @@ export function AppLayout() {
   // 直接访问越权一级模块：回落到本人角色首页。
   if (moduleKey && !canSeeModule(module)) return <Navigate to={homeRouteFor(user)} replace />;
 
+  // 直接访问同模块内不可见的二级页（URL 深链，如会签人打 /app/M5/customers）：
+  // 回落到本模块首个可见叶子；整模块无可见叶子则回落本人首页。
+  // 不加本层兜底时子导航虽已过滤，但内容区仍会渲染该页（仅靠后端 403 兜底，页面会闪空态）。
+  if (itemKey && !items.some((i) => i.key === itemKey)) {
+    const fallback = items[0];
+    return (
+      <Navigate to={fallback ? `/app/${module.key}/${fallback.key}` : homeRouteFor(user)} replace />
+    );
+  }
+
   return (
     <div className="icap-shell">
       <div className="icap-topbar">

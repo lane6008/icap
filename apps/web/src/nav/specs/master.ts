@@ -259,6 +259,15 @@ const ACT_UNBLACKLIST_ROW: ActionDef = {
   submitText: '确认解除',
 };
 
+const ACT_CONTACT_VERIFY_ROW: ActionDef = {
+  key: 'contactVerify',
+  label: '联系方式核验',
+  when: '查看联系人邮箱/电话/WhatsApp 验证状态与依据；核验结果也可由客户真实来信回复自动回流',
+  path: '/customer/list',
+  component: 'contact-verify',
+  roles: ['sales_rep', 'sales_supervisor', 'sales_manager'],
+};
+
 const LIST_CUSTOMERS: ListDef = {
   title: '客户主数据',
   note: '入册闸门=背调通过（改判「确认可开发」或「红线人工放行」）；三道关放行的新客先作为线索挂账、不入本表（改用「入册状态=待背调确认」查看）。只展示主要画像字段与等级；完整信息（地址/目标市场/社媒/联系人/归属/询盘/报价/背调/许可）走「360° 数据」弹窗，画像字段在行内「修改」维护',
@@ -292,12 +301,82 @@ const LIST_CUSTOMERS: ListDef = {
     { key: 'created_at', label: '建档时间', width: 150 },
   ],
   detail: { label: '360° 数据', path: '/customer/:id/detail' },
-  rowActions: [ACT_EDIT_CUSTOMER_ROW, ACT_BLACKLIST_ROW, ACT_UNBLACKLIST_ROW, ACT_MERGE_ROW, ACT_DELETE_CUSTOMER_ROW],
+  rowActions: [ACT_CONTACT_VERIFY_ROW, ACT_EDIT_CUSTOMER_ROW, ACT_BLACKLIST_ROW, ACT_UNBLACKLIST_ROW, ACT_MERGE_ROW, ACT_DELETE_CUSTOMER_ROW],
   emptyText: '暂无已入册客户：询盘过三道关先建为「待背调确认」线索，背调改判为确认可开发后自动入册本表（将「入册状态」切为待背调确认可看线索），也可手动新增/导入',
 };
 
 const STAFF_NOTE =
   '人员基本信息以只读 person 表为唯一来源，本系统不录入也不修改姓名/邮箱/电话；下方“人员列表”维护账号在本系统侧的字段（角色、直属上级、启停状态、受托确认人，销售岗另有业务分派画像），行内「详情」可查看全部字段。未入系统的人员在上方花名册点「添加到系统」。';
+
+// ── 其他管理人员（M5-04，原「会签人管理」纯人员池改造）─────
+// 纯管理层人员池：统一「先选部门 → 再选人员」，人员从 person 表有效人员按部门下拉选择（飞书账号选填），不再分财务/法务/产品职能，也不再绑定会签事项。
+// 本页启用人员即 M6-09「人员指定」（审批人 / 会签人）下拉候选池；列表仅展示本池登记行。
+const ACT_SIGNER_CREATE: ActionDef = {
+  key: 'create-signer',
+  label: '添加管理层人员',
+  when: '先选部门，再从人员档案（person 表）选择该部门下的人员；保存即进入 M6-09 人员指定的候选池（若无系统账号则自动开通）',
+  path: '/system/signers',
+  component: 'signer-registry',
+  adminOnly: true,
+};
+
+const ACT_SIGNER_EDIT: ActionDef = {
+  key: 'edit-signer',
+  label: '修改',
+  when: '修改池内人员 / 飞书账号 / 启停 / 备注',
+  path: '/system/signers/:id',
+  method: 'PATCH',
+  component: 'signer-registry',
+  adminOnly: true,
+  rowVisible: (r) => r.source === 'registry',
+};
+
+const ACT_SIGNER_REMOVE: ActionDef = {
+  key: 'remove-signer',
+  label: '删除',
+  path: '/system/signers/:id',
+  method: 'DELETE',
+  adminOnly: true,
+  danger: true,
+  rowVisible: (r) => r.source === 'registry',
+  closeOnSuccess: true,
+  confirm: '删除后该人员不再出现在 M6-09 人员指定候选池（已在事项上指定的人员台账不受影响）。确认删除？',
+  submitText: '删除',
+};
+
+const ACT_SIGNER_TOGGLE: ActionDef = {
+  key: 'toggle-signer',
+  label: '启/停',
+  when: '当前已启用时点击改为停用，不再进入人员指定候选池；当前已停用时点击改为启用，恢复进入候选池',
+  method: 'PATCH',
+  path: '/system/signers/:id',
+  direct: true,
+  directNoConfirm: true,
+  directBody: (row) => ({ enabled: row.enabled !== true }),
+  adminOnly: true,
+  rowVisible: (r) => r.source === 'registry',
+  resultToast: (_d, row) =>
+    row?.enabled !== true
+      ? { type: 'success', text: '已启用：该人员已进入人员指定候选池' }
+      : { type: 'success', text: '已停用：该人员不再出现在人员指定候选池' },
+};
+
+const LIST_QUOTATION_SIGNERS: ListDef = {
+  title: '其他管理人员列表',
+  note: '本页为纯人员池，不再区分职能岗位；启用的成员自动成为「规则设置 → 审批会签规则」人员指定的下拉候选（候选按人自动去重）',
+  path: '/system/signers',
+  idKey: 'row_key',
+  pageSize: 20,
+  columns: [
+    { key: 'department', label: '部门', width: 120 },
+    { key: 'signer_name', label: '姓名', width: 110 },
+    { key: 'feishu_account', label: '飞书账号', width: 160 },
+    { key: 'enabled', label: '状态', status: true, width: 80, labels: { true: '启用', false: '停用' } },
+    { key: 'note', label: '说明' },
+  ],
+  rowActions: [ACT_SIGNER_TOGGLE, ACT_SIGNER_EDIT, ACT_SIGNER_REMOVE],
+  emptyText: '暂无管理人员（点击上方「添加管理层人员」从人员档案选择）',
+};
 
 export const M5_SPECS: Record<string, PageSpec> = {
   'M5/marketing-staff': {
@@ -311,5 +390,10 @@ export const M5_SPECS: Record<string, PageSpec> = {
   'M5/customers': {
     actions: [ACT_CREATE_CUSTOMER, ACT_IMPORT_CUSTOMERS],
     lists: [LIST_CUSTOMERS],
+  },
+  'M5/signers': {
+    actions: [ACT_SIGNER_CREATE],
+    note: '其他管理人员：管理层人员池，不限于报价或某一岗位，不再按职能区分。从人员档案按「部门 → 姓名 → 飞书账号」添加管理层人员，添加后自动进入「规则设置 → 审批会签规则」人员指定（审批人 / 会签人）的可选人员下拉。',
+    lists: [LIST_QUOTATION_SIGNERS],
   },
 };

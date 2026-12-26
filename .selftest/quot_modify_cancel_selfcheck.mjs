@@ -31,7 +31,7 @@ async function api(method, path, body) {
     try {
       const res = await fetch(BASE + path, {
         method,
-        headers: { 'Content-Type': 'application/json', ...(cookie ? { Cookie: cookie } : {}) },
+        headers: { 'Content-Type': 'application/json', connection: 'close', ...(cookie ? { Cookie: cookie } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       const text = await res.text();
@@ -52,7 +52,7 @@ async function api(method, path, body) {
 const login = async (username) => {
   const res = await fetch(BASE + '/auth/login', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', connection: 'close' },
     body: JSON.stringify({ username, password: 'Demo@2026' }),
   });
   if (!res.ok) throw new Error(`login ${username} failed: ${res.status}`);
@@ -95,6 +95,9 @@ if (withQuot.length > 0) {
 }
 
 console.log('\n[3] 新端点路由已挂到处理器（不存在单号 → 404「报价单…不存在」，非「Cannot POST」）');
+// modify/cancel 需 quotation:submit / quotation:create（只授予销售三角色 + system_admin），
+// gm 会被 PermissionGuard 先拦成 403，看不到处理器的 404，故切销售主管账号探测。
+await login('liushi');
 const NOID = 999999999;
 const mod = await api('POST', `/quotation/${NOID}/modify`, { elements: {} });
 const modMsg = String(mod.json?.message ?? mod.text ?? '');
@@ -107,4 +110,6 @@ const ep404Msg = String(ep404.json?.message ?? ep404.text ?? '');
 ok(ep404.status === 404 && /报价单|不存在/.test(ep404Msg), 'GET /quotation/:id/edit-preview 命中处理器', `status=${ep404.status} msg=${ep404Msg}`);
 
 console.log(`\n结果：通过 ${pass} / 失败 ${fail}`);
-process.exit(fail === 0 ? 0 : 1);
+// 不用 process.exit：undici 的 keep-alive 句柄被强制销毁会在 Windows 上报
+//   Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)（退出码 0xC0000409），改用 exitCode 让事件循环自行收尾。
+process.exitCode = fail === 0 ? 0 : 1;

@@ -1,14 +1,22 @@
 // 在线状态纯逻辑（WP-09 / M5-01/02 会话心跳）。安全型时限按自然时间（不套工作日历，见 PRD 4.3 口径分界）。
-// 在线判据：存在未撤销会话且 last_active_at 距今 ≤ TTL。缺省 TTL 90 自然秒（心跳间隔 ≤1 分钟 + 抖动裕度）；
-// 实际取值可由 M9「登录防护与会话」页的「在线判定窗口」设置覆盖（icap_setting key='presence.heartbeat_ttl_seconds'），
-// 允许范围 30~1800 秒（上限对齐会话空闲超时 30 分钟，再大无意义）。
-// 说明：90000 为技术心跳窗口常量（非 SLA 业务计时），刻意不落入裸业务时间常量 lint 违例集，且不走 libs/sla。
-export const HEARTBEAT_TTL_MS = 90_000; // 90 自然秒（缺省）
+// 在线判据：存在未撤销会话且 last_active_at 距今 ≤ TTL。缺省 TTL 5 分钟（300 自然秒）；
+// 实际取值可由 M9「登录防护与会话」页的「在线判定窗口」设置覆盖（icap_setting key='presence.heartbeat_ttl_seconds'，
+// 存储仍为秒 { ttlSeconds }，对外表单按分钟配置），允许范围 1~60 分钟（60~3600 秒）。
+// 说明：以下常量均为技术在线判定窗口（非 SLA 业务计时），不走 libs/sla。
+export const HEARTBEAT_TTL_MS = 300_000; // 5 分钟（缺省）
 
-/** 在线判定窗口（秒）缺省值 / 允许范围。 */
-export const HEARTBEAT_TTL_DEFAULT_SECONDS = 90;
-export const HEARTBEAT_TTL_MIN_SECONDS = 30;
-export const HEARTBEAT_TTL_MAX_SECONDS = 1800;
+/** 在线判定窗口（秒）缺省值 / 允许范围（底层存储单位）。 */
+export const HEARTBEAT_TTL_DEFAULT_SECONDS = 300;
+// eslint-disable-next-line icap/no-raw-time-constants -- 在线窗口下限 1 分钟换算为秒，非 SLA 业务计时
+export const HEARTBEAT_TTL_MIN_SECONDS = 60;
+// eslint-disable-next-line icap/no-raw-time-constants -- 在线窗口上限 60 分钟换算为秒，非 SLA 业务计时
+export const HEARTBEAT_TTL_MAX_SECONDS = 3600;
+
+/** 在线判定窗口（分钟）缺省值 / 允许范围（M9-09 表单口径）。 */
+export const HEARTBEAT_TTL_DEFAULT_MINUTES = 5;
+export const HEARTBEAT_TTL_MIN_MINUTES = 1;
+// eslint-disable-next-line icap/no-raw-time-constants -- 在线窗口上限 60 分钟边界常量，非 SLA 业务计时
+export const HEARTBEAT_TTL_MAX_MINUTES = 60;
 
 /** 在线判定窗口（秒）是否合法：必须为允许范围内的整数。 */
 export function isValidHeartbeatTtlSeconds(v: unknown): boolean {
@@ -19,6 +27,26 @@ export function isValidHeartbeatTtlSeconds(v: unknown): boolean {
 /** 归一化在线判定窗口（秒）：缺省 / 非法 / 越界一律回落缺省值（读配置时用，不抛错）。 */
 export function normalizeHeartbeatTtlSeconds(v: unknown): number {
   return isValidHeartbeatTtlSeconds(v) ? Number(v) : HEARTBEAT_TTL_DEFAULT_SECONDS;
+}
+
+/** 在线判定窗口（分钟）是否合法：必须为 1~60 的整数分钟。 */
+export function isValidHeartbeatTtlMinutes(v: unknown): boolean {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= HEARTBEAT_TTL_MIN_MINUTES && n <= HEARTBEAT_TTL_MAX_MINUTES;
+}
+
+/** 分钟 → 秒。 */
+export function heartbeatTtlSecondsFromMinutes(minutes: number): number {
+  // eslint-disable-next-line icap/no-raw-time-constants -- 分钟→秒单位换算，非 SLA 业务计时
+  return minutes * 60;
+}
+
+/** 库内秒值转表单回显分钟数：四舍五入到整分钟并夹在允许区间，非法值回落默认分钟。 */
+export function heartbeatTtlMinutesFromSeconds(seconds: unknown): number {
+  if (!isValidHeartbeatTtlSeconds(seconds)) return HEARTBEAT_TTL_DEFAULT_MINUTES;
+  // eslint-disable-next-line icap/no-raw-time-constants -- 秒→分钟单位换算，非 SLA 业务计时
+  const m = Math.round(Number(seconds) / 60);
+  return Math.min(HEARTBEAT_TTL_MAX_MINUTES, Math.max(HEARTBEAT_TTL_MIN_MINUTES, m));
 }
 
 /** 秒 → 毫秒。 */

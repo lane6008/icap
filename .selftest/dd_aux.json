@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-22T22:35:36.600Z",
+ "generatedAt": "2026-12-26T02:31:57.879Z",
  "roles": [
   {
    "code": "owner",
@@ -27,7 +27,7 @@
    "name": "运营专员",
    "is_system": true,
    "description": "知识维护/数据导入/渠道配置执行",
-   "users": "6"
+   "users": "12"
   },
   {
    "code": "ops_supervisor",
@@ -41,14 +41,14 @@
    "name": "市场经理",
    "is_system": true,
    "description": "询盘合格/分派/渠道与规则",
-   "users": "18"
+   "users": "4"
   },
   {
    "code": "sales_rep",
    "name": "销售专员",
    "is_system": true,
    "description": "自私海跟进、首响、报价、赢单发起",
-   "users": "20"
+   "users": "8"
   },
   {
    "code": "sales_supervisor",
@@ -62,6 +62,13 @@
    "name": "销售经理",
    "is_system": true,
    "description": "部门范围审批与看板",
+   "users": "1"
+  },
+  {
+   "code": "signer",
+   "name": "会签人",
+   "is_system": true,
+   "description": "M5-04 登记的职能会签人（财务/法务/产品）系统账号，在 M1-04 会签工作台处理本人待会签节点，不参与业务线兼任",
    "users": "3"
   }
  ],
@@ -74,7 +81,8 @@
   "marketing_manager",
   "sales_rep",
   "sales_supervisor",
-  "sales_manager"
+  "sales_manager",
+  "signer"
  ],
  "capTable": [
   {
@@ -87,7 +95,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "advisory:view",
@@ -99,7 +108,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "agent_policy:edit",
@@ -111,7 +121,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "analytics:refresh",
@@ -123,7 +134,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "analytics:view",
@@ -135,7 +147,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "禁:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "assign:execute",
@@ -147,7 +160,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "audit:export",
@@ -159,7 +173,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "audit:view",
@@ -171,7 +186,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "background:view",
@@ -183,7 +199,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "calendar:edit",
@@ -195,7 +212,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "calendar:view",
@@ -207,7 +225,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "channel:edit",
@@ -219,7 +238,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "channel:plan",
@@ -231,7 +251,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "circuit_breaker:engage",
@@ -243,7 +264,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "collection:retry",
@@ -255,7 +277,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "compliance:manage",
@@ -267,7 +290,8 @@
    "marketing_manager": "",
    "sales_rep": "禁:self",
    "sales_supervisor": "禁:department",
-   "sales_manager": "禁:department"
+   "sales_manager": "禁:department",
+   "signer": ""
   },
   {
    "capability": "consent:manage",
@@ -279,7 +303,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "countersign:decide",
@@ -291,7 +316,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": "允:self"
   },
   {
    "capability": "customer:blacklist",
@@ -303,7 +329,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:company",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "customer:import",
@@ -315,7 +342,8 @@
    "marketing_manager": "",
    "sales_rep": "允:company",
    "sales_supervisor": "允:company",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "customer:merge",
@@ -327,7 +355,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "customer:view",
@@ -339,7 +368,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "dashboard:view",
@@ -351,7 +381,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "data:import",
@@ -363,7 +394,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "dbcheck:view",
@@ -375,7 +407,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "delegation:manage",
@@ -387,7 +420,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "delegation:view",
@@ -399,7 +433,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "diligence:review",
@@ -411,7 +446,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "diligence:run",
@@ -423,7 +459,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "diligence:view",
@@ -435,7 +472,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "draft:approve",
@@ -447,7 +485,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "draft:approve_commit",
@@ -459,7 +498,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "draft:create",
@@ -471,7 +511,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "draft:send",
@@ -483,7 +524,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "draft:view",
@@ -495,7 +537,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "duty_tag:edit",
@@ -507,7 +550,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "escalation:create",
@@ -519,7 +563,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "external_data:import",
@@ -531,7 +576,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "external_data:view",
@@ -543,7 +589,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "feishu:bind",
@@ -555,7 +602,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "ferry:callback",
@@ -567,7 +615,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "ferry:manage",
@@ -579,19 +628,21 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "funnel:advance",
-   "owner": "",
-   "gm": "",
+   "owner": "允:company",
+   "gm": "允:company",
    "system_admin": "允:company",
    "ops_specialist": "允:company",
    "ops_supervisor": "允:company",
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "funnel:reconcile",
@@ -603,7 +654,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "guardrail:edit",
@@ -615,7 +667,8 @@
    "marketing_manager": "",
    "sales_rep": "禁:company",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "guardrail:scan",
@@ -627,7 +680,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:company",
    "sales_supervisor": "允:company",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "identity:stats:view",
@@ -639,7 +693,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "identity:user:manage",
@@ -651,7 +706,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "identity:user:view",
@@ -663,7 +719,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:company",
    "sales_supervisor": "允:company",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "inquiry:assign",
@@ -675,7 +732,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "inquiry:edit",
@@ -687,7 +745,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "inquiry:ingest",
@@ -699,7 +758,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "inquiry:qualify",
@@ -711,7 +771,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "inquiry:view",
@@ -723,7 +784,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "knowledge:edit",
@@ -735,7 +797,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "knowledge:submit",
@@ -747,7 +810,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:company",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "knowledge:verify",
@@ -759,7 +823,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "knowledge:view",
@@ -771,7 +836,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:company",
    "sales_supervisor": "允:company",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "message:send",
@@ -783,7 +849,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "notify:log:view",
@@ -795,7 +862,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "notify:send",
@@ -807,7 +875,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "ownership:claim",
@@ -819,7 +888,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "ownership:manage",
@@ -831,7 +901,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "password:reset",
@@ -843,7 +914,8 @@
    "marketing_manager": "允:department",
    "sales_rep": "禁:self",
    "sales_supervisor": "",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "publicsea:manage",
@@ -855,7 +927,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "quotation:approve",
@@ -867,7 +940,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "quotation:create",
@@ -879,7 +953,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "quotation:submit",
@@ -891,7 +966,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "quotation:view",
@@ -903,7 +979,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": "允:self"
   },
   {
    "capability": "review:approve",
@@ -915,7 +992,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "review:handle",
@@ -927,7 +1005,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "risk_gate:edit",
@@ -939,7 +1018,8 @@
    "marketing_manager": "",
    "sales_rep": "禁:company",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "risk_gate:view",
@@ -951,7 +1031,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "role:edit",
@@ -963,7 +1044,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "rule:approve",
@@ -975,7 +1057,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "rule:edit",
@@ -987,7 +1070,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "rule:view",
@@ -999,7 +1083,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": "允:company"
+   "sales_manager": "允:company",
+   "signer": ""
   },
   {
    "capability": "sample:manage",
@@ -1011,7 +1096,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "sample:view",
@@ -1023,7 +1109,8 @@
    "marketing_manager": "",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": ""
   },
   {
    "capability": "setting:edit",
@@ -1035,7 +1122,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "snapshot:rollback",
@@ -1047,7 +1135,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "source:health",
@@ -1059,7 +1148,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "user:edit",
@@ -1071,7 +1161,8 @@
    "marketing_manager": "",
    "sales_rep": "",
    "sales_supervisor": "",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "won:confirm",
@@ -1083,7 +1174,8 @@
    "marketing_manager": "",
    "sales_rep": "禁:self",
    "sales_supervisor": "允:team",
-   "sales_manager": ""
+   "sales_manager": "",
+   "signer": ""
   },
   {
    "capability": "workbench:view",
@@ -1095,7 +1187,8 @@
    "marketing_manager": "允:company",
    "sales_rep": "允:self",
    "sales_supervisor": "允:team",
-   "sales_manager": "允:department"
+   "sales_manager": "允:department",
+   "signer": "允:self"
   }
  ],
  "pages": [
@@ -1112,55 +1205,55 @@
      "code": "M1-01-01",
      "title": "顶部统计卡（今日待办计数）",
      "status": "ready",
-     "idx": 2907
+     "idx": 3219
     },
     {
      "code": "M1-01-02",
      "title": "待处理队列（过滤 / 查重 / 分派）",
      "status": "ready",
-     "idx": 2980
+     "idx": 3292
     },
     {
      "code": "M1-01-03",
      "title": "今日新增询盘线索（含手动刷新采集）",
      "status": "ready",
-     "idx": 3059
+     "idx": 3371
     },
     {
      "code": "M1-01-04",
      "title": "下属提交待我处理",
      "status": "ready",
-     "idx": 3136
+     "idx": 3448
     },
     {
      "code": "M1-01-05",
      "title": "预警信息（即将超时 / 已超时）",
      "status": "ready",
-     "idx": 3204
+     "idx": 3516
     },
     {
      "code": "M1-01-06",
      "title": "提交上级：一线→运营主管→市场部经理",
      "status": "ready",
-     "idx": 3280
+     "idx": 3592
     },
     {
      "code": "M1-01-07",
      "title": "智能预警建议（采纳 / 忽略留痕）",
      "status": "ready",
-     "idx": 3358
+     "idx": 3670
     },
     {
      "code": "M1-01-08",
      "title": "数据/事件异常（手动重试 / 提交系统管理员）",
      "status": "ready",
-     "idx": 3435
+     "idx": 3747
     },
     {
      "code": "M1-01-09",
      "title": "本线规则（当前生效，全量）",
      "status": "ready",
-     "idx": 3518
+     "idx": 3830
     }
    ]
   },
@@ -1177,61 +1270,61 @@
      "code": "M1-02-01",
      "title": "顶部统计卡（今日待办计数）",
      "status": "ready",
-     "idx": 4015
+     "idx": 4327
     },
     {
      "code": "M1-02-02",
      "title": "我的询盘队列（待处理 / 今日新增 / 公海可认领切换）",
      "status": "ready",
-     "idx": 4088
+     "idx": 4400
     },
     {
      "code": "M1-02-03",
      "title": "待处理询盘：本人及下属跟进队列",
      "status": "ready",
-     "idx": 4176
+     "idx": 4488
     },
     {
      "code": "M1-02-04",
      "title": "公海询盘单（行内认领）",
      "status": "ready",
-     "idx": 4251
+     "idx": 4563
     },
     {
      "code": "M1-02-05",
      "title": "下属提交待我处理与待审核队列",
      "status": "ready",
-     "idx": 4322
+     "idx": 4634
     },
     {
      "code": "M1-02-06",
      "title": "提交上级 / 背调·出站异常提交系统管理员",
      "status": "ready",
-     "idx": 4396
+     "idx": 4708
     },
     {
      "code": "M1-02-07",
      "title": "预警信息（首响 / 跟进 / 阶段停滞超时）",
      "status": "ready",
-     "idx": 4477
+     "idx": 4789
     },
     {
      "code": "M1-02-08",
      "title": "智能预警建议（采纳 / 忽略留痕）",
      "status": "ready",
-     "idx": 4559
+     "idx": 4871
     },
     {
      "code": "M1-02-09",
      "title": "数据/事件异常（手动重试 / 提交系统管理员）",
      "status": "ready",
-     "idx": 4636
+     "idx": 4948
     },
     {
      "code": "M1-02-10",
      "title": "本线规则（当前生效，全量）",
      "status": "ready",
-     "idx": 4719
+     "idx": 5031
     }
    ]
   },
@@ -1248,43 +1341,66 @@
      "code": "M1-03-01",
      "title": "顶部统计卡（系统运行计数）",
      "status": "ready",
-     "idx": 5195
+     "idx": 5507
     },
     {
      "code": "M1-03-02",
      "title": "部门提交待处理（升级工单）",
      "status": "ready",
-     "idx": 5268
+     "idx": 5580
     },
     {
      "code": "M1-03-03",
      "title": "预警信息（即将超时 / 已超时）",
      "status": "ready",
-     "idx": 5341
+     "idx": 5653
     },
     {
      "code": "M1-03-04",
      "title": "智能预警建议（运营级待确认卡，采纳 / 忽略留痕）",
      "status": "ready",
-     "idx": 5417
+     "idx": 5729
     },
     {
      "code": "M1-03-05",
      "title": "数据/事件异常（采集 / 出站失败、通道告警）",
      "status": "ready",
-     "idx": 5502
+     "idx": 5814
     },
     {
      "code": "M1-03-06",
      "title": "规则提示（系统运行相关）",
      "status": "ready",
-     "idx": 5585
+     "idx": 5897
     },
     {
      "code": "M1-03-07",
      "title": "跨境摆渡运维（死信与异常任务处置）",
      "status": "ready",
-     "idx": 5657
+     "idx": 5969
+    }
+   ]
+  },
+  {
+   "code": "M1-04",
+   "title": "会签人工作台",
+   "key": "signer-workbench",
+   "module": "M1",
+   "route": "/app/M1/signer-workbench",
+   "features": "M1-04-01 M1-04-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M1-04-01",
+     "title": "待会签列表（报价 / PI 会签节点 · 行内放行 / 否决）",
+     "status": "ready",
+     "idx": 6481
+    },
+    {
+     "code": "M1-04-02",
+     "title": "已会签列表（本人已处理记录 · 结论 / 时间 / 理由，只读）",
+     "status": "ready",
+     "idx": 6572
     }
    ]
   },
@@ -1294,50 +1410,44 @@
    "key": "list",
    "module": "M2",
    "route": "/app/M2/list",
-   "features": "M2-01-01 M2-01-02 M2-01-03 M2-01-04 M2-01-05 M2-01-06 M2-01-07",
-   "featureCount": 7,
+   "features": "M2-01-01 M2-01-02 M2-01-03 M2-01-04 M2-01-05 M2-01-06",
+   "featureCount": 6,
    "featureList": [
     {
      "code": "M2-01-01",
      "title": "有效询盘列表（过三道关后 · 当前状态列）",
      "status": "ready",
-     "idx": 6122
+     "idx": 7052
     },
     {
      "code": "M2-01-02",
      "title": "行内改判 / 询盘详情 / 事件时间轴",
      "status": "ready",
-     "idx": 6203
+     "idx": 7133
     },
     {
      "code": "M2-01-03",
      "title": "漏斗对账修复（投影 vs 事件回放）",
      "status": "ready",
-     "idx": 6282
+     "idx": 7212
     },
     {
      "code": "M2-01-04",
      "title": "8 级漏斗跟踪与预警",
      "status": "ready",
-     "idx": 6360
+     "idx": 7290
     },
     {
      "code": "M2-01-05",
      "title": "分级人工复核闭环",
      "status": "ready",
-     "idx": 6430
+     "idx": 7360
     },
     {
      "code": "M2-01-06",
-     "title": "联系方式验证状态",
-     "status": "ready",
-     "idx": 6498
-    },
-    {
-     "code": "M2-01-07",
      "title": "新客户画像与询盘结构化",
      "status": "ready",
-     "idx": 6566
+     "idx": 7428
     }
    ]
   },
@@ -1354,19 +1464,19 @@
      "code": "M2-02-01",
      "title": "手动新增询盘（过三道关）",
      "status": "ready",
-     "idx": 6854
+     "idx": 7716
     },
     {
      "code": "M2-02-02",
      "title": "主动拉取渠道",
      "status": "ready",
-     "idx": 6926
+     "idx": 7788
     },
     {
      "code": "M2-02-03",
      "title": "采集台账列表（原始主要字段 + 三道关结果 · 行内改判 / 详情）",
      "status": "ready",
-     "idx": 6992
+     "idx": 7854
     }
    ]
   },
@@ -1383,19 +1493,19 @@
      "code": "M2-03-01",
      "title": "手动全量拉取",
      "status": "ready",
-     "idx": 7337
+     "idx": 8216
     },
     {
      "code": "M2-03-02",
      "title": "手动选择渠道拉取",
      "status": "ready",
-     "idx": 7403
+     "idx": 8282
     },
     {
      "code": "M2-03-03",
-     "title": "采集数据源列表（行内圆形启停 / 手动拉取 / 测试摆渡）",
+     "title": "采集数据源列表（行内启停 / 手动拉取 / 测试摆渡）",
      "status": "ready",
-     "idx": 7471
+     "idx": 8350
     }
    ]
   },
@@ -1412,37 +1522,37 @@
      "code": "M3-01-01",
      "title": "询盘线索列表（本人权限范围，含公海）",
      "status": "ready",
-     "idx": 8092
+     "idx": 8969
     },
     {
      "code": "M3-01-02",
      "title": "行内认领（已派单虚化）",
      "status": "ready",
-     "idx": 8170
+     "idx": 9047
     },
     {
      "code": "M3-01-03",
      "title": "行内退单 / 回收到公海（理由必填留痕）",
      "status": "ready",
-     "idx": 8241
+     "idx": 9118
     },
     {
      "code": "M3-01-04",
      "title": "行内改派（跳「分派」页弹改派表单）",
      "status": "ready",
-     "idx": 8321
+     "idx": 9198
     },
     {
      "code": "M3-01-05",
      "title": "行内事件时间轴与询盘详情",
      "status": "ready",
-     "idx": 8398
+     "idx": 9275
     },
     {
      "code": "M3-01-06",
      "title": "各阶段入口跳转（背调 / 跟进 / 报价 / 寄样 / 赢单）",
      "status": "ready",
-     "idx": 8470
+     "idx": 9347
     }
    ]
   },
@@ -1452,38 +1562,20 @@
    "key": "assign-sea",
    "module": "M3",
    "route": "/app/M3/assign-sea",
-   "features": "M3-02-01 M3-02-02 M3-02-03 M3-02-04 M3-02-05",
-   "featureCount": 5,
+   "features": "M3-02-01 M3-02-02",
+   "featureCount": 2,
    "featureList": [
     {
      "code": "M3-02-01",
-     "title": "按询盘编号分派",
+     "title": "公海列表与私海列表切换显示（行内：认领 / 分派 / 改派 / 回收到公海）",
      "status": "ready",
-     "idx": 8955
+     "idx": 9885
     },
     {
      "code": "M3-02-02",
-     "title": "按询盘编号改派",
-     "status": "ready",
-     "idx": 9022
-    },
-    {
-     "code": "M3-02-03",
-     "title": "按询盘编号回收到公海",
-     "status": "ready",
-     "idx": 9089
-    },
-    {
-     "code": "M3-02-04",
      "title": "执行回收扫描",
      "status": "ready",
-     "idx": 9159
-    },
-    {
-     "code": "M3-02-05",
-     "title": "询盘线索公海列表（详情 / 事件时间轴 / 认领与分派）",
-     "status": "ready",
-     "idx": 9225
+     "idx": 9983
     }
    ]
   },
@@ -1500,31 +1592,31 @@
      "code": "M3-03-01",
      "title": "本条线索背调状态与报告回显（灯色 / 红线 / 证据链）",
      "status": "ready",
-     "idx": 9994
+     "idx": 10730
     },
     {
      "code": "M3-03-02",
      "title": "发起背调（选数据源 → 取证 → 生成报告，失败渠道单独重试）",
      "status": "ready",
-     "idx": 10082
+     "idx": 10818
     },
     {
      "code": "M3-03-03",
      "title": "改判（通过 / 不通过 / 提交上级审核 / 红线人工放行，理由必填留痕）",
      "status": "ready",
-     "idx": 10173
+     "idx": 10909
     },
     {
      "code": "M3-03-04",
      "title": "背调方案逐单选择（快/深调 · 数据源 · 红线清单 · 补充目标网址）",
      "status": "ready",
-     "idx": 10270
+     "idx": 11006
     },
     {
      "code": "M3-03-05",
      "title": "已背调的询盘线索列表（详情 / 报告 / 改判 / 重新背调）",
      "status": "ready",
-     "idx": 10366
+     "idx": 11102
     }
    ]
   },
@@ -1534,68 +1626,74 @@
    "key": "followup",
    "module": "M3",
    "route": "/app/M3/followup",
-   "features": "M3-04-01 M3-04-02 M3-04-03 M3-04-04 M3-04-05 M3-04-06 M3-04-07 M3-04-08 M3-04-09 M3-04-10",
-   "featureCount": 10,
+   "features": "M3-04-01 M3-04-02 M3-04-03 M3-04-04 M3-04-05 M3-04-06 M3-04-07 M3-04-08 M3-04-09 M3-04-10 M3-04-11",
+   "featureCount": 11,
    "featureList": [
     {
      "code": "M3-04-01",
      "title": "首响（AI 草稿-审核发送）",
      "status": "ready",
-     "idx": 11027
+     "idx": 11763
     },
     {
      "code": "M3-04-02",
      "title": "二次跟进（AI 草稿-审核发送）",
      "status": "ready",
-     "idx": 11101
+     "idx": 11837
     },
     {
      "code": "M3-04-03",
      "title": "三次跟进（AI 草稿-审核发送）",
      "status": "ready",
-     "idx": 11177
+     "idx": 11913
     },
     {
      "code": "M3-04-04",
      "title": "跟进标准流程引擎（72小时 / 1周 / 2周 / 1月）",
      "status": "planned",
-     "idx": 11253
+     "idx": 11989
     },
     {
      "code": "M3-04-05",
      "title": "通道合规与防封号（SPF/DKIM/DMARC）",
      "status": "ready",
-     "idx": 11344
+     "idx": 12080
     },
     {
      "code": "M3-04-06",
      "title": "沟通质检",
      "status": "planned",
-     "idx": 11428
+     "idx": 12164
     },
     {
      "code": "M3-04-07",
      "title": "待跟进询盘列表（可否主动触达列 · 行级判定与原因）",
      "status": "ready",
-     "idx": 11494
+     "idx": 12230
     },
     {
      "code": "M3-04-08",
      "title": "待审定草稿（主管审定与授权发送 · 发件账号核对）",
      "status": "ready",
-     "idx": 11580
+     "idx": 12316
     },
     {
      "code": "M3-04-09",
      "title": "自动回执 / 通道许可 / 发件白名单例外",
      "status": "ready",
-     "idx": 11665
+     "idx": 12401
     },
     {
      "code": "M3-04-10",
      "title": "触达门自动回显与发送前服务端硬拦",
      "status": "ready",
-     "idx": 11746
+     "idx": 12482
+    },
+    {
+     "code": "M3-04-11",
+     "title": "联系方式验证状态（触达反馈回流与人工核验）",
+     "status": "ready",
+     "idx": 12558
     }
    ]
   },
@@ -1612,43 +1710,43 @@
      "code": "M3-05-01",
      "title": "待报价询盘列表（待出单 / 待会签 · 新建 / 修改 / 取消 / 会签决定）",
      "status": "ready",
-     "idx": 12072
+     "idx": 12889
     },
     {
      "code": "M3-05-02",
      "title": "已报价询盘列表（报价单 / 重新报价 / 会签决定）",
      "status": "ready",
-     "idx": 12172
+     "idx": 12989
     },
     {
      "code": "M3-05-03",
      "title": "报价单查询与操作（提交 / 批准 / 驳回 / 另起新版本 / 成本链脱敏）",
      "status": "ready",
-     "idx": 12258
+     "idx": 13075
     },
     {
      "code": "M3-05-04",
      "title": "结构化报价单（要素校验 / 版本链 / 核价脱敏）",
      "status": "ready",
-     "idx": 12356
+     "idx": 13173
     },
     {
      "code": "M3-05-05",
      "title": "成本构成与税则校验（一期成本链）",
      "status": "ready",
-     "idx": 12441
+     "idx": 13258
     },
     {
      "code": "M3-05-06",
      "title": "审批流（折扣 / 金额 / 付款风险三维门禁）",
      "status": "ready",
-     "idx": 12517
+     "idx": 13334
     },
     {
      "code": "M3-05-07",
      "title": "会签节点（财务必签 · 非标加签产品）",
      "status": "ready",
-     "idx": 12600
+     "idx": 13417
     }
    ]
   },
@@ -1665,25 +1763,25 @@
      "code": "M3-06-01",
      "title": "样品登记（寄样说明 + 寄样凭证上传）",
      "status": "ready",
-     "idx": 12896
+     "idx": 13713
     },
     {
      "code": "M3-06-02",
      "title": "寄样记录列表（按登记时间倒序 · 查看凭证）",
      "status": "ready",
-     "idx": 12975
+     "idx": 13792
     },
     {
      "code": "M3-06-03",
      "title": "样品费用政策矩阵",
      "status": "planned",
-     "idx": 13057
+     "idx": 13874
     },
     {
      "code": "M3-06-04",
      "title": "样品物流跟踪",
      "status": "planned",
-     "idx": 13127
+     "idx": 13944
     }
    ]
   },
@@ -1698,33 +1796,33 @@
    "featureList": [
     {
      "code": "M3-07-01",
-     "title": "可赢单询盘列表（PI修改 / 确认赢单 / 标记丢单 / 推进回退 / 事件时间轴）",
+     "title": "可赢单询盘列表（PI修改 / 确认赢单 / 标记输单 / 推进回退 / 事件时间轴）",
      "status": "ready",
-     "idx": 13576
+     "idx": 14427
     },
     {
      "code": "M3-07-02",
      "title": "赢单门禁（凭证齐备 · 严格上级确认）",
      "status": "ready",
-     "idx": 13678
+     "idx": 14529
     },
     {
      "code": "M3-07-03",
-     "title": "丢单（原因码 · 主管复核 · 可唤醒）",
+     "title": "输单（原因码 · 主管复核 · 可唤醒）",
      "status": "ready",
-     "idx": 13757
+     "idx": 14608
     },
     {
      "code": "M3-07-04",
-     "title": "PI 制作与会签（Agent 初稿 · 归属人提交 · M6-10 PI会签）",
+     "title": "PI 制作与会签（Agent 初稿 · 归属人提交 · 财务/法务/产品/总经理四方会签）",
      "status": "ready",
-     "idx": 13837
+     "idx": 14688
     },
     {
      "code": "M3-07-05",
      "title": "赢单率 / 停滞预警",
      "status": "planned",
-     "idx": 13936
+     "idx": 14793
     }
    ]
   },
@@ -1741,43 +1839,43 @@
      "code": "M4-01-01",
      "title": "统计周期筛选",
      "status": "ready",
-     "idx": 14556
+     "idx": 15413
     },
     {
      "code": "M4-01-02",
      "title": "KPI 指标卡",
      "status": "ready",
-     "idx": 14622
+     "idx": 15479
     },
     {
      "code": "M4-01-03",
      "title": "漏斗周趋势与存量分布",
      "status": "ready",
-     "idx": 14689
+     "idx": 15546
     },
     {
      "code": "M4-01-04",
      "title": "询盘分级 / 渠道 / 目的国分布",
      "status": "ready",
-     "idx": 14759
+     "idx": 15616
     },
     {
      "code": "M4-01-05",
      "title": "客户价值分层与 RFM 散点",
      "status": "ready",
-     "idx": 14836
+     "idx": 15693
     },
     {
      "code": "M4-01-06",
      "title": "市场媒体投放 ROI 分析",
      "status": "ready",
-     "idx": 14910
+     "idx": 15767
     },
     {
      "code": "M4-01-07",
      "title": "核心指标一览表",
      "status": "ready",
-     "idx": 14983
+     "idx": 15840
     }
    ]
   },
@@ -1794,49 +1892,49 @@
      "code": "M4-02-01",
      "title": "统计周期筛选",
      "status": "ready",
-     "idx": 15286
+     "idx": 16143
     },
     {
      "code": "M4-02-02",
      "title": "存量 vs 期内进入流量",
      "status": "ready",
-     "idx": 15352
+     "idx": 16209
     },
     {
      "code": "M4-02-03",
      "title": "漏斗存量图（S1→S8）",
      "status": "ready",
-     "idx": 15424
+     "idx": 16281
     },
     {
      "code": "M4-02-04",
      "title": "阶段转化率 / 累计到达",
      "status": "ready",
-     "idx": 15496
+     "idx": 16353
     },
     {
      "code": "M4-02-05",
      "title": "每日按阶段进入量",
      "status": "ready",
-     "idx": 15568
+     "idx": 16425
     },
     {
      "code": "M4-02-06",
      "title": "流失原因分布",
      "status": "ready",
-     "idx": 15636
+     "idx": 16493
     },
     {
      "code": "M4-02-07",
      "title": "漏斗健康度雷达",
      "status": "ready",
-     "idx": 15702
+     "idx": 16559
     },
     {
      "code": "M4-02-08",
      "title": "阶段明细表",
      "status": "ready",
-     "idx": 15769
+     "idx": 16626
     }
    ]
   },
@@ -1853,73 +1951,73 @@
      "code": "M4-03-01",
      "title": "统计周期筛选",
      "status": "ready",
-     "idx": 16149
+     "idx": 17006
     },
     {
      "code": "M4-03-02",
      "title": "KPI 指标卡",
      "status": "ready",
-     "idx": 16215
+     "idx": 17072
     },
     {
      "code": "M4-03-03",
      "title": "渠道线索量 vs 有效率",
      "status": "ready",
-     "idx": 16282
+     "idx": 17139
     },
     {
      "code": "M4-03-04",
      "title": "三道关判定分布与拦截类别",
      "status": "ready",
-     "idx": 16354
+     "idx": 17211
     },
     {
      "code": "M4-03-05",
      "title": "查重合并率",
      "status": "ready",
-     "idx": 16426
+     "idx": 17283
     },
     {
      "code": "M4-03-06",
      "title": "采集源健康与接入方式",
      "status": "ready",
-     "idx": 16491
+     "idx": 17348
     },
     {
      "code": "M4-03-07",
      "title": "每日采集入库趋势",
      "status": "ready",
-     "idx": 16561
+     "idx": 17418
     },
     {
      "code": "M4-03-08",
      "title": "归属来源结构",
      "status": "ready",
-     "idx": 16629
+     "idx": 17486
     },
     {
      "code": "M4-03-09",
      "title": "待办队列分布与优先级",
      "status": "ready",
-     "idx": 16695
+     "idx": 17552
     },
     {
      "code": "M4-03-10",
      "title": "市场媒体投放 ROI 分析",
      "status": "ready",
-     "idx": 16765
+     "idx": 17622
     },
     {
      "code": "M4-03-11",
      "title": "渠道运营明细",
      "status": "ready",
-     "idx": 16838
+     "idx": 17695
     },
     {
      "code": "M4-03-12",
      "title": "投影对账差异明细",
      "status": "ready",
-     "idx": 16904
+     "idx": 17761
     }
    ]
   },
@@ -1936,79 +2034,79 @@
      "code": "M4-04-01",
      "title": "统计周期筛选",
      "status": "ready",
-     "idx": 17272
+     "idx": 18129
     },
     {
      "code": "M4-04-02",
      "title": "KPI 指标卡（首响达标 / 跟进覆盖 / 赢单率）",
      "status": "ready",
-     "idx": 17338
+     "idx": 18195
     },
     {
      "code": "M4-04-03",
      "title": "人员多维雷达",
      "status": "ready",
-     "idx": 17424
+     "idx": 18281
     },
     {
      "code": "M4-04-04",
      "title": "人员赢单率排行",
      "status": "ready",
-     "idx": 17490
+     "idx": 18347
     },
     {
      "code": "M4-04-05",
      "title": "持有量 vs 负载上限",
      "status": "ready",
-     "idx": 17557
+     "idx": 18414
     },
     {
      "code": "M4-04-06",
      "title": "首响工作小时分布",
      "status": "ready",
-     "idx": 17628
+     "idx": 18485
     },
     {
      "code": "M4-04-07",
      "title": "成交周期趋势",
      "status": "ready",
-     "idx": 17696
+     "idx": 18553
     },
     {
      "code": "M4-04-08",
      "title": "报价金额分箱与报价状态",
      "status": "ready",
-     "idx": 17762
+     "idx": 18619
     },
     {
      "code": "M4-04-09",
      "title": "审批档结构与 Incoterm 结构",
      "status": "ready",
-     "idx": 17833
+     "idx": 18690
     },
     {
      "code": "M4-04-10",
      "title": "背调灯色与背调方案",
      "status": "ready",
-     "idx": 17911
+     "idx": 18768
     },
     {
      "code": "M4-04-11",
      "title": "报价审批时效明细",
      "status": "ready",
-     "idx": 17980
+     "idx": 18837
     },
     {
      "code": "M4-04-12",
      "title": "成交周期 / 报价金额明细",
      "status": "ready",
-     "idx": 18048
+     "idx": 18905
     },
     {
      "code": "M4-04-13",
      "title": "人员明细表",
      "status": "ready",
-     "idx": 18121
+     "idx": 18978
     }
    ]
   },
@@ -2025,13 +2123,13 @@
      "code": "M4-05-01",
      "title": "市场洞察（智能体）",
      "status": "planned",
-     "idx": 18373
+     "idx": 19230
     },
     {
      "code": "M4-05-02",
      "title": "自动经营报告",
      "status": "planned",
-     "idx": 18444
+     "idx": 19301
     }
    ]
   },
@@ -2048,13 +2146,13 @@
      "code": "M4-06-01",
      "title": "立即扫描生成建议卡",
      "status": "ready",
-     "idx": 18749
+     "idx": 19606
     },
     {
      "code": "M4-06-02",
      "title": "经营预警建议卡列表（确认采纳 / 忽略留痕）",
      "status": "ready",
-     "idx": 18818
+     "idx": 19675
     }
    ]
   },
@@ -2071,19 +2169,19 @@
      "code": "M4-07-01",
      "title": "导入统计（已导入资料 / 表格数据集 / 外部数据总行数 / 文档资料）",
      "status": "ready",
-     "idx": 19212
+     "idx": 20069
     },
     {
      "code": "M4-07-02",
      "title": "导入外部资料（6 类资料 · 表格自动解析行列 / 文档原件归档）",
      "status": "ready",
-     "idx": 19308
+     "idx": 20165
     },
     {
      "code": "M4-07-03",
      "title": "导入的外部资料列表（筛选 / 查看数据 / 详情，仅供 BI 调用）",
      "status": "ready",
-     "idx": 19401
+     "idx": 20258
     }
    ]
   },
@@ -2100,13 +2198,13 @@
      "code": "M5-01-01",
      "title": "市场部花名册（person 主数据 · 行内添加到系统）",
      "status": "ready",
-     "idx": 19939
+     "idx": 20874
     },
     {
      "code": "M5-01-02",
      "title": "市场部人员列表（角色 / 在线状态 / 修改 / 启停 / 删除）",
      "status": "ready",
-     "idx": 20027
+     "idx": 20962
     }
    ]
   },
@@ -2123,13 +2221,13 @@
      "code": "M5-02-01",
      "title": "销售部花名册（person 主数据 · 行内添加到系统）",
      "status": "ready",
-     "idx": 20445
+     "idx": 21380
     },
     {
      "code": "M5-02-02",
      "title": "销售部人员列表（角色 / 在线状态 / 分派画像 / 修改 / 启停 / 删除）",
      "status": "ready",
-     "idx": 20533
+     "idx": 21468
     }
    ]
   },
@@ -2146,25 +2244,48 @@
      "code": "M5-03-01",
      "title": "新增客户",
      "status": "ready",
-     "idx": 21012
+     "idx": 21947
     },
     {
      "code": "M5-03-02",
      "title": "批量导入客户（Excel/CSV/vCard 过查重 + 错误报告）",
      "status": "ready",
-     "idx": 21076
+     "idx": 22011
     },
     {
      "code": "M5-03-03",
      "title": "客户主数据列表（修改 / 拉黑 / 合并 / 删除 / 360° 数据）",
      "status": "ready",
-     "idx": 21170
+     "idx": 22105
     },
     {
      "code": "M5-03-04",
      "title": "客户入册闸门（背调通过才进台账）",
      "status": "ready",
-     "idx": 21266
+     "idx": 22201
+    }
+   ]
+  },
+  {
+   "code": "M5-04",
+   "title": "其他管理人员",
+   "key": "signers",
+   "module": "M5",
+   "route": "/app/M5/signers",
+   "features": "M5-04-01 M5-04-02",
+   "featureCount": 2,
+   "featureList": [
+    {
+     "code": "M5-04-01",
+     "title": "添加管理层人员（先选部门再选人员，登记即开通账号）",
+     "status": "ready",
+     "idx": 22685
+    },
+    {
+     "code": "M5-04-02",
+     "title": "管理人员列表（启停 / 修改 / 删除 · 供 M6-09 人员指定候选）",
+     "status": "ready",
+     "idx": 22770
     }
    ]
   },
@@ -2181,25 +2302,25 @@
      "code": "M6-01-01",
      "title": "采集过滤阈值（四类特征，可配置）",
      "status": "ready",
-     "idx": 21990
+     "idx": 23628
     },
     {
      "code": "M6-01-02",
      "title": "销售地区 · 剔除与目标国家（两级选取）",
      "status": "ready",
-     "idx": 22066
+     "idx": 23704
     },
     {
      "code": "M6-01-03",
      "title": "客户黑名单 · 拉黑客户过滤（硬口径，名单在 M5-03 维护）",
      "status": "ready",
-     "idx": 22146
+     "idx": 23784
     },
     {
      "code": "M6-01-04",
      "title": "合规强制项（只读，不可关闭）",
      "status": "ready",
-     "idx": 22238
+     "idx": 23876
     }
    ]
   },
@@ -2216,31 +2337,31 @@
      "code": "M6-02-01",
      "title": "比对时间窗（可配置）",
      "status": "ready",
-     "idx": 22609
+     "idx": 24247
     },
     {
      "code": "M6-02-02",
      "title": "合并判定阈值（可配置）",
      "status": "ready",
-     "idx": 22679
+     "idx": 24317
     },
     {
      "code": "M6-02-03",
      "title": "强键权重（可配置）",
      "status": "ready",
-     "idx": 22750
+     "idx": 24388
     },
     {
      "code": "M6-02-04",
      "title": "同单判定（可配置）",
      "status": "ready",
-     "idx": 22819
+     "idx": 24457
     },
     {
      "code": "M6-02-05",
      "title": "判定纪律（只读）",
      "status": "ready",
-     "idx": 22888
+     "idx": 24526
     }
    ]
   },
@@ -2257,19 +2378,19 @@
      "code": "M6-03-01",
      "title": "五维打分权重（可配置）",
      "status": "ready",
-     "idx": 23336
+     "idx": 24974
     },
     {
      "code": "M6-03-02",
      "title": "ABCD 等级标准（可配置）",
      "status": "ready",
-     "idx": 23407
+     "idx": 25045
     },
     {
      "code": "M6-03-03",
      "title": "判定纪律（只读）",
      "status": "ready",
-     "idx": 23481
+     "idx": 25119
     }
    ]
   },
@@ -2286,13 +2407,13 @@
      "code": "M6-04-01",
      "title": "通过与不通过判定规则（灯色阈值可配置）",
      "status": "ready",
-     "idx": 23937
+     "idx": 25575
     },
     {
      "code": "M6-04-02",
      "title": "判定纪律（只读）",
      "status": "ready",
-     "idx": 24016
+     "idx": 25654
     }
    ]
   },
@@ -2309,25 +2430,25 @@
      "code": "M6-05-01",
      "title": "认领上限与回收提醒（可配置）",
      "status": "ready",
-     "idx": 24494
+     "idx": 26132
     },
     {
      "code": "M6-05-02",
      "title": "公海保护期（可配置）",
      "status": "ready",
-     "idx": 24568
+     "idx": 26206
     },
     {
      "code": "M6-05-03",
      "title": "定向规则（区域/产品线/语种/渠道→固定人或组 + 资深组别门槛，可配置）",
      "status": "ready",
-     "idx": 24638
+     "idx": 26276
     },
     {
      "code": "M6-05-04",
      "title": "判定纪律（只读）",
      "status": "ready",
-     "idx": 24735
+     "idx": 26373
     }
    ]
   },
@@ -2337,148 +2458,113 @@
    "key": "sla-rule",
    "module": "M6",
    "route": "/app/M6/sla-rule",
-   "features": "M6-06-01 M6-06-02 M6-06-03",
-   "featureCount": 3,
+   "features": "M6-06-01 M6-06-02 M6-06-03 M6-06-04 M6-06-05",
+   "featureCount": 5,
    "featureList": [
     {
      "code": "M6-06-01",
-     "title": "SLA 截止试算（按工作日历口径）",
+     "title": "节假日标定（选日期标定日类型 / 单日时段）",
      "status": "ready",
-     "idx": 25073
+     "idx": 26750
     },
     {
      "code": "M6-06-02",
-     "title": "漏斗阶段与跟进环节超时阈值（行内修改）",
+     "title": "每周工作日与上下班时间设置",
      "status": "ready",
-     "idx": 25150
+     "idx": 26832
     },
     {
      "code": "M6-06-03",
-     "title": "工作日历（SLA 唯一计时基准，只读引用）",
+     "title": "SLA 截止试算（按工作日历口径）",
      "status": "ready",
-     "idx": 25229
+     "idx": 26905
+    },
+    {
+     "code": "M6-06-04",
+     "title": "漏斗阶段与跟进环节超时阈值（行内修改）",
+     "status": "ready",
+     "idx": 26982
+    },
+    {
+     "code": "M6-06-05",
+     "title": "工作日历列表（具体日期优先于每周规则 · 行内修改 / 删除）",
+     "status": "ready",
+     "idx": 27061
     }
    ]
   },
   {
    "code": "M6-07",
-   "title": "工作日历",
-   "key": "calendar",
+   "title": "风控设置",
+   "key": "risk",
    "module": "M6",
-   "route": "/app/M6/calendar",
+   "route": "/app/M6/risk",
    "features": "M6-07-01 M6-07-02 M6-07-03",
    "featureCount": 3,
    "featureList": [
     {
      "code": "M6-07-01",
-     "title": "每周工作日与上下班时间设置",
+     "title": "风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）",
      "status": "ready",
-     "idx": 25586
+     "idx": 27447
     },
     {
      "code": "M6-07-02",
-     "title": "日历日维护（节假日 / 调休 / 单日时段）",
+     "title": "阈值变更审批（修改 / 审批通过 / 驳回，不得自审）",
      "status": "ready",
-     "idx": 25659
+     "idx": 27538
     },
     {
      "code": "M6-07-03",
-     "title": "工作日历列表（具体日期优先于每周规则 · 行内删除）",
+     "title": "动作授权试算（行内）",
      "status": "ready",
-     "idx": 25741
+     "idx": 27625
     }
    ]
   },
   {
    "code": "M6-08",
-   "title": "风控设置",
-   "key": "risk",
+   "title": "境外审核规则",
+   "key": "agent-rule",
    "module": "M6",
-   "route": "/app/M6/risk",
+   "route": "/app/M6/agent-rule",
    "features": "M6-08-01 M6-08-02 M6-08-03",
    "featureCount": 3,
    "featureList": [
     {
      "code": "M6-08-01",
-     "title": "风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）",
+     "title": "提交规则变更申请",
      "status": "ready",
-     "idx": 26122
+     "idx": 27966
     },
     {
      "code": "M6-08-02",
-     "title": "阈值变更审批（修改 / 审批通过 / 驳回，不得自审）",
+     "title": "境外 Agent 审核规则（当前生效，只读）",
      "status": "ready",
-     "idx": 26213
+     "idx": 28034
     },
     {
      "code": "M6-08-03",
-     "title": "动作授权试算（行内）",
+     "title": "规则变更申请列表（审核 / 会签）",
      "status": "ready",
-     "idx": 26300
+     "idx": 28116
     }
    ]
   },
   {
    "code": "M6-09",
-   "title": "境外审核规则",
-   "key": "agent-rule",
-   "module": "M6",
-   "route": "/app/M6/agent-rule",
-   "features": "M6-09-01 M6-09-02 M6-09-03",
-   "featureCount": 3,
-   "featureList": [
-    {
-     "code": "M6-09-01",
-     "title": "提交规则变更申请",
-     "status": "ready",
-     "idx": 26641
-    },
-    {
-     "code": "M6-09-02",
-     "title": "境外 Agent 审核规则（当前生效，只读）",
-     "status": "ready",
-     "idx": 26709
-    },
-    {
-     "code": "M6-09-03",
-     "title": "规则变更申请列表（审核 / 会签）",
-     "status": "ready",
-     "idx": 26791
-    }
-   ]
-  },
-  {
-   "code": "M6-10",
-   "title": "审批与委托规则",
+   "title": "审批会签规则",
    "key": "approval-delegation",
    "module": "M6",
    "route": "/app/M6/approval-delegation",
-   "features": "M6-10-01 M6-10-02 M6-10-03 M6-10-04",
-   "featureCount": 4,
+   "features": "M6-09-01",
+   "featureCount": 1,
    "featureList": [
     {
-     "code": "M6-10-01",
-     "title": "添加审批事项",
+     "code": "M6-09-01",
+     "title": "审批与会签事项列表（按 S1-S8 分组展开 · 行内启停 / 详情 / 人员指定 / 委托取消）",
      "status": "ready",
-     "idx": 27453
-    },
-    {
-     "code": "M6-10-02",
-     "title": "添加会签（候选来自 M9-11 会签人登记）",
-     "status": "ready",
-     "idx": 27519
-    },
-    {
-     "code": "M6-10-03",
-     "title": "添加委托事项",
-     "status": "ready",
-     "idx": 27601
-    },
-    {
-     "code": "M6-10-04",
-     "title": "审批与委托事项列表（按 审批 → 会签 → 委托 排列 · 行内详情 / 修改）",
-     "status": "ready",
-     "idx": 27667
+     "idx": 29134
     }
    ]
   },
@@ -2495,13 +2581,13 @@
      "code": "M7-01-01",
      "title": "新建知识条目",
      "status": "ready",
-     "idx": 28082
+     "idx": 29609
     },
     {
      "code": "M7-01-02",
      "title": "知识条目列表（查看附件 / 修订 / 验证 / 查看条目）",
      "status": "ready",
-     "idx": 28148
+     "idx": 29675
     }
    ]
   },
@@ -2518,13 +2604,13 @@
      "code": "M7-02-01",
      "title": "待验证队列（按提交时间升序）",
      "status": "ready",
-     "idx": 28432
+     "idx": 29959
     },
     {
      "code": "M7-02-02",
      "title": "行内验证与查看条目",
      "status": "ready",
-     "idx": 28506
+     "idx": 30033
     }
    ]
   },
@@ -2541,7 +2627,7 @@
      "code": "M7-03-01",
      "title": "知识检索服务（一期）",
      "status": "ready",
-     "idx": 28748
+     "idx": 30275
     }
    ]
   },
@@ -2558,13 +2644,13 @@
      "code": "M7-04-01",
      "title": "时效与版本列表（到期失效 / 版本链）",
      "status": "ready",
-     "idx": 29006
+     "idx": 30533
     },
     {
      "code": "M7-04-02",
      "title": "条目修订与验证（含查看附件）",
      "status": "ready",
-     "idx": 29085
+     "idx": 30612
     }
    ]
   },
@@ -2581,7 +2667,7 @@
      "code": "M8-01-01",
      "title": "首响 SLA 倒计时",
      "status": "ready",
-     "idx": 29585
+     "idx": 31197
     }
    ]
   },
@@ -2598,7 +2684,7 @@
      "code": "M8-02-01",
      "title": "赢单凭证清单",
      "status": "ready",
-     "idx": 29894
+     "idx": 31506
     }
    ]
   },
@@ -2615,7 +2701,7 @@
      "code": "M8-03-01",
      "title": "报价版本对比",
      "status": "ready",
-     "idx": 30204
+     "idx": 31816
     }
    ]
   },
@@ -2632,7 +2718,7 @@
      "code": "M8-04-01",
      "title": "交期试算表",
      "status": "ready",
-     "idx": 30512
+     "idx": 32124
     }
    ]
   },
@@ -2649,7 +2735,7 @@
      "code": "M8-05-01",
      "title": "CBM 与柜型估算",
      "status": "ready",
-     "idx": 30811
+     "idx": 32423
     }
    ]
   },
@@ -2666,7 +2752,7 @@
      "code": "M8-06-01",
      "title": "入站注入安全检测",
      "status": "ready",
-     "idx": 31149
+     "idx": 32761
     }
    ]
   },
@@ -2683,7 +2769,7 @@
      "code": "M8-07-01",
      "title": "出境数据防泄漏扫描",
      "status": "ready",
-     "idx": 31475
+     "idx": 33087
     }
    ]
   },
@@ -2700,7 +2786,7 @@
      "code": "M8-08-01",
      "title": "客户当地时间与作息",
      "status": "planned",
-     "idx": 31713
+     "idx": 33325
     }
    ]
   },
@@ -2717,7 +2803,7 @@
      "code": "M8-09-01",
      "title": "贸易术语换算（只换算不核价）",
      "status": "planned",
-     "idx": 31945
+     "idx": 33557
     }
    ]
   },
@@ -2734,7 +2820,7 @@
      "code": "M8-10-01",
      "title": "毛利反推（标注成本快照时间戳）",
      "status": "planned",
-     "idx": 32183
+     "idx": 33795
     }
    ]
   },
@@ -2751,13 +2837,13 @@
      "code": "M9-01-01",
      "title": "新增数据源",
      "status": "ready",
-     "idx": 32702
+     "idx": 34314
     },
     {
      "code": "M9-01-02",
      "title": "采集数据源列表（修改配置 / 手动拉取 / 测试摆渡 / 更新健康度）",
      "status": "ready",
-     "idx": 32767
+     "idx": 34379
     }
    ]
   },
@@ -2774,31 +2860,31 @@
      "code": "M9-02-01",
      "title": "摆渡任务统计（待处理 / 执行中 / 已成功 / 失败 / 死信）",
      "status": "ready",
-     "idx": 33155
+     "idx": 34767
     },
     {
      "code": "M9-02-02",
      "title": "测试摆渡（通道自测）",
      "status": "ready",
-     "idx": 33248
+     "idx": 34860
     },
     {
      "code": "M9-02-03",
      "title": "摆渡通道配置（广州 ⇄ 新加坡 · 行内修改）",
      "status": "ready",
-     "idx": 33318
+     "idx": 34930
     },
     {
      "code": "M9-02-04",
      "title": "摆渡任务台账（只读观测）",
      "status": "ready",
-     "idx": 33401
+     "idx": 35013
     },
     {
      "code": "M9-02-05",
      "title": "死信队列（DLQ · 行内重放）",
      "status": "ready",
-     "idx": 33473
+     "idx": 35085
     }
    ]
   },
@@ -2815,25 +2901,25 @@
      "code": "M9-03-01",
      "title": "菜单与页面（可见 / 可操作）",
      "status": "ready",
-     "idx": 33807
+     "idx": 35419
     },
     {
      "code": "M9-03-02",
      "title": "后端能力点（可操作）",
      "status": "ready",
-     "idx": 33882
+     "idx": 35494
     },
     {
      "code": "M9-03-03",
      "title": "菜单与页面 × 角色矩阵",
      "status": "ready",
-     "idx": 33952
+     "idx": 35564
     },
     {
      "code": "M9-03-04",
      "title": "后端能力点 × 角色矩阵",
      "status": "ready",
-     "idx": 34024
+     "idx": 35636
     }
    ]
   },
@@ -2850,13 +2936,13 @@
      "code": "M9-04-01",
      "title": "新增任务定义",
      "status": "ready",
-     "idx": 34335
+     "idx": 35947
     },
     {
      "code": "M9-04-02",
      "title": "工作台任务定义列表（编辑 / 删除 / 启停）",
      "status": "ready",
-     "idx": 34401
+     "idx": 36013
     }
    ]
   },
@@ -2873,37 +2959,37 @@
      "code": "M9-05-01",
      "title": "新增动作策略",
      "status": "ready",
-     "idx": 34743
+     "idx": 36355
     },
     {
      "code": "M9-05-02",
      "title": "批量动作留快照",
      "status": "ready",
-     "idx": 34809
+     "idx": 36421
     },
     {
      "code": "M9-05-03",
      "title": "一键熔断 / 解除",
      "status": "ready",
-     "idx": 34876
+     "idx": 36488
     },
     {
      "code": "M9-05-04",
      "title": "动作策略列表（行内修改）",
      "status": "ready",
-     "idx": 34945
+     "idx": 36557
     },
     {
      "code": "M9-05-05",
      "title": "批量动作快照（审批放行 / 整轮回滚）",
      "status": "ready",
-     "idx": 35017
+     "idx": 36629
     },
     {
      "code": "M9-05-06",
      "title": "护栏审计留痕",
      "status": "ready",
-     "idx": 35096
+     "idx": 36708
     }
    ]
   },
@@ -2920,25 +3006,25 @@
      "code": "M9-06-01",
      "title": "自检结果统计（检查项 / 通过 / 告警 / 失败）",
      "status": "ready",
-     "idx": 35479
+     "idx": 37091
     },
     {
      "code": "M9-06-02",
      "title": "导出自检报告",
      "status": "ready",
-     "idx": 35565
+     "idx": 37177
     },
     {
      "code": "M9-06-03",
      "title": "自检项明细（结论 / 明细 / 处理入口 / 指标）",
      "status": "ready",
-     "idx": 35631
+     "idx": 37243
     },
     {
      "code": "M9-06-04",
      "title": "仅失败 / 告警项",
      "status": "ready",
-     "idx": 35717
+     "idx": 37329
     }
    ]
   },
@@ -2955,13 +3041,13 @@
      "code": "M9-07-01",
      "title": "跨境门禁三要素（行内联签回写）",
      "status": "ready",
-     "idx": 36106
+     "idx": 37718
     },
     {
      "code": "M9-07-02",
      "title": "出境字段最小化清单",
      "status": "ready",
-     "idx": 36181
+     "idx": 37793
     }
    ]
   },
@@ -2978,7 +3064,7 @@
      "code": "M9-08-01",
      "title": "登录成功按角色跳转对应首页（可逐角色配置）",
      "status": "ready",
-     "idx": 36484
+     "idx": 38096
     }
    ]
   },
@@ -2995,25 +3081,25 @@
      "code": "M9-09-01",
      "title": "在线判定窗口设置",
      "status": "ready",
-     "idx": 36795
+     "idx": 38431
     },
     {
      "code": "M9-09-02",
      "title": "会话心跳（刷新在线状态）",
      "status": "ready",
-     "idx": 36863
+     "idx": 38499
     },
     {
      "code": "M9-09-03",
      "title": "下发验证码（二期）",
      "status": "planned",
-     "idx": 36935
+     "idx": 38571
     },
     {
      "code": "M9-09-04",
      "title": "校验验证码（二期）",
      "status": "planned",
-     "idx": 37006
+     "idx": 38642
     }
    ]
   },
@@ -3030,42 +3116,19 @@
      "code": "M9-10-01",
      "title": "业务 Agent → 大模型选择列表（12 类）",
      "status": "ready",
-     "idx": 37415
+     "idx": 39051
     },
     {
      "code": "M9-10-02",
      "title": "模型参数配置（提供商 / 模型名 / 采样参数 / 降级备选 / 启停）",
      "status": "ready",
-     "idx": 37499
+     "idx": 39135
     },
     {
      "code": "M9-10-03",
      "title": "API Key 掩码维护（留空即不改，未配置回落全局 LLM 配置）",
      "status": "ready",
-     "idx": 37595
-    }
-   ]
-  },
-  {
-   "code": "M9-11",
-   "title": "会签人登记",
-   "key": "signers",
-   "module": "M9",
-   "route": "/app/M9/signers",
-   "features": "M9-11-01 M9-11-02",
-   "featureCount": 2,
-   "featureList": [
-    {
-     "code": "M9-11-01",
-     "title": "新增会签人（从 person 表选择）",
-     "status": "ready",
-     "idx": 38018
-    },
-    {
-     "code": "M9-11-02",
-     "title": "会签人登记列表（修改 / 删除 · 同步显示台账授权）",
-     "status": "ready",
-     "idx": 38097
+     "idx": 39231
     }
    ]
   },
@@ -3082,7 +3145,7 @@
      "code": "M10-01-01",
      "title": "修改登录名（本人自助，校验当前密码）",
      "status": "ready",
-     "idx": 38523
+     "idx": 39664
     }
    ]
   },
@@ -3099,13 +3162,13 @@
      "code": "M10-02-01",
      "title": "密码修改表单（旧密码 + 两次新密码 + 弱口令提示）",
      "status": "ready",
-     "idx": 38806
+     "idx": 39947
     },
     {
      "code": "M10-02-02",
      "title": "改后旧会话全部失效并飞书私聊通知本人",
      "status": "ready",
-     "idx": 38894
+     "idx": 40035
     }
    ]
   },
@@ -3122,13 +3185,13 @@
      "code": "M11-01-01",
      "title": "绑定 / 解除飞书账号",
      "status": "ready",
-     "idx": 39383
+     "idx": 40587
     },
     {
      "code": "M11-01-02",
      "title": "人员列表（角色与在线状态 · 详情 / 修改 / 启停 / 删除 / 工作统计）",
      "status": "ready",
-     "idx": 39455
+     "idx": 40659
     }
    ]
   },
@@ -3145,25 +3208,25 @@
      "code": "M11-02-01",
      "title": "私聊通知",
      "status": "ready",
-     "idx": 39813
+     "idx": 41017
     },
     {
      "code": "M11-02-02",
      "title": "群机器人通知",
      "status": "ready",
-     "idx": 39878
+     "idx": 41082
     },
     {
      "code": "M11-02-03",
      "title": "登记入站事件",
      "status": "ready",
-     "idx": 39945
+     "idx": 41149
     },
     {
      "code": "M11-02-04",
      "title": "飞书事件留痕列表（仅摘要 + 回链）",
      "status": "ready",
-     "idx": 40012
+     "idx": 41216
     }
    ]
   },
@@ -3180,7 +3243,7 @@
      "code": "M11-03-01",
      "title": "临时密码直发（管理员/上级重置）",
      "status": "ready",
-     "idx": 40422
+     "idx": 41626
     }
    ]
   },
@@ -3197,7 +3260,7 @@
      "code": "M11-04-01",
      "title": "扫码 / 免登登录（统一身份，二期）",
      "status": "planned",
-     "idx": 40655
+     "idx": 41859
     }
    ]
   }
@@ -3219,9 +3282,9 @@
   "advisory": "M4-06",
   "agent_audit_event": "M9-05（横切审计）",
   "agent_model_config": "M9-10",
-  "agent_policy": "M9-05 / M6-08",
-  "agent_review_log": "M6-09",
-  "approval_item": "M6-10",
+  "agent_policy": "M9-05 / M6-07",
+  "agent_review_log": "M6-08",
+  "approval_item": "M6-09",
   "approval_node": "M3-05",
   "assign_profile": "M6-05",
   "assign_rule": "M6-05",
@@ -3234,7 +3297,7 @@
   "customer": "M5-03",
   "data_snapshot": "M9-05",
   "department": "M5（人事只读）",
-  "event_delegation": "M6-10",
+  "event_delegation": "M6-09",
   "external_bi_dataset": "M4-07",
   "feishu_event": "M11",
   "ferry_task": "M9-02",
@@ -3263,14 +3326,14 @@
   "pi_countersign_node": "M3-07",
   "pi_record": "M3-07",
   "quotation": "M3-05",
-  "quotation_signer": "M9-11",
+  "quotation_signer": "M5-04",
   "review_queue": "M1 / M4-06",
-  "risk_gate_config": "M6-08",
+  "risk_gate_config": "M6-07",
   "rule_change_request": "M6（规则治理）",
   "sample_record": "M3-06",
-  "send_exception": "M6-10（已退役归档）",
-  "sg_review_staging": "M6-09",
-  "work_calendar": "M6-07",
+  "send_exception": "M6-09（已退役归档）",
+  "sg_review_staging": "M6-08",
+  "work_calendar": "M6-06",
   "workbench_task_config": "M9-04",
   "won_pi_record": "M3-07"
  },
@@ -3320,7 +3383,7 @@
   {
    "col": "inquiry.funnel_stage",
    "vals": "S1..S8 / lost",
-   "label": "漏斗阶段：S1 询盘采集、S2 询盘审核、S3 线索分派、S4 背调、S5 商机跟进、S6 报价、S7 寄样、S8 赢单、lost 丢单（终态）"
+   "label": "漏斗阶段：S1 询盘采集、S2 询盘审核、S3 线索分派、S4 背调、S5 商机跟进、S6 报价、S7 寄样、S8 赢单、lost 输单（终态）"
   },
   {
    "col": "inquiry.funnel_sub_stage",

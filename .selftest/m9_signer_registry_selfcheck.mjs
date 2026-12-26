@@ -1,11 +1,15 @@
-// M9-11「会签人登记」与 M6-10 会签联动端到端自检：
-//   ① 菜单与前端规格：M9-11 更名「会签人登记」，表单/列表不再出现系统内外字段，M6-10 增加「添加会签」与中文「会签人」列
+// 【已知滞后（V2.1k / migration 0080 后）】本页已从 M9-11「会签人登记」整体迁入 M5-04「会签人管理」（menu.ts key='signers' code='M5-04'，
+//   规格见 specs/master.ts 的 'M5/signers'），external 登记改为系统账号 + signer 角色。故① 菜单/规格里“M9-11”、
+//   “系统内外”字段与旧演示行号 #77/#78 类断言为旧设计残留；本脚本仅作历史回归参考，现行口径请看
+//   signer_scope_selfcheck.mjs / m609_stage_pool_selfcheck.mjs / quotation_signing_selfcheck.mjs。
+// M9-11「会签人登记」与 M6-09 会签联动端到端自检：
+//   ① 菜单与前端规格：M9-11 更名「会签人登记」，表单/列表不再出现系统内外字段，M6-09 增加「添加会签」与中文「会签人」列
 //   ② M9-11 列表与候选：原演示行已回填 person_id 与会签事项，person 候选 / 会签事项候选可读
-//   ③ M9-11 登记（person + 多会签事项 + 飞书账号）→ 自动进入 M6-10 候选池；修改、防重 409、删除后退出候选池
-//   ④ M6-10 会签事项授权会签人（signer_person_ids）→ 列表中文姓名 + 同步显示在 M9-11（source=m6_auth）
-//   ⑤ M6-10 生效中的会签委托 → 受托人同步显示在 M9-11（source=m6_deleg）
+//   ③ M9-11 登记（person + 多会签事项 + 飞书账号）→ 自动进入 M6-09 候选池；修改、防重 409、删除后退出候选池
+//   ④ M6-09 会签事项授权会签人（signer_person_ids）→ 列表中文姓名 + 同步显示在 M9-11（source=m6_auth）
+//   ⑤ M6-09 生效中的会签委托 → 受托人同步显示在 M9-11（source=m6_deleg）
 //   ⑥ 权限：非 system_admin 写 M9-11 被拒 403
-// 自清理：临时登记行全部软删/硬删清理，M6-10 测试事项 signer_person_ids 恢复原值，临时委托硬删清理。
+// 自清理：临时登记行全部软删/硬删清理，M6-09 测试事项 signer_person_ids 恢复原值，临时委托硬删清理。
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = 'e:/0-Qoder/0-ICAP';
@@ -72,10 +76,10 @@ try {
   const m9Section = sysSrc.slice(sysSrc.indexOf('// ── 会签人登记（M9-11）'), sysSrc.indexOf('export const M9_SPECS'));
   check('① M9-11 规格无 signerKind / signer_kind 类别列', !m9Section.includes('signerKind') && !m9Section.includes('signer_kind') && !m9Section.includes('SIGNER_KIND_LABELS'));
   check('① M9-11 表单弹窗无系统内外标签/字段', !/label:\s*['"]系统[内外]['"]/.test(modalSrc) && !modalSrc.includes('signerKind'));
-  const m6Section = rulesSrc.slice(rulesSrc.indexOf('// ── 审批与委托规则（M6-10）'));
-  check('① M6-10 规格含「添加会签」与中文「会签人」列、无系统内外字段',
+  const m6Section = rulesSrc.slice(rulesSrc.indexOf('// ── 审批与委托规则（M6-09）'));
+  check('① M6-09 规格含「添加会签」与中文「会签人」列、无系统内外字段',
     m6Section.includes("label: '添加会签'") && m6Section.includes("label: '会签人'") && !m6Section.includes('signerKind') && !m6Section.includes('key: \'signer_kind\''));
-  check('① M6-10 修改/添加弹窗无系统内外选项字段', !authModalSrc.includes('signerKind') && !enforcerSrc.includes('signerKind'));
+  check('① M6-09 修改/添加弹窗无系统内外选项字段', !authModalSrc.includes('signerKind') && !enforcerSrc.includes('signerKind'));
   check('① 弹窗无蓝框 info Alert', !modalSrc.includes('<Alert') && !authModalSrc.includes('<Alert'));
 
   // ── ② M9-11 基线列表与候选 ──
@@ -108,10 +112,10 @@ try {
   const itemB = itemOpts.json.find((i) => Number(i.value) !== Number(itemA?.value));
   check('③ 选定测试人员与两个会签事项', !!testPid && !!testP && !!itemA && !!itemB, { testPid, itemA, itemB });
 
-  // ── ③ M9-11 登记 → M6-10 候选联动 ──
+  // ── ③ M9-11 登记 → M6-09 候选联动 ──
   const candBefore = await api(admin.cookie, 'GET', '/system/signers/candidates');
   const hadBefore = (candBefore.json ?? []).some((c) => Number(c.value) === testPid);
-  check('③ 登记前该人员不在 M6-10 候选池', !hadBefore);
+  check('③ 登记前该人员不在 M6-09 候选池', !hadBefore);
 
   const created = await api(admin.cookie, 'POST', '/system/signers', {
     personId: testPid,
@@ -127,7 +131,7 @@ try {
 
   const candAfter = await api(admin.cookie, 'GET', '/system/signers/candidates');
   const inCand = (candAfter.json ?? []).find((c) => Number(c.value) === testPid);
-  check('③ 登记后自动进入 M6-10 候选池且 label 中文「部门 · 姓名」', !!inCand && inCand.label.includes('·'), inCand);
+  check('③ 登记后自动进入 M6-09 候选池且 label 中文「部门 · 姓名」', !!inCand && inCand.label.includes('·'), inCand);
 
   const dup = await api(admin.cookie, 'POST', '/system/signers', { personId: testPid, itemId: Number(itemA.value), feishuAccount: 'ou_dup' });
   check('③ 同人同事项重复登记返回 409 中文', dup.status === 409, dup.text.slice(0, 200));
@@ -141,30 +145,30 @@ try {
   const nonAdmin = await signIn('liushi');
   const deny = await api(nonAdmin.cookie, 'POST', '/system/signers', { personId: testPid, itemId: Number(itemA.value), feishuAccount: 'x' });
   check('③ 无 setting:edit 角色写 M9-11 返回 403', deny.status === 403, { status: deny.status });
-  // M6-10 会签授权写操作挂 rule:edit：销售主管 liushi（viewOnly 只读角色）改会签人应 403
+  // M6-09 会签授权写操作挂 rule:edit：销售主管 liushi（viewOnly 只读角色）改会签人应 403
   const denyRule = await api(nonAdmin.cookie, 'PATCH', `/approval/${Number(itemA.value)}`, { signerPersonIds: [] });
-  check('④ 无 rule:edit 角色写 M6-10 会签人返回 403', denyRule.status === 403, denyRule.status);
+  check('④ 无 rule:edit 角色写 M6-09 会签人返回 403', denyRule.status === 403, denyRule.status);
 
-  // ── ④ M6-10 会签授权同步回 M9-11 ──
+  // ── ④ M6-09 会签授权同步回 M9-11 ──
   const otherPid = Number(allPersonsQ.rows.find((r) => Number(r.id) !== testPid)?.id);
   authTestItemId = Number(itemB.value);
   const authItemBefore = await api(admin.cookie, 'GET', `/approval/${authTestItemId}`);
   authOrigIds = Array.isArray(authItemBefore.json?.signer_person_ids) ? authItemBefore.json.signer_person_ids : [];
   const patchAuth = await api(admin.cookie, 'PATCH', `/approval/${authTestItemId}`, { signerPersonIds: [...authOrigIds, otherPid] });
-  check('④ M6-10 会签事项写入会签人返回 200', patchAuth.status === 200, patchAuth.text.slice(0, 200));
+  check('④ M6-09 会签事项写入会签人返回 200', patchAuth.status === 200, patchAuth.text.slice(0, 200));
   const otherPersonQ = await client.query('SELECT real_name FROM person WHERE id=$1', [otherPid]);
   const otherName = otherPersonQ.rows[0]?.real_name;
-  check('④ M6-10 返回中文会签人姓名（非编码）', patchAuth.json?.signer_names?.includes(otherName) && !patchAuth.json?.signer_names?.includes('m6_'), patchAuth.json?.signer_names);
+  check('④ M6-09 返回中文会签人姓名（非编码）', patchAuth.json?.signer_names?.includes(otherName) && !patchAuth.json?.signer_names?.includes('m6_'), patchAuth.json?.signer_names);
 
   const listWithAuth = await api(admin.cookie, 'GET', '/system/signers');
   const syncedAuth = (listWithAuth.json ?? []).find((r) => r.source === 'm6_auth' && Number(r.item_id) === authTestItemId && Number(r.person_id) === otherPid);
-  check('④ M9-11 列表同步显示 M6-10 会签授权且来源中文', !!syncedAuth && syncedAuth.source_cn === 'M6-10 会签授权' && syncedAuth.signer_name === otherName, syncedAuth);
+  check('④ M9-11 列表同步显示 M6-09 会签授权且来源中文', !!syncedAuth && syncedAuth.source_cn === 'M6-09 会签授权' && syncedAuth.signer_name === otherName, syncedAuth);
 
-  // M6-10 无 rule:edit 账号写授权被拒（sales_rep 等）
+  // M6-09 无 rule:edit 账号写授权被拒（sales_rep 等）
   const listM6 = await api(admin.cookie, 'GET', '/approval', undefined);
-  check('④ M6-10 列表接口含 signer_names 字段', Array.isArray(listM6.json) && listM6.json.every((r) => 'signer_names' in r));
+  check('④ M6-09 列表接口含 signer_names 字段', Array.isArray(listM6.json) && listM6.json.every((r) => 'signer_names' in r));
 
-  // ── ⑤ M6-10 会签委托同步回 M9-11 ──
+  // ── ⑤ M6-09 会签委托同步回 M9-11 ──
   const delegPairQ = await client.query(
     `SELECT u1.id AS did, u2.id AS eid, u2.person_id AS pid
        FROM icap_user u1
@@ -189,7 +193,7 @@ try {
     tempDelegDbId = Number(ins.rows[0].id);
     const listWithDeleg = await api(admin.cookie, 'GET', '/system/signers');
     const syncedDeleg = (listWithDeleg.json ?? []).find((r) => r.source === 'm6_deleg' && Number(r.person_id) === Number(pair.pid) && Number(r.item_id) === Number(itemA.value));
-    check('⑤ M6-10 生效会签委托受托人同步显示在 M9-11', !!syncedDeleg && syncedDeleg.source_cn === 'M6-10 委托授权' && syncedDeleg.note.includes('委托代行'), syncedDeleg);
+    check('⑤ M6-09 生效会签委托受托人同步显示在 M9-11', !!syncedDeleg && syncedDeleg.source_cn === 'M6-09 委托授权' && syncedDeleg.note.includes('委托代行'), syncedDeleg);
   } else {
     check('⑤ 找到可用于测试委托的账号对', false);
   }
@@ -201,7 +205,7 @@ try {
   }
   tempSignerIds.length = 0;
   const candFinal = await api(admin.cookie, 'GET', '/system/signers/candidates');
-  check('⑥ 删除后该人员退出 M6-10 候选池', !(candFinal.json ?? []).some((c) => Number(c.value) === testPid));
+  check('⑥ 删除后该人员退出 M6-09 候选池', !(candFinal.json ?? []).some((c) => Number(c.value) === testPid));
   const listEnd = await api(admin.cookie, 'GET', '/system/signers');
   check('⑥ 原有演示登记 #77/#78 仍保留', (listEnd.json ?? []).some((r) => r.id === 77) && (listEnd.json ?? []).some((r) => r.id === 78));
 } catch (e) {

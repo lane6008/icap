@@ -25,7 +25,7 @@ export interface MenuLeaf {
   title: string;
   desc: string; // 一句说明（渲染时在开头拼上本叶子 code，故文本内不要再写编号）
   status: Status;
-  render?: 'workbench' | 'toolbox' | 'filter-rules' | 'dedup-rules' | 'lead-level-rules' | 'diligence-rules' | 'assign-rules' | 'permission' | 'diligence' | 'followup' | 'bi-overview' | 'bi-funnel' | 'bi-operations' | 'bi-sales' | 'external-import'; // 内容区特殊渲染（复用已有真实 UI / 权限矩阵编辑器 / 背调工作台 / 规则面板 / 跟单工作台 / BI 图表页）；
+  render?: 'workbench' | 'toolbox' | 'filter-rules' | 'dedup-rules' | 'lead-level-rules' | 'diligence-rules' | 'assign-rules' | 'permission' | 'diligence' | 'followup' | 'approval-items' | 'bi-overview' | 'bi-funnel' | 'bi-operations' | 'bi-sales' | 'external-import'; // 内容区特殊渲染（复用已有真实 UI / 权限矩阵编辑器 / 背调工作台 / 规则面板 / 跟单工作台 / 审批分组台账 / BI 图表页）；
   /**
    * render='workbench' 时的固定视角：marketing 市场工作台 / sales 销售工作台 / admin 系统管理员工作台。
    * 三视角由后端 /workbench/today?view= 同源给出，admin 视角后端另按角色 403 兜底（非 system_admin 不可读）。
@@ -37,6 +37,12 @@ export interface MenuLeaf {
    */
   tool?: string;
   roles?: string[]; // 二级导航按角色可见性：缺省=全角色可见；给出则仅这些角色可见（与 user.roles 求交集）
+  /**
+   * 二级导航角色黑名单：列出的角色一律不可见，优先级高于 roles 白名单与「缺省=全角色可见」。
+   * 用于「模块对多数角色开放，但个别角色须收口」的场景（如 signer 只允许访问 M1-04），
+   * 避免为排除一个角色而给其余 9 个角色逐个写白名单。
+   */
+  denyRoles?: string[];
   sysOnly?: boolean; // 仅系统管理员可见：凌驾于 system_admin/gm/owner 全开旁路之上（后端能力点也只授 system_admin 的页面用）
   viewOnly?: string[]; // 这些角色「可见但不可操作」（只读渲染，隐藏写操作）；system_admin/gm/owner 不受限
   features: Feature[];
@@ -49,6 +55,8 @@ export interface MenuModule {
   icon: string; // AppLayout 内映射到 @ant-design/icons
   desc: string;
   roles?: string[]; // 一级导航按角色可见性：缺省=全角色可见；给出则仅这些角色可见（system_admin/gm/owner 始终旁路可见）
+  /** 一级导航角色黑名单：列出的角色一律不可见（口径同 MenuLeaf.denyRoles）。 */
+  denyRoles?: string[];
   items: MenuLeaf[];
 }
 
@@ -58,7 +66,7 @@ export const MENU: MenuModule[] = [
     title: '今日工作台',
     navTitle: '工作台',
     icon: 'dashboard',
-    desc: '三块工作台按身份分流：市场工作台（市场部人员）、销售工作台（销售部人员）、admin工作台（仅系统管理员）；经理/主管在各自部门工作台内看下属升级与待我处理事项。',
+    desc: '四块工作台按身份分流：市场工作台（市场部人员）、销售工作台（销售部人员）、系统管理工作台（仅系统管理员）、会签人工作台（仅会签人）；经理/主管在各自部门工作台内看下属升级与待我处理事项，会签人在会签人工作台处理待办会签。',
     items: [
       {
         key: 'today-marketing',
@@ -125,6 +133,19 @@ export const MENU: MenuModule[] = [
           { code: 'M1-03-07', title: '跨境摆渡运维（死信与异常任务处置）', status: 'ready' },
         ],
       },
+      {
+        key: 'signer-workbench',
+        code: 'M1-04',
+        title: '会签人工作台',
+        desc: '仅会签人（财务 / 法务 / 产品职能岗，PI 另含总经理）：上方「待会签」列出指派给本人的报价 / PI 会签节点（PI 按财务/法务/产品/总经理四方并行），行内直接「放行 / 否决」（否决理由必填，后端按被指人硬校验）；下方「已会签」列本人已处理的会签记录（含结论 / 时间 / 理由，只读留痕）。会签人登录即落本页。',
+        status: 'ready',
+        // owner / gm 由全开旁路可见，无需列入；会签人仅见本页（M1 其余三块叶子按 roles 分流已不含 signer）
+        roles: ['signer'],
+        features: [
+          { code: 'M1-04-01', title: '待会签列表（报价 / PI 会签节点 · 行内放行 / 否决）', status: 'ready' },
+          { code: 'M1-04-02', title: '已会签列表（本人已处理记录 · 结论 / 时间 / 理由，只读）', status: 'ready' },
+        ],
+      },
     ],
   },
   {
@@ -146,8 +167,7 @@ export const MENU: MenuModule[] = [
           { code: 'M2-01-03', title: '漏斗对账修复（投影 vs 事件回放）', status: 'ready' },
           { code: 'M2-01-04', title: '8 级漏斗跟踪与预警', status: 'ready' },
           { code: 'M2-01-05', title: '分级人工复核闭环', status: 'ready' },
-          { code: 'M2-01-06', title: '联系方式验证状态', status: 'ready' },
-          { code: 'M2-01-07', title: '新客户画像与询盘结构化', status: 'ready' },
+          { code: 'M2-01-06', title: '新客户画像与询盘结构化', status: 'ready' },
         ],
       },
       {
@@ -166,12 +186,12 @@ export const MENU: MenuModule[] = [
         key: 'sources',
         code: 'M2-03',
         title: '采集数据源',
-        desc: '数据源接入与参数配置由系统管理员在「系统设置 → 数据源配置」维护；本页查看各源运行状态，并用行内圆形启停按钮（启 / 停）启用或停用某个数据源，以决定从哪些数据源拉取询盘数据。',
+        desc: '数据源接入与参数配置由系统管理员在「系统设置 → 数据源配置」维护；本页查看各源运行状态，并用行内无框文字「启/停」启用或停用某个数据源（当前启用点击改停用，当前停用点击改启用），以决定从哪些数据源拉取询盘数据。',
         status: 'ready',
         features: [
           { code: 'M2-03-01', title: '手动全量拉取', status: 'ready' },
           { code: 'M2-03-02', title: '手动选择渠道拉取', status: 'ready' },
-          { code: 'M2-03-03', title: '采集数据源列表（行内圆形启停 / 手动拉取 / 测试摆渡）', status: 'ready' },
+          { code: 'M2-03-03', title: '采集数据源列表（行内启停 / 手动拉取 / 测试摆渡）', status: 'ready' },
         ],
       },
     ],
@@ -202,15 +222,12 @@ export const MENU: MenuModule[] = [
         key: 'assign-sea',
         code: 'M3-02',
         title: '分派',
-        desc: '业务操作页（仅销售部主管及以上可见可操作）：智能分派 / 改派 / 回收到公海 / 超时回收扫描 + 询盘线索公海列表（只列公海线索，不再列全部询盘；行内：询盘详情 / 事件时间轴 / 认领与分派，两者同结果仅主动与被动之别）；销售专员的公海认领入口在「转化漏斗」行内「认领」；规则口径（认领上限 / 保护期 / 回收与提醒）在「规则设置 → 分派规则」。',
+        desc: '业务操作页（仅销售部主管及以上可见可操作）：一个询盘线索列表顶部卡片式页签切换「公海 / 私海」显示——公海行内「认领」（行内确认即归入本人私海，受本人负载上限约束）与「分派」（先选部门再选归属人），私海行内「改派」（同样先选部门再选人）与「回收到公海」（确认留痕），两个页签均可行内看询盘详情与事件时间轴；另有超时回收扫描手动入口；销售专员的公海认领入口在「转化漏斗」行内「认领」；规则口径（认领上限 / 保护期 / 回收与提醒）在「规则设置 → 分派规则」。',
         status: 'ready',
         roles: ['sales_manager', 'sales_supervisor'],
         features: [
-          { code: 'M3-02-01', title: '按询盘编号分派', status: 'ready' },
-          { code: 'M3-02-02', title: '按询盘编号改派', status: 'ready' },
-          { code: 'M3-02-03', title: '按询盘编号回收到公海', status: 'ready' },
-          { code: 'M3-02-04', title: '执行回收扫描', status: 'ready' },
-          { code: 'M3-02-05', title: '询盘线索公海列表（详情 / 事件时间轴 / 认领与分派）', status: 'ready' },
+          { code: 'M3-02-01', title: '公海列表与私海列表切换显示（行内：认领 / 分派 / 改派 / 回收到公海）', status: 'ready' },
+          { code: 'M3-02-02', title: '执行回收扫描', status: 'ready' },
         ],
       },
       {
@@ -246,6 +263,7 @@ export const MENU: MenuModule[] = [
           { code: 'M3-04-08', title: '待审定草稿（主管审定与授权发送 · 发件账号核对）', status: 'ready' },
           { code: 'M3-04-09', title: '自动回执 / 通道许可 / 发件白名单例外', status: 'ready' },
           { code: 'M3-04-10', title: '触达门自动回显与发送前服务端硬拦', status: 'ready' },
+          { code: 'M3-04-11', title: '联系方式验证状态（触达反馈回流与人工核验）', status: 'ready' },
         ],
       },
       {
@@ -281,13 +299,13 @@ export const MENU: MenuModule[] = [
         key: 'won',
         code: 'M3-07',
         title: '赢单',
-        desc: '行内「PI修改」打开 PI 制作表单（Agent 按最近报价与询盘要素填写初稿，归属人审核后保存草稿或提交会签；M3-01 转化漏斗点「赢单」亦跳转本页自动弹开 PI 表单）；下方「PI 制作与会签」列表跟踪会签进度与决定，触发条件与会签人委托实时读 M6-10「PI会签」项。PI 会签通过后仍须上传 PI/合同签署件由严格上级「确认赢单」（赢单门禁校验已并入「确认赢单」表单内，打开即查并支持先归档 PI 再校验）；丢单原因码 + 主管复核可唤醒。',
+        desc: '行内「PI修改」打开 PI 制作表单（Agent 按最近报价与询盘要素填写初稿，归属人审核后保存草稿或提交会签；M3-01 转化漏斗点「赢单」亦跳转本页自动弹开 PI 表单）；下方「PI 制作与会签」列表跟踪会签进度与决定（财务/法务/产品/总经理四方并行，全部放行生效、任一否决整单退回；触发门槛与会签人委托实时读 M6-09「PI会签」项）。PI 会签通过后仍须上传 PI/合同签署件由严格上级「确认赢单」（赢单门禁校验已并入「确认赢单」表单内，打开即查并支持先归档 PI 再校验）；输单原因码 + 主管复核可唤醒。',
         status: 'ready',
         features: [
-          { code: 'M3-07-01', title: '可赢单询盘列表（PI修改 / 确认赢单 / 标记丢单 / 推进回退 / 事件时间轴）', status: 'ready' },
+          { code: 'M3-07-01', title: '可赢单询盘列表（PI修改 / 确认赢单 / 标记输单 / 推进回退 / 事件时间轴）', status: 'ready' },
           { code: 'M3-07-02', title: '赢单门禁（凭证齐备 · 严格上级确认）', status: 'ready' },
-          { code: 'M3-07-03', title: '丢单（原因码 · 主管复核 · 可唤醒）', status: 'ready' },
-          { code: 'M3-07-04', title: 'PI 制作与会签（Agent 初稿 · 归属人提交 · M6-10 PI会签）', status: 'ready' },
+          { code: 'M3-07-03', title: '输单（原因码 · 主管复核 · 可唤醒）', status: 'ready' },
+          { code: 'M3-07-04', title: 'PI 制作与会签（Agent 初稿 · 归属人提交 · 财务/法务/产品/总经理四方会签）', status: 'ready' },
           { code: 'M3-07-05', title: '赢单率 / 停滞预警', status: 'planned' },
         ],
       },
@@ -424,6 +442,8 @@ export const MENU: MenuModule[] = [
     title: '信息管理',
     icon: 'team',
     desc: '人员主数据与客户主数据（含行内 360° 数据）。',
+    // 会签人不看主数据（用户 2026-12-26 定：纯会签账号登录后只访问 M1-04）
+    denyRoles: ['signer'],
     items: [
       {
         key: 'marketing-staff',
@@ -463,6 +483,18 @@ export const MENU: MenuModule[] = [
           { code: 'M5-03-04', title: '客户入册闸门（背调通过才进台账）', status: 'ready' },
         ],
       },
+      {
+        key: 'signers',
+        code: 'M5-04',
+        title: '其他管理人员',
+        desc: '管理层人员池：添加人员统一先选部门，再从人员档案（person 表）选择该部门下人员（已在池人员不再重复出现），加入经理 / 主管 / 总监等管理层人员（不再按会签职能分类）；本页人员即 M6-09「审批会签规则」行内「人员指定」（审批人 / 会签人）下拉可选的候选池。添加即自动开通/关联系统账号（会签人角色），可登录会签工作台处理本人待会签。',
+        status: 'ready',
+        sysOnly: true, // 写需 setting:edit（仅 system_admin），原「会签人登记」页整体迁入
+        features: [
+          { code: 'M5-04-01', title: '添加管理层人员（先选部门再选人员，登记即开通账号）', status: 'ready' },
+          { code: 'M5-04-02', title: '管理人员列表（启停 / 修改 / 删除 · 供 M6-09 人员指定候选）', status: 'ready' },
+        ],
+      },
     ],
   },
   {
@@ -470,7 +502,9 @@ export const MENU: MenuModule[] = [
     title: '规则设置',
     icon: 'control',
     desc: '业务口：只放「业务怎么判、怎么流转」的规则 —— 阈值、口径、名单、节奏、日历；本页只定规则 / 定流程 / 定凭证，业务执行不回本页；实施人为市场部经理 / 销售部经理，变更审核与会签归治理层（总经理 / 老板 / 系统管理员）。',
-    // 模块对全员开放（用户 2026-12-21 定：M6-10 审批与委托全员可见）；既有规则页 M6-01…M6-09 在叶子级限定两经理可见。
+    // 模块对全员开放（用户 2026-12-21 定：M6-09 审批会签规则全员可见）；既有规则页 M6-01…M6-08 在叶子级限定两经理可见。
+    // 例外（用户 2026-12-26 定）：纯会签人不在此范围，只访问 M1-04，故本模块对 signer 收口（M6-09 的「全员可见」不再涵盖会签人）。
+    denyRoles: ['signer'],
     items: [
       {
         key: 'collection',
@@ -549,66 +583,53 @@ export const MENU: MenuModule[] = [
         key: 'sla-rule',
         code: 'M6-06',
         title: '超时规则',
-        desc: '阶段超时（8 级漏斗 + S5 首响 / 二次跟进 / 三次跟进三档），按「规则设置 → 工作日历」计时。',
+        desc: '阶段超时（8 级漏斗 + S5 首响 / 二次跟进 / 三次跟进三档）与 SLA 唯一计时基准——工作日历同页维护：先标定节假日 / 调休（具体日期优先），再设每周工作日与上下班时间。',
         status: 'ready',
         roles: ['marketing_manager', 'sales_manager'],
         features: [
-          { code: 'M6-06-01', title: 'SLA 截止试算（按工作日历口径）', status: 'ready' },
-          { code: 'M6-06-02', title: '漏斗阶段与跟进环节超时阈值（行内修改）', status: 'ready' },
-          { code: 'M6-06-03', title: '工作日历（SLA 唯一计时基准，只读引用）', status: 'ready' },
-        ],
-      },
-      {
-        key: 'calendar',
-        code: 'M6-07',
-        title: '工作日历',
-        desc: '唯一 SLA 计时基准：先设每周工作日 / 休息日与上下班时间，再逐日维护节假日 / 调休（具体日期优先于每周规则）。',
-        status: 'ready',
-        roles: ['marketing_manager', 'sales_manager'],
-        features: [
-          { code: 'M6-07-01', title: '每周工作日与上下班时间设置', status: 'ready' },
-          { code: 'M6-07-02', title: '日历日维护（节假日 / 调休 / 单日时段）', status: 'ready' },
-          { code: 'M6-07-03', title: '工作日历列表（具体日期优先于每周规则 · 行内删除）', status: 'ready' },
+          { code: 'M6-06-01', title: '节假日标定（选日期标定日类型 / 单日时段）', status: 'ready' },
+          { code: 'M6-06-02', title: '每周工作日与上下班时间设置', status: 'ready' },
+          { code: 'M6-06-03', title: 'SLA 截止试算（按工作日历口径）', status: 'ready' },
+          { code: 'M6-06-04', title: '漏斗阶段与跟进环节超时阈值（行内修改）', status: 'ready' },
+          { code: 'M6-06-05', title: '工作日历列表（具体日期优先于每周规则 · 行内修改 / 删除）', status: 'ready' },
         ],
       },
       {
         key: 'risk',
-        code: 'M6-08',
+        code: 'M6-07',
         title: '风控设置',
         desc: '风控闸门阈值（折扣 / 大额 / 付款风险）与红线清单：逐项列出 项目 / 闸门阈值 / 状态；修改须提交审批（不得自审），审批通过后自动跑测试集，全部通过才生效。',
         status: 'ready',
         roles: ['marketing_manager', 'sales_manager'],
         features: [
-          { code: 'M6-08-01', title: '风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）', status: 'ready' },
-          { code: 'M6-08-02', title: '阈值变更审批（修改 / 审批通过 / 驳回，不得自审）', status: 'ready' },
-          { code: 'M6-08-03', title: '动作授权试算（行内）', status: 'ready' },
+          { code: 'M6-07-01', title: '风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）', status: 'ready' },
+          { code: 'M6-07-02', title: '阈值变更审批（修改 / 审批通过 / 驳回，不得自审）', status: 'ready' },
+          { code: 'M6-07-03', title: '动作授权试算（行内）', status: 'ready' },
         ],
       },
       {
         key: 'agent-rule',
-        code: 'M6-09',
+        code: 'M6-08',
         title: '境外审核规则',
         desc: '境外 Agent 审核规则（当前生效逐项）+ 变更申请 / 审核 / 会签列表；合规强制项不可关闭。',
         status: 'ready',
         roles: ['marketing_manager', 'sales_manager'],
         features: [
-          { code: 'M6-09-01', title: '提交规则变更申请', status: 'ready' },
-          { code: 'M6-09-02', title: '境外 Agent 审核规则（当前生效，只读）', status: 'ready' },
-          { code: 'M6-09-03', title: '规则变更申请列表（审核 / 会签）', status: 'ready' },
+          { code: 'M6-08-01', title: '提交规则变更申请', status: 'ready' },
+          { code: 'M6-08-02', title: '境外 Agent 审核规则（当前生效，只读）', status: 'ready' },
+          { code: 'M6-08-03', title: '规则变更申请列表（审核 / 会签）', status: 'ready' },
         ],
       },
       {
         key: 'approval-delegation',
-        code: 'M6-10',
-        title: '审批与委托规则',
-        desc: '全系统审批 / 会签 / 委托事项台账：顶部操作「添加审批事项」「添加会签」（会签人候选来自 M9-11 会签人登记，不分系统内外，列表「会签人」列展示中文姓名）「添加委托事项」，下方列表按 审批 → 会签 → 委托 三段排列，行内可看详情、修改。所有审批、会签项人员均可委托（事项不写死）；未设置委托的行委托状态显示「—」。本页是审批规则与委托事项的唯一定义入口：报价档位/会签、PI会签、草稿审定、发送门、成交确认、公海回收确认、提交上级、背调复核、三道关改判、风控阈值变更等执行点均实时读取本台账，停用内置行则执行点跳过该闸门并告警留痕，合规强制行不可停用（原「事件委托」页已并入本页）。全部人员可见，部门经理及以上可添加 / 修改。',
+        code: 'M6-09',
+        title: '审批会签规则',
+        desc: '全系统审批 / 会签 / 委托事项台账：事项全部系统内置（不再提供「添加审批 / 添加会签」入口，只在列表行内修改），顶部不再设「添加委托事项」按钮，委托统一走列表行内「委托/取消」。列表按 S1-S8 漏斗阶段 + 跨阶段治理分组展开，展开子行为该阶段的审批 / 会签事项（子表单形式）；行内操作：启/停、详情、人员指定、委托/取消（「启/停」为无框文字钮，点击即反向切换启停状态，合规强制项不可停用）。人员指定＝指定/修改审批人（审批行）或会签人（会签行），统一先选部门再选人员（切换部门保留已选人员，可跨部门多选），候选均从 M5-04「其他管理人员」已有人员中选择。行内「委托/取消」：该行无生效委托时点击沿用原委托单弹框表单（锁定当前行事项，先选部门再选委托人/受托人，填有效期与委托原因后登记生效）；该行有生效委托时点击，同一委托弹框表单可修改已有委托（委托人/受托人/有效期/原因/备注），也可取消已有委托（多条生效委托可切换逐条处理，取消后记录保留为已撤销，也可继续新增一条）。所有审批、会签项人员均可委托（事项不写死）；「委托」列展示生效受托人姓名（多个用顿号连接），未设置委托的行显示「—」。本页是审批规则与委托事项的唯一定义入口：报价档位/会签、PI会签、草稿审定、发送门、成交确认、公海回收确认、提交上级、背调复核、三道关改判、风控阈值变更等执行点均实时读取本台账，停用内置行则执行点跳过该闸门并告警留痕，合规强制行不可停用。全部人员可见，部门经理及以上可修改。',
         status: 'ready',
         viewOnly: ['sales_rep', 'sales_supervisor', 'ops_supervisor', 'ops_specialist'],
+        render: 'approval-items',
         features: [
-          { code: 'M6-10-01', title: '添加审批事项', status: 'ready' },
-          { code: 'M6-10-02', title: '添加会签（候选来自 M9-11 会签人登记）', status: 'ready' },
-          { code: 'M6-10-03', title: '添加委托事项', status: 'ready' },
-          { code: 'M6-10-04', title: '审批与委托事项列表（按 审批 → 会签 → 委托 排列 · 行内详情 / 修改）', status: 'ready' },
+          { code: 'M6-09-01', title: '审批与会签事项列表（按 S1-S8 分组展开 · 行内启停 / 详情 / 人员指定 / 委托取消）', status: 'ready' },
         ],
       },
     ],
@@ -618,6 +639,8 @@ export const MENU: MenuModule[] = [
     title: '知识库',
     icon: 'book',
     desc: '唯一知识主数据，证据分级 + 检索门控 + 引用溯源。',
+    // 会签人不看知识库（口径同 M5）
+    denyRoles: ['signer'],
     items: [
       {
         key: 'entries',
@@ -667,6 +690,8 @@ export const MENU: MenuModule[] = [
     title: '外贸工具箱',
     icon: 'toolbox',
     desc: '外贸业务常用工具：只读计算与展示（结果仅回填草稿或展示、不落业务库），以及文本安全检测（入站注入安全检测 / 出境数据防泄漏扫描）。',
+    // 会签人不使用工具箱（后端同口径由 SIGNER_ONLY_API_PREFIXES 按端点前缀兜底）
+    denyRoles: ['signer'],
     items: [
       {
         key: 'first-response',
@@ -875,7 +900,7 @@ export const MENU: MenuModule[] = [
         key: 'session',
         code: 'M9-09',
         title: '登录防护与会话',
-        desc: '会话心跳检测（刷新在线状态）与在线判定窗口设置（多久无心跳判离线，默认 90 秒）；敏感操作二次因子验证码待二期开发；登录失败锁定与会话超时为内置策略。',
+        desc: '在线判定窗口设置（1~60 分钟判离线，默认 5 分钟）、退回登录页时间设置（无操作空闲 10~60 分钟，默认 15 分钟）与会话心跳检测；敏感操作二次因子验证码待二期开发；登录失败锁定为内置策略。',
         status: 'ready',
         features: [
           { code: 'M9-09-01', title: '在线判定窗口设置', status: 'ready' },
@@ -895,18 +920,6 @@ export const MENU: MenuModule[] = [
           { code: 'M9-10-01', title: '业务 Agent → 大模型选择列表（12 类）', status: 'ready' },
           { code: 'M9-10-02', title: '模型参数配置（提供商 / 模型名 / 采样参数 / 降级备选 / 启停）', status: 'ready' },
           { code: 'M9-10-03', title: 'API Key 掩码维护（留空即不改，未配置回落全局 LLM 配置）', status: 'ready' },
-        ],
-      },
-      {
-        key: 'signers',
-        code: 'M9-11',
-        title: '会签人登记',
-        desc: '从人员（person）表选择部门、姓名并带出/填写飞书账号，按系统中会签事项登记财务主管、法务、产品经理等会签人；启用登记后自动进入 M6-10 添加会签的可选人员；M6-10 的会签授权与生效委托同步显示在本页列表。',
-        status: 'ready',
-        sysOnly: true, // 写需 setting:edit（仅 system_admin）
-        features: [
-          { code: 'M9-11-01', title: '新增会签人（从 person 表选择）', status: 'ready' },
-          { code: 'M9-11-02', title: '会签人登记列表（修改 / 删除 · 同步显示台账授权）', status: 'ready' },
         ],
       },
     ],
@@ -943,6 +956,8 @@ export const MENU: MenuModule[] = [
     title: '飞书集成',
     icon: 'send',
     desc: '企业自建应用身份映射、出站通知、临时密码直发与事件回流。',
+    // 会签人不看集成运维页（含扫码登录 M11-04 占位页）
+    denyRoles: ['signer'],
     items: [
       {
         key: 'identity',

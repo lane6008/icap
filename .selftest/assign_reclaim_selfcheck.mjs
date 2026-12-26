@@ -103,4 +103,5 @@ const noAuthRet = await fetch(BASE + '/assign/return/1', { method: 'POST', heade
 ok(noAuthRet.status === 401 || noAuthRet.status === 403, 'return 未登录被拒', `status=${noAuthRet.status}`);
 
 console.log(`\n结果：通过 ${pass} / 失败 ${fail}`);
-process.exit(fail === 0 ? 0 : 1);
+// 不用 process.exit（undici keep-alive 句柄被强制销毁会在 Windows 触发 0xC0000409），改用 exitCode 自行收尾。
+process.exitCode = fail === 0 ? 0 : 1;

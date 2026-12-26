@@ -1,9 +1,9 @@
-// 会签人登记端点（M9-11，原「报价会签人指定」）。写操作仅 setting:edit（system_admin）。
-// - GET    /system/signers              会签人列表（本页登记 + M6-10 授权/委托同步行；登录态可读）
-// - GET    /system/signers/person-options  人员候选（person + 部门 + 飞书 open_id），表单部门/姓名/飞书联动用
+// 会签人管理端点（M5-04，原「会签人登记」页整体迁入，路径与能力口径不变）。写操作仅 setting:edit（system_admin）。
+// - GET    /system/signers              会签人列表（本页登记 + M6-09 授权/委托同步行；登录态可读）
+// - GET    /system/signers/person-options  人员候选（person 有效人员 + 部门 + 飞书 open_id + 在池标记），表单人员下拉直选用
 // - GET    /system/signers/item-options    系统中会签事项候选（approval_item kind=countersign）
-// - GET    /system/signers/candidates      M6-10 会签人候选池（本页已启用登记人员去重）
-// - GET    /system/signers/user-options    启用系统账号下拉（供 M6-10 委托表单等既有调用）
+// - GET    /system/signers/candidates      M6-09 会签人候选池（本页已启用登记人员去重，含 deptId 部门级联）
+// - GET    /system/signers/user-options    启用系统账号下拉（含 deptId，供委托 / 上级 / 飞书等先选部门再选人员）
 // - POST   /system/signers              新增会签人登记（setting:edit）
 // - PATCH  /system/signers/:id          修改本页登记行（setting:edit）
 // - DELETE /system/signers/:id          软删本页登记行（setting:edit）
@@ -43,7 +43,7 @@ export class QuotationSignerController {
   }
 
   @Get('user-options')
-  userOptions(): Promise<{ value: string; label: string; department: string; name: string; username: string }[]> {
+  userOptions(): Promise<{ value: string; label: string; deptId: number; department: string; name: string; username: string }[]> {
     return this.svc.userOptions();
   }
 

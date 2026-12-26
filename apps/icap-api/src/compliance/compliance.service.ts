@@ -150,7 +150,7 @@ export class ComplianceService {
     const gate = await this.gateStatus();
     await this.#audit(actorUserId, 'compliance_gate_attest', gate.allowed ? 'ask' : 'allow', `allowed=${gate.allowed};mode=${gate.mode};basis=${basis ?? '-'}`);
     this.logger.log(JSON.stringify({ event: 'compliance_gate_attest', actorUserId, allowed: gate.allowed, mode: gate.mode, reasons: gate.reasons }));
-    // PIA 联签门禁：已部分签署但未齐备放行 → 飞书提醒剩余联签人（M6-10 联签人 + 治理层 gm/owner）
+    // PIA 联签门禁：已部分签署但未齐备放行 → 飞书提醒剩余联签人（M6-09 联签人 + 治理层 gm/owner）
     if (this.feishu && !gate.allowed && (input.piaApproved || input.exportPathConfirmed || basis !== null)) {
       const exclude = [actorUserId];
       const cs = await this.feishu.findCountersignRecipients('pia.joint_sign', { excludeUserIds: exclude });
@@ -329,7 +329,7 @@ export class ComplianceService {
 
   /** 审核（**不得自审**）：通过 → 待会签；驳回 → rejected（不生效）。 */
   async reviewRuleChange(actorUserId: number, id: number, approve: boolean, note?: string): Promise<{ id: number; status: string }> {
-    // 仅限合规规则（sg_agent_review）的申请；风控闸门阈值变更走 M6-08 自己的审批流，不在本流程内。
+    // 仅限合规规则（sg_agent_review）的申请；风控闸门阈值变更走 M6-07 自己的审批流，不在本流程内。
     const { rows } = await appPool.query(`SELECT id, status, requested_by FROM rule_change_request WHERE org_id=$1 AND id=$2 AND rule_code='sg_agent_review'`, [ORG_ID, id]);
     if (rows.length === 0) throw new NotFoundException(`规则变更申请 ${id} 不存在`);
     const cur = rows[0] as { id: number; status: string; requested_by: number };
@@ -347,7 +347,7 @@ export class ComplianceService {
     );
     await this.#audit(actorUserId, 'sg_agent_rule_review', approve ? 'ask' : 'deny', `id=${id};status=${next}`);
     this.logger.log(JSON.stringify({ event: 'sg_agent_rule_review', id, actorUserId, status: next }));
-    // 审核通过进入待会签 → 飞书提醒会签人（三方分离：排除申请人与审核人；含 M6-10/M9-11 会签人与规则审批权限人）
+    // 审核通过进入待会签 → 飞书提醒会签人（三方分离：排除申请人与审核人；含 M6-09/M5-04 会签人与规则审批权限人）
     if (approve && this.feishu) {
       const excl = [actorUserId, Number(cur.requested_by)];
       const capIds = await this.feishu.findUsersByCapability('rule:approve', { excludeUserIds: excl });

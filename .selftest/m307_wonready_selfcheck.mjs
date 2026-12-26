@@ -15,7 +15,7 @@ const rf = async (p, init) => { for (let i = 0; i < 3; i++) { try { return await
 const get = async (p) => { const r = await rf(p, { headers: H }); return { s: r.status, j: await r.json().catch(() => null) }; };
 const post = async (p, b) => { const r = await rf(p, { method: 'POST', headers: { ...H, 'content-type': 'application/json' }, body: JSON.stringify(b) }); return { s: r.status, j: await r.json().catch(() => null) }; };
 
-const ALLOWED = new Set(['S6已报价', 'S7已寄样', 'S8已丢单']);
+const ALLOWED = new Set(['S6已报价', 'S7已寄样', 'S8已输单']);
 
 // 1) wonReady=1 结果集
 const won = await get('/triplegate/inquiries?wonReady=1&limit=200');
@@ -44,4 +44,6 @@ if (sample) {
 }
 
 console.log(`\n结果：通过 ${pass} / 失败 ${fail}`);
-process.exit(fail === 0 ? 0 : 1);
+// 不用 process.exit：undici 的 keep-alive 句柄被强制销毁会在 Windows 上报
+//   Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)（退出码 0xC0000409），改用 exitCode 让事件循环自行收尾。
+process.exitCode = fail === 0 ? 0 : 1;

@@ -8,8 +8,10 @@
 //   反之高层三角色（owner/gm/system_admin）兼任时不限部门线，便于演示与技术支持代岗。
 // 注意 deny 优先：兼任角色若自带 deny 护栏（如 sales_rep 的 analytics:view deny），会收紧该能力，
 //   这是设计预期（兼任即承担该角色的限制），授予侧不额外拦截。
+// signer（会签人）= 独立职能岗（M5-04 会签人管理登记后开通的系统账号，M1-04 会签工作台处理本人待会签）：
+//   既不属市场线也不属销售线，且**既不可被他人兼任、自己也不兼任他人**（见 STANDALONE_ROLES）。
 export const ROLES = [
-  'owner', 'gm', 'system_admin', 'marketing_manager', 'sales_manager', 'ops_supervisor', 'sales_supervisor', 'sales_rep', 'ops_specialist',
+  'owner', 'gm', 'system_admin', 'marketing_manager', 'sales_manager', 'ops_supervisor', 'sales_supervisor', 'sales_rep', 'ops_specialist', 'signer',
 ] as const;
 export type RoleCode = (typeof ROLES)[number];
 
@@ -17,6 +19,35 @@ export type RoleCode = (typeof ROLES)[number];
 export const MARKETING_LINE: RoleCode[] = ['marketing_manager', 'ops_supervisor', 'ops_specialist'];
 export const SALES_LINE: RoleCode[] = ['sales_manager', 'sales_supervisor', 'sales_rep'];
 export const FULL_ACCESS_ROLES: RoleCode[] = ['system_admin', 'gm', 'owner'];
+/** 独立职能岗：不属任何部门线，不参与兼任关系（不作为他人的可兼候选，自身也不兼别人）。 */
+export const STANDALONE_ROLES: RoleCode[] = ['signer'];
+
+/**
+ * 纯会签人的运行期最小访问面（M1-04）：角色集只含 signer 时，只放行会签工作台自身端点的首段路径。
+ * 口径（用户 2026-12-26）：财务 / 法务 / 产品类外部会签人登录后**只访问 M1-04**，不看也不操作其他页面。
+ *   - 前端由 menu.ts 的模块 `denyRoles: ['signer']` 收口导航（M5/M6/M7/M8/M11 不可见，仅留 M1-04 与 M10 账户自助）；
+ *   - 后端在此按端点前缀兜底，防绕过前端直接调报价 / 知识 / 规则 / 工具箱等业务接口；
+ *   - signer 的 workbench:view / quotation:view 授予只为支撑 M1-04 列表与其单据内容读取，不开放其他页面；
+ *   - 叠加了其他角色的账号（M5-04 给在册员工补授 signer，主角色保留）不受本面限制，仍按其主角色访问。
+ */
+export const SIGNER_ONLY_API_PREFIXES: string[] = ['countersign'];
+
+/** 角色集是否为「纯会签人」（只含 signer，无其他角色）。 */
+export function isSignerOnly(roles: readonly string[]): boolean {
+  return roles.length > 0 && roles.every((r) => r === 'signer');
+}
+
+/**
+ * 纯会签人的请求是否落在最小面内。path 取 req.originalUrl（可能带全局前缀 /api），
+ * 只比对首段非空路径，故 `/api/countersign/my`、`countersign/decide` 均命中，`/quotation/1` 不命中。
+ */
+export function signerScopeAllowed(path: string, prefixes: readonly string[] = SIGNER_ONLY_API_PREFIXES): boolean {
+  const first = String(path ?? '')
+    .replace(/^\/api(?=\/)/, '')
+    .split('/')
+    .filter(Boolean)[0];
+  return first != null && prefixes.includes(first);
+}
 
 /** 角色层级（0=最高，数字越大越下属）。同级仅 owner/system_admin（各自链顶，互不兼任）。 */
 export const ROLE_LEVEL: Record<RoleCode, number> = {
@@ -25,6 +56,7 @@ export const ROLE_LEVEL: Record<RoleCode, number> = {
   gm: 1,
   marketing_manager: 2,
   sales_manager: 2,
+  signer: 2,
   ops_supervisor: 3,
   sales_supervisor: 3,
   sales_rep: 4,
@@ -38,9 +70,9 @@ export function isKnownRole(role: unknown): role is RoleCode {
   return typeof role === 'string' && (ROLES as readonly string[]).includes(role);
 }
 
-/** 角色所属部门线；高层三角色返回 null（不限线）。 */
+/** 角色所属部门线；高层三角色与独立职能岗（signer）返回 null（不限线）。 */
 export function roleLine(role: RoleCode): 'marketing' | 'sales' | null {
-  if (FULL_ACCESS_ROLES.includes(role)) return null;
+  if (FULL_ACCESS_ROLES.includes(role) || STANDALONE_ROLES.includes(role)) return null;
   return MARKETING_LINE.includes(role) ? 'marketing' : 'sales';
 }
 
@@ -58,12 +90,14 @@ export function primaryRole(roles: readonly string[]): string | null {
 
 /**
  * 主角色可兼任的下属角色清单：同部门线（高层不限线）且层级严格更低，按层级由高到低。
- * 未知角色返回空集（无可兼对象）。
+ * 未知角色返回空集（无可兼对象）；独立职能岗（signer）既不兼别人、也不被人兼，故两侧都排除。
  */
 export function concurrentRoleOptions(primary: string): RoleCode[] {
   if (!isKnownRole(primary)) return [];
+  if (STANDALONE_ROLES.includes(primary as RoleCode)) return [];
   const line = roleLine(primary);
   return ROLES.filter((r) => {
+    if (STANDALONE_ROLES.includes(r)) return false;
     if (ROLE_LEVEL[r] <= ROLE_LEVEL[primary]) return false;
     return line === null || roleLine(r) === line;
   });
@@ -106,7 +140,7 @@ export function normalizeRoleAssignment(input: unknown): RoleAssignmentResult {
   const raw = Array.isArray(input) ? input.map(String) : [];
   if (raw.length === 0) return { ok: false, message: '至少选择一个角色（主角色必填）' };
   const unknown = raw.filter((r) => !isKnownRole(r));
-  if (unknown.length) return { ok: false, message: `非法角色：${unknown.join('、')}（系统仅 9 角色）` };
+  if (unknown.length) return { ok: false, message: `非法角色：${unknown.join('、')}（系统仅 ${ROLES.length} 角色）` };
   const roles = sortRoles([...new Set(raw)]);
   const primary = roles[0] as RoleCode;
   const concurrent = roles.slice(1) as RoleCode[];

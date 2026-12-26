@@ -1,8 +1,9 @@
 // 认证与会话服务（M10-01 改登录名 / M10-02 改密 / M9-09 会话生命周期）。
-// 会话双超时：空闲 30min / 绝对 12h；单点登录踢旧；令牌仅存哈希；登录失败 5 次锁定 15 分钟。
+// 会话双超时：空闲 10~60min 可配（M9-09，默认 15min）/ 绝对 12h；单点登录踢旧；令牌仅存哈希；登录失败 5 次锁定 15 分钟。
 // 明文口令与临时密码绝不落日志/回显（重置时仅一次性返回给管理员/飞书直发）。
 import { createHash, randomBytes } from 'node:crypto';
 import { tx, appPool } from '@icap/db';
+import { normalizeSessionIdleMinutes, sessionIdleMs } from '@icap/domain';
 import {
   generateTempPassword,
   hashPassword,
@@ -11,7 +12,6 @@ import {
   type HashAlgo,
 } from './password.js';
 
-const IDLE_MS = 30 * 60 * 1000;
 const ABSOLUTE_MS = 12 * 60 * 60 * 1000;
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60 * 1000;
@@ -99,7 +99,9 @@ export class AuthService {
     const th = hashToken(token);
     const row = (
       await appPool.query(
-        `SELECT s.user_id, s.last_active_at, s.expires_at, u.username, u.display_name, u.must_change_password
+        `SELECT s.user_id, s.last_active_at, s.expires_at, u.username, u.display_name, u.must_change_password,
+                (SELECT k.value->>'idleMinutes' FROM icap_setting k
+                  WHERE k.org_id = s.org_id AND k.key = 'session.idle_timeout_minutes' LIMIT 1) AS idle_minutes
          FROM icap_session s JOIN icap_user u ON u.id = s.user_id
          WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND u.deleted_at IS NULL`,
         [th],
@@ -108,7 +110,8 @@ export class AuthService {
     if (!row) return null;
     const now = Date.now();
     if (new Date(row.expires_at as string).getTime() < now) return null; // 绝对超时
-    if (new Date(row.last_active_at as string).getTime() + IDLE_MS < now) return null; // 空闲超时
+    const idleMin = row.idle_minutes == null ? undefined : Number(row.idle_minutes);
+    if (new Date(row.last_active_at as string).getTime() + sessionIdleMs(normalizeSessionIdleMinutes(idleMin)) < now) return null; // 空闲超时
     await appPool.query(`UPDATE icap_session SET last_active_at = now() WHERE token_hash = $1`, [th]);
     const roles = (
       await appPool.query(`SELECT role_code FROM icap_user_role WHERE user_id = $1`, [row.user_id])

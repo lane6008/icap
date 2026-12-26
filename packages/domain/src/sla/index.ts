@@ -1,4 +1,4 @@
-// 工作日历 SLA 内核（M6-07 / M6-06）—— 全系统 SLA 唯一计时基准。
+// 工作日历 SLA 内核（M6-06 超时规则页维护）—— 全系统 SLA 唯一计时基准。
 // 业务域禁止裸毫秒/小时常量（见 eslint 本地规则 no-raw-time-constants，sla 为权威实现故豁免）。
 // 覆盖：周末 / 法定节假日(holiday) / 调休上班(makeup) / DST；未单独维护的日期按每周工作日规则计时（source=week_rule），
 // 未配置规则时才回落"周一至周五 09:00–18:00"（source=fallback）。
@@ -18,6 +18,7 @@ export interface CalendarDay {
   teamScope: string; // 团队范围（all / 具体团队键）
   workStart?: string; // HH:mm，缺省取工作时段默认
   workEnd?: string; // HH:mm
+  note?: string; // 维护备注（如「国庆」），仅列表展示与行内修改回显用，不参与计时
 }
 
 export interface WorkWindow {

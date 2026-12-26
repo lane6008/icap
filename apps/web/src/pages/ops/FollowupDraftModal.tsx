@@ -49,6 +49,8 @@ interface Preview {
   draft_body: string;
   tier: string;
   gate?: { canOutreach: boolean; freeze?: boolean; reason?: string };
+  /** 各通道联系方式验证门（未验证只提示不拦截；全部失效才 block=true 禁发）。 */
+  contact_verify_channels?: Record<string, { status: string | null; status_label?: string | null; block: boolean; hint: string | null }>;
 }
 
 interface FollowupDraftModalProps {
@@ -138,11 +140,15 @@ export function FollowupDraftModal({
   const isCommit = tier === 'commit';
   const canSelfApproveCommit = userRoles.some((r) => SUPERVISOR_PLUS.includes(r));
   const sendBlocked = isCommit && !canSelfApproveCommit;
+  const cv = preview?.contact_verify_channels?.[channel];
+  const cvBlock = cv?.block === true;
   const sendTip = !canSend
     ? '你的角色无发件权限（需销售专员 / 销售主管）：可存为待审草稿，由有权限角色发出'
-    : sendBlocked
-      ? '正文含价格/交期/认证表述，判为承诺类：销售专员不得自审定，请交主管审定后发送'
-      : undefined;
+    : cvBlock
+      ? (cv?.hint ?? '该通道联系方式已核验失效，请先更新联系方式或在「联系方式核验」中人工改判')
+      : sendBlocked
+        ? '正文含价格/交期/认证表述，判为承诺类：销售专员不得自审定，请交主管审定后发送'
+        : undefined;
 
   const payload = { inquiryId, kind, channel, senderAccount, lang, subject, body };
 
@@ -216,13 +222,13 @@ export function FollowupDraftModal({
               description="发送将真实触达客户且不可撤回。"
               okText="确认发送"
               cancelText="再想想"
-              disabled={readOnly || loading || Boolean(error) || sendBlocked || !canSend}
+              disabled={readOnly || loading || Boolean(error) || sendBlocked || cvBlock || !canSend}
               onConfirm={() => void send()}
             >
               <Button
                 type="primary"
                 danger
-                disabled={readOnly || loading || Boolean(error) || sendBlocked || !canSend}
+                disabled={readOnly || loading || Boolean(error) || sendBlocked || cvBlock || !canSend}
                 loading={sending === 'send'}
               >
                 发送
@@ -341,6 +347,34 @@ export function FollowupDraftModal({
               判定随草稿生成自动给出（取该询盘最新一份背调报告现算，不落库）；刚改判过请关掉重开弹窗刷新。触达门只判「能不能主动发」，
               发送还会逐项校验草稿审定状态、发件归属权限与通道合规（许可 / SPF·DKIM·DMARC / 频率），任一不过即拦截并留痕。
             </Typography.Paragraph>
+            {channel === 'email' || channel === 'whatsapp' || cv ? (
+              <div style={{ marginTop: 10 }}>
+                <Space size={8} wrap>
+                  <Typography.Text strong style={{ fontSize: 13 }}>
+                    联系方式验证
+                  </Typography.Text>
+                  {cv?.status_label ? (
+                    <Tag color={cv.status === 'invalid' ? 'error' : cv.status === 'valid' ? 'success' : cv.status === 'reachable' ? 'processing' : 'default'}>
+                      {cv.status_label}
+                    </Tag>
+                  ) : (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {cv?.hint ? '未登记验证记录' : '本通道不纳入联系方式验证门（站内信等）'}
+                    </Typography.Text>
+                  )}
+                </Space>
+                {cv?.hint ? (
+                  <Typography.Paragraph type={cvBlock ? 'warning' : 'secondary'} style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+                    {cv.hint}
+                    {cvBlock ? '（可在本页「联系方式核验」登记新证据或人工改判后重试）' : ''}
+                  </Typography.Paragraph>
+                ) : (
+                  <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 6, marginBottom: 0 }}>
+                    该联系方式已有验证结论；客户真实回复会自动回流为「有效」，模拟发送不会改写验证状态。
+                  </Typography.Paragraph>
+                )}
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}

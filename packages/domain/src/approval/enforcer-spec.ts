@@ -1,5 +1,5 @@
-// M6-10「唯一执行规则定义」的受治理词表（迁移 0072 配套，纯逻辑、可 100% 单测）。
-// 口径（用户 2026-12-22 定）：M6-10 不只是台账，而是把每条已接线执行点的「触发条件(when) + 执行动作(then)」
+// M6-09「唯一执行规则定义」的受治理词表（迁移 0072 配套，纯逻辑、可 100% 单测）。
+// 口径（用户 2026-12-22 定）：M6-09 不只是台账，而是把每条已接线执行点的「触发条件(when) + 执行动作(then)」
 //   从代码常量迁到这里的结构化、可编辑定义，执行点运行时读它决定行为——改这里＝改行为。
 //   物理边界：本表只能驱动代码已实现的执行点（ENFORCER_KEYS 封闭值域）；全新触发/动作需先加执行点代码。
 //   铁律锁死：合规强制行（mandatory）的 then 动作锁定为固定值、不可从页面改；审批人合法性纪律仍在各自模块。
@@ -162,11 +162,46 @@ export const ENFORCER_SPECS: Record<EnforcerKey, EnforcerSpec> = {
   'pi.countersign': {
     key: 'pi.countersign', label: 'PI会签', kind: 'countersign', mandatory: isMandatory('pi.countersign'),
     when: [
-      { key: 'signerFunction', label: '会签职能', type: 'enum', options: ['finance', 'product'], labels: SIGNER_FUNCTION_LABELS },
       { key: 'minAmountUsd', label: '起签金额下限(USD，0=全部)', type: 'number', min: 0, max: 1000000000 },
     ],
     thenOptions: ['require_countersign', 'self_decide', 'skip'], thenDefault: 'require_countersign', lockedThen: false,
-    note: 'PI 归属人审核提交后触发会签。停用本行或将执行动作改为「自决放行 / 跳过该环节」＝跳过会签直接生效（告警留痕）；会签人可在本页登记委托代行。执行位置：M3-07 赢单页「PI修改」及 M3-01 跳转入口。',
+    note: 'PI 归属人审核提交后触发财务 / 法务 / 产品 / 总经理四方并行会签（职能集合固定，全部放行整单生效、任一否决整单驳回）。停用本行或将执行动作改为「自决放行 / 跳过该环节」＝跳过会签直接生效（告警留痕）；会签人可在本页登记委托代行。执行位置：M3-07 赢单页「PI修改」及 M3-01 跳转入口，会签人在 M1-04 会签人工作台处置。',
+  },
+  // —— 0082 补齐 S1-S8 全清单：7 个业界常见内置事项（纯台账，暂不接执行链消费；非强制可停用）——
+  'restricted.release.approval': {
+    key: 'restricted.release.approval', label: '受限对象例外放行审批', kind: 'approval', mandatory: isMandatory('restricted.release.approval'),
+    when: [], thenOptions: ['require_approval'], thenDefault: 'require_approval', lockedThen: true,
+    note: '纯台账：背调/税则命中红线冻结后业务坚持开发时的放行审批定义（申请人与审批人分离），执行暂按红线硬拦。',
+  },
+  'price.term.countersign': {
+    key: 'price.term.countersign', label: '汇率与贸易条款变更会签', kind: 'countersign', mandatory: isMandatory('price.term.countersign'),
+    when: [], thenOptions: ['require_countersign'], thenDefault: 'require_countersign', lockedThen: true,
+    note: '纯台账：报价含汇率敞口或变更 Incoterm 时的财务/单证/业务并行会签定义（暂不接执行）。',
+  },
+  'quote.extend.approval': {
+    key: 'quote.extend.approval', label: '报价延期与退款折让特批', kind: 'approval', mandatory: isMandatory('quote.extend.approval'),
+    when: [], thenOptions: ['require_approval'], thenDefault: 'require_approval', lockedThen: true,
+    note: '纯台账：已批准报价延长有效期/改价/退款折让时重走审批链的定义（历史版本不覆盖，暂不接执行）。',
+  },
+  'sample.cost.approval': {
+    key: 'sample.cost.approval', label: '样品费用与运费审批', kind: 'approval', mandatory: isMandatory('sample.cost.approval'),
+    when: [], thenOptions: ['require_approval'], thenDefault: 'require_approval', lockedThen: true,
+    note: '纯台账：寄样后样品货值/运费超门槛的分档审批定义（暂不接执行）。',
+  },
+  'sample.fail.review': {
+    key: 'sample.fail.review', label: '样品失败回退重报价确认', kind: 'approval', mandatory: isMandatory('sample.fail.review'),
+    when: [], thenOptions: ['require_manual_review'], thenDefault: 'require_manual_review', lockedThen: true,
+    note: '纯台账：S7→S6 样品实测失败退回重报价的人工确认定义（不删历史，暂不接执行）。',
+  },
+  'contract.countersign': {
+    key: 'contract.countersign', label: '销售合同与框架协议会签', kind: 'countersign', mandatory: isMandatory('contract.countersign'),
+    when: [], thenOptions: ['require_countersign'], thenDefault: 'require_countersign', lockedThen: true,
+    note: '0083 起台账已并入 M6-09「PI/合同会签」行（原行软删除留库，键值保留兼容）；原口径：PI/PO 之外的销售合同/框架协议业务+法务+财务+总经理并行会签（纯台账，暂不接执行）。',
+  },
+  'credit.grant.approval': {
+    key: 'credit.grant.approval', label: '客户信用额度与授信审批', kind: 'approval', mandatory: isMandatory('credit.grant.approval'),
+    when: [], thenOptions: ['require_approval'], thenDefault: 'require_approval', lockedThen: true,
+    note: '纯台账：账期/赊销信用额度核定（财务+总经理，三方分离）定义（赢单移交 ERP 履约前置，暂不接执行）。',
   },
 };
 

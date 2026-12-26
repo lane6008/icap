@@ -1,6 +1,6 @@
 // WP-12 首响/发件门控集成测试（真实库；无库跳过）。
 // 覆盖：草稿生成待审、100% 人工审定、承诺类强制主管审定 + 仅引用已验证、越权发件拦截、
-//   未确认可开发不触达、通道合规拦截（无许可）、发件授权委托（M6-10 approval_item send.override 委托行）放行、
+//   未确认可开发不触达、通道合规拦截（无许可）、发件授权委托（M6-09 approval_item send.override 委托行）放行、
 //   自动回执不计首响 + 发件账号留痕、发送成功留痕。
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { appPool, ownerPool } from '@icap/db';
@@ -227,7 +227,7 @@ describe.skipIf(!dbReady)('FollowupService（真实库）', () => {
     const d = await svc.createDraft({ inquiryId: inqCross, actorUserId: WRONG });
     await trackDraft(d.id);
     await svc.review(d.id, 'approved', '审定', WRONG, ['sales_rep']);
-    // 直插 M6-10 台账委托行（0071 唯一定义入口）而不走 ApprovalService：测试账号 5002/5003 不是真实 icap_user，
+    // 直插 M6-09 台账委托行（0071 唯一定义入口）而不走 ApprovalService：测试账号 5002/5003 不是真实 icap_user，
     //   #loadExceptions 的 COALESCE(du.person_id, d.delegatee_id) 回落 delegatee_id，与旧表存 person.id 等价。
     const { rows: tgt } = await appPool.query(`SELECT id FROM approval_item WHERE org_id=1 AND enforcer_key='send.override' AND deleted_at IS NULL LIMIT 1`);
     expect(tgt.length).toBe(1); // 内置行缺失说明 0071 未应用

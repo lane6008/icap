@@ -1,4 +1,4 @@
-// 临时探针：M6-10 审批与委托端点冒烟（登录后 GET 全员可读；sales_rep POST 应 403；zhangsan 添加/委托/修改应 200）。
+// 临时探针：M6-09 审批与委托端点冒烟（登录后 GET 全员可读；sales_rep POST 应 403；zhangsan 添加/委托/修改应 200）。
 import { createRequire } from 'node:module';
 const require = createRequire('e:/0-Qoder/0-ICAP/packages/db/package.json');
 

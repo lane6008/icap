@@ -6,8 +6,10 @@
 // - DELETE /identity/users/:id                   删除账号·软删（identity:user:manage）
 // - PATCH /identity/users/:id/status             启停/离职（identity:user:manage）
 // - POST  /identity/heartbeat                    会话心跳（仅需会话，无 capability）
-// - GET   /identity/presence-config              在线判定窗口（心跳 TTL）回显（setting:edit）
-// - PATCH /identity/presence-config              保存在线判定窗口（setting:edit；改后人员列表在线判定即时生效）
+// - GET   /identity/presence-config              在线判定窗口回显（分钟 1~60，默认 5；setting:edit）
+// - PATCH /identity/presence-config              保存在线判定窗口（ttlMinutes，分钟；setting:edit）
+// - GET   /identity/session-idle-config          会话空闲超时回显（无操作退回登录页，分钟 10~60，默认 15；setting:edit）
+// - PATCH /identity/session-idle-config          保存会话空闲超时（idleMinutes，分钟；setting:edit，保存即生效）
 // - GET   /identity/home-routes                  角色 → 登录跳转首页列表（登录态即可）
 // - GET   /identity/home-routes/options          可选落地页白名单（登录态即可）
 // - PATCH /identity/home-routes/:role            保存某角色的登录跳转首页（setting:edit）
@@ -116,8 +118,21 @@ export class IdentityController {
 
   @Patch('presence-config')
   @RequireCapability('setting:edit')
-  async savePresenceConfig(@Body() body: { ttlSeconds?: number }, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
-    return this.identity.savePresenceConfig(body?.ttlSeconds, { userId: req.user!.userId });
+  async savePresenceConfig(@Body() body: { ttlMinutes?: number }, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    return this.identity.savePresenceConfig(body?.ttlMinutes, { userId: req.user!.userId });
+  }
+
+  /** 会话空闲超时（无操作退回登录页）配置：M9-09 维护，仅 setting:edit。 */
+  @Get('session-idle-config')
+  @RequireCapability('setting:edit')
+  async sessionIdleConfig(): Promise<Record<string, unknown>> {
+    return this.identity.sessionIdleConfig();
+  }
+
+  @Patch('session-idle-config')
+  @RequireCapability('setting:edit')
+  async saveSessionIdleConfig(@Body() body: { idleMinutes?: number }, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    return this.identity.saveSessionIdleConfig(body?.idleMinutes, { userId: req.user!.userId });
   }
 
   /** 角色 → 登录跳转首页（M9-08）：列表与候选仅需登录（gm/owner 也能看），保存需 setting:edit。 */

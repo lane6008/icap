@@ -467,7 +467,7 @@ const WTC_ROLE_OPTS = ['owner', 'gm', 'system_admin', 'marketing_manager', 'sale
 const WTC_ROLE_LABELS: Record<string, string> = {
   owner: '老板', gm: '总经理', system_admin: '系统管理员', marketing_manager: '市场部经理',
   sales_manager: '销售部经理', sales_supervisor: '销售主管', sales_rep: '销售业务',
-  ops_supervisor: '运营主管', ops_specialist: '运营专员',
+  ops_supervisor: '运营主管', ops_specialist: '运营专员', signer: '会签人',
 };
 const ROUTE_PAIRS = MENU.flatMap((m) => m.items.map((i) => ({ value: `/app/${m.key}/${i.key}`, label: `${m.title} · ${i.title}` })));
 const WTC_ROUTE_OPTS = ROUTE_PAIRS.map((r) => r.value);
@@ -546,6 +546,35 @@ const ACT_WTC_REMOVE: ActionDef = {
   submitText: '删除',
 };
 
+// 行内「启/停」：后端 PATCH 为整行覆盖更新，请求体需按行带出全部原字段并仅翻转 enabled。
+const ACT_WTC_TOGGLE: ActionDef = {
+  key: 'toggle-task',
+  label: '启/停',
+  when: '当前启用时点击改为停用（不再出现在对应角色的工作台），当前停用时点击改为启用',
+  method: 'PATCH',
+  path: '/system/workbench-tasks/:id',
+  direct: true,
+  directNoConfirm: true,
+  adminOnly: true,
+  directBody: (row) => ({
+    taskName: row.task_name,
+    category: row.category,
+    sourceKind: row.source_kind,
+    sourceRef: row.source_ref,
+    handlerRoles: Array.isArray(row.handler_roles) ? row.handler_roles : [],
+    targetRoute: row.target_route ?? null,
+    actionKey: row.action_key ?? null,
+    actionLabel: row.action_label ?? null,
+    sortOrder: Number(row.sort_order ?? 0),
+    note: row.note ?? null,
+    enabled: row.enabled !== true,
+  }),
+  resultToast: (_d, row) =>
+    row?.enabled !== true
+      ? { type: 'success', text: '已启用：该业务重新出现在工作台' }
+      : { type: 'success', text: '已停用：该业务不再出现在工作台' },
+};
+
 const LIST_WTC: ListDef = {
   title: '工作台任务定义',
   note: '需审批 / 需操作的业务清单；处理角色决定哪些岗位在市场 / 销售 / 管理工作台看到并处理该业务',
@@ -560,7 +589,7 @@ const LIST_WTC: ListDef = {
     { key: 'sort_order', label: '顺序', width: 70 },
     { key: 'enabled', label: '状态', status: true, width: 80, labels: WTC_BOOL_LABELS },
   ],
-  rowActions: [ACT_WTC_EDIT, ACT_WTC_REMOVE],
+  rowActions: [ACT_WTC_TOGGLE, ACT_WTC_EDIT, ACT_WTC_REMOVE],
   emptyText: '暂无任务定义',
 };
 
@@ -633,63 +662,8 @@ const LIST_AGENT_MODELS: ListDef = {
   emptyText: '暂无 Agent 模型配置',
 };
 
-// ── 会签人登记（M9-11）─────────────────
-// 人员统一从 person 表选择，按「部门 + 姓名 + 飞书账号 + 系统中会签事项」登记财务主管 / 法务 / 产品经理等会签人，
-// 不再区分系统内外。本页启用登记的人员自动进入 M6-10 会签可选人员池；M6-10 的会签授权与生效委托同步显示在本页列表。
-const SIGNER_FUNCTION_LABELS: Record<string, string> = { finance: '财务主管', product: '产品经理', legal: '法务' };
-
-const ACT_SIGNER_CREATE: ActionDef = {
-  key: 'create-signer',
-  label: '新增会签人',
-  when: '选择部门、姓名、飞书账号与会签事项完成登记；启用后自动加入「审批与委托规则」添加会签的可选人员',
-  path: '/system/signers',
-  component: 'signer-registry',
-  adminOnly: true,
-};
-
-const ACT_SIGNER_EDIT: ActionDef = {
-  key: 'edit-signer',
-  label: '修改',
-  when: '修改本页登记的人员 / 会签事项 / 飞书账号 / 启停；规则同步行请在「审批与委托规则」页维护',
-  path: '/system/signers/:id',
-  method: 'PATCH',
-  component: 'signer-registry',
-  adminOnly: true,
-  rowVisible: (r) => r.source === 'registry',
-};
-
-const ACT_SIGNER_REMOVE: ActionDef = {
-  key: 'remove-signer',
-  label: '删除',
-  path: '/system/signers/:id',
-  method: 'DELETE',
-  adminOnly: true,
-  danger: true,
-  rowVisible: (r) => r.source === 'registry',
-  closeOnSuccess: true,
-  confirm: '删除后该登记不再进入「审批与委托规则」会签可选人员（规则同步的授权不受影响）。确认删除？',
-  submitText: '删除',
-};
-
-const LIST_QUOTATION_SIGNERS: ListDef = {
-  title: '会签人登记列表',
-  note: '含本页登记人员与「审批与委托规则」台账同步的授权人员（「来源」列区分：本页登记 / 台账会签授权 / 台账委托授权）；只有「本页登记」行可在此修改或删除，台账同步行请前往「规则设置 → 审批与委托规则」维护',
-  path: '/system/signers',
-  idKey: 'row_key',
-  pageSize: 20,
-  columns: [
-    { key: 'item_name', label: '会签事项', width: 140 },
-    { key: 'function', label: '会签岗位', status: true, width: 92, labels: SIGNER_FUNCTION_LABELS },
-    { key: 'department', label: '部门', width: 100 },
-    { key: 'signer_name', label: '姓名', width: 90 },
-    { key: 'feishu_account', label: '飞书账号', width: 130 },
-    { key: 'source_cn', label: '来源', width: 120 },
-    { key: 'enabled', label: '状态', status: true, width: 78, labels: { true: '启用', false: '停用' } },
-    { key: 'note', label: '说明' },
-  ],
-  rowActions: [ACT_SIGNER_EDIT, ACT_SIGNER_REMOVE],
-  emptyText: '暂无会签人登记（点击上方「新增会签人」从人员表选择登记）',
-};
+// ── 会签人管理已整体迁至 M5-04（信息管理），规格见 specs/master.ts 的 'M5/signers'。
+// 后端路由 /system/signers 与能力口径（写需 setting:edit）保持不变。
 
 export const M9_SPECS: Record<string, PageSpec> = {
   'M9/sources': {
@@ -747,10 +721,5 @@ export const M9_SPECS: Record<string, PageSpec> = {
   'M9/model-selection': {
     note: '针对不同工作（12 类业务 Agent）分别配置所用大模型：提供商 / 模型名 / 采样参数 / 降级备选 / 启停。API Key 为敏感项，保存后不回显、留空即不改，未单独配置则运行时回落全局 LLM 配置。本阶段 agent-core 为占位，配置面先就绪，运行时接入后按 Agent 读取生效。',
     lists: [LIST_AGENT_MODELS],
-  },
-  'M9/signers': {
-    actions: [ACT_SIGNER_CREATE],
-    note: '会签人登记：不限于报价，覆盖财务主管、法务、产品经理等会签岗位。从人员（person）表按「部门 → 姓名 → 飞书账号 → 系统中会签事项」登记；此处启用登记后，「规则设置 → 审批与委托规则」的添加会签及会签事项修改即可将这些人员选为会签人。台账中已有的会签授权与生效中的会签委托也会自动同步显示在下方列表中。',
-    lists: [LIST_QUOTATION_SIGNERS],
   },
 };

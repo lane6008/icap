@@ -1,4 +1,4 @@
-// 自测：M2-03 采集数据源改造 —— 取消页面级「数据源选择」、改行内「停用 / 启用」切换、去掉「业务场景」「启用」两列。
+// 自测：M2-03 采集数据源改造 —— 取消页面级「数据源选择」、行内无框文字「启/停」切换、去掉「业务场景」列（保留「状态」列读显）。
 // 口径来源：apps/web/src/nav/specs/inquiry.ts（前端规格）+ IngestService（业务口写路径与列表读路径）。
 // 纪律：运行时部分只在服务层做一次 开→关→开 往返并复原 enabled，不走 HTTP（不影响已登录会话）、不留审计行。
 // 运行：node --env-file=.env .selftest/source_toggle_selfcheck.mjs（需 icap-api 已 build）
@@ -33,31 +33,33 @@ check('A3 行内启停按钮存在且为 direct（点击即执行，不弹窗）
   toggle.includes("key: 'togglesource'") && toggle.includes('direct: true'), toggle.slice(0, 60));
 check('A4 走业务口单条采集计划端点 PATCH /ingest/sources/:id/plan',
   toggle.includes("path: '/ingest/sources/:id/plan'") && toggle.includes("method: 'PATCH'"));
-check('A5 圆形启停形态三字段齐备（形态/当前态/钮内字）',
-  toggle.includes("directControl: 'toggle'") && toggle.includes('toggleOn:') && toggle.includes("toggleText:") &&
-  toggle.includes("'启'") && toggle.includes("'停'"));
-check('A5b 旧的按钮动态文案与拨动开关字段不残留（已改圆形启停钮）',
+check('A5 无框文字「启/停」形态（label 固定启/停 + directNoConfirm，无圆钮字段）',
+  toggle.includes("label: '启/停'") && toggle.includes('directNoConfirm: true') &&
+  !toggle.includes('directControl') && !toggle.includes('toggleOn') && !toggle.includes('toggleText'));
+check('A5b 旧的按钮动态文案、拨动开关与圆形启停钮字段全项目不残留',
   !inq.includes('directLabel') && !inq.includes('directConfirm') && !inq.includes('switchState') && !inq.includes('switchText') &&
-  !types.includes('directLabel') && !types.includes('directConfirm') && !types.includes('switchState') && !types.includes('switchText'));
+  !types.includes('directLabel') && !types.includes('directConfirm') && !types.includes('switchState') && !types.includes('switchText') &&
+  !types.includes('directControl') && !types.includes('toggleText') && !ops.includes('shape="circle"'));
 check('A6 请求体只提交 enabled（不夹带其它计划/配置字段）',
   /directBody:\s*\(row\)\s*=>\s*\(\{\s*enabled:\s*row\.enabled === false\s*\}\)/.test(toggle));
 check('A7 按钮可见性按 channel:plan 授权角色收窄',
   /roles:\s*\[\s*'marketing_manager',\s*'ops_supervisor'\s*\]/.test(toggle));
-check('A8 行操作把「启 / 停」圆钮排在最前', /rowActions:\s*\[\s*ACT_TOGGLE_SOURCE_ROW,/.test(inq));
+check('A8 行操作把「启/停」文字钮排在最前', /rowActions:\s*\[\s*ACT_TOGGLE_SOURCE_ROW,/.test(inq));
 
 const m2cols = /const M2_LIST_SOURCES: ListDef = \{[\s\S]*?\n\};/.exec(inq)?.[0] ?? '';
-check('A9 M2 列表去掉「业务场景」「启用」两列',
-  m2cols.includes("c.key !== 'scenario_labels'") && m2cols.includes("c.key !== 'enabled'"));
-check('A10 M9-01 仍用全量 LIST_SOURCES，两列不受影响',
+check('A9 M2 列表去掉「业务场景」列、保留并读显「状态」列（启用/停用）',
+  m2cols.includes("c.key !== 'scenario_labels'") && !m2cols.includes("c.key !== 'enabled'") &&
+  m2cols.includes("label: '状态'") && m2cols.includes("true: '启用'") && m2cols.includes("false: '停用'"));
+check('A10 M9-01 仍用全量 LIST_SOURCES，列不受影响',
   sys.includes('lists: [LIST_SOURCES]') && shared.includes("key: 'scenario_labels'") && shared.includes("key: 'enabled', label: '启用'"));
 
-check('A11 规格层新增的 direct 扩展字段已声明',
-  types.includes("directControl?: 'button' | 'toggle'") && types.includes('toggleOn?:') &&
-  types.includes('toggleText?:') && types.includes('directBody?:'));
-check('A12 OpsPage 已按圆形启停钮渲染（circle + 当前态 + 钮内字 + 随行请求体）',
-  ops.includes('shape="circle"') && ops.includes('a.toggleOn?.(row)') && ops.includes('a.toggleText?.(row)') && ops.includes('a.directBody?.(row)'));
-check('A12b 配色口径：启用=浅红底、停用=浅灰底',
-  ops.includes("background: '#ffccc7'") && ops.includes("background: '#f2f3f5'"));
+check('A11 规格层 direct 扩展字段已声明（directNoConfirm / directBody）',
+  types.includes('directNoConfirm?:') && types.includes('directBody?:') && !types.includes('toggleOn?:'));
+check('A12 OpsPage 已按无框文字按钮渲染（type=link + directNoConfirm 分支 + 随行请求体）',
+  ops.includes('type="link"') && ops.includes('a.directNoConfirm ?') && ops.includes('onClick={() => handleDirect(a)}') &&
+  ops.includes('a.directBody?.(row)') && !ops.includes('shape="circle"'));
+check('A12b 按钮无框（无圆形背景色样式残留）',
+  !ops.includes('#ffccc7') && !ops.includes('#f2f3f5'));
 // 口径守卫：pullChannel 不校验 enabled，所以停用文案不得声称“手动拉取也不再取”；
 // 若日后给 pullChannel 加上 enabled 硬门，本条会红，需同步改掉文案与调度器口径。
 check('A13 停用文案不夸大（明示手动拉取仍可补拉）',

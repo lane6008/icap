@@ -2,12 +2,14 @@
 // 受托确认人授予仅 system_admin 可写并审计（应用层守卫 + capability）。在线取 icap_session 心跳。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { appPool, tx } from '@icap/db';
-import { isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, scopeFromClass, heartbeatTtlMs, isValidHeartbeatTtlSeconds, normalizeHeartbeatTtlSeconds, HEARTBEAT_TTL_DEFAULT_SECONDS, HEARTBEAT_TTL_MAX_SECONDS, HEARTBEAT_TTL_MIN_SECONDS, HOME_ROUTE_OPTIONS, HOME_ROUTE_PRIORITY, DEFAULT_HOME_ROUTES, isValidHomeRoute, isHomeRouteRole, normalizeHomeRoutes, homeRouteLabel } from '@icap/domain';
+import { isOnline, FULL_ACCESS_ROLES, MARKETING_LINE, SALES_LINE, normalizeRoleAssignment, sortRoles, scopeFromClass, heartbeatTtlMs, normalizeHeartbeatTtlSeconds, isValidHeartbeatTtlMinutes, heartbeatTtlSecondsFromMinutes, heartbeatTtlMinutesFromSeconds, HEARTBEAT_TTL_DEFAULT_MINUTES, HEARTBEAT_TTL_MIN_MINUTES, HEARTBEAT_TTL_MAX_MINUTES, isValidSessionIdleMinutes, normalizeSessionIdleMinutes, SESSION_IDLE_DEFAULT_MINUTES, SESSION_IDLE_MIN_MINUTES, SESSION_IDLE_MAX_MINUTES, HOME_ROUTE_OPTIONS, HOME_ROUTE_PRIORITY, DEFAULT_HOME_ROUTES, isValidHomeRoute, isHomeRouteRole, normalizeHomeRoutes, homeRouteLabel } from '@icap/domain';
 import { hashPassword, generateTempPassword } from '../auth/password.js';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
-/** 在线判定窗口（心跳 TTL）设置键：M9-09「登录防护与会话」页维护，缺省（无该行）= 90 秒。 */
+/** 在线判定窗口（心跳 TTL）设置键：M9-09「登录防护与会话」页维护（1~60 分钟），底层存秒，缺省（无该行）= 5 分钟。 */
 const PRESENCE_SETTING_KEY = 'presence.heartbeat_ttl_seconds';
+/** 会话空闲超时（无操作退回登录页）设置键：M9-09 维护，存 { idleMinutes }，缺省（无该行）= 15 分钟。 */
+const SESSION_IDLE_SETTING_KEY = 'session.idle_timeout_minutes';
 /** 角色 → 登录跳转首页设置键：M9-08「角色化跳转首页」页维护，缺省（无该行）= 代码默认映射。 */
 const HOME_ROUTE_SETTING_KEY = 'home.route_by_role';
 
@@ -404,7 +406,7 @@ export class IdentityAdminService {
     if (input.status && !['active', 'disabled', 'resigned'].includes(input.status)) throw new BadRequestException(`非法状态：${String(input.status)}`);
 
     // 受托确认人不再在本接口维护：0063 起 icap_user.delegated_confirmer_id 退化为 event_delegation
-    // （matter='deal_confirm'）的派生快照，登记/撤销一律走 M6-10「审批与委托规则」台账（0071 起），此处传入同名字段将被忽略。
+    // （matter='deal_confirm'）的派生快照，登记/撤销一律走 M6-09「审批与委托规则」台账（0071 起），此处传入同名字段将被忽略。
 
     // 业务（分派）画像：按 person_id 一人一画像，未建的补建（入系统时未填画像的销售岗也可从此补齐）
     const wantsProfile =
@@ -626,40 +628,79 @@ export class IdentityAdminService {
     return normalizeHeartbeatTtlSeconds(v?.ttlSeconds);
   }
 
-  /** 在线判定窗口配置回显（M9-09）：当前值 + 允许范围 + 是否仍为缺省。 */
+  /** 在线判定窗口配置回显（M9-09，分钟口径 1~60 默认 5）：当前值 + 允许范围 + 是否仍为缺省。 */
   async presenceConfig(): Promise<Record<string, unknown>> {
     const { rows } = await appPool.query(
       `SELECT value, updated_at FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`,
       [ORG_ID, PRESENCE_SETTING_KEY],
     );
     const v = rows[0]?.value as { ttlSeconds?: unknown } | undefined;
+    const ttlSeconds = normalizeHeartbeatTtlSeconds(v?.ttlSeconds);
     return {
-      ttlSeconds: normalizeHeartbeatTtlSeconds(v?.ttlSeconds),
-      isDefault: !isValidHeartbeatTtlSeconds(v?.ttlSeconds),
-      minSeconds: HEARTBEAT_TTL_MIN_SECONDS,
-      maxSeconds: HEARTBEAT_TTL_MAX_SECONDS,
-      defaultSeconds: HEARTBEAT_TTL_DEFAULT_SECONDS,
+      ttlMinutes: heartbeatTtlMinutesFromSeconds(ttlSeconds),
+      ttlSeconds,
+      isDefault: ttlSeconds === heartbeatTtlSecondsFromMinutes(HEARTBEAT_TTL_DEFAULT_MINUTES),
+      minMinutes: HEARTBEAT_TTL_MIN_MINUTES,
+      maxMinutes: HEARTBEAT_TTL_MAX_MINUTES,
+      defaultMinutes: HEARTBEAT_TTL_DEFAULT_MINUTES,
       updatedAt: rows[0]?.updated_at ? new Date(rows[0].updated_at as string).toISOString() : null,
     };
   }
 
-  /** 保存在线判定窗口（秒）：非整数 / 越界直接 400；落库后人员列表在线判定即时生效（不缓存）。 */
-  async savePresenceConfig(ttlSeconds: unknown, actor: { userId: number }): Promise<Record<string, unknown>> {
-    if (!isValidHeartbeatTtlSeconds(ttlSeconds)) {
+  /** 保存在线判定窗口（分钟，1~60）：非整数 / 越界直接 400；底层存整分钟秒数，落库后在线灯判定即时生效。 */
+  async savePresenceConfig(ttlMinutes: unknown, actor: { userId: number }): Promise<Record<string, unknown>> {
+    if (!isValidHeartbeatTtlMinutes(ttlMinutes)) {
       throw new BadRequestException({
         code: 'PRESENCE_TTL_INVALID',
-        message: `在线判定窗口需为 ${HEARTBEAT_TTL_MIN_SECONDS}~${HEARTBEAT_TTL_MAX_SECONDS} 之间的整数秒`,
+        message: `在线判定窗口需为 ${HEARTBEAT_TTL_MIN_MINUTES}~${HEARTBEAT_TTL_MAX_MINUTES} 之间的整数分钟`,
       });
     }
-    const n = Number(ttlSeconds);
+    const n = Number(ttlMinutes);
+    const seconds = heartbeatTtlSecondsFromMinutes(n);
     await appPool.query(
       `INSERT INTO icap_setting (org_id, key, value, updated_by)
        VALUES ($1,$2,$3::jsonb,$4)
        ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-      [ORG_ID, PRESENCE_SETTING_KEY, JSON.stringify({ ttlSeconds: n }), actor.userId],
+      [ORG_ID, PRESENCE_SETTING_KEY, JSON.stringify({ ttlSeconds: seconds }), actor.userId],
     );
-    this.logger.log(JSON.stringify({ event: 'presence_config_update', ttlSeconds: n, actorUserId: actor.userId }));
+    this.logger.log(JSON.stringify({ event: 'presence_config_update', ttlMinutes: n, ttlSeconds: seconds, actorUserId: actor.userId }));
     return this.presenceConfig();
+  }
+
+  /** 会话空闲超时配置回显（M9-09，退回登录页）：默认 15 分钟，允许 10~60 整数分钟。 */
+  async sessionIdleConfig(): Promise<Record<string, unknown>> {
+    const { rows } = await appPool.query(
+      `SELECT value, updated_at FROM icap_setting WHERE org_id=$1 AND key=$2 LIMIT 1`,
+      [ORG_ID, SESSION_IDLE_SETTING_KEY],
+    );
+    const v = rows[0]?.value as { idleMinutes?: unknown } | undefined;
+    return {
+      idleMinutes: normalizeSessionIdleMinutes(v?.idleMinutes),
+      isDefault: normalizeSessionIdleMinutes(v?.idleMinutes) === SESSION_IDLE_DEFAULT_MINUTES,
+      minMinutes: SESSION_IDLE_MIN_MINUTES,
+      maxMinutes: SESSION_IDLE_MAX_MINUTES,
+      defaultMinutes: SESSION_IDLE_DEFAULT_MINUTES,
+      updatedAt: rows[0]?.updated_at ? new Date(rows[0].updated_at as string).toISOString() : null,
+    };
+  }
+
+  /** 保存会话空闲超时（分钟，10~60）：非整数 / 越界直接 400；落库后 verifySession 每次校验即时读取生效。 */
+  async saveSessionIdleConfig(idleMinutes: unknown, actor: { userId: number }): Promise<Record<string, unknown>> {
+    if (!isValidSessionIdleMinutes(idleMinutes)) {
+      throw new BadRequestException({
+        code: 'SESSION_IDLE_INVALID',
+        message: `无操作退回登录页时间需为 ${SESSION_IDLE_MIN_MINUTES}~${SESSION_IDLE_MAX_MINUTES} 之间的整数分钟`,
+      });
+    }
+    const n = Number(idleMinutes);
+    await appPool.query(
+      `INSERT INTO icap_setting (org_id, key, value, updated_by)
+       VALUES ($1,$2,$3::jsonb,$4)
+       ON CONFLICT (org_id, key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [ORG_ID, SESSION_IDLE_SETTING_KEY, JSON.stringify({ idleMinutes: n }), actor.userId],
+    );
+    this.logger.log(JSON.stringify({ event: 'session_idle_config_update', idleMinutes: n, actorUserId: actor.userId }));
+    return this.sessionIdleConfig();
   }
 
   /** 角色 → 登录跳转首页设置原文（icap_setting 单行，缺省空对象）。 */

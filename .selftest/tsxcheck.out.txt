@@ -1,59 +1,62 @@
 bi\PeriodBar.tsx:34  d  ⟵ 近 ${d} 天
-pages\AssignRulesPanel.tsx:99  A  ⟵ 定向规则命中 → A 级线索优先资深销售 → 择优/轮询兜底 → 无候选入公海；顺序不可调，未命中不阻塞入库。
-pages\AssignRulesPanel.tsx:298  EMEA,ja  ⟵ 必填，如 EMEA / ja / 产品线名
-pages\AssignRulesPanel.tsx:326  c.real_name,c.seniority,c.current_load,c.load_cap,c.enabled  ⟵ ${c.real_name}（资深级 ${c.seniority} · 负载 ${c.current_load}/${c.load_cap}${c.enabled ? '' : '
-pages\AssignRulesPanel.tsx:417  view.defaults.defaultClaimCap  ⟵ 每位销售私海可持有的活跃客户数上限，满载不再分派/认领。范围 1~500，默认 ${view.defaults.defaultClaimCap}。
-pages\AssignRulesPanel.tsx:420  view.defaults.claimFirstTouchHours  ⟵ 认领后超过本时长仍无任何有效触达 → 自动释放回公海。范围 1~720 自然小时，默认 ${view.defaults.claimFirstTouchHours}。
-pages\AssignRulesPanel.tsx:423  view.defaults.recycleReminderHours  ⟵ 距释放不足本时长时先在工作台预警提醒归属人；须短于未首触释放窗口，否则自动回落。默认 ${view.defaults.recycleReminderHours}。
-pages\AssignRulesPanel.tsx:428  PDP,D4  ⟵ 客户进入私海后的锁定期，期内不被超时回收；口径为自然日（PDP D4③），与工作日历无关。
-pages\AssignRulesPanel.tsx:429  view.defaults.protectionNewDays  ⟵ 分派/认领入私海的初始锁定期，到期未推进即回收。范围 1~90，默认 ${view.defaults.protectionNewDays} 天。
-pages\AssignRulesPanel.tsx:432  view.defaults.protectionContactedDays  ⟵ 产生有效往来后延长至本值；不应短于新分配档，否则后端回落默认。范围 1~365，默认 ${view.defaults.protectionContactedDays} 天。
-pages\AssignRulesPanel.tsx:435  view.defaults.protectionOpportunityDays  ⟵ 进入商机阶段（报价/寄样等）后延长至本值，保护在谈单不被回收。范围 1~365，默认 ${view.defaults.protectionOpportunityDays} 天。
-pages\AssignRulesPanel.tsx:452  mut.data.rule.defaultClaimCap,mut.data.rule.protectionNewDays,mut.data.rule.protectionContactedDays,mut.data.rule.protectionOpportunityDays,mut.data.rule.claimFirstTouchHours,mut.data.rule.recycleReminderHours  ⟵ 已生效：认领上限 ${mut.data.rule.defaultClaimCap} / 保护期 ${mut.data.rule.protectionNewDays}·${mut.d
-pages\AssignRulesPanel.tsx:510  drMut.data.directedRules.length,drMut.data.directedRules.filter,r,r.enabled,length  ⟵ 已保存 ${drMut.data.directedRules.length} 条定向规则（启用 ${drMut.data.directedRules.filter((r) => r
+pages\ApprovalItemsPanel.tsx:154  id  ⟵ 已指定人员（编号 ${id}，不在当前候选池）
+pages\ApprovalItemsPanel.tsx:358  String,detailRecord.name  ⟵ 详情 · ${String(detailRecord.name ?? '')}
+pages\ApprovalItemsPanel.tsx:412  String,assignRow.name  ⟵ 人员指定 · ${String(assignRow.name ?? '')}
+pages\AssignRulesPanel.tsx:101  A  ⟵ 定向规则命中 → A 级线索优先资深销售 → 择优/轮询兜底 → 无候选入公海；顺序不可调，未命中不阻塞入库。
+pages\AssignRulesPanel.tsx:302  EMEA,ja  ⟵ 必填，如 EMEA / ja / 产品线名
+pages\AssignRulesPanel.tsx:329  c.real_name,c.seniority,c.current_load,c.load_cap,c.enabled  ⟵ ${c.real_name}（资深级 ${c.seniority} · 负载 ${c.current_load}/${c.load_cap}${c.enabled ? '' : '
+pages\AssignRulesPanel.tsx:457  view.defaults.defaultClaimCap  ⟵ 每位销售私海可持有的活跃客户数上限，满载不再分派/认领。范围 1~500，默认 ${view.defaults.defaultClaimCap}。
+pages\AssignRulesPanel.tsx:460  view.defaults.claimFirstTouchHours  ⟵ 认领后超过本时长仍无任何有效触达 → 自动释放回公海。范围 1~720 自然小时，默认 ${view.defaults.claimFirstTouchHours}。
+pages\AssignRulesPanel.tsx:463  view.defaults.recycleReminderHours  ⟵ 距释放不足本时长时先在工作台预警提醒归属人；须短于未首触释放窗口，否则自动回落。默认 ${view.defaults.recycleReminderHours}。
+pages\AssignRulesPanel.tsx:468  PDP,D4  ⟵ 客户进入私海后的锁定期，期内不被超时回收；口径为自然日（PDP D4③），与工作日历无关。
+pages\AssignRulesPanel.tsx:469  view.defaults.protectionNewDays  ⟵ 分派/认领入私海的初始锁定期，到期未推进即回收。范围 1~90，默认 ${view.defaults.protectionNewDays} 天。
+pages\AssignRulesPanel.tsx:472  view.defaults.protectionContactedDays  ⟵ 产生有效往来后延长至本值；不应短于新分配档，否则后端回落默认。范围 1~365，默认 ${view.defaults.protectionContactedDays} 天。
+pages\AssignRulesPanel.tsx:475  view.defaults.protectionOpportunityDays  ⟵ 进入商机阶段（报价/寄样等）后延长至本值，保护在谈单不被回收。范围 1~365，默认 ${view.defaults.protectionOpportunityDays} 天。
+pages\AssignRulesPanel.tsx:492  mut.data.rule.defaultClaimCap,mut.data.rule.protectionNewDays,mut.data.rule.protectionContactedDays,mut.data.rule.protectionOpportunityDays,mut.data.rule.claimFirstTouchHours,mut.data.rule.recycleReminderHours  ⟵ 已生效：认领上限 ${mut.data.rule.defaultClaimCap} / 保护期 ${mut.data.rule.protectionNewDays}·${mut.d
+pages\AssignRulesPanel.tsx:550  drMut.data.directedRules.length,drMut.data.directedRules.filter,r,r.enabled,length  ⟵ 已保存 ${drMut.data.directedRules.length} 条定向规则（启用 ${drMut.data.directedRules.filter((r) => r
 pages\bi\BiFunnelPage.tsx:120  vs  ⟵ 存量 vs 期内进入流量
 pages\bi\BiFunnelPage.tsx:120  mv_funnel_stage,funnel_event  ⟵ 各阶段当前存量与统计期进入流量对比（mv_funnel_stage + funnel_event）
 pages\bi\BiFunnelPage.tsx:129  funnel_event  ⟵ funnel_event 每日进入各阶段堆叠面积（真实跨度）
 pages\bi\BiFunnelPage.tsx:132  to_stage,lost  ⟵ to_stage=lost 事件按原因码归类
-pages\bi\BiOperationsPage.tsx:77  inquiry_raw  ⟵ inquiry_raw 统计期入库件数
-pages\bi\BiOperationsPage.tsx:79  collection_source  ⟵ collection_source 启用数
-pages\bi\BiOperationsPage.tsx:81  merge  ⟵ merge / 已判定
-pages\bi\BiOperationsPage.tsx:118  received  ⟵ 收到（received）
-pages\bi\BiOperationsPage.tsx:119  ingested  ⟵ 入库（ingested）
-pages\bi\BiOperationsPage.tsx:164  vs  ⟵ 渠道线索量 vs 有效率
-pages\bi\BiOperationsPage.tsx:164  inquiry_raw  ⟵ 各渠道 inquiry_raw 线索量（柱）与转有效询盘率（线）
-pages\bi\BiOperationsPage.tsx:167  vs  ⟵ 过滤 / 抽取 / 查重 已判定 vs 待判定
-pages\bi\BiOperationsPage.tsx:173  triage_dedup.decision,new,merge  ⟵ triage_dedup.decision：new / merge / 未判定
-pages\bi\BiOperationsPage.tsx:176  collection_source.health  ⟵ collection_source.health 分布
-pages\bi\BiOperationsPage.tsx:179  collection_source.access_mode  ⟵ collection_source.access_mode 分布
-pages\bi\BiOperationsPage.tsx:182  inquiry_raw,received_at,ingested_at  ⟵ inquiry_raw received_at / ingested_at 按日
-pages\bi\BiOperationsPage.tsx:185  ownership.owner_source,assign,claim,recycle,manual,inherited  ⟵ ownership.owner_source 分布（assign / claim / recycle / manual / inherited）
-pages\bi\BiOperationsPage.tsx:188  review_queue.queue_type,closed_at  ⟵ review_queue.queue_type 存量（闭环看 closed_at）
-pages\bi\BiOperationsPage.tsx:191  review_queue.priority  ⟵ review_queue.priority 分布
-pages\bi\BiOperationsPage.tsx:214  inquiry,vs,funnel_event  ⟵ inquiry 当前投影 vs funnel_event 末条回放（只读，不修复）
-pages\bi\BiOperationsPage.tsx:223  ID  ⟵ 询盘 ID
-pages\bi\BiOverviewPage.tsx:56  PRD  ⟵ 入库即有效（PRD 9.1）
-pages\bi\BiOverviewPage.tsx:61  PRD  ⟵ 分母含复核后丢单（PRD 9.1）
-pages\bi\BiOverviewPage.tsx:62  A,h  ⟵ A≤4h、其余≤24h 工作小时
-pages\bi\BiOverviewPage.tsx:75  lost  ⟵ 丢单（→lost）
-pages\bi\BiOverviewPage.tsx:91  F  ⟵ 频次 F
-pages\bi\BiOverviewPage.tsx:91  M  ⟵ 金额 M (USD)
-pages\bi\BiOverviewPage.tsx:126  funnel_event  ⟵ 按周分桶：入漏斗 / 阶段推进 / 丢单（funnel_event）
-pages\bi\BiOverviewPage.tsx:129  mv_funnel_stage  ⟵ 各阶段当前存量（mv_funnel_stage）
-pages\bi\BiOverviewPage.tsx:132  A/B/C/D,PRD  ⟵ A/B/C/D 结构（PRD 9.1 分级）
-pages\bi\BiOverviewPage.tsx:135  Top10  ⟵ 渠道分布 Top10
-pages\bi\BiOverviewPage.tsx:138  Top8  ⟵ 目的国分布 Top8
-pages\bi\BiOverviewPage.tsx:141  customer.value_tier  ⟵ customer.value_tier 四档
-pages\bi\BiOverviewPage.tsx:144  RFM  ⟵ 客户 RFM 分布
-pages\bi\BiOverviewPage.tsx:144  x,y  ⟵ x=频次 / y=金额 / 气泡=最近联系天数 / 色=价值档（引用不复制）
-pages\bi\BiOverviewPage.tsx:144  RFM  ⟵ 暂无 RFM 样本
-pages\bi\BiOverviewPage.tsx:153  PRD  ⟵ 本期 / 上期 / 环比（同口径周期对比，PRD 9.1）
+pages\bi\BiOperationsPage.tsx:78  inquiry_raw  ⟵ inquiry_raw 统计期入库件数
+pages\bi\BiOperationsPage.tsx:80  collection_source  ⟵ collection_source 启用数
+pages\bi\BiOperationsPage.tsx:82  merge  ⟵ merge / 已判定
+pages\bi\BiOperationsPage.tsx:119  received  ⟵ 收到（received）
+pages\bi\BiOperationsPage.tsx:120  ingested  ⟵ 入库（ingested）
+pages\bi\BiOperationsPage.tsx:165  vs  ⟵ 渠道线索量 vs 有效率
+pages\bi\BiOperationsPage.tsx:165  inquiry_raw  ⟵ 各渠道 inquiry_raw 线索量（柱）与转有效询盘率（线）
+pages\bi\BiOperationsPage.tsx:168  vs  ⟵ 过滤 / 抽取 / 查重 已判定 vs 待判定
+pages\bi\BiOperationsPage.tsx:174  triage_dedup.decision,new,merge  ⟵ triage_dedup.decision：new / merge / 未判定
+pages\bi\BiOperationsPage.tsx:177  collection_source.health  ⟵ collection_source.health 分布
+pages\bi\BiOperationsPage.tsx:180  collection_source.access_mode  ⟵ collection_source.access_mode 分布
+pages\bi\BiOperationsPage.tsx:183  inquiry_raw,received_at,ingested_at  ⟵ inquiry_raw received_at / ingested_at 按日
+pages\bi\BiOperationsPage.tsx:186  ownership.owner_source,assign,claim,recycle,manual,inherited  ⟵ ownership.owner_source 分布（assign / claim / recycle / manual / inherited）
+pages\bi\BiOperationsPage.tsx:189  review_queue.queue_type,closed_at  ⟵ review_queue.queue_type 存量（闭环看 closed_at）
+pages\bi\BiOperationsPage.tsx:192  review_queue.priority  ⟵ review_queue.priority 分布
+pages\bi\BiOperationsPage.tsx:217  inquiry,vs,funnel_event  ⟵ inquiry 当前投影 vs funnel_event 末条回放（只读，不修复）
+pages\bi\BiOperationsPage.tsx:226  ID  ⟵ 询盘 ID
+pages\bi\BiOverviewPage.tsx:57  PRD  ⟵ 入库即有效（PRD 9.1）
+pages\bi\BiOverviewPage.tsx:62  PRD  ⟵ 分母含复核后输单（PRD 9.1）
+pages\bi\BiOverviewPage.tsx:63  A,h  ⟵ A≤4h、其余≤24h 工作小时
+pages\bi\BiOverviewPage.tsx:76  lost  ⟵ 输单（→lost）
+pages\bi\BiOverviewPage.tsx:92  F  ⟵ 频次 F
+pages\bi\BiOverviewPage.tsx:92  M  ⟵ 金额 M (USD)
+pages\bi\BiOverviewPage.tsx:127  funnel_event  ⟵ 按周分桶：入漏斗 / 阶段推进 / 输单（funnel_event）
+pages\bi\BiOverviewPage.tsx:130  mv_funnel_stage  ⟵ 各阶段当前存量（mv_funnel_stage）
+pages\bi\BiOverviewPage.tsx:133  A/B/C/D,PRD  ⟵ A/B/C/D 结构（PRD 9.1 分级）
+pages\bi\BiOverviewPage.tsx:136  Top10  ⟵ 渠道分布 Top10
+pages\bi\BiOverviewPage.tsx:139  Top8  ⟵ 目的国分布 Top8
+pages\bi\BiOverviewPage.tsx:142  customer.value_tier  ⟵ customer.value_tier 四档
+pages\bi\BiOverviewPage.tsx:145  RFM  ⟵ 客户 RFM 分布
+pages\bi\BiOverviewPage.tsx:145  x,y  ⟵ x=频次 / y=金额 / 气泡=最近联系天数 / 色=价值档（引用不复制）
+pages\bi\BiOverviewPage.tsx:145  RFM  ⟵ 暂无 RFM 样本
+pages\bi\BiOverviewPage.tsx:155  PRD  ⟵ 本期 / 上期 / 环比（同口径周期对比，PRD 9.1）
 pages\bi\BiSalesPage.tsx:80  A,h  ⟵ A≤4h、其余≤24h 工作小时
 pages\bi\BiSalesPage.tsx:84  n,d.dealCycle.count  ⟵ 样本 n=${d.dealCycle.count}
 pages\bi\BiSalesPage.tsx:85  people.length  ⟵ 人员数 ${people.length}
 pages\bi\BiSalesPage.tsx:119  A,h  ⟵ A级门线 4h
 pages\bi\BiSalesPage.tsx:186  Top3  ⟵ Top3 人员：赢单 / 报价→赢单 / 跟进覆盖 / 负载（0–100）
-pages\bi\BiSalesPage.tsx:189  PRD  ⟵ 未复核丢单不入分母（PRD 9.1）
+pages\bi\BiSalesPage.tsx:189  PRD  ⟵ 未复核输单不入分母（PRD 9.1）
 pages\bi\BiSalesPage.tsx:192  vs  ⟵ 持有量 vs 负载上限
 pages\bi\BiSalesPage.tsx:192  load_cap,assign_profile  ⟵ 超过 load_cap 需关注（assign_profile）
 pages\bi\BiSalesPage.tsx:195  A,h,PRD  ⟵ 仅计入的正式首响；门线 A=4h（虚线，PRD 9.1）
@@ -63,6 +66,48 @@ pages\bi\BiSalesPage.tsx:204  quotation.status  ⟵ quotation.status（内环单
 pages\bi\BiSalesPage.tsx:210  Incoterm  ⟵ Incoterm 结构
 pages\bi\BiSalesPage.tsx:213  background_report.light,d,redlineCount  ⟵ background_report.light（红线件 ${d?.redlineCount ?? 0}）
 pages\bi\BiSalesPage.tsx:223  approval_node  ⟵ approval_node：仅已决策节点入时效，未决策单列
+pages\bi\ExternalImportPage.tsx:162  BI  ⟵ 外部表格已导入并解析，BI 模块可直接读取调用
+pages\bi\ExternalImportPage.tsx:162  BI  ⟵ 外部文档已归档导入，BI 模块可调用
+pages\bi\ExternalImportPage.tsx:178  f.name  ⟵ 原件「${f.name}」已开始下载
+pages\bi\ExternalImportPage.tsx:189  BI  ⟵ 外部资料已删除（BI 模块不再读取）
+pages\bi\ExternalImportPage.tsx:308  BI  ⟵ 删除后列表与 BI 看板不再读取该资料，不影响知识库。
+pages\bi\ExternalImportPage.tsx:353  xlsx,csv,xls,pdf,doc,docx,MB  ⟵ 支持 .xlsx / .csv（首行须为列名，最多 5000 行；.xls 请先另存为 .xlsx）或 .pdf / .doc / .docx / 图片文档，单个不超过 5MB。
+pages\bi\ExternalImportPage.tsx:361  MB  ⟵ 文件超过 5MB 上限，请压缩或拆分后重试
+pages\bi\ExternalImportPage.tsx:400  d.name  ⟵ 外部资料：${d.name}
+pages\bi\ExternalImportPage.tsx:427  d.rowCount.toLocaleString  ⟵ ${d.rowCount.toLocaleString()} 行
+pages\bi\MarketingRoiSection.tsx:96  Google,YouTube  ⟵ Google（搜索 / 效果最大化 / YouTube）
+pages\bi\MarketingRoiSection.tsx:98  LinkedIn  ⟵ LinkedIn（决策者 / 展会定向）
+pages\bi\MarketingRoiSection.tsx:111  v.toFixed  ⟵ ${v.toFixed(2)} 倍
+pages\bi\MarketingRoiSection.tsx:123  Number,m.slice  ⟵ ${Number(m.slice(5, 7))}月
+pages\bi\MarketingRoiSection.tsx:166  ROAS  ⟵ 广告支出回报（ROAS）
+pages\bi\MarketingRoiSection.tsx:174  ROAS  ⟵ ROAS = 成交金额 ÷ 投放费用；保本 ROAS = 1 ÷ 毛利率
+pages\bi\MarketingRoiSection.tsx:178  ROI  ⟵ 营销投资回报率（ROI）
+pages\bi\MarketingRoiSection.tsx:185  ERP  ⟵ 收入口径投资回报率，未扣除货物成本与关税运营费用，实际净毛利回报请结合财务 ERP 毛利口径
+pages\bi\MarketingRoiSection.tsx:196  B2B  ⟵ 有效询盘成本 = 投放费用 ÷ 有效询盘数；较单条询盘成本更贴合 B2B 询盘质量
+pages\bi\MarketingRoiSection.tsx:200  CAC  ⟵ 单均获客成本（CAC）
+pages\bi\MarketingRoiSection.tsx:225  div,fmtUsd,m.spend  ⟵ <div>投放费用：$${fmtUsd(m.spend, 0)}</div>
+pages\bi\MarketingRoiSection.tsx:226  div,fmtUsd,m.revenue  ⟵ <div>归因成交额：$${fmtUsd(m.revenue, 0)}</div>
+pages\bi\MarketingRoiSection.tsx:228  div,fmtInt,m.leads,m.won  ⟵ <div>询盘：${fmtInt(m.leads)} 条 · 赢单：${fmtInt(m.won)} 单</div>
+pages\bi\MarketingRoiSection.tsx:236  ROAS  ⟵ ROAS（倍）
+pages\bi\MarketingRoiSection.tsx:242  ROAS  ⟵ ROAS（倍）
+pages\bi\MarketingRoiSection.tsx:254  be  ⟵ 保本参考线 ${be}
+pages\bi\MarketingRoiSection.tsx:269  p.name,br/,p.seriesIndex,fmtUsd,p.value,p.percent  ⟵ ${p.name}<br/>${p.seriesIndex === 0 ? '投放预算' : '成交金额'}：$${fmtUsd(p.value, 0)}（占比 ${p.perce
+pages\bi\MarketingRoiSection.tsx:273  n  ⟵ 内环预算\n外环成交
+pages\bi\MarketingRoiSection.tsx:330  fmtUsd,splitX  ⟵ 均值 ${fmtUsd(splitX, 0)}
+pages\bi\MarketingRoiSection.tsx:331  be  ⟵ 保本线 ${be}
+pages\bi\MarketingRoiSection.tsx:343  div,fmtUsd,r.spend,fmtPct,r.spendShare  ⟵ <div>投放费用：$${fmtUsd(r.spend, 0)}（占比 ${fmtPct(r.spendShare)}）</div>
+pages\bi\MarketingRoiSection.tsx:344  div,fmtUsd,r.revenue,ROAS,fmtRoas,r.roas  ⟵ <div>成交金额：$${fmtUsd(r.revenue, 0)}　ROAS：${fmtRoas(r.roas)}</div>
+pages\bi\MarketingRoiSection.tsx:345  div,fmtUsd,r.cpql,ROI,fmtRoi,r.roi  ⟵ <div>有效询盘成本：$${fmtUsd(r.cpql)}　ROI：${fmtRoi(r.roi)}</div>
+pages\bi\MarketingRoiSection.tsx:351  ROAS  ⟵ ROAS（倍）
+pages\bi\MarketingRoiSection.tsx:407  CPL  ⟵ 询盘成本 CPL
+pages\bi\MarketingRoiSection.tsx:410  CAC  ⟵ 获客成本 CAC
+pages\bi\MarketingRoiSection.tsx:457  ROI  ⟵ 加载市场投放 ROI 数据失败
+pages\bi\MarketingRoiSection.tsx:504  ROAS  ⟵ 月度投放费用 · 成交金额与 ROAS 趋势
+pages\bi\MarketingRoiSection.tsx:505  ROAS  ⟵ 展示投放表内近 12 个自然月投入产出走势（不受上方天数筛选截断）；虚线为保本 ROAS 参考线（毛利率 25% 口径）
+pages\bi\MarketingRoiSection.tsx:513  vs  ⟵ 媒体平台预算份额 vs 成交份额
+pages\bi\MarketingRoiSection.tsx:523  ROAS  ⟵ 横轴为有效询盘成本（左低成本、右高成本），纵轴为 ROAS；气泡大小代表投放费用，色块代表所属媒体平台
+pages\bi\MarketingRoiSection.tsx:587  ROAS  ⟵ 点击列头可排序；ROAS 标签绿色表示达到保本参考线（4.0 倍）、橙色表示低于保本线；金额单位均为美元
+pages\DataView.tsx:18  HS  ⟵ HS 编码
 pages\DedupRulesPanel.tsx:69  gmail,qq  ⟵ gmail / qq / 163 等公共邮箱域不作为「同一客户」证据，仅企业独立域名参与域名维打分。
 pages\DedupRulesPanel.tsx:132  N,view.defaults.customerWindowDays  ⟵ 判「是否同一客户」时只与最近 N 天有往来的客户比对强键。范围 1~365，默认 ${view.defaults.customerWindowDays} 天。
 pages\DedupRulesPanel.tsx:135  N,view.defaults.dealWindowDays  ⟵ 判为同一客户后，再查其最近 N 天进行中询盘是否同属一单。范围 1~90，默认 ${view.defaults.dealWindowDays} 天。
@@ -74,37 +119,68 @@ pages\DedupRulesPanel.tsx:162  view.defaults.weights.company  ⟵ 去法律后�
 pages\DedupRulesPanel.tsx:165  view.defaults.weights.domain  ⟵ 邮箱企业域名一致计分（免费邮箱域不计分，见纪律）。默认 ${view.defaults.weights.domain}。
 pages\DedupRulesPanel.tsx:173  view.defaults.subjectMinSimilarity  ⟵ 同单窗口内主题相似度 ≥ 本值即归并入既有询盘；调低更易判同单，调高只接受几乎相同主题。默认 ${view.defaults.subjectMinSimilarity}。
 pages\DedupRulesPanel.tsx:191  mut.data.rule.customerWindowDays,mut.data.rule.dealWindowDays,mut.data.rule.mergeThreshold,mut.data.rule.reviewThreshold,mut.data.rule.autoMerge  ⟵ 已生效：客户窗口 ${mut.data.rule.customerWindowDays} 天 / 同单窗口 ${mut.data.rule.dealWindowDays} 天 / 
-pages\DiligenceRulesPanel.tsx:289  rows.length  ⟵ 共 ${rows.length} 个渠道的背调方案已按上表生效（下次背调执行即按新规则取方案）。
-pages\DiligenceRulesPanel.tsx:310  vd.defaults.passMinVerifiedLayers  ⟵ 8 层证据链中已核验通过的层数至少达本值才可能给绿灯。范围 1~8，默认 ${vd.defaults.passMinVerifiedLayers}（全层齐备）。
-pages\DiligenceRulesPanel.tsx:324  vd.defaults.passMaxPendingItems  ⟵ 报告内「未查到 / 未验证」条数不超过本值才可能给绿灯；调高即容忍部分证据未核完。范围 0~20，默认 ${vd.defaults.passMaxPendingItems}。
-pages\DiligenceRulesPanel.tsx:336  D/P  ⟵ 开启时 D/P、远期 L/C、D/A、O/A 等高风险条款一律压黄灯需上级审批；关闭后只作提示不再拦绿灯。
-pages\DiligenceRulesPanel.tsx:345  FATF  ⟵ 开启时 FATF 灰/黑名单等存疑命中一律压黄灯人工复核；制裁名单命中属红线，不受本开关影响。
+pages\DiligenceRulesPanel.tsx:110  vd.defaults.passMinVerifiedLayers  ⟵ 8 层证据链中已核验通过的层数至少达本值才可能给绿灯。范围 1~8，默认 ${vd.defaults.passMinVerifiedLayers}（全层齐备）。
+pages\DiligenceRulesPanel.tsx:124  vd.defaults.passMaxPendingItems  ⟵ 报告内「未查到 / 未验证」条数不超过本值才可能给绿灯；调高即容忍部分证据未核完。范围 0~20，默认 ${vd.defaults.passMaxPendingItems}。
+pages\DiligenceRulesPanel.tsx:136  D/P  ⟵ 开启时 D/P、远期 L/C、D/A、O/A 等高风险条款一律压黄灯需上级审批；关闭后只作提示不再拦绿灯。
+pages\DiligenceRulesPanel.tsx:145  FATF  ⟵ 开启时 FATF 灰/黑名单等存疑命中一律压黄灯人工复核；制裁名单命中属红线，不受本开关影响。
 pages\FilterRulesPanel.tsx:69  r.name,children.length  ⟵ ${r.name}（${children.length} 个国家和地区）
 pages\FilterRulesPanel.tsx:73  stray.length  ⟵ 目录外历史值（${stray.length}）
 pages\FilterRulesPanel.tsx:171  PIPL,PDPA  ⟵ 只采集业务必需字段，并可按需删除个人数据，满足 PIPL / PDPA 等法规。
-pages\FilterRulesPanel.tsx:178  M5-03  ⟵ 名单在 M5-03 客户信息维护
 pages\FilterRulesPanel.tsx:267  Agent  ⟵ Agent 初判给每条询盘按四类特征各打一个置信分（0~1），得分达到阈值即判为该类型并过滤/拦截；阈值调低＝更严格。采集节奏不在本页（自动采集间隔在数据源侧逐渠道设置）。
 pages\FilterRulesPanel.tsx:291  mut.data.resolved.noise,mut.data.resolved.priceHunting,mut.data.resolved.freightForwarder,mut.data.resolved.phishing  ⟵ 已生效：噪声 ${mut.data.resolved.noise} / 套价 ${mut.data.resolved.priceHunting} / 货代 ${mut.data.r
 pages\FilterRulesPanel.tsx:299  Country  ⟵ 先定剔除项（不参与市场的国家/地区），再定目标市场；保存后直接参与三道关①过滤关：命中剔除国家的询盘拦截为废单（台账可改判申诉），目标清单非空而国别不在其中的转人工复核。国别只取结
 pages\FilterRulesPanel.tsx:313  mut.data.resolved.targetCountries.length,mut.data.resolved.excludedCountries.length  ⟵ 已生效：目标国家 ${mut.data.resolved.targetCountries.length} 个，剔除国家 ${mut.data.resolved.excludedCo
-pages\FilterRulesPanel.tsx:322  M5-03  ⟵ M5-03 客户信息页行内「拉黑/解除」后的硬口径，与其他过滤规则无关、不可关闭；本页只告知口径，名单维护在客户页。
-pages\ops\ActionFormCard.tsx:86  action.label  ⟵ ${action.label}已执行
-pages\ops\ActionModal.tsx:107  label  ⟵ ${label} 不是合法 JSON
-pages\ops\ActionModal.tsx:291  limitMB,MB  ⟵ 文件超过 ${limitMB}MB 上限，请压缩后重试
-pages\ops\ActionModal.tsx:320  f.label  ⟵ 请填写${f.label}
-pages\ops\ActionModal.tsx:325  f.label  ⟵ 请选择${f.label}
-pages\ops\ActionModal.tsx:346  f.label,f.maxSelected  ⟵ ${f.label}最多选 ${f.maxSelected} 个
-pages\ops\ActionModal.tsx:347  f.label  ⟵ ${f.label}只能选主角色管辖范围内的下属角色，请先定主角色再重选
-pages\ops\ActionModal.tsx:464  action.label  ⟵ ${action.label}已执行
-pages\ops\ApprovalEnforcerModal.tsx:132  label  ⟵ ${label}（固定）
-pages\ops\ApprovalEnforcerModal.tsx:134  label  ⟵ 请选择${label}
-pages\ops\ApprovalEnforcerModal.tsx:153  spec.label  ⟵ 修改执行规则 · ${spec.label}
+pages\LeadLevelRulesPanel.tsx:58  Agent  ⟵ 各维分值由 Agent 打分
+pages\LeadLevelRulesPanel.tsx:58  Agent  ⟵ 五个维度（客户背景 / 需求完整度 / 采购紧急度 / 产品匹配度 / 历史互动）的 0~100 分由识别 Agent 依据询盘内容给出，本页只调权重与分级线，不直接改单条询盘分数
+pages\LeadLevelRulesPanel.tsx:60  D  ⟵ D 级为兜底段
+pages\LeadLevelRulesPanel.tsx:60  A,B,C,D  ⟵ 只设 A / B / C 三条分级线：总分 ≥ A 线为 A 级，≥ B 线为 B 级，≥ C 线为 C 级，低于 C 线一律 D 级（须满足 A > B > C）。
+pages\LeadLevelRulesPanel.tsx:120  view.defaults.weights.background  ⟵ 买家规模 / 真实性 / 资信等背景信号的分值占比。范围 0~100，默认 ${view.defaults.weights.background}。
+pages\LeadLevelRulesPanel.tsx:123  view.defaults.weights.completeness  ⟵ 产品 / 数量 / 规格 / 目的港等要素齐全程度的占比。范围 0~100，默认 ${view.defaults.weights.completeness}。
+pages\LeadLevelRulesPanel.tsx:126  view.defaults.weights.urgency  ⟵ 交期紧迫、明确采购时间窗等紧迫信号的占比。范围 0~100，默认 ${view.defaults.weights.urgency}。
+pages\LeadLevelRulesPanel.tsx:129  view.defaults.weights.match  ⟵ 询盘品类与我方主营 / 可售产品吻合程度的占比。范围 0~100，默认 ${view.defaults.weights.match}。
+pages\LeadLevelRulesPanel.tsx:132  view.defaults.weights.history  ⟵ 该客户历史往来 / 互动频次的占比（新客该项偏低）。范围 0~100，默认 ${view.defaults.weights.history}。
+pages\LeadLevelRulesPanel.tsx:137  ABCD  ⟵ ABCD 等级标准
+pages\LeadLevelRulesPanel.tsx:137  A,B,C,D  ⟵ 按加权总分落等级：总分 ≥ A 线为 A 级，≥ B 线为 B 级，≥ C 线为 C 级，低于 C 线为 D 级。三条线须满足 A > B > C。
+pages\LeadLevelRulesPanel.tsx:138  A  ⟵ A 级分数线（0~100）
+pages\LeadLevelRulesPanel.tsx:138  A,view.defaults.thresholds.A  ⟵ 总分 ≥ 本值判为 A 级（最高优先，资深销售优先分派）。默认 ${view.defaults.thresholds.A}。
+pages\LeadLevelRulesPanel.tsx:141  B,A  ⟵ B 级分数线（须低于 A）
+pages\LeadLevelRulesPanel.tsx:141  A,B,view.defaults.thresholds.B  ⟵ 总分 ≥ 本值（且低于 A 线）判为 B 级。默认 ${view.defaults.thresholds.B}。
+pages\LeadLevelRulesPanel.tsx:144  C,B  ⟵ C 级分数线（须低于 B）
+pages\LeadLevelRulesPanel.tsx:144  B,C,D,view.defaults.thresholds.C  ⟵ 总分 ≥ 本值（且低于 B 线）判为 C 级；低于本值判为 D 级。默认 ${view.defaults.thresholds.C}。
+pages\LeadLevelRulesPanel.tsx:161  mut.data.rule.weights.background,mut.data.rule.weights.completeness,mut.data.rule.weights.urgency,mut.data.rule.weights.match,mut.data.rule.weights.history,A,mut.data.rule.thresholds.A,B,mut.data.rule.thresholds.B,C,mut.data.rule.thresholds.C  ⟵ 已生效：权重（背景 ${mut.data.rule.weights.background} / 完整度 ${mut.data.rule.weights.completeness} 
+pages\ops\ActionFormCard.tsx:72  action.label  ⟵ ${action.label}已执行
+pages\ops\ActionModal.tsx:109  label  ⟵ ${label}格式不正确，请按表单要求重新填写
+pages\ops\ActionModal.tsx:402  limitMB,MB  ⟵ 文件超过 ${limitMB}MB 上限，请压缩后重试
+pages\ops\ActionModal.tsx:432  f.label  ⟵ 请填写${f.label}
+pages\ops\ActionModal.tsx:437  f.label  ⟵ 请选择${f.label}
+pages\ops\ActionModal.tsx:449  f.label  ⟵ ${f.label}内容格式不正确，请重新填写
+pages\ops\ActionModal.tsx:453  f.label  ⟵ 请添加并填写${f.label}
+pages\ops\ActionModal.tsx:453  f.label  ⟵ 请填写${f.label}
+pages\ops\ActionModal.tsx:456  f.label  ⟵ ${f.label}请按各项要求填写
+pages\ops\ActionModal.tsx:457  f.label  ⟵ ${f.label}请逐行填写
+pages\ops\ActionModal.tsx:458  f.label  ⟵ 请至少添加一行${f.label}
+pages\ops\ActionModal.tsx:460  f.label  ⟵ 请填写${f.label}
+pages\ops\ActionModal.tsx:465  f.label,miss.join  ⟵ ${f.label}尚缺：${miss.join('、')}
+pages\ops\ActionModal.tsx:471  i,miss.join  ⟵ 第 ${i + 1} 行尚未填写：${miss.join('、')}
+pages\ops\ActionModal.tsx:494  f.label,f.maxSelected  ⟵ ${f.label}最多选 ${f.maxSelected} 个
+pages\ops\ActionModal.tsx:496  f.label  ⟵ ${f.label}中有选项不在当前可选范围内，请重新选择
+pages\ops\ActionModal.tsx:640  action.label  ⟵ ${action.label}已执行
+pages\ops\ApprovalEnforcerModal.tsx:168  label  ⟵ ${label}（固定）
+pages\ops\ApprovalEnforcerModal.tsx:170  label  ⟵ 请选择${label}
+pages\ops\ApprovalEnforcerModal.tsx:189  spec.label  ⟵ 修改执行规则 · ${spec.label}
 pages\ops\CardPullModal.tsx:143  sourceLabel  ⟵ 手动拉取 · ${sourceLabel}
 pages\ops\CardPullModal.tsx:191  idx,c.fileName  ⟵ 名片 ${idx + 1}：${c.fileName}
 pages\ops\CardPullModal.tsx:220  ingested  ⟵ 本次成功入库 ${ingested} 条展会名片询盘
 pages\ops\cells.tsx:180  n  ⟵  · 告警 ${n} 条
 pages\ops\cells.tsx:211  err.message  ⟵ 无权执行（当前角色缺少该能力）：${err.message ?? '403'}
 pages\ops\cells.tsx:213  err.message  ⟵ 冲突：${err.message ?? '状态不允许该操作'}
+pages\ops\ContactVerifyModal.tsx:124  r.contact_id  ⟵ 联系人 ${r.contact_id}
+pages\ops\ContactVerifyModal.tsx:162  customerLabel  ⟵ 联系方式验证${customerLabel ? 
+pages\ops\ContactVerifyModal.tsx:212  r.field_label,r.value,r.status_label  ⟵ } · ${r.field_label}：${r.value}（当前：${r.status_label}）
+pages\ops\DelegationManageModal.tsx:230  String,item.name  ⟵ 委托/取消 · ${String(item.name ?? '')}
+pages\ops\DelegationManageModal.tsx:261  activeDelegations.length  ⟵ 当前生效委托（共 ${activeDelegations.length} 条）
+pages\ops\DelegationManageModal.tsx:273  String,d.delegator_name,trim,d.delegatee_name,d.until_text  ⟵ ${String(d.delegator_name ?? '').trim()} → ${String(d.delegatee_name ?? '').trim()}（有效期：${
+pages\ops\DelegationManageModal.tsx:379  YYYY-MM-DD  ⟵ 有效期不是合法日期，请按 YYYY-MM-DD 填写
 pages\ops\DiligencePage.tsx:227  res,statusLabel,statusCn,reviewTo,review.redline  ⟵ 已改判为「${res?.statusLabel ?? statusCn(reviewTo, review.redline)}」并留痕
 pages\ops\DiligencePage.tsx:297  r.report_id  ⟵ 背调报告 #${r.report_id}
 pages\ops\DiligencePage.tsx:405  String,s.url,s.label,s.region,sg'  ⟵ 补充网址 ${String(s.url ?? s.label)}（${s.region === 'sg' ? '境外取证' : '境内直连'}）
@@ -112,16 +188,15 @@ pages\ops\DiligencePage.tsx:406  String,s.label,s.region,sg'  ⟵ ${String(s.lab
 pages\ops\DiligencePage.tsx:433  diligence,review  ⟵ 只读视图：你具备查看权限，但不具备背调审核（diligence:review）权限
 pages\ops\DiligencePage.tsx:514  review.inquiryId,review.reportId  ⟵ 改判（询盘 ${review.inquiryId} · 报告 #${review.reportId}）
 pages\ops\DiligencePage.tsx:532  reviewStatusCn  ⟵ 当前已是「${reviewStatusCn}」，该结论不可重复提交
-pages\ops\DiligenceRunModal.tsx:141  res.id  ⟵ 重试完成（新报告编号 ${res.id}）
-pages\ops\DiligenceRunModal.tsx:141  res.id  ⟵ 背调已完成（报告编号 ${res.id}）
-pages\ops\DiligenceRunModal.tsx:171  String,e.reason  ⟵ 跨境取证指令下发失败：${String(e.reason)}
-pages\ops\DiligenceRunModal.tsx:176  id  ⟵ 源 #${id}
-pages\ops\DiligenceRunModal.tsx:254  selected.length  ⟵ 选择背调数据源（已选 ${selected.length} 个）
-pages\ops\DiligenceRunModal.tsx:305  supplements.filter,s,s.url.trim,length  ⟵ 其他数据源 · 补充取证网址（已填 ${supplements.filter((s) => s.url.trim().length > 0).length} 条）
-pages\ops\DiligenceRunModal.tsx:329  https  ⟵ https:// 目标网址
-pages\ops\DiligenceRunModal.tsx:362  Agent  ⟵ Agent 汇总报告
-pages\ops\DiligenceRunModal.tsx:411  String,s.url  ⟵ 已登记补充网址：${String(s.url)}
-pages\ops\DiligenceRunModal.tsx:446  String,t.sourceId,t.taskId  ⟵ 源 #${String(t.sourceId)}（任务 ${String(t.taskId)}）
+pages\ops\DiligenceRunModal.tsx:157  res.id  ⟵ 重试完成（新报告编号 ${res.id}）
+pages\ops\DiligenceRunModal.tsx:157  res.id  ⟵ 背调已完成（报告编号 ${res.id}）
+pages\ops\DiligenceRunModal.tsx:187  String,e.reason  ⟵ 跨境取证指令下发失败：${String(e.reason)}
+pages\ops\DiligenceRunModal.tsx:192  id  ⟵ 源 #${id}
+pages\ops\DiligenceRunModal.tsx:318  selected.length  ⟵ 选择背调数据源（已选 ${selected.length} 个）
+pages\ops\DiligenceRunModal.tsx:369  supplements.filter,s,s.url.trim,length  ⟵ 其他数据源 · 补充取证网址（已填 ${supplements.filter((s) => s.url.trim().length > 0).length} 条）
+pages\ops\DiligenceRunModal.tsx:393  https  ⟵ https:// 目标网址
+pages\ops\DiligenceRunModal.tsx:483  String,s.url  ⟵ 已登记补充网址：${String(s.url)}
+pages\ops\DiligenceRunModal.tsx:518  String,t.sourceId,t.taskId  ⟵ 源 #${String(t.sourceId)}（任务 ${String(t.taskId)}）
 pages\ops\EmailConfigModal.tsx:150  cfg.fromContains.trim  ⟵ 发件人含 ${cfg.fromContains.trim()}
 pages\ops\EmailConfigModal.tsx:151  kws.join  ⟵ 主题含任一：${kws.join(' / ')}
 pages\ops\EmailConfigModal.tsx:152  cfg.bodyContains.trim  ⟵ 正文含 ${cfg.bodyContains.trim()}
@@ -132,100 +207,53 @@ pages\ops\EmailConfigModal.tsx:284  idx,r.label  ⟵ 邮箱 ${idx + 1}${r.label 
 pages\ops\EmailConfigModal.tsx:312  IMAP  ⟵ IMAP 登录密码或第三方授权码
 pages\ops\EmailConfigModal.tsx:411  email  ⟵ 有邮箱代收渠道尚未填写识别条件，其邮件仍会归为 email（请到该渠道行的「修改配置」中补全）。
 pages\ops\EmailConfigModal.tsx:419  legacyRules  ⟵ 检测到旧口径的 ${legacyRules} 条邮箱源识别规则，保存本弹框后将清空，改由对应渠道数据源维护。
-pages\ops\FacebookConfigModal.tsx:24  messages  ⟵ 新消息（messages）
-pages\ops\FacebookConfigModal.tsx:25  messaging_postbacks  ⟵ 按钮回执（messaging_postbacks）
-pages\ops\FacebookConfigModal.tsx:26  message_reads  ⟵ 已读回执（message_reads）
-pages\ops\FacebookConfigModal.tsx:27  message_deliveries  ⟵ 送达回执（message_deliveries）
-pages\ops\FacebookConfigModal.tsx:28  messaging_referrals  ⟵ 来源引流（messaging_referrals）
 pages\ops\FacebookConfigModal.tsx:162  Facebook  ⟵ 请至少添加一个 Facebook 主页
 pages\ops\FacebookConfigModal.tsx:166  ID,Page  ⟵ 每个主页都需填写主页 ID（Page ID）
 pages\ops\FacebookConfigModal.tsx:170  Webhook,HTTPS  ⟵ 启用 Webhook 接收需填写回调地址（须为公网可访问的 HTTPS 地址）
-pages\ops\FacebookConfigModal.tsx:174  Webhook,Verify,Token,Meta  ⟵ 启用 Webhook 接收需填写 Verify Token（用于 Meta 回调校验，可点「随机生成」）
+pages\ops\FacebookConfigModal.tsx:174  Meta  ⟵ 启用实时回调接收需填写回调校验令牌（用于 Meta 回调校验，可点「随机生成」）
 pages\ops\FacebookConfigModal.tsx:178  Graph,API  ⟵ 启用 Graph API 自动采集需设置自动采集间隔时长（分）
 pages\ops\FacebookConfigModal.tsx:211  Facebook,pages.length  ⟵ 已保存 Facebook 私信配置（${pages.length} 个主页）
 pages\ops\FacebookConfigModal.tsx:229  label,Facebook  ⟵ 修改配置 · ${label || 'Facebook 主页私信'}
 pages\ops\FacebookConfigModal.tsx:255  Facebook  ⟵ 如 Facebook 主页私信
-pages\ops\FacebookConfigModal.tsx:269  Meta,Webhook,Graph,API  ⟵ Meta 应用（Webhook 与 Graph API 共用）
-pages\ops\FacebookConfigModal.tsx:275  Meta,for,Developers  ⟵ Meta for Developers 应用编号
+pages\ops\FacebookConfigModal.tsx:269  Meta  ⟵ Meta 应用（实时回调与主动拉取共用）
+pages\ops\FacebookConfigModal.tsx:275  Meta  ⟵ Meta 开发者后台应用编号
 pages\ops\FacebookConfigModal.tsx:284  X-Hub-Signature-256  ⟵ 用于校验 X-Hub-Signature-256 签名
-pages\ops\FacebookConfigModal.tsx:305  Webhook  ⟵ Webhook 实时接收（被动推送 · 不参与定时采集）
 pages\ops\FacebookConfigModal.tsx:335  Meta  ⟵ 自定义字符串，需与 Meta 后台一致
-pages\ops\FacebookConfigModal.tsx:383  Graph,API  ⟵ Graph API 主动拉取（自动采集间隔与手动拉取时生效）
 pages\ops\FacebookConfigModal.tsx:420  T00,Z  ⟵ 如 2026-12-01T00:00:00Z
 pages\ops\FacebookConfigModal.tsx:432  idx,p.name  ⟵ 主页 ${idx + 1}${p.name ? 
 pages\ops\FacebookConfigModal.tsx:460  Graph,API  ⟵ 主页长期访问令牌（Graph API 拉取用）
 pages\ops\FerryConfigModal.tsx:32  RAM,AccessKey,AK/SK  ⟵ RAM 子账号 AccessKey（AK/SK 直配）
 pages\ops\FerryConfigModal.tsx:33  STS,ARN  ⟵ STS 角色扮演（须填角色 ARN）
 pages\ops\FerryConfigModal.tsx:34  ECS/ACK,RAM  ⟵ ECS/ACK 实例 RAM 角色（免密钥）
-pages\ops\FerryConfigModal.tsx:54  Bucket  ⟵ 广州侧 Bucket
-pages\ops\FerryConfigModal.tsx:55  Bucket  ⟵ 新加坡侧 Bucket
-pages\ops\FerryConfigModal.tsx:56  Endpoint  ⟵ 广州侧 Endpoint
-pages\ops\FerryConfigModal.tsx:57  Endpoint  ⟵ 新加坡侧 Endpoint
-pages\ops\FerryConfigModal.tsx:64  ARN  ⟵ 复制角色 ARN
-pages\ops\FerryConfigModal.tsx:64  STS  ⟵ STS 方式必填
-pages\ops\FerryConfigModal.tsx:65  AccessKey,ID  ⟵ 广州侧 AccessKey ID
-pages\ops\FerryConfigModal.tsx:66  AccessKey,Secret  ⟵ 广州侧 AccessKey Secret
-pages\ops\FerryConfigModal.tsx:67  AccessKey,ID  ⟵ 新加坡侧 AccessKey ID
-pages\ops\FerryConfigModal.tsx:68  AccessKey,Secret  ⟵ 新加坡侧 AccessKey Secret
-pages\ops\FerryConfigModal.tsx:69  KMS,ID  ⟵ 服务端加密 KMS 主密钥 ID
-pages\ops\FerryConfigModal.tsx:69  SSE-OSS  ⟵ 可留空（默认 SSE-OSS）
-pages\ops\FerryConfigModal.tsx:73  CRR  ⟵ 跨区域复制规则（CRR，批量通道）
-pages\ops\FerryConfigModal.tsx:75  ID  ⟵ 复制规则 ID
 pages\ops\FerryConfigModal.tsx:82  tasks/  ⟵ 须以 tasks/ 开头
 pages\ops\FerryConfigModal.tsx:89  results/,meta/,shots/  ⟵ 须以 results/ | meta/ | shots/ 开头
-pages\ops\FerryConfigModal.tsx:91  RTCP  ⟵ RTCP 实时复制
-pages\ops\FerryConfigModal.tsx:98  HTTPS  ⟵ 事件通知与 HTTPS 回调（单条实时通道）
-pages\ops\FerryConfigModal.tsx:101  MNS  ⟵ 通知目标队列（MNS）
-pages\ops\FerryConfigModal.tsx:106  https,ferry/callback  ⟵ 须为 https，且以 /ferry/callback 结尾
-pages\ops\FerryConfigModal.tsx:108  HMAC  ⟵ 回调 HMAC 密钥
-pages\ops\FerryConfigModal.tsx:109  IP  ⟵ 来源 IP 白名单（每行一条）
-pages\ops\FerryConfigModal.tsx:110  TLS,mTLS  ⟵ 回调双向 TLS（mTLS）
-pages\ops\FerryConfigModal.tsx:123  worker  ⟵ worker 并发数
 pages\ops\FerryConfigModal.tsx:172  e,as,Error,message  ⟵ 通道配置读取失败：${(e as Error)?.message ?? '未知错误'}
-pages\ops\FollowupDraftModal.tsx:155  res.id,res.tier,commit'  ⟵ 草稿已生成（编号 ${res.id}，${res.tier === 'commit' ? '承诺类' : '信息类'}），可在「待审定草稿」审定后发送
-pages\ops\FollowupDraftModal.tsx:179  res.workHours,toFixed  ⟵ ；首响达标（${res.workHours?.toFixed?.(1) ?? res.workHours} 工作小时）
-pages\ops\FollowupDraftModal.tsx:181  res.workHours,toFixed  ⟵ ；首响已超时（${res.workHours?.toFixed?.(1) ?? res.workHours} 工作小时）
-pages\ops\FollowupDraftModal.tsx:183  res.draftId,res.messageId,fr  ⟵ 已发送（草稿编号 ${res.draftId}，消息编号 ${res.messageId ?? '—'}）${fr}
-pages\ops\FollowupDraftModal.tsx:198  KIND_CN,kind,inquiryId  ⟵ AI 草稿 · ${KIND_CN[kind] ?? kind}（询盘 #${inquiryId}）
-pages\ops\FollowupPage.tsx:285  r.latest_draft_id  ⟵ 草稿 #${r.latest_draft_id}
-pages\ops\FollowupPage.tsx:313  r.id  ⟵ 草稿 #${r.id}
-pages\ops\GeminiConfigModal.tsx:16  es  ⟵ 西语 es
-pages\ops\GeminiConfigModal.tsx:17  ru  ⟵ 俄语 ru
-pages\ops\GeminiConfigModal.tsx:18  pt  ⟵ 葡语 pt
-pages\ops\GeminiConfigModal.tsx:19  ja  ⟵ 日语 ja
-pages\ops\GeminiConfigModal.tsx:20  de  ⟵ 德语 de
-pages\ops\GeminiConfigModal.tsx:21  fr  ⟵ 法语 fr
-pages\ops\GeminiConfigModal.tsx:22  ar  ⟵ 阿语 ar
+pages\ops\FollowupDraftModal.tsx:161  res.id,res.tier,commit'  ⟵ 草稿已生成（编号 ${res.id}，${res.tier === 'commit' ? '承诺类' : '信息类'}），可在「待审定草稿」审定后发送
+pages\ops\FollowupDraftModal.tsx:185  res.workHours,toFixed  ⟵ ；首响达标（${res.workHours?.toFixed?.(1) ?? res.workHours} 工作小时）
+pages\ops\FollowupDraftModal.tsx:187  res.workHours,toFixed  ⟵ ；首响已超时（${res.workHours?.toFixed?.(1) ?? res.workHours} 工作小时）
+pages\ops\FollowupDraftModal.tsx:189  res.draftId,res.messageId,fr  ⟵ 已发送（草稿编号 ${res.draftId}，消息编号 ${res.messageId ?? '—'}）${fr}
+pages\ops\FollowupDraftModal.tsx:204  KIND_CN,kind,inquiryId  ⟵ AI 草稿 · ${KIND_CN[kind] ?? kind}（询盘 #${inquiryId}）
+pages\ops\FollowupPage.tsx:291  r.latest_draft_id  ⟵ 草稿 #${r.latest_draft_id}
+pages\ops\FollowupPage.tsx:319  r.id  ⟵ 草稿 #${r.id}
 pages\ops\GeminiConfigModal.tsx:72  Gemini  ⟵ Gemini 联网搜索
 pages\ops\GeminiConfigModal.tsx:119  Gemini  ⟵ 已保存 Gemini 联网搜索配置
 pages\ops\GeminiConfigModal.tsx:133  label,Gemini  ⟵ 修改配置 · ${label || 'Gemini 联网搜索'}
 pages\ops\GeminiConfigModal.tsx:158  Gemini  ⟵ Gemini 联网搜索
 pages\ops\GeminiConfigModal.tsx:204  Google,Studio  ⟵ Google AI Studio 应用密钥
-pages\ops\InstagramConfigModal.tsx:28  messages  ⟵ 新消息（messages）
-pages\ops\InstagramConfigModal.tsx:29  messaging_postbacks  ⟵ 按钮回执（messaging_postbacks）
-pages\ops\InstagramConfigModal.tsx:30  messaging_seen  ⟵ 已读（messaging_seen）
-pages\ops\InstagramConfigModal.tsx:31  message_reactions  ⟵ 表情回应（message_reactions）
-pages\ops\InstagramConfigModal.tsx:32  messaging_referral  ⟵ 来源引流（messaging_referral）
-pages\ops\InstagramConfigModal.tsx:33  message_deliveries  ⟵ 送达回执（message_deliveries）
-pages\ops\InstagramConfigModal.tsx:37  Facebook,Login,for,Business  ⟵ Facebook Login for Business（需关联主页）
-pages\ops\InstagramConfigModal.tsx:38  Instagram,Login  ⟵ Instagram Login（无需关联主页）
+pages\ops\InstagramConfigModal.tsx:37  Facebook  ⟵ 通过 Facebook 授权登录（需关联主页）
+pages\ops\InstagramConfigModal.tsx:38  Instagram  ⟵ 通过 Instagram 直接授权（无需关联主页）
 pages\ops\InstagramConfigModal.tsx:176  Instagram  ⟵ 请至少添加一个 Instagram 专业账号
 pages\ops\InstagramConfigModal.tsx:180  Instagram,ID  ⟵ 每个账号都需填写 Instagram 专业账号 ID
 pages\ops\InstagramConfigModal.tsx:184  Facebook,Login,ID  ⟵ Facebook Login 路径下，每个账号都需填写关联的 Facebook 主页 ID
-pages\ops\InstagramConfigModal.tsx:188  Webhook,HTTPS  ⟵ 启用 Webhook 接收需填写回调地址（须为公网可访问的 HTTPS 地址）
-pages\ops\InstagramConfigModal.tsx:192  Webhook,Verify,Token,Meta  ⟵ 启用 Webhook 接收需填写 Verify Token（用于 Meta 回调校验，可点「随机生成」）
-pages\ops\InstagramConfigModal.tsx:196  Graph,API  ⟵ 启用 Graph API 自动采集需设置自动采集间隔时长（分）
+pages\ops\InstagramConfigModal.tsx:192  Meta  ⟵ 启用实时回调接收需填写回调校验令牌（用于 Meta 回调校验，可点「随机生成」）
 pages\ops\InstagramConfigModal.tsx:231  Instagram,accounts.length  ⟵ 已保存 Instagram 私信配置（${accounts.length} 个账号）
 pages\ops\InstagramConfigModal.tsx:249  label,Instagram  ⟵ 修改配置 · ${label || 'Instagram 商务私信'}
 pages\ops\InstagramConfigModal.tsx:275  Instagram  ⟵ 如 Instagram 商务私信
-pages\ops\InstagramConfigModal.tsx:289  Meta,Facebook,App  ⟵ Meta 应用（可与 Facebook 渠道共用同一 App）
-pages\ops\InstagramConfigModal.tsx:295  Meta,for,Developers  ⟵ Meta for Developers 应用编号
-pages\ops\InstagramConfigModal.tsx:304  X-Hub-Signature-256  ⟵ 用于校验 X-Hub-Signature-256 签名
-pages\ops\InstagramConfigModal.tsx:319  Instagram,Login,IG,Facebook  ⟵ Instagram Login：使用 Instagram 访问令牌与 IG 账号标识，无需关联 Facebook 主页；主机/令牌/标识与 Facebook Login 不混用（以
-pages\ops\InstagramConfigModal.tsx:320  Facebook,Login,for,Business,Page,Access,Token,ID,Instagram  ⟵ Facebook Login for Business：使用 Page Access Token 与主页 ID，Instagram 专业账号须关联一个 Facebook 主页。
-pages\ops\InstagramConfigModal.tsx:341  Webhook  ⟵ Webhook 实时接收（被动推送 · 不参与定时采集）
+pages\ops\InstagramConfigModal.tsx:289  Meta,Facebook  ⟵ Meta 应用（可与 Facebook 渠道共用同一应用）
+pages\ops\InstagramConfigModal.tsx:295  Meta  ⟵ Meta 开发者后台应用编号
+pages\ops\InstagramConfigModal.tsx:319  Instagram,Facebook  ⟵ 通过 Instagram 直接授权：使用 Instagram 访问令牌与账号标识，无需关联 Facebook 主页；接口地址、令牌与标识和 Facebook 授权路径不混用（以官方
+pages\ops\InstagramConfigModal.tsx:320  Facebook,Instagram  ⟵ 通过 Facebook 授权登录：使用主页访问令牌与主页编号，Instagram 专业账号须关联一个 Facebook 主页。
 pages\ops\InstagramConfigModal.tsx:371  Meta  ⟵ 自定义字符串，需与 Meta 后台一致
-pages\ops\InstagramConfigModal.tsx:422  Graph,API  ⟵ Graph API 主动拉取（自动采集间隔与手动拉取时生效）
 pages\ops\InstagramConfigModal.tsx:459  T00,Z  ⟵ 如 2026-12-01T00:00:00Z
 pages\ops\InstagramConfigModal.tsx:465  Instagram  ⟵ Instagram 专业账号列表（一个数据源可采集多个账号）
 pages\ops\InstagramConfigModal.tsx:471  idx,a.name  ⟵ 账号 ${idx + 1}${a.name ? 
@@ -243,14 +271,9 @@ pages\ops\LinkedinConfigModal.tsx:80  imap  ⟵ imap（邮件拉取）
 pages\ops\LinkedinConfigModal.tsx:81  webhook  ⟵ webhook（被动推送）
 pages\ops\LinkedinConfigModal.tsx:82  api  ⟵ api（主动拉取）
 pages\ops\LinkedinConfigModal.tsx:83  playwright  ⟵ playwright（浏览器自动化）
-pages\ops\LinkedinConfigModal.tsx:88  SPONSORED  ⟵ 广告线索（SPONSORED）
-pages\ops\LinkedinConfigModal.tsx:89  EVENT  ⟵ 活动线索（EVENT）
-pages\ops\LinkedinConfigModal.tsx:90  COMPANY  ⟵ 公司页线索（COMPANY）
-pages\ops\LinkedinConfigModal.tsx:91  ORGANIZATION_PRODUCT  ⟵ 产品页线索（ORGANIZATION_PRODUCT）
-pages\ops\LinkedinConfigModal.tsx:94  r_ads  ⟵ r_ads（读取广告账号）
-pages\ops\LinkedinConfigModal.tsx:95  rw_ads  ⟵ rw_ads（读写广告账号）
-pages\ops\LinkedinConfigModal.tsx:96  r_marketing_leadgen_automation  ⟵ r_marketing_leadgen_automation（读取线索自动化）
-pages\ops\LinkedinConfigModal.tsx:285  Lead,Sync,Client,ID  ⟵ 官方 Lead Sync 方式需填写 Client ID
+pages\ops\LinkedinConfigModal.tsx:94  r_ads  ⟵ 读取广告账号（权限标识 r_ads）
+pages\ops\LinkedinConfigModal.tsx:95  rw_ads  ⟵ 读写广告账号（权限标识 rw_ads）
+pages\ops\LinkedinConfigModal.tsx:96  r_marketing_leadgen_automation  ⟵ 读取线索自动化（权限标识 r_marketing_leadgen_automation）
 pages\ops\LinkedinConfigModal.tsx:289  URN  ⟵ 请至少添加一个线索主体（广告账号或公司主页 URN）
 pages\ops\LinkedinConfigModal.tsx:293  URN,urn,li,sponsoredAccount  ⟵ 每个主体都需填写 URN（如 urn:li:sponsoredAccount:520866471）
 pages\ops\LinkedinConfigModal.tsx:297  Webhook,HTTPS  ⟵ 启用 Webhook 接收需填写回调地址（仅支持公网可访问的 HTTPS 地址）
@@ -266,22 +289,19 @@ pages\ops\LinkedinConfigModal.tsx:433  label,LinkedIn  ⟵ 修改配置 · ${lab
 pages\ops\LinkedinConfigModal.tsx:451  LinkedIn,API  ⟵ LinkedIn 官方没有通用的站内私信 API
 pages\ops\LinkedinConfigModal.tsx:452  Messages,API,opt-in  ⟵ Messages API 仅对已审批合作伙伴开放，且要求成员具体动作与 opt-in、禁止自动/定时发送。因此本渠道按「采集方式」四选一配置；切换方式不会清除其他方式已保存的参数。
 pages\ops\LinkedinConfigModal.tsx:462  LinkedIn  ⟵ 如 LinkedIn 站内沟通
-pages\ops\LinkedinConfigModal.tsx:495  linkedin  ⟵ 通知邮件识别条件（命中即改归 linkedin，由企业邮箱源入库前应用）
-pages\ops\LinkedinConfigModal.tsx:515  sent,you,a,message,new  ⟵ 如 sent you a message / new message
+pages\ops\LinkedinConfigModal.tsx:495  LinkedIn  ⟵ 通知邮件识别条件（命中即改归 LinkedIn，由企业邮箱源入库前应用）
+pages\ops\LinkedinConfigModal.tsx:515  sent,you,a,message  ⟵ 英文邮件标题关键词，如 sent you a message（发来新消息）
 pages\ops\LinkedinConfigModal.tsx:525  linkedin.com/messages  ⟵ 可留空，如 linkedin.com/messages
 pages\ops\LinkedinConfigModal.tsx:541  LinkedIn  ⟵ 接收 LinkedIn 通知邮件的邮箱（登记用，可多个；拉取由企业邮箱源统一执行）
 pages\ops\LinkedinConfigModal.tsx:550  idx,mb.label  ⟵ 邮箱 ${idx + 1}${mb.label ? 
 pages\ops\LinkedinConfigModal.tsx:562  LinkedIn  ⟵ 如 销售 LinkedIn 账号
 pages\ops\LinkedinConfigModal.tsx:632  LinkedIn,OAuth  ⟵ LinkedIn 应用（OAuth 2.0）
-pages\ops\LinkedinConfigModal.tsx:638  LinkedIn,Client,ID  ⟵ LinkedIn 应用 Client ID
-pages\ops\LinkedinConfigModal.tsx:647  Webhook  ⟵ 用于 Webhook 校验与签名验签
-pages\ops\LinkedinConfigModal.tsx:666  r_ads,r_marketing_leadgen_automation  ⟵ 如 r_ads, r_marketing_leadgen_automation
-pages\ops\LinkedinConfigModal.tsx:707  Webhook,leadNotifications  ⟵ Webhook 实时接收（leadNotifications 被动推送 · 不参与定时采集）
+pages\ops\LinkedinConfigModal.tsx:638  LinkedIn  ⟵ 填写 LinkedIn 应用的客户端编号
 pages\ops\LinkedinConfigModal.tsx:756  idx,o.name  ⟵ 主体 ${idx + 1}${o.name ? 
 pages\ops\LinkedinConfigModal.tsx:772  urn,li,sponsoredAccount,organization  ⟵ urn:li:sponsoredAccount:520866471 或 urn:li:organization:5622087
 pages\ops\LinkedinConfigModal.tsx:875  LinkedIn  ⟵ 要采集的 LinkedIn 账号（可多个）
 pages\ops\LinkedinConfigModal.tsx:881  idx,a.name  ⟵ 账号 ${idx + 1}${a.name ? 
-pages\ops\LinkedinConfigModal.tsx:893  unipile,account,id  ⟵ 如 unipile account id
+pages\ops\LinkedinConfigModal.tsx:893  Unipile  ⟵ 如 Unipile 平台分配的账号编号
 pages\ops\LinkedinConfigModal.tsx:899  A  ⟵ 如 ICAP 销售 A
 pages\ops\LinkedinConfigModal.tsx:909  API,Key  ⟵ 多数供应商只需顶层 API Key，可留空
 pages\ops\LinkedinConfigModal.tsx:943  LinkedIn  ⟵ 自动化登录抓取可能触发 LinkedIn 风控/封号，且与 LinkedIn 用户协议冲突；建议仅作过渡，优先改用「消息通知邮件转发」。
@@ -289,51 +309,127 @@ pages\ops\LinkedinConfigModal.tsx:984  leadFormResponses,Webhook,ID  ⟵ 拉取 
 pages\ops\LinkedinConfigModal.tsx:986  Message-ID  ⟵ 邮箱代收方式下本数据源不参与定时拉取（避免同一邮箱被两个源重复入库）；定时拉取由「企业邮箱」源执行，邮件 Message-ID 作外部键去重。
 pages\ops\LinkedinConfigModal.tsx:988  ID  ⟵ 按供应商接口定时拉取新消息；与外部消息 ID 去重。
 pages\ops\LinkedinConfigModal.tsx:1014  T00,Z  ⟵ 如 2026-12-01T00:00:00Z
-pages\ops\OpsPage.tsx:548  a.label  ⟵ ${a.label}已完成
-pages\ops\OpsPage.tsx:588  focus  ⟵ 当前列表未包含编号 ${focus}，请按该编号查询后处理
-pages\ops\OpsPage.tsx:614  a.label  ⟵ ${a.label}已执行
-pages\ops\OpsPage.tsx:647  link.focus  ⟵ 已定位到编号 ${link.focus}，请在下方列表中处理
+pages\ops\OpsPage.tsx:570  a.label  ⟵ ${a.label}已完成
+pages\ops\OpsPage.tsx:616  focus  ⟵ 当前列表未包含编号 ${focus}，请按该编号查询后处理
+pages\ops\OpsPage.tsx:642  a.label  ⟵ ${a.label}已执行
+pages\ops\OpsPage.tsx:676  link.focus  ⟵ 已定位到编号 ${link.focus}，请在下方列表中处理
+pages\ops\PiStudioModal.tsx:78  CNY  ⟵ 人民币（CNY）
+pages\ops\PiStudioModal.tsx:79  GBP  ⟵ 英镑（GBP）
+pages\ops\PiStudioModal.tsx:84  FAS  ⟵ FAS（船边交货）
+pages\ops\PiStudioModal.tsx:88  CPT  ⟵ CPT（运费付至）
+pages\ops\PiStudioModal.tsx:89  CIP  ⟵ CIP（运费及保险费付至）
+pages\ops\PiStudioModal.tsx:90  DAP  ⟵ DAP（目的地交货）
+pages\ops\PiStudioModal.tsx:91  DPU  ⟵ DPU（卸货地交货）
+pages\ops\PiStudioModal.tsx:92  DDP  ⟵ DDP（完税后交货）
+pages\ops\PiStudioModal.tsx:95  pcs  ⟵ 件（pcs）
+pages\ops\PiStudioModal.tsx:96  set  ⟵ 套（set）
+pages\ops\PiStudioModal.tsx:97  bag  ⟵ 包/袋（bag）
+pages\ops\PiStudioModal.tsx:98  carton  ⟵ 箱（carton）
+pages\ops\PiStudioModal.tsx:100  ton  ⟵ 吨（ton）
+pages\ops\PiStudioModal.tsx:113  AQL  ⟵ AQL 2.5 / 4.0（常用标准，主要缺陷 2.5 / 次要缺陷 4.0）
+pages\ops\PiStudioModal.tsx:114  AQL  ⟵ AQL 1.5 / 2.5（严格标准，主要缺陷 1.5 / 次要缺陷 2.5）
+pages\ops\PiStudioModal.tsx:377  docType,bulk',PI',r.filename  ⟵ 已下载标准${docType === 'bulk' ? '大货单' : 'PI'}文档：${r.filename}
+pages\ops\PiStudioModal.tsx:394  Word  ⟵ 浏览器拦截了新窗口，请允许弹窗后重试（或直接下载 Word / Excel 打印）
+pages\ops\PiStudioModal.tsx:399  doctype,html,head,meta,charset,utf-8,title,previewKind,bulk',PI'  ⟵ <!doctype html><html><head><meta charset="utf-8"><title>${previewKind === 'bulk' ? '大货单' :
+pages\ops\PiStudioModal.tsx:453  HS  ⟵ HS 编码
+pages\ops\PiStudioModal.tsx:456  pcs/  ⟵ 如 500 pcs/袋
+pages\ops\PiStudioModal.tsx:464  m  ⟵ 体积(m³)
+pages\ops\PiStudioModal.tsx:503  SWIFT  ⟵ SWIFT 代码
+pages\ops\PiStudioModal.tsx:517  Shanghai,China  ⟵ 如 Shanghai, China
+pages\ops\PiStudioModal.tsx:519  days,after,deposit  ⟵ 如 30 days after deposit
+pages\ops\PiStudioModal.tsx:555  SAY  ⟵ SAY ...（填写明细后自动生成英文大写金额）
+pages\ops\PiStudioModal.tsx:568  PO  ⟵ 客户 PO 订单号
+pages\ops\PiStudioModal.tsx:578  AQL  ⟵ 选择常用 AQL 标准或直接输入自定义验货标准
+pages\ops\PiStudioModal.tsx:635  missingText  ⟵ 当前为草稿预览（不保存、不审批）；正式下载标准文档前需补齐：${missingText}
+pages\ops\PiStudioModal.tsx:653  inquiryId  ⟵ PI 与大货单制作工作台${inquiryId ? 
+pages\ops\PiStudioModal.tsx:669  Word,docx  ⟵ PI 形式发票（Word .docx）
+pages\ops\PiStudioModal.tsx:670  xlsx  ⟵ PI 形式发票（Excel .xlsx）
+pages\ops\PiStudioModal.tsx:680  Word,docx  ⟵ 大货单 / 销售确认书（Word .docx）
+pages\ops\PiStudioModal.tsx:681  xlsx  ⟵ 大货单 / 销售确认书（Excel .xlsx）
+pages\ops\PiStudioModal.tsx:717  items.length  ⟵ 产品与装箱明细（${items.length}）
+pages\ops\QuotationStudioModal.tsx:116  CNY  ⟵ 人民币（CNY）
+pages\ops\QuotationStudioModal.tsx:117  GBP  ⟵ 英镑（GBP）
+pages\ops\QuotationStudioModal.tsx:118  JPY  ⟵ 日元（JPY）
+pages\ops\QuotationStudioModal.tsx:123  FAS  ⟵ FAS（船边交货）
+pages\ops\QuotationStudioModal.tsx:127  CPT  ⟵ CPT（运费付至）
+pages\ops\QuotationStudioModal.tsx:128  CIP  ⟵ CIP（运费保险付至）
+pages\ops\QuotationStudioModal.tsx:129  DAP  ⟵ DAP（目的地交货）
+pages\ops\QuotationStudioModal.tsx:130  DPU  ⟵ DPU（卸货地交货）
+pages\ops\QuotationStudioModal.tsx:131  DDP  ⟵ DDP（完税后交货）
+pages\ops\QuotationStudioModal.tsx:134  pcs  ⟵ 件（pcs）
+pages\ops\QuotationStudioModal.tsx:135  set  ⟵ 套（set）
+pages\ops\QuotationStudioModal.tsx:136  bag  ⟵ 包/袋（bag）
+pages\ops\QuotationStudioModal.tsx:137  carton  ⟵ 箱（carton）
+pages\ops\QuotationStudioModal.tsx:139  ton  ⟵ 吨（ton）
+pages\ops\QuotationStudioModal.tsx:142  By,Sea  ⟵ 海运（By Sea）
+pages\ops\QuotationStudioModal.tsx:143  By,Air  ⟵ 空运（By Air）
+pages\ops\QuotationStudioModal.tsx:144  By,Rail  ⟵ 铁路（By Rail）
+pages\ops\QuotationStudioModal.tsx:145  By,Express  ⟵ 快递（By Express）
+pages\ops\QuotationStudioModal.tsx:453  r.message,r.filename  ⟵ ${r.message ?? '报价单已下载'}：${r.filename}
+pages\ops\QuotationStudioModal.tsx:470  Word  ⟵ 浏览器拦截了新窗口，请允许弹窗后重试（或直接下载 Word / Excel 打印）
+pages\ops\QuotationStudioModal.tsx:475  doctype,html,head,meta,charset,utf-8,title,Quotation  ⟵ <!doctype html><html><head><meta charset="utf-8"><title>外贸报价单 Quotation</title>
+pages\ops\QuotationStudioModal.tsx:559  HS  ⟵ HS 编码
+pages\ops\QuotationStudioModal.tsx:578  str,f.currency,USD'  ⟵ 金额（${str(f.currency) || 'USD'}）
+pages\ops\QuotationStudioModal.tsx:616  Quotation,No.  ⟵ 报价单号（Quotation No.）
+pages\ops\QuotationStudioModal.tsx:617  Quotation,Date  ⟵ 报价日期（Quotation Date）
+pages\ops\QuotationStudioModal.tsx:619  Country,of,Origin  ⟵ 原产国（Country of Origin）
+pages\ops\QuotationStudioModal.tsx:620  Your,Inquiry,Ref.  ⟵ 询盘参考号（Your Inquiry Ref.）
+pages\ops\QuotationStudioModal.tsx:628  Attn  ⟵ 卖方联系人（Attn）
+pages\ops\QuotationStudioModal.tsx:638  Attn  ⟵ 买方联系人（Attn）
+pages\ops\QuotationStudioModal.tsx:647  Incoterms  ⟵ 贸易术语（Incoterms 2020）
+pages\ops\QuotationStudioModal.tsx:648  Ningbo,Port,Hamburg  ⟵ 如 Ningbo Port 或 Hamburg
+pages\ops\QuotationStudioModal.tsx:650  Port,of,Loading  ⟵ 装运港（Port of Loading）
+pages\ops\QuotationStudioModal.tsx:650  Ningbo,Port  ⟵ 如 Ningbo Port
+pages\ops\QuotationStudioModal.tsx:651  Port,of,Destination  ⟵ 目的港（Port of Destination）
+pages\ops\QuotationStudioModal.tsx:651  Los,Angeles  ⟵ 如 Los Angeles
+pages\ops\QuotationStudioModal.tsx:652  Partial,Shipment  ⟵ 分批装运（Partial Shipment）
+pages\ops\QuotationStudioModal.tsx:653  Transhipment  ⟵ 转运（Transhipment）
+pages\ops\QuotationStudioModal.tsx:656  CIF/CIP,ICC,A  ⟵ CIF/CIP 默认卖方投 110% ICC(A)
+pages\ops\QuotationStudioModal.tsx:662  Payment,Terms  ⟵ 付款条件（Payment Terms）
+pages\ops\QuotationStudioModal.tsx:662  deposit,against,B/L,copy  ⟵ 如 30% T/T deposit, 70% against B/L copy（30% 电汇定金，见提单副本付尾款）
+pages\ops\QuotationStudioModal.tsx:663  Time,of,Delivery  ⟵ 交期（Time of Delivery）
+pages\ops\QuotationStudioModal.tsx:663  days,after,deposit  ⟵ 如 25 days after deposit（定金到账后 25 天）
+pages\ops\QuotationStudioModal.tsx:665  Packing  ⟵ 包装方式（Packing）
+pages\ops\QuotationStudioModal.tsx:665  Export,carton,pallet  ⟵ 如 Export carton + pallet（出口纸箱加托盘）
+pages\ops\QuotationStudioModal.tsx:666  CE,RoHS  ⟵ 如 CE, RoHS 或 无特殊要求
+pages\ops\QuotationStudioModal.tsx:667  Shipping,Marks  ⟵ 唛头（Shipping Marks）
+pages\ops\QuotationStudioModal.tsx:667  N/M  ⟵ 缺省 N/M（无唛）
+pages\ops\QuotationStudioModal.tsx:669  Free,samples,are,available,upon,request,charges,of,freight,for,to,be,borne,by,buyer.  ⟵ 如：Free samples are available upon request; charges of freight for samples to be borne by b
+pages\ops\QuotationStudioModal.tsx:674  Beneficiary  ⟵ 收款人名称（Beneficiary）
+pages\ops\QuotationStudioModal.tsx:675  Bank,Name  ⟵ 开户银行名称（Bank Name）
+pages\ops\QuotationStudioModal.tsx:676  Account,No.  ⟵ 银行账号（Account No.）
+pages\ops\QuotationStudioModal.tsx:677  SWIFT  ⟵ SWIFT 代码
+pages\ops\QuotationStudioModal.tsx:678  Bank,Address  ⟵ 银行地址（Bank Address）
+pages\ops\QuotationStudioModal.tsx:817  check.missing.join  ⟵ 当前为标准报价单预览；导出正式文档前需补齐：${check.missing.join('、')}。
+pages\ops\QuotationStudioModal.tsx:819  DRAFT  ⟵ 单据要素与金额勾稽校验通过：可直接下载当前表单内容（未批准自动带 DRAFT 字样），建议下载前先点击底部「保存单据资料」。
+pages\ops\QuotationStudioModal.tsx:820  DRAFT  ⟵ 单据内容已锁定（非草稿 / 驳回状态），导出文件严格取库内已存内容；未批准状态仍自动带 DRAFT 字样。
+pages\ops\QuotationStudioModal.tsx:838  qid  ⟵ 专业外贸报价单工作台${qid ? 
+pages\ops\QuotationStudioModal.tsx:893  items.length  ⟵ 报价明细（${items.length}）
 pages\ops\RiskGateItemModal.tsx:97  itemLabel  ⟵ 修改 · ${itemLabel}
 pages\ops\SourcePullModal.tsx:141  selected.length  ⟵ 拉取所选（${selected.length}）
-pages\ops\WhatsAppConfigModal.tsx:42  messages  ⟵ 客户消息（messages）
-pages\ops\WhatsAppConfigModal.tsx:43  account_alerts  ⟵ 账号告警（account_alerts）
-pages\ops\WhatsAppConfigModal.tsx:44  account_review_status  ⟵ 审核状态（account_review_status）
-pages\ops\WhatsAppConfigModal.tsx:45  message_template_status_update  ⟵ 模板审核回执（message_template_status_update）
-pages\ops\WhatsAppConfigModal.tsx:46  phone_number_quality_update  ⟵ 号码质量分变更（phone_number_quality_update）
-pages\ops\WhatsAppConfigModal.tsx:47  phone_name_quality_update  ⟵ 显示名质量变更（phone_name_quality_update）
-pages\ops\WhatsAppConfigModal.tsx:48  security_alerts  ⟵ 安全告警（security_alerts）
-pages\ops\WhatsAppConfigModal.tsx:49  user_settings  ⟵ 账号设置变更（user_settings）
 pages\ops\WhatsAppConfigModal.tsx:55  Free,entry,point  ⟵ 72 小时（来自点击广告 / Free entry point 的会话）
-pages\ops\WhatsAppConfigModal.tsx:225  Phone,number,ID  ⟵ 请至少添加一个 WhatsApp 号码（Phone number ID）
-pages\ops\WhatsAppConfigModal.tsx:229  Phone,number,ID,Meta,API,setup  ⟵ 每个号码都需填写 Phone number ID（Meta 后台 WhatsApp > API setup 可见）
+pages\ops\WhatsAppConfigModal.tsx:229  Meta  ⟵ 每个号码都需填写号码编号（可在 Meta 后台 WhatsApp 接口设置页查看）
 pages\ops\WhatsAppConfigModal.tsx:237  Webhook,HTTPS  ⟵ 启用 Webhook 接收需填写回调地址（须为公网可访问的 HTTPS 地址）
-pages\ops\WhatsAppConfigModal.tsx:241  Webhook,Verify,Token,Meta  ⟵ 启用 Webhook 接收需填写 Verify Token（用于 Meta 回调校验，可点「随机生成」）
+pages\ops\WhatsAppConfigModal.tsx:241  Meta  ⟵ 启用实时回调接收需填写回调校验令牌（用于 Meta 回调校验，可点「随机生成」）
 pages\ops\WhatsAppConfigModal.tsx:245  webhook,messages  ⟵ 请至少订阅一个 webhook 字段（询盘入站须订阅 messages）
 pages\ops\WhatsAppConfigModal.tsx:253  Cloud,API,MB  ⟵ 启用媒体下载需填写单条媒体大小上限（Cloud API 上限 5MB）
 pages\ops\WhatsAppConfigModal.tsx:298  numbers.length  ⟵ 已保存 WhatsApp 配置（${numbers.length} 个号码）
 pages\ops\WhatsAppConfigModal.tsx:321  label  ⟵ 修改配置 · ${label || 'WhatsApp 商务号'}
-pages\ops\WhatsAppConfigModal.tsx:362  Meta,WABA  ⟵ Meta 应用与 WhatsApp 商业账号（WABA）
-pages\ops\WhatsAppConfigModal.tsx:368  Meta,for,Developers  ⟵ Meta for Developers 应用编号
-pages\ops\WhatsAppConfigModal.tsx:377  X-Hub-Signature-256  ⟵ 用于校验 X-Hub-Signature-256 签名
-pages\ops\WhatsAppConfigModal.tsx:387  Meta,API,setup  ⟵ 如 1055300111660806（Meta 后台 WhatsApp > API setup）
-pages\ops\WhatsAppConfigModal.tsx:389  webhook  ⟵ 订阅 webhook 与读取模板、洞察数据都在该商业账号主体上进行。
-pages\ops\WhatsAppConfigModal.tsx:407  ISO  ⟵ ISO 时间，用于到期前提醒轮换；系统用户令牌可留空。
-pages\ops\WhatsAppConfigModal.tsx:420  graphBaseUrl,Phone,number,ID,messages  ⟵ {graphBaseUrl}/{版本}/{Phone number ID}/messages
-pages\ops\WhatsAppConfigModal.tsx:420  media,ID  ⟵ ；媒体下载走 /{media ID}。
-pages\ops\WhatsAppConfigModal.tsx:428  Webhook  ⟵ Webhook 实时接收（唯一入站通道 · 不参与定时采集）
-pages\ops\WhatsAppConfigModal.tsx:446  HTTPS,Meta,Configuration,Webhook  ⟵ 须为公网可访问的 HTTPS 地址，填入 Meta 后台「WhatsApp > Configuration」的 Webhook 回调地址（订阅模式需 HTTPS + 有效证书）。
+pages\ops\WhatsAppConfigModal.tsx:362  Meta  ⟵ Meta 应用与 WhatsApp 商业账号
+pages\ops\WhatsAppConfigModal.tsx:368  Meta  ⟵ Meta 开发者后台应用编号
+pages\ops\WhatsAppConfigModal.tsx:387  Meta  ⟵ 如 1055300111660806（Meta 后台 WhatsApp 接口设置页）
+pages\ops\WhatsAppConfigModal.tsx:420  messages  ⟵ 系统会按「基础地址 / 版本号 / 号码编号 / messages」拼接发送接口地址，无需手工修改默认配置。
+pages\ops\WhatsAppConfigModal.tsx:446  Meta  ⟵ 须为公网可访问的安全加密地址，填入 Meta 后台 WhatsApp 配置页的回调地址（需有效安全证书）。
 pages\ops\WhatsAppConfigModal.tsx:456  Meta  ⟵ 自定义字符串，需与 Meta 后台一致
-pages\ops\WhatsAppConfigModal.tsx:460  Meta,GET,hub.mode,hub.verify_token,hub.challenge  ⟵ Meta 首次 GET 校验（hub.mode / hub.verify_token / hub.challenge）时比对此值；保存后本系统不再回显。
-pages\ops\WhatsAppConfigModal.tsx:473  Meta,WABA,messages  ⟵ 订阅在 Meta 后台对 WABA 生效；只有 messages 会带来客户来信，其余为状态/合规回执。
-pages\ops\WhatsAppConfigModal.tsx:482  App,Secret,HMAC-SHA256  ⟵ 用 App Secret 对请求体 HMAC-SHA256 验签，校验失败拒绝入库。
+pages\ops\WhatsAppConfigModal.tsx:460  Meta  ⟵ Meta 首次发起回调验证请求时比对此令牌；保存后本系统不再回显。
+pages\ops\WhatsAppConfigModal.tsx:473  Meta  ⟵ 订阅在 Meta 后台对该商业账号生效；只有「消息」会带来客户来信，其余为状态与合规回执。
 pages\ops\WhatsAppConfigModal.tsx:491  Meta,ID,wamid  ⟵ Meta 推送失败会重试，同一条消息可能多次到达；消息 ID（wamid）作幂等键。
 pages\ops\WhatsAppConfigModal.tsx:527  HSM  ⟵ 窗口内可自由回复；超窗只能发已审核模板消息（HSM）。
 pages\ops\WhatsAppConfigModal.tsx:536  webhook,media,ID,GET  ⟵ webhook 只给 media ID，需另调 GET /{media ID} 取临时 URL（有效期约 5 分钟）。
 pages\ops\WhatsAppConfigModal.tsx:543  Cloud,API,MB  ⟵ Cloud API 媒体下载上限 5MB。
-pages\ops\WhatsAppConfigModal.tsx:549  a2b3c4d_whatsapp_namespace  ⟵ 如 1a2b3c4d_whatsapp_namespace
+pages\ops\WhatsAppConfigModal.tsx:549  Meta  ⟵ 请按 Meta 后台模板命名空间原样填写
 pages\ops\WhatsAppConfigModal.tsx:601  T00,Z  ⟵ 如 2026-12-01T00:00:00Z
 pages\ops\WhatsAppConfigModal.tsx:613  idx,n.name  ⟵ 号码 ${idx + 1}${n.name ? 
-pages\ops\WhatsAppConfigModal.tsx:626  ID,webhook,metadata.phone_number_id  ⟵ 号码对象 ID（webhook 的 metadata.phone_number_id 即此值），用作稳定标识。
 pages\ops\WhatsAppConfigModal.tsx:644  Packaging  ⟵ 如 ICAP Packaging
 pages\Panels.tsx:15  err.message  ⟵ 无权访问（当前角色缺少该能力）：${err.message ?? '403'}
 pages\PermissionMatrixPage.tsx:56  Agent  ⟵ Agent 策略
@@ -356,4 +452,4 @@ workbench\Workbench.tsx:610  r.ingested,r.degraded  ⟵ 采集完成：新增 ${
 workbench\Workbench.tsx:689  zones,pendingQueue.length  ⟵ 待处理（${zones?.pendingQueue.length ?? 0}）
 workbench\Workbench.tsx:690  zones,todayNew.length  ⟵ 今日新增（${zones?.todayNew.length ?? 0}）
 workbench\Workbench.tsx:691  zones,publicPool.length  ⟵ 公海可认领（${zones?.publicPool.length ?? 0}）
-TOTAL 358
+TOTAL 454

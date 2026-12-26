@@ -1,6 +1,6 @@
 
 ===== A. menu.ts 基线 =====
-modules=11 pages=64 features=233
+modules=11 pages=64 features=228
 planned_features=13 -> M3-04-04 M3-04-06 M3-06-03 M3-06-04 M3-07-05 M4-05-01 M4-05-02 M8-08-01 M8-09-01 M8-10-01 M9-09-03 M9-09-04 M11-04-01
 planned_pages=5 -> M4-05 M8-08 M8-09 M8-10 M11-04
 数组序违例=0
@@ -14,12 +14,12 @@ planned_pages=5 -> M4-05 M8-08 M8-09 M8-10 M11-04
 ===== D. UTM §9.2 页面索引 vs menu.ts =====
 -- UTM §9.2 hits=0（行 64/64）
 
-===== E. 思维导图 V2.1.pos vs menu.ts =====
-pos 文本节点=396 含编号节点=308
--- pos 节点编号 hits=0（pos识别=308 期望=308）
+===== E. 思维导图 V2.2.pos vs menu.ts =====
+pos 文本节点=395 含编号节点=303
+-- pos 节点编号 hits=0（pos识别=303 期望=303）
 
 ===== F. SDD §9.2 路由/能力点 vs 控制器源码 =====
--- §9.2 hits=0（doc=249 code=249）
+-- §9.2 hits=0（doc=260 code=260）
 
 ===== G. SDD §8.2 能力点 vs perm_inventory.out.txt =====
 -- §8.2 hits=0（doc=85 db=85）
@@ -28,7 +28,7 @@ pos 文本节点=396 含编号节点=308
 -- §7.2 hits=0（doc表=58 实库表=57）
 
 ===== I. 规模数字声明一致性 =====
-实测：模块=11 页面=64 功能点=233 能力点=85 路由=249 控制器=38 表=57 列=939
+实测：模块=11 页面=64 功能点=228 能力点=85 路由=261 控制器=39 表=57 列=944
 -- I 段有意保留 4 处（版本对照表表头 / 历史 migration 交付行）
 
 ===== J. 规划中条目清单 vs menu.ts status =====
@@ -53,7 +53,7 @@ DRIFT? docs/新加坡采集审核与跨境摆渡详解_V1.0.md M9-02 → 配置�
 -- docs/新加坡采集审核与跨境摆渡详解_V1.0.md 非法=0 漂移候选=5
 -- docs/工作台任务定义说明.md 非法=0 漂移候选=0
 -- docs/询盘转化主流程8漏斗.md 非法=0 漂移候选=0
--- docs/ICAP_项目代码结构说明V2.1.md 非法=0 漂移候选=0
+-- docs/ICAP_SAD代码结构说明V2.2.md 非法=0 漂移候选=0
 -- docs/compliance/README.md 非法=0 漂移候选=0
 DRIFT? docs/compliance/PIA个人信息保护影响评估报告.md M6-01 → 强制项（应为 采集过滤规则）（行 30）
 -- docs/compliance/PIA个人信息保护影响评估报告.md 非法=0 漂移候选=1
@@ -61,5 +61,6 @@ DRIFT? docs/compliance/PIA个人信息保护影响评估报告.md M6-01 → 强�
 DRIFT? docs/compliance/员工个人信息处理告知与同意.md M10 → 交付（应为 账户与安全）（行 47）
 -- docs/compliance/员工个人信息处理告知与同意.md 非法=0 漂移候选=1
 -- docs/compliance/等保自评基线.md 非法=0 漂移候选=0
--- docs/ICAP_PRD_V2.1.md [按决策保留旧编号] 非法 32 种 / 待核名称 198 种
--- docs/ICAP_PDP_V1.1.md [按决策保留旧编号] 非法 28 种 / 待核名称 106 种
+-- docs/ICAP_PRD_V2.2.md [按决策保留旧编号] 非法 33 种 / 待核名称 210 种
+-- docs/ICAP_PDP_V1.1.md [按决策保留旧编号] 非法 29 种 / 待核名称 109 种
+EXEMPT_FROZEN=0（均为精确等价断言豁免；V2.2 同批后文档已对齐，常态应为 0）

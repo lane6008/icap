@@ -129,7 +129,7 @@ export function BiFunnelPage() {
           <ChartCard title="每日按阶段进入量" note="funnel_event 每日进入各阶段堆叠面积（真实跨度）" option={dailyOption} loading={q.isLoading} height={300} empty="暂无样本（时间轴内无阶段事件）" />
         </Col>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="流失原因分布" note="to_stage=lost 事件按原因码归类" option={lostOption} loading={q.isLoading} height={280} empty="统计期内无丢单事件" />
+          <ChartCard title="流失原因分布" note="to_stage=lost 事件按原因码归类" option={lostOption} loading={q.isLoading} height={280} empty="统计期内无输单事件" />
         </Col>
         <Col xs={24} md={12} xl={8}>
           <ChartCard title="漏斗健康度雷达" note="各阶段转化率归一 0–100 展示均衡度" option={healthRadar} loading={q.isLoading} height={280} empty="暂无转化率样本" />

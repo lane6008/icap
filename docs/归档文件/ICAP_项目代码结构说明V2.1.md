@@ -2,7 +2,7 @@
 
 > 事实源口径：本文所有目录、文件名、数量、端口、类型名均取自仓库实际代码（2026-12-23 快照，`HEAD=7517a5c`）。
 > 与 PRD / PDP / 思维导图描述不一致时，**以代码为准**，差异登记在 §14。
-> 相关文档：设计规格 `docs/ICAP_SDD_V2.1.md`、数据字典 `docs/ICAP_DD_V2.1.xlsx`、需求 `docs/ICAP_PRD_V2.1.md`、用户手册 `docs/ICAP_UTM_V2.1.md`。
+> 相关文档：设计规格 `docs/ICAP_SDD_V2.2.md`、数据字典 `docs/ICAP_DD_V2.2.xlsx`、需求 `docs/ICAP_PRD_V2.2.md`、用户手册 `docs/ICAP_UTM_V2.1.md`。
 
 ---
 
@@ -112,8 +112,8 @@ apps/web ── 不依赖任何 workspace 包（package.json 无 @icap/*），�
 
 | 子域 | 关键文件 | 职责 |
 |---|---|---|
-| `funnel/` | `state-machine.ts`、`stage-gate.ts`、`stage-timeout.ts`、`status.ts` | S1–S8 八级漏斗状态机（`ALLOWED_JUMP`/`ALLOWED_REGRESS` 白名单、S5 三档子阶段、退单、丢单、事件链重放校验）；前进边凭证门；阶段超时；结果态解析 |
-| `rbac/` | `authorize.ts`、`roles.ts` | 授权模型：`Scope = self \| team \| department \| company`，allow 取最宽 → 行级范围校验 → 空集默认拒绝；`scopeFromClass` + `rankScope` 职级收紧 |
+| `funnel/` | `state-machine.ts`、`stage-gate.ts`、`stage-timeout.ts`、`status.ts` | S1–S8 八级漏斗状态机（`ALLOWED_JUMP`/`ALLOWED_REGRESS` 白名单、S5 三档子阶段、退单、输单、事件链重放校验）；前进边凭证门；阶段超时；结果态解析 |
+| `rbac/` | `authorize.ts`、`roles.ts` | 授权模型：`Scope = self \| team \| department \| company`，allow 取最宽 → 行级范围校验 → 空集默认拒绝；`scopeFromClass` + `rankScope` 职级收紧；`STANDALONE_ROLES` 独立职能岗与纯会签人最小面（`SIGNER_ONLY_API_PREFIXES` / `isSignerOnly()` / `signerScopeAllowed()`） |
 | `inquiry/` | `scoring`、`dedup`、`dedup-rule`、`lead-level-rule`、`triplegate` | 询盘打分、去重、线索等级、三道关（AI 判定 + 规则 + 人工） |
 | `collection/` | `channel-rules`、`schedule`、`scenario`、`gemini`、`accounts` | 渠道规则、自动采集间隔、场景、Gemini 解析、收信账户 |
 | `compliance/` | `agent-review`、`crossborder`、`country` | 境外 Agent 审核放行判定（PII 仅指纯个人身份）、出境最小化、国别处理 |
@@ -127,7 +127,7 @@ apps/web ── 不依赖任何 workspace 包（package.json 无 @icap/*），�
 | `workbench/` | `warning.ts` | 超时预警与建议卡判定 |
 | `analytics/` | `metrics`、`roi` | 指标口径、市场 ROI |
 | `identity/` | `duty`、`presence`、`homeRoute`、`import` | 值班/在岗、登录跳转首页映射、人员导入 |
-| `delegation/` | `delegation.ts` | 事件委托（规则已并入 M6-10 审批与委托规则） |
+| `delegation/` | `delegation.ts` | 事件委托（规则已并入 M6-09 审批会签规则） |
 | `followup/` | `draft.ts` | 跟单草稿与发送态 |
 | `knowledge/` | `evidence.ts` | 知识库证据分层 |
 | `toolbox/` | `toolbox.ts` | M8 外贸工具箱各工具定义 |
@@ -140,7 +140,7 @@ apps/web ── 不依赖任何 workspace 包（package.json 无 @icap/*），�
 
 ```
 packages/db/
-├── migrations/          83 个 .sql，按文件名顺序应用（0001_init → 0077_module_renumber_v2_1）
+├── migrations/          93 个 .sql，按文件名顺序应用（0001_init → 0087_calendar_page_merged_into_sla_rule）
 ├── prisma/schema.prisma 表结构描述（供 prisma generate / 阅读）
 ├── sql/                 运维与校验：demo_seed.sql、verify.sql、check_comments.sql/.mjs、
 │                        run_psql.mjs、apply_comments_via_dbeaver.sql、verify_comments_dbeaver.sql
@@ -173,6 +173,7 @@ packages/db/
 
 ```
 会话校验（AuthGuardMiddleware，注入 req.user）
+  → 纯会签人最小面（PermissionGuard 首步：isSignerOnly + signerScopeAllowed，只放行 /countersign/*）
   → 能力授予（PermissionGuard 读 @RequireCapability 元数据）
   → 行级范围（domain/rbac authorize：self/team/department/company）
   → 业务服务（判定调 @icap/domain）
@@ -210,9 +211,9 @@ packages/db/
 
 **路由极简**（`App.tsx`）：`/login`、`/change-password`、`/app/:moduleKey/:itemKey` → `FeaturePage`，其余全部重定向到 `/app/M1/today-marketing`；`AuthBoundary` 注册全局 401 软跳。
 
-**三层布局**（`layout/AppLayout.tsx`）：一级窄图标主导航 → 二级左栏子导航 → 内容区。编号只显示在三个结构性位置（二级菜单顶部说明、页头说明、页头下功能点编号条）。
+**三层布局**（`layout/AppLayout.tsx`）：一级窄图标主导航 → 二级左栏子导航 → 内容区。编号只显示在三个结构性位置（二级菜单顶部说明、页头说明、页头下功能点编号条）。越权直链两级回落：访问不可见一级模块 → 本人角色首页；访问同模块内不可见的二级页 → 本模块首个可见叶子。
 
-**导航即事实源**（`nav/menu.ts`，963 行）：严格映射《ICAP系统设计思维导图 V2.1》的 **11 模块 / 64 页 / 233 功能点 / 308 个合法编号**（与 SDD 声明值一致），数组顺序 = 编号顺序，禁止跳号插号。
+**导航即事实源**（`nav/menu.ts`，1016 行）：严格映射《ICAP系统设计思维导图 V2.2》的 **11 模块 / 64 页 / 228 功能点 / 303 个合法编号**（与 SDD 声明值一致），数组顺序 = 编号顺序，禁止跳号插号。可见性三个维度：`roles`（白名单，缺省 = 全角色可见）、`denyRoles`（黑名单，优先级高于白名单与全开旁路之外的可见性；现用于把 M5 信息管理 / M6 规则设置 / M7 知识库 / M8 外贸工具箱 / M11 飞书集成对纯会签人收口，使其只访问 M1-04 会签人工作台）、`sysOnly`（仅系统管理员）；`viewOnly` 则给「可见不可操作」的角色。默认矩阵由 `nav/permMatrix.ts` 的 `buildDefaultMenu()` 生成，M9-03 权限设置可在线覆盖（`icap_setting key='permission.menu'`）。
 
 | 模块 | 标题 | 模块 | 标题 |
 |---|---|---|---|
@@ -225,9 +226,9 @@ packages/db/
 
 `MenuLeaf` 用声明字段决定渲染形态：`render`（workbench / toolbox / 各规则面板 / 权限页 / 背调 / 跟单 / BI 页…）、`view`（工作台三视角）、`tool`（工具箱页签）、`roles` / `sysOnly` / `viewOnly`（导航级可见性与只读）、`status`（`ready` = 后端接口已就绪，`planned` = 规划中）。
 
-**页面规格表**（`nav/pages.ts` + `nav/specs/`）：`PAGE_SPECS` 以 `M<模块>/<叶子key>` 为键合并各模块规格——`inquiry.ts`(M2)、`conversion.ts`(M3)、`analytics.ts`(M4)、`master.ts`(M5)、`rules.ts`(M6)、`knowledge.ts`(M7)、`system.ts`(M9)、`account.ts`(M10/M11，含历史命名 `M9_ACCOUNT_SPECS`)；`shared.ts`（1008 行）放跨模块公共 `ActionDef` 与字段定义。未注册的叶子 = 后端未开放接口，沿用思维导图功能卡。
+**页面规格表**（`nav/pages.ts` + `nav/specs/`）：`PAGE_SPECS` 以 `M<模块>/<叶子key>` 为键合并各模块规格——`inquiry.ts`(M2)、`conversion.ts`(M3)、`analytics.ts`(M4)、`master.ts`(M5)、`rules.ts`(M6)、`knowledge.ts`(M7)、`system.ts`(M9)、`account.ts`(M10/M11，含历史命名 `M9_ACCOUNT_SPECS`)；`shared.ts`（1202 行）放跨模块公共 `ActionDef` 与字段定义。未注册的叶子 = 后端未开放接口，沿用思维导图功能卡。
 
-**OPS 组件族**（`pages/ops/`，页面级复用核心）：`OpsPage.tsx`（通用列表页，785 行）、`ActionModal.tsx`（弹窗表单，支持 `altSubmit` 第二提交按钮）、`ActionFormCard.tsx`（`defaultsFrom` 初值回显）、`DetailModal.tsx`、`SourcePullModal.tsx` / `CardPullModal.tsx`（页面级批量拉取）、各渠道专属配置弹窗（Email / Facebook / Instagram / LinkedIn / WhatsApp / Gemini / Ferry）、`labels.ts`（中文映射单一来源）、`cells.tsx`、`types.ts`。
+**OPS 组件族**（`pages/ops/`，页面级复用核心）：`OpsPage.tsx`（通用列表页，865 行）、`ActionModal.tsx`（弹窗表单，支持 `altSubmit` 第二提交按钮）、`ActionFormCard.tsx`（`defaultsFrom` 初值回显）、`DetailModal.tsx`、`SourcePullModal.tsx` / `CardPullModal.tsx`（页面级批量拉取）、各渠道专属配置弹窗（Email / Facebook / Instagram / LinkedIn / WhatsApp / Gemini / Ferry）、`labels.ts`（中文映射单一来源）、`cells.tsx`、`types.ts`（`FieldDef.type` 支持 text / textarea / number / date / select / multiselect / switch / json / password / file；`date` 用原生日期输入，表单值即 `YYYY-MM-DD` 字符串，不引入 dayjs；`readOnly` 将控件禁用但值仍随表单提交，用于行内「修改」锁死日期主键）。
 
 **BI**（`bi/` + `pages/bi/`）：`EChart.tsx` 采用**回调 ref 初始化**（规避条件渲染导致的首屏空白），配 `ChartCard`、`KpiRow`、`PeriodBar`、`DataTable`、`theme/options/echarts/useBi`；页面 `BiOverview/Funnel/Operations/Sales`、`ExternalImportPage`、`MarketingRoiSection`。
 
@@ -242,10 +243,10 @@ packages/db/
 | 问题 | 看哪里 |
 |---|---|
 | 允许哪些跳级/回退 | `domain/funnel/state-machine.ts` 的 `ALLOWED_JUMP={'S6->S8','S5->S8'}`、`ALLOWED_REGRESS={'S6->S5','S7->S6'}` |
-| 跃迁是否合法 | 同上 `classifyTransition()`；S5 三档 `classifySubTransition()`；退单 `classifyReturn()`；丢单 `isTerminalLost()`；重放 `validateEventChain()` |
-| 推进要哪些凭证 | `domain/funnel/stage-gate.ts` 的 `EDGE_EVIDENCE`（只拦前进边；回退/退单/丢单不设门） |
+| 跃迁是否合法 | 同上 `classifyTransition()`；S5 三档 `classifySubTransition()`；退单 `classifyReturn()`；输单 `isTerminalLost()`；重放 `validateEventChain()` |
+| 推进要哪些凭证 | `domain/funnel/stage-gate.ts` 的 `EDGE_EVIDENCE`（只拦前进边；回退/退单/输单不设门） |
 | 在哪拦截 | `apps/icap-api/src/funnel/funnel.service.ts submitStageEvent()`：400 reason、409 `LOST_NOT_ALLOWED`/`ILLEGAL_TRANSITION`/`STAGE_GATE_MISSING`、403 `STAGE_OUT_OF_SCOPE` |
-| 谁能提交 | `@RequireCapability('funnel:advance')` + 迁移授予的数据范围（sales_rep=self / supervisor=team / manager=department / 市场三角色=company 但服务层限 S1-S2） |
+| 谁能提交 | `@RequireCapability('funnel:advance')` + 迁移授予的数据范围（sales_rep=self / supervisor=team / manager=department / 市场三角色=company 但服务层限 S1-S2 / 治理层 gm・owner・system_admin=company，其中 gm/owner 由 migration 0086 补齐） |
 | 阶段最终怎么写 | `reproject()` 经 `projectionPool` 写投影列，业务角色无该列 UPDATE 权限 |
 
 ---
@@ -256,7 +257,7 @@ packages/db/
 - **静态检查**：`eslint.config.mjs`（typescript-eslint 扁平配置 + 本地插件规则 `icap/no-raw-time-constants`，`domain/src/sla`、`api/src/auth` 段落单独 `off` 豁免）、`prettier --write "**/*.{ts,tsx,js,json,md}"`（`.prettierrc.json`）。
 - **`.selftest/`（351 文件）**：自检脚本 + **受版本控制的输出快照**（不带下划线前缀者为基线，只有 `_*` 被 gitignore）。核心门禁：
   - `doc_align_audit.mjs` —— 文档 ↔ 代码 13 维对齐（编号/路由/能力点/页面名/表列…），输出 `TOTAL_HITS=0` 为通过；
-  - `pos_v2_1_align.mjs` —— 思维导图 V2.1 `.pos` ↔ `menu.ts` 深度校验（编号/标题/挂载/顺序/规划中标注）；
+  - `pos_v2_1_align.mjs` —— 思维导图 V2.2 `.pos` ↔ `menu.ts` 深度校验（编号/标题/挂载/顺序/规划中标注）；
   - `dd_truth.mjs` + `verify_dd_align.py` —— DD xlsx ↔ 实库逐格对账（表列注释/FK/CHECK/索引/触发器/能力矩阵/菜单编号），CI 用 `DD_SKIP_VOLATILE=1` 跳过易变列；
   - `diagrams/2026-12-23T065103/diagram.gen.cjs` —— 8 级漏斗 13 泳道流程图生成器自检（文字溢出/节点重叠/标签碰撞）。
 - **CI**（`.github/workflows/ci.yml`，push/PR 到 main、develop）：
@@ -300,7 +301,7 @@ pnpm test                         # 全量单测
 4. **开接口**：`apps/icap-api/src/<模块>/<模块>.controller.ts` + `.service.ts`，加 `@RequireCapability('<cap>')`；能力点在迁移里按 role × scope 授予。
 5. **挂页面**：`apps/web/src/nav/menu.ts` 按页面自上而下区块顺序补二级/三级编号与 `status` → `nav/specs/<模块>.ts` 写 `PageSpec`/`ActionDef`（字段与枚举对齐后端 DTO）→ 需要专用交互才新增 `pages/ops/` 组件。
 6. **补文案**：新枚举/字段的中文名进 `pages/ops/labels.ts`，页面一律中文。
-7. **过门禁**：依次跑 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`；若动了菜单/页面/接口/表结构，复跑 `node .selftest/doc_align_audit.mjs` 与 `node .selftest/pos_v2_1_align.mjs`（须 `TOTAL_HITS=0`），并同步更新 `docs/ICAP_SDD_V2.1.md` 与思维导图 `.pos`。
+7. **过门禁**：依次跑 `pnpm lint`、`pnpm typecheck`、`pnpm test`、`pnpm build`；若动了菜单/页面/接口/表结构，复跑 `node .selftest/doc_align_audit.mjs` 与 `node .selftest/pos_v2_1_align.mjs`（须 `TOTAL_HITS=0`），并同步更新 `docs/ICAP_SDD_V2.2.md` 与思维导图 `.pos`。
 
 ---
 
@@ -321,12 +322,12 @@ pnpm test                         # 全量单测
 
 | 路径 | 内容 |
 |---|---|
-| `docs/ICAP_SDD_V2.1.md` | 软件设计规格（含 §16 交付清单与门禁口径） |
-| `docs/ICAP_DD_V2.1.xlsx` | 数据字典（表/列注释、FK、CHECK、索引，实库逐格对账基线） |
-| `docs/ICAP_PRD_V2.1.md`、`docs/ICAP_PDP_V1.1.md` | 需求与产品定义（旧编号保留，顶部有 V1.4→V2.1 对照表） |
+| `docs/ICAP_SDD_V2.2.md` | 软件设计规格（含 §16 交付清单与门禁口径） |
+| `docs/ICAP_DD_V2.2.xlsx` | 数据字典（表/列注释、FK、CHECK、索引，实库逐格对账基线） |
+| `docs/ICAP_PRD_V2.2.md`、`docs/ICAP_PDP_V1.1.md` | 需求与产品定义（旧编号保留，顶部有 V1.4→V2.1 对照表） |
 | `docs/ICAP_UTM_V2.1.md` | 用户培训手册 |
-| `docs/ICAP系统设计思维导图V2.1.pos` | 功能模块树（与 `menu.ts` 双向校验） |
-| `docs/ICAP_询盘转化8级漏斗_13泳道流程图.svg/.png` | 13 泳道流程图（生成器：`diagrams/2026-12-23T065103/diagram.gen.cjs`，标签描边用两层 `<text>` 以兼容 SVG1.1 渲染器） |
+| `docs/ICAP系统设计思维导图V2.2.pos` | 功能模块树（与 `menu.ts` 双向校验） |
+| `docs/ICAP_询盘转化8级漏斗_13泳道流程图V2.2.svg/.png` | 13 泳道流程图（生成器：`diagrams/2026-12-23T065103/diagram.gen.cjs`，标签描边用两层 `<text>` 以兼容 SVG1.1 渲染器） |
 | `docs/工作台任务定义说明.md`、`docs/询盘转化主流程8漏斗.md`、`docs/新加坡采集审核与跨境摆渡详解_V1.0.md` | 专题说明 |
 | `docs/compliance/` | PIA 报告、出境字段最小化清单、员工告知同意、等保自评基线 |
 | `参考资源/`、`docs/归档文件/` | 外部参考与历史版本（非事实源，仅供追溯） |

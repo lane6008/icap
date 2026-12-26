@@ -89,7 +89,7 @@ const FULL_ELEMENTS = {
   lead_time: '20 天', validity_days: 30, moq: 500, packing: '纸箱', cert_requirement: '无', dest_country: 'DE',
 };
 
-// ── 1. 列表口径与库内事实对账（demo = gm + sales_supervisor，可见范围最宽）──
+// ── 1. 列表口径与库内事实对账（demo = gm 单角色，company 范围可见最宽）──
 console.log('\n[1] 待报价询盘列表：口径与库内事实对账');
 await login('demo');
 const listRes = await api('GET', '/quotation/pending-inquiries');
@@ -168,6 +168,7 @@ ok(repIds.size <= ids.length, '销售业务可见行数不多于主管（范围�
 
 // ── 3. 要素预填回显 ──
 console.log('\n[3] GET /quotation/draft-preview：自动带出 + 缺项中文提示');
+// 写出段需 quotation:create（只授予销售三角色 + system_admin），gm 不持有，故只在创建那一步切到销售主管，读列表回到 demo。
 await login('demo');
 const target = qRows[0] ?? rows[0];
 const pvRes = await api('GET', `/quotation/draft-preview?inquiryId=${target.inquiry_id}`);
@@ -203,7 +204,10 @@ const before = await ownerPool.query(
   `SELECT count(*)::int AS n, COALESCE(max(version),0)::int AS v FROM quotation WHERE org_id=1 AND inquiry_id=$1 AND deleted_at IS NULL`,
   [target.inquiry_id],
 );
+// 创建需 quotation:create：先切销售主管下单，回切 demo 再按 company 范围读列表验证新行。
+await login('liushi');
 const createRes = await api('POST', '/quotation', { inquiryId: Number(target.inquiry_id), elements: FULL_ELEMENTS, currency: 'USD', amountUsd: 1200, discountRate: 0.02 });
+await login('demo');
 ok(createRes.status === 201 || createRes.status === 200, 'POST /quotation → 2xx', `status=${createRes.status}`);
 const made = createRes.json ?? {};
 if (made.id) createdQuotIds.push(Number(made.id));

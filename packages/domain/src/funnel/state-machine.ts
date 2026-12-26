@@ -3,7 +3,7 @@
 //       → S6 报价 → S7 寄样 → S8 赢单
 // S5 商机跟进内含三档子阶段：S5-1 首响 → S5-2 二次跟进 → S5-3 三次跟进（只允许相邻推进）。
 // 跳级仅允许：S6→S8、S5→S8；回退仅允许：S6→S5、S7→S6；lost 为终态（非阶段）。
-// 丢单：S1–S7 任意阶段可自动或人工标记；S8 赢单只允许销售人员手动标记（成交前一刻丢单），自动触发一律拒。
+// 输单：S1–S7 任意阶段可自动或人工标记；S8 赢单只允许销售人员手动标记（成交前一刻输单），自动触发一律拒。
 export const FUNNEL_STAGES = [
   'S1',
   'S2',
@@ -103,7 +103,7 @@ export function isSubStageEntryAllowed(from: FunnelStageOrLost | null, to: Funne
  * - S8：已成交，不可退单；lost：终态，不可退单。
  */
 export function classifyReturn(from: FunnelStageOrLost): TransitionResult {
-  if (from === 'lost') return { ok: false, reason: '已丢单为终态，不可退单' };
+  if (from === 'lost') return { ok: false, reason: '已输单为终态，不可退单' };
   if (from === 'S8') return { ok: false, reason: 'S8 已成交不可退单' };
   if (from === 'S1' || from === 'S2') return { ok: false, reason: `${from} 尚未分派，无单可退` };
   if (from === 'S3') return { ok: false, reason: 'S3 线索分派阶段退单只需释放归属，不改阶段' };
@@ -111,8 +111,8 @@ export function classifyReturn(from: FunnelStageOrLost): TransitionResult {
 }
 
 /**
- * 该阶段是否允许标记丢单（lost）。
- * S1–S7：自动与人工均可；S8 赢单：仅限销售人员手动标记（成交前一刻丢单），自动触发一律拒。
+ * 该阶段是否允许标记输单（lost）。
+ * S1–S7：自动与人工均可；S8 赢单：仅限销售人员手动标记（成交前一刻输单），自动触发一律拒。
  */
 export function isTerminalLost(from: FunnelStage, trigger: 'auto' | 'manual' = 'manual'): boolean {
   return from !== 'S8' || trigger === 'manual';

@@ -407,6 +407,39 @@
   scrollbar-width: thin;
 }
 
+/* ops 列表卡片式页签切换（list.segmented，如 M3-02 公海 / 私海）：
+   页签贴在卡片标题下方、列表上方，选中页签淡蓝底与下方内容连成一片，未选中页签浅灰底灰字。
+   选择器带上 .ant-tabs-card 以提高权重，避开 antd 运行时注入样式覆盖。 */
+.ops-list-tabs.ant-tabs > .ant-tabs-nav {
+  margin-bottom: 10px;
+}
+.ops-list-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+  background: #f7f8fa;
+  border: 1px solid #d8dee6;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 5px 20px;
+  font-size: 13px;
+}
+.ops-list-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab .ant-tabs-tab-btn {
+  color: #4e5969;
+}
+.ops-list-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab:hover .ant-tabs-tab-btn {
+  color: #1677ff;
+}
+.ops-list-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
+  background: #e6f0fb;
+  border-color: #b8cdea;
+}
+.ops-list-tabs.ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn {
+  color: #1d3f78;
+  font-weight: 600;
+}
+/* 列表本身即页签内容（Tabs 只当切换器用），隐藏空内容容器避免多出一段留白 */
+.ops-list-tabs.ant-tabs > .ant-tabs-content-holder {
+  display: none;
+}
+
 /* 登录页 */
 .icap-login-wrap {
   min-height: 100vh;

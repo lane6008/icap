@@ -1,8 +1,8 @@
 // 漏斗「结果值」口径（2026-12 用户定）——与阶段名（做什么）一一对应的「做到哪一步」。
 // 阶段名：S1 询盘采集 / S2 询盘审核 / S3 线索分派 / S4 背调 / S5 商机跟进 / S6 报价 / S7 寄样 / S8 赢单。
 // 结果值：S1已采集；S2已入库 / S2待审核 / S2审核未通过；S3已分派 / S3待分派；
-//         S4已背调 / S4待背调 / S4背调未通过；S5已首响 / S5已二次跟进 / S5已三次跟进 / S5已丢单；
-//         S6已报价；S7已寄样；S8已成交 / S8已丢单。
+//         S4已背调 / S4待背调 / S4背调未通过；S5已首响 / S5已二次跟进 / S5已三次跟进 / S5已输单；
+//         S6已报价；S7已寄样；S8已成交 / S8已输单。
 // 列表（M2 / M3）用结果值回答「这单现在什么状态」，用阶段名回答「下一步卡在哪个环节」（超时预警列）。
 // 纯函数：只吃调用方已取好的行数据，不碰库。
 import { isDiligenceCleared } from './stage-gate.js';
@@ -22,7 +22,7 @@ export interface FunnelStatusInput {
   diligenceReviewStatus?: unknown;
   /** 最新一份背调报告是否命中红线。 */
   diligenceRedline?: unknown;
-  /** 丢单前所处阶段（末条漏斗事件的 from_stage），仅 stage='lost' 时用于区分 S5 / S8 丢单。 */
+  /** 输单前所处阶段（末条漏斗事件的 from_stage），仅 stage='lost' 时用于区分 S5 / S8 输单。 */
   lostFromStage?: unknown;
 }
 
@@ -34,16 +34,16 @@ export interface FunnelStatusInput {
  * - S4：判为不通过（rejected）或红线未解除（redline 且未经人工放行 overridden）= 背调未通过；
  *   已确认可开发（approved / overridden）= 已背调；无报告、仍 pending 或上级审核中（escalated）= 待背调；
  * - S5：按跟进环节落 已首响 / 已二次跟进 / 已三次跟进（环节缺失保守按首响，与超时规则键同口径）；
- * - lost：仅 S5 商机跟进与 S8 赢单有丢单结果值（S5已丢单 / S8已丢单，均由销售人员手动标记）；
- *   其余阶段落入 lost 属异常数据（如三道关废单），统一回落「已丢单」，不产出定义外的结果值。
+ * - lost：仅 S5 商机跟进与 S8 赢单有输单结果值（S5已输单 / S8已输单，均由销售人员手动标记）；
+ *   其余阶段落入 lost 属异常数据（如三道关废单），统一回落「已输单」，不产出定义外的结果值。
  */
 export function resolveFunnelStatus(input: FunnelStatusInput): string {
   const stage = String(input.stage ?? '');
   if (stage === 'lost') {
     const from = String(input.lostFromStage ?? '');
-    if (from === 'S5') return 'S5已丢单';
-    if (from === 'S8') return 'S8已丢单';
-    return '已丢单';
+    if (from === 'S5') return 'S5已输单';
+    if (from === 'S8') return 'S8已输单';
+    return '已输单';
   }
   switch (stage) {
     case 'S1':

@@ -1,4 +1,4 @@
-// PI（Proforma Invoice，形式发票）制作与会签纯逻辑（M3-07「PI修改」/ M3-01「赢单」跳转 / M6-10「PI会签」执行点配套）。
+// PI（Proforma Invoice，形式发票）制作与会签纯逻辑（M3-07「PI修改」/ M3-01「赢单」跳转 / M6-09「PI会签」执行点配套）。
 // 纪律：
 //  - 纯函数不查库、不读系统时钟（today 由调用方传入），可 100% 单测；
 //  - Agent 初稿沿用报价 draftPreview 惯例：优先取最新报价要素，其次询盘提取要素拼装可编辑初稿，
@@ -222,35 +222,40 @@ export function checkPiReadyForSubmit(fields: PiFields): { ok: boolean; missing:
   return { ok: missing.length === 0, missing: [...new Set(missing)], totalAmount: computedTotal };
 }
 
-// —— M6-10「PI会签」执行点（enforcer_key = pi.countersign）触发参数与判定 ——
+// —— M6-09「PI会签」执行点（enforcer_key = pi.countersign）触发参数与判定 ——
+
+/** PI 四方并行会签职能（0081 起，用户 2026-12-24 定）：每次触发会签按此顺序各生成一条待决节点。 */
+export const PI_COUNTERSIGN_FUNCTIONS = ['finance', 'legal', 'product', 'gm'] as const;
+export type PiCountersignFunction = (typeof PI_COUNTERSIGN_FUNCTIONS)[number];
+export const PI_COUNTERSIGN_FUNCTION_LABELS: Record<PiCountersignFunction, string> = {
+  finance: '财务',
+  legal: '法务',
+  product: '产品',
+  gm: '总经理',
+};
 
 export interface PiCountersignWhen {
-  signerFunction: 'finance' | 'product';
   /** 起签金额下限（USD）：0＝全部 PI 提交均触发会签；非 USD 币种单据在设了下限时仍保守触发会签（防跨币漏签）。 */
   minAmountUsd: number;
 }
 
-export const DEFAULT_PI_COUNTERSIGN_WHEN: PiCountersignWhen = { signerFunction: 'finance', minAmountUsd: 0 };
+export const DEFAULT_PI_COUNTERSIGN_WHEN: PiCountersignWhen = { minAmountUsd: 0 };
 
 export function normalizePiCountersignWhen(raw: unknown): { ok: true; value: PiCountersignWhen } | { ok: false; message: string } {
   if (raw == null) return { ok: true, value: { ...DEFAULT_PI_COUNTERSIGN_WHEN } };
-  if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, message: '触发条件需为对象（signerFunction / minAmountUsd）' };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, message: '触发条件需为对象（minAmountUsd）' };
   const o = raw as Record<string, unknown>;
+  // 兼容存量旧参数 signerFunction（0073～0080 单职能口径）：接受但忽略，四方集合已固定在 PI_COUNTERSIGN_FUNCTIONS。
   const unknown = Object.keys(o).filter((k) => k !== 'signerFunction' && k !== 'minAmountUsd');
-  if (unknown.length > 0) return { ok: false, message: `触发条件含未知参数：${unknown.join('、')}（可用：signerFunction、minAmountUsd）` };
+  if (unknown.length > 0) return { ok: false, message: `触发条件含未知参数：${unknown.join('、')}（可用：minAmountUsd）` };
 
-  let signerFunction: 'finance' | 'product' = DEFAULT_PI_COUNTERSIGN_WHEN.signerFunction;
-  if (o.signerFunction != null && o.signerFunction !== '') {
-    if (o.signerFunction !== 'finance' && o.signerFunction !== 'product') return { ok: false, message: '会签职能需为财务（finance）或产品（product）' };
-    signerFunction = o.signerFunction;
-  }
   let minAmountUsd = DEFAULT_PI_COUNTERSIGN_WHEN.minAmountUsd;
   if (o.minAmountUsd != null && o.minAmountUsd !== '') {
     const n = Number(o.minAmountUsd);
     if (!Number.isFinite(n) || n < 0 || n > 1000000000) return { ok: false, message: '起签金额下限需在 0 ~ 1000000000 之间的数字（0＝全部触发）' };
     minAmountUsd = n;
   }
-  return { ok: true, value: { signerFunction, minAmountUsd } };
+  return { ok: true, value: { minAmountUsd } };
 }
 
 /** 触发判定：启用且 then=require_countersign 由调用方先判（actionFor）；本函数只判 when 触发面。 */
@@ -259,11 +264,11 @@ export function piCountersignTrigger(when: PiCountersignWhen, currency: string, 
     if (currency.toUpperCase() === 'USD') {
       const amt = totalAmount ?? 0;
       if (amt < when.minAmountUsd) {
-        return { required: false, reason: `PI 金额 ${amt} USD 低于 M6-10「PI会签」起签金额下限 ${when.minAmountUsd} USD，本次免会签直接生效` };
+        return { required: false, reason: `PI 金额 ${amt} USD 低于 M6-09「PI会签」起签金额下限 ${when.minAmountUsd} USD，本次免会签直接生效` };
       }
       return { required: true, reason: `PI 金额 ${amt} USD 达到起签金额下限 ${when.minAmountUsd} USD` };
     }
     return { required: true, reason: `PI 币种为 ${currency}（非 USD），为避免跨币种折算偏差按保守口径触发会签（起签下限 ${when.minAmountUsd} USD 仅直接比对 USD 单据）` };
   }
-  return { required: true, reason: 'M6-10「PI会签」启用且起签金额为 0，全部 PI 提交均须会签' };
+  return { required: true, reason: 'M6-09「PI会签」启用且起签金额为 0，全部 PI 提交均须会签' };
 }

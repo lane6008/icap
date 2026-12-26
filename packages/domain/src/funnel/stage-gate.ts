@@ -1,6 +1,6 @@
 // 漏斗「阶段跃迁前置门」（2026-12 用户定）：向前推进必须有上一阶段的成果凭证，杜绝「没背调就进跟进、没报价就进寄样」这类倒挂。
 // 口径与列表「当前状态」列的结果值（resolveFunnelStatus）一致：到达 S5 = 已首响、S6 = 已报价、S7 = 已寄样、S8 = 已成交。
-// 只校验前进边（advance / jump）；回退（regress）、退单（return）、丢单（lost）是纠错与终态动作，一律不设门。
+// 只校验前进边（advance / jump）；回退（regress）、退单（return）、输单（lost）是纠错与终态动作，一律不设门。
 // 纯函数：只吃调用方已取好的凭证布尔，不碰库（凭证查询在 apps/icap-api/src/funnel/funnel.service.ts）。
 import type { FunnelStage } from './state-machine.js';
 
@@ -51,7 +51,7 @@ const EVIDENCE_FLAG: Record<StageEvidenceKey, keyof StageEvidence> = {
   sample: 'sampleRecorded',
 };
 
-/** 该前进边需要哪些凭证；非前进边（回退 / 退单 / 丢单 / 同阶段环节推进）返回空数组。 */
+/** 该前进边需要哪些凭证；非前进边（回退 / 退单 / 输单 / 同阶段环节推进）返回空数组。 */
 export function requiredStageEvidence(from: FunnelStage | null | undefined, to: FunnelStage | 'lost' | null | undefined): StageEvidenceKey[] {
   if (!from || !to) return [];
   return EDGE_EVIDENCE[`${from}->${to}`] ?? [];

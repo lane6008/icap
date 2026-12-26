@@ -1,6 +1,7 @@
-// 管理工作台自测：登录 demo(gm+supervisor) 与 admin(system_admin)，校验
-//  ① /workbench/today?view=admin 按角色 + 配置聚合，事项带 target；
-//  ② /system/workbench-tasks CRUD（admin，setting:edit）。
+// 管理工作台自测：登录 demo(gm 单角色) 与 admin(system_admin)，校验
+//  ① 视角可见性收口：admin 工作台仅 system_admin（gm 被拒），gm 可走销售视角；
+//  ② /workbench/today?view= 按角色 + 配置聚合，事项带 target；
+//  ③ /system/workbench-tasks CRUD（admin，setting:edit）。
 const BASE = 'http://localhost:3001/api';
 
 async function login(username) {
@@ -27,9 +28,11 @@ const admin = await login('admin');
 assert(demo.user.roles.some((r) => ['gm', 'sales_supervisor'].includes(r)), `demo roles=${demo.user.roles.join(',')}`);
 assert(admin.user.roles.includes('system_admin'), `admin roles=${admin.user.roles.join(',')}`);
 
-// ① 管理工作台（demo = gm）
-const wb = await get(demo, '/workbench/today?view=admin');
-assert(wb.status === 200, `demo workbench status=${wb.status}`);
+// ① 视角收口：admin 工作台仅 system_admin（与 menu.ts 的 sysOnly 同口径），gm 走销售视角
+const wbAdminGm = await get(demo, '/workbench/today?view=admin');
+assert(wbAdminGm.status === 403, `gm 查看 admin 工作台被拒 status=${wbAdminGm.status}`);
+const wb = await get(demo, '/workbench/today?view=sales');
+assert(wb.status === 200, `demo workbench(sales) status=${wb.status}`);
 const q = wb.body?.zones?.pendingQueue ?? [];
 const kinds = q.map((i) => i.kind);
 assert(q.length > 0, `demo pendingQueue len=${q.length} kinds=[${[...new Set(kinds)].join(',')}]`);
@@ -40,6 +43,8 @@ assert(approvalItems.length > 0, `gm sees quot_approval items=${approvalItems.le
 const titles = q.map((i) => i.title).slice(0, 6);
 out.push(`INFO demo titles: ${JSON.stringify(titles, null, 0)}`);
 out.push(`INFO demo alerts len=${(wb.body?.zones?.alerts ?? []).length}, anomalies len=${(wb.body?.zones?.anomalies ?? []).length}`);
+const wbSys = await get(admin, '/workbench/today?view=admin');
+assert(wbSys.status === 200 && wbSys.body?.zones?.ferry != null, `system_admin admin 工作台带摆渡运维区 status=${wbSys.status} ferry=${wbSys.body?.zones?.ferry ? 'yes' : 'no'}`);
 
 // ② 配置列表：admin 放行、demo(gm 无 setting:edit) 应 403
 const cfgAdmin = await get(admin, '/system/workbench-tasks');

@@ -1,18 +1,18 @@
 == 0. 选目标询盘（归属人 zhangsan / person_id=5，且无既有 PI） ==
-  目标询盘 id=5979，won_pi_record 基线 0 行
+  目标询盘 id=7326，won_pi_record 基线 0 行
 == 1. 登录与 M6-10「PI会签」项可见性 ==
   [OK] 未登录访问 PI preview 被拒 :: status=401
   [OK] GET /approval 台账列表可读 :: status=200
   [OK] M6-10 列表含 enforcer_key=pi.countersign 行
-  [OK] PI会签名称/类型/执行点关联全中文 :: PI会签 / countersign / PI会签
+  [OK] PI会签名称/类型/执行点关联全中文 :: PI/合同会签 / countersign / PI会签
   [OK] PI会签为可停用非强制内置行 :: builtin=true mandatory=false
-  [OK] enforcer_spec 下发 signerFunction 与 minAmountUsd 触发字段 :: signerFunction,minAmountUsd
+  [OK] enforcer_spec 仅下发 minAmountUsd 触发字段（会签职能固定财务/法务/产品/总经理四方） :: minAmountUsd
   [OK] 添加审批事项的会签候选含「PI会签」
 == 2. Agent 初稿 preview（不把客户目标价当单价） ==
   [OK] preview 返回 Agent 初稿 :: status=200 source=agent
   [OK] 客户目标价 target_price_usd=0.68 未被当作 PI 单价 :: unitPrice=null
   [OK] agentNote 提供中文初稿/缺项提示
-  [OK] PI 编号自动生成规范 :: PI-20261222-5979
+  [OK] PI 编号自动生成规范 :: PI-20261226-7326
 == 3. 归属人硬门与非归属人拦截 ==
   [OK] 非归属人 lisi 保存草稿 403 中文提示 :: status=403
   [OK] 非归属运营岗 wangwu 保存草稿 403 :: status=403
@@ -21,24 +21,28 @@
   [OK] 库内 PI 状态 draft 且会签节点 0 条
   [OK] won_pi_record 未新增（合同/PI 归档门禁不被误点亮）
 == 5. 提交会签：缺项 400 → 财务会签 → 否决/重提/放行闭环 ==
-  [OK] 缺单价提交会签 400 中文缺项提示 :: "PI 要素未齐，不能提交会签。请补齐：单价"
-  [OK] 提交会签成功 :: status=201 body={"id":8,"inquiryId":5979,"status":"pending_countersign","statusLabel":"待会签","nodeId":4,"skipped":false,"message":"PI 已提交财务会签，待会签人处理（会签进度见下方「PI 制作与会签」列表）"}
-  [OK] PI 进入待会签并返回 nodeId :: nodeId=4
-  [OK] 生成财务会签节点并解析出系统内会签人 :: {"signer_function":"finance","uid":2964,"status":"pending"}
+  [OK] 缺单价提交会签 400 中文缺项提示 :: "PI 要素未齐，不能提交会签。请补齐：第1行明细单价（须大于 0）、总金额（须大于 0）"
+  [OK] 提交会签成功 :: status=201 body={"id":63,"inquiryId":7326,"status":"pending_countersign","statusLabel":"待会签","nodeId":116,"nodeIds":[116,117,118,119],"skipped":false,"message":"PI 已提交财务/法务/产品/总经理四方会签，全部放行后生效、任一否决整单退回（会签进度见下方「PI 制作与会签」列表）"}
+  [OK] PI 进入待会签并返回四方并行节点 nodeIds :: nodeIds=[116,117,118,119]
+  [OK] 按 财务→法务→产品→总经理 生成四方节点 :: finance,legal,product,gm
+  [OK] 财务节点解析出系统内会签人 :: uid=3561
   [OK] 会签中重复提交被 409 拦截 :: status=409
   [OK] PI 列表对会签人回显中文状态与 can_decide=true :: "待会签"
+  [OK] PI 列表会签人列聚合四方待决节点 :: 财务：王五；法务：张三；产品：胡十三；总经理：演示账号
   [OK] 非被指人 lisi 处理会签 403 :: status=403
   [OK] 会签否决无理由被 400 拦截 :: status=400
-  [OK] 被指会签人 wangwu（运营岗）否决成功且 PI rejected :: status=201 piStatus=rejected
+  [OK] 治理层 admin 兜底否决成功且 PI rejected :: status=201 piStatus=rejected
+  [OK] 任一否决整单退回，其余三方待决节点自动取消 :: cancelled,cancelled,cancelled
   [OK] 否决后归属人修改重新提交会签成功
-  [OK] 再次提交后会签放行，PI approved :: piStatus=approved
+  [OK] 财务放行后仍待其余三方节点（整单未生效） :: piStatus=pending_countersign
+  [OK] 四方全部放行后 PI approved :: piStatus=approved
   [OK] 已处理会签节点重复决定被 409 拦截 :: status=409
 == 6. M6-10「PI会签」实时驱动行为（改配置＝改行为） ==
   [OK] M6-10 PATCH 停用 PI会签 行成功（非强制可停） :: status=200
   [OK] 停用后提交跳过会签直接生效且落 cs_skipped_reason :: M6-10「PI会签」内置行已停用，本次提交跳过会签直接生效（告警留痕）
   [OK] then=self_decide 时免签直接生效 :: 已生效（免会签）
-  [OK] when.signerFunction=product 实时改走产品会签 :: node=6 fn=product
-  [OK] 治理层 admin 兜底处理会签节点成功
+  [OK] 旧参数 when.signerFunction 兼容忽略，仍生成四方节点 :: finance,legal,product,gm
+  [OK] 治理层 admin 兜底处理全部四方会签节点成功
   [OK] when.minAmountUsd 高额门槛未达时自动免签 :: 已生效（未达会签门槛）
   [OK] 跳过会签均写审计留痕（pi_countersign_skip / auto_pass） :: count=3
   [OK] 全流程结束后 won_pi_record 仍未被 PI 制作/会签改动
@@ -46,6 +50,6 @@
 —— 自清理 ——
   已恢复 M6-10「PI会签」行原始 enabled / rules
   自测 PI 清理后剩余行数：0（目标 0）
-  M6-10 终态核对：[{"id":"48","enabled":true,"mandatory":false,"rules":{"then":"require_countersign","when":{"minAmountUsd":0,"signerFunction":"finance"}}}]
+  M6-10 终态核对：[{"id":"48","enabled":true,"mandatory":false,"rules":{"then":"require_countersign","when":{"minAmountUsd":0}}}]
 
-结果：通过 36 / 失败 0
+结果：通过 40 / 失败 0

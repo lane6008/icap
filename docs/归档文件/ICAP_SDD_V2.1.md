@@ -9,7 +9,7 @@
 | 版本 | V2.1 |
 | 编制日期 | 2026-12-22 |
 | 编号口径 | 模块编号 V2.1（一级 M1..M11 = 左侧导航顺序；二级 = items 顺序；三级 = features 按页面区块排布顺序） |
-| 唯一事实源 | 功能结构：`apps/web/src/nav/menu.ts`；数据结构：PostgreSQL 实库 `ICAP_pg`（migration 至 0077）；接口：`apps/icap-api/src/**/*.controller.ts` |
+| 唯一事实源 | 功能结构：`apps/web/src/nav/menu.ts`；数据结构：PostgreSQL 实库 `ICAP_pg`（migration 至 0081）；接口：`apps/icap-api/src/**/*.controller.ts` |
 | 同批交付 | `docs/ICAP系统设计思维导图V2.1.pos`、`ICAP_DD_V2.1.xlsx`、`ICAP_UTM_V2.1.md`、`packages/db/migrations/0077_module_renumber_v2_1.sql` |
 | 取代/关联 | 取代 `docs/ICAP_SDD_V2.0.md`；关联 `docs/ICAP_PRD_V2.1.md`（需求）、`docs/ICAP_PDP_V1.1.md`（产品设计原则）；本文档是**实现态**的总体设计说明 |
 
@@ -44,7 +44,7 @@
 
 本文档给出 ICAP 平台的完整、详细、可验证的总体设计说明，覆盖：
 
-- **功能**：11 个一级模块、64 个二级页面、233 个三级功能点的逐一说明（全量清单见 §3.4）；
+- **功能**：11 个一级模块、65 个二级页面、232 个三级功能点的逐一说明（全量清单见 §3.4）；
 - **结构**：Monorepo 工程结构、四层运行结构、模块-服务-数据-接口的映射关系；
 - **流程**：询盘转化 8 级漏斗状态机、阶段跃迁凭证门、三道关、审批与会签、跨境摆渡、规则变更等关键流程；
 - **定义**：领域概念、状态取值、权限能力点、术语表；
@@ -64,7 +64,7 @@
 | --- | --- |
 | `docs/ICAP_PRD_V2.1.md` | 需求与业务口径来源（正文沿用 V1.4 旧编号，顶部附 V1.4→V2.1 对照表） |
 | `docs/ICAP_PDP_V1.1.md` | 产品设计原则与纪律（E/A/D 系列条款；正文沿用旧编号，顶部附对照表） |
-| `docs/ICAP系统设计思维导图V2.1.pos` | 与本文同批生成的功能结构图（11 模块 / 64 页 / 233 功能点） |
+| `docs/ICAP系统设计思维导图V2.1.pos` | 与本文同批生成的功能结构图（11 模块 / 65 页 / 232 功能点） |
 | `docs/对PRD_V1.5补充说明.docx`、`docs/工作台任务定义说明.md`、`docs/询盘转化主流程8漏斗.md`、`docs/新加坡采集审核与跨境摆渡详解_V1.0.md` | 专项补充说明 |
 | `docs/compliance/*` | 合规基线、出境字段清单、安全与隐私说明 |
 | `ICAP_DD_V2.1.xlsx` | 与本文同批导出的数据字典 |
@@ -188,28 +188,29 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 | M6 背调规则 | M6-03 | **M6-04** | 顺延 |
 | M6 分派规则 | M6-04 | **M6-05** | 顺延 |
 | M6 超时规则 | M6-05 | **M6-06** | 顺延 |
-| M6 工作日历 / 风控设置 / 境外审核规则 / 审批与委托规则 | M6-07 / 08 / 09 / 10 | **不变** | — |
+| M6 工作日历 / 风控设置 / 境外审核规则 / 审批会签规则 | M6-07 / 08 / 09 / 10 | **不变** | — |
 | 原「事件委托」页 | 曾在 M6-06 | **无号（菜单已摘除）** | 0071 并入 M6-10 台账；V2.1 不再复用该历史编号，文档与库注释统一写页面名 |
 
-其他变化：二级页面数以 menu.ts 为准 = **64**（V2.0 文档正文与思维导图标注的 60 / 98 是统计口径滞后值，未同步 0070~0076 新增的台账与会签人登记类页面）；三级功能点 98 → **233**（按页面区块逐块编号）。落库对齐见 `packages/db/migrations/0077_module_renumber_v2_1.sql`（重刷库注释 14 条、改写已灌数据编号文案 11 处、写 `icap_setting(key='module.numbering')` V2.1 快照）。
+其他变化：二级页面数以 menu.ts 为准 = **65**（V2.0 文档正文与思维导图标注的 60 / 98 是统计口径滞后值，未同步 0070~0076 新增的台账与会签人登记类页面；0080 起原 M9-11「会签人登记」整体迁入 M5-04「会签人管理」并新增 M1-04「会签人工作台」，M9 页数以摘除后计）；三级功能点 98 → **235**（按页面区块逐块编号；2026-12-25 M6-10 内置化后 235 → 233，随后取消原 M6-10-01「添加委托事项」并顺延原 M6-10-02 为 M6-10-01，现 232）。落库对齐见 `packages/db/migrations/0077_module_renumber_v2_1.sql`（重刷库注释 14 条、改写已灌数据编号文案 11 处、写 `icap_setting(key='module.numbering')` V2.1 快照）。
 
-### 3.4 三级功能点全清单（V2.1：64 页 / 233 项）
+### 3.4 三级功能点全清单（V2.1：65 页 / 232 项）
 
 以下清单由 `.selftest/apply_sdd_v2_1.mjs` 从 `nav/menu.ts` 直接导出，与页头「功能点编号条」、思维导图末级、数据字典「三级功能点」sheet 同源；标注**（规划中）**的是已占位未实现的功能点。
 
-> 统计：一级模块 11 / 二级页面 64 / 三级功能点 233。
+> 统计：一级模块 11 / 二级页面 65 / 三级功能点 232。
 
 #### M1 今日工作台
 
 - **M1-01 市场工作台**（9 项）：M1-01-01 顶部统计卡（今日待办计数） · M1-01-02 待处理队列（过滤 / 查重 / 分派） · M1-01-03 今日新增询盘线索（含手动刷新采集） · M1-01-04 下属提交待我处理 · M1-01-05 预警信息（即将超时 / 已超时） · M1-01-06 提交上级：一线→运营主管→市场部经理 · M1-01-07 智能预警建议（采纳 / 忽略留痕） · M1-01-08 数据/事件异常（手动重试 / 提交系统管理员） · M1-01-09 本线规则（当前生效，全量）
 - **M1-02 销售工作台**（10 项）：M1-02-01 顶部统计卡（今日待办计数） · M1-02-02 我的询盘队列（待处理 / 今日新增 / 公海可认领切换） · M1-02-03 待处理询盘：本人及下属跟进队列 · M1-02-04 公海询盘单（行内认领） · M1-02-05 下属提交待我处理与待审核队列 · M1-02-06 提交上级 / 背调·出站异常提交系统管理员 · M1-02-07 预警信息（首响 / 跟进 / 阶段停滞超时） · M1-02-08 智能预警建议（采纳 / 忽略留痕） · M1-02-09 数据/事件异常（手动重试 / 提交系统管理员） · M1-02-10 本线规则（当前生效，全量）
 - **M1-03 系统管理工作台**（7 项）：M1-03-01 顶部统计卡（系统运行计数） · M1-03-02 部门提交待处理（升级工单） · M1-03-03 预警信息（即将超时 / 已超时） · M1-03-04 智能预警建议（运营级待确认卡，采纳 / 忽略留痕） · M1-03-05 数据/事件异常（采集 / 出站失败、通道告警） · M1-03-06 规则提示（系统运行相关） · M1-03-07 跨境摆渡运维（死信与异常任务处置）
+- **M1-04 会签人工作台**（2 项）：M1-04-01 待会签列表（报价 / PI 会签节点 · 行内放行 / 否决） · M1-04-02 已会签列表（本人已处理记录 · 结论 / 时间 / 理由，只读）
 
 #### M2 市场询盘
 
 - **M2-01 有效询盘列表**（7 项）：M2-01-01 有效询盘列表（过三道关后 · 当前状态列） · M2-01-02 行内改判 / 询盘详情 / 事件时间轴 · M2-01-03 漏斗对账修复（投影 vs 事件回放） · M2-01-04 8 级漏斗跟踪与预警 · M2-01-05 分级人工复核闭环 · M2-01-06 联系方式验证状态 · M2-01-07 新客户画像与询盘结构化
 - **M2-02 采集台账**（3 项）：M2-02-01 手动新增询盘（过三道关） · M2-02-02 主动拉取渠道 · M2-02-03 采集台账列表（原始主要字段 + 三道关结果 · 行内改判 / 详情）
-- **M2-03 采集数据源**（3 项）：M2-03-01 手动全量拉取 · M2-03-02 手动选择渠道拉取 · M2-03-03 采集数据源列表（行内圆形启停 / 手动拉取 / 测试摆渡）
+- **M2-03 采集数据源**（3 项）：M2-03-01 手动全量拉取 · M2-03-02 手动选择渠道拉取 · M2-03-03 采集数据源列表（行内启停 / 手动拉取 / 测试摆渡）
 
 #### M3 销售转化
 
@@ -219,7 +220,7 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 - **M3-04 跟单**（10 项）：M3-04-01 首响（AI 草稿-审核发送） · M3-04-02 二次跟进（AI 草稿-审核发送） · M3-04-03 三次跟进（AI 草稿-审核发送） · M3-04-04 跟进标准流程引擎（72小时 / 1周 / 2周 / 1月）（规划中） · M3-04-05 通道合规与防封号（SPF/DKIM/DMARC） · M3-04-06 沟通质检（规划中） · M3-04-07 待跟进询盘列表（可否主动触达列 · 行级判定与原因） · M3-04-08 待审定草稿（主管审定与授权发送 · 发件账号核对） · M3-04-09 自动回执 / 通道许可 / 发件白名单例外 · M3-04-10 触达门自动回显与发送前服务端硬拦
 - **M3-05 报价**（7 项）：M3-05-01 待报价询盘列表（待出单 / 待会签 · 新建 / 修改 / 取消 / 会签决定） · M3-05-02 已报价询盘列表（报价单 / 重新报价 / 会签决定） · M3-05-03 报价单查询与操作（提交 / 批准 / 驳回 / 另起新版本 / 成本链脱敏） · M3-05-04 结构化报价单（要素校验 / 版本链 / 核价脱敏） · M3-05-05 成本构成与税则校验（一期成本链） · M3-05-06 审批流（折扣 / 金额 / 付款风险三维门禁） · M3-05-07 会签节点（财务必签 · 非标加签产品）
 - **M3-06 寄样**（4 项）：M3-06-01 样品登记（寄样说明 + 寄样凭证上传） · M3-06-02 寄样记录列表（按登记时间倒序 · 查看凭证） · M3-06-03 样品费用政策矩阵（规划中） · M3-06-04 样品物流跟踪（规划中）
-- **M3-07 赢单**（5 项）：M3-07-01 可赢单询盘列表（PI修改 / 确认赢单 / 标记丢单 / 推进回退 / 事件时间轴） · M3-07-02 赢单门禁（凭证齐备 · 严格上级确认） · M3-07-03 丢单（原因码 · 主管复核 · 可唤醒） · M3-07-04 PI 制作与会签（Agent 初稿 · 归属人提交 · M6-10 PI会签） · M3-07-05 赢单率 / 停滞预警（规划中）
+- **M3-07 赢单**（5 项）：M3-07-01 可赢单询盘列表（PI修改 / 确认赢单 / 标记丢单 / 推进回退 / 事件时间轴） · M3-07-02 赢单门禁（凭证齐备 · 严格上级确认） · M3-07-03 丢单（原因码 · 主管复核 · 可唤醒） · M3-07-04 PI 制作与会签（Agent 初稿 · 归属人提交 · 财务/法务/产品/总经理四方会签） · M3-07-05 赢单率 / 停滞预警（规划中）
 
 #### M4 经营看板
 
@@ -236,6 +237,7 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 - **M5-01 市场部人员**（2 项）：M5-01-01 市场部花名册（person 主数据 · 行内添加到系统） · M5-01-02 市场部人员列表（角色 / 在线状态 / 修改 / 启停 / 删除）
 - **M5-02 销售部人员**（2 项）：M5-02-01 销售部花名册（person 主数据 · 行内添加到系统） · M5-02-02 销售部人员列表（角色 / 在线状态 / 分派画像 / 修改 / 启停 / 删除）
 - **M5-03 客户信息**（4 项）：M5-03-01 新增客户 · M5-03-02 批量导入客户（Excel/CSV/vCard 过查重 + 错误报告） · M5-03-03 客户主数据列表（修改 / 拉黑 / 合并 / 删除 / 360° 数据） · M5-03-04 客户入册闸门（背调通过才进台账）
+- **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-10 人员指定候选）
 
 #### M6 规则设置
 
@@ -248,7 +250,7 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 - **M6-07 工作日历**（3 项）：M6-07-01 每周工作日与上下班时间设置 · M6-07-02 日历日维护（节假日 / 调休 / 单日时段） · M6-07-03 工作日历列表（具体日期优先于每周规则 · 行内删除）
 - **M6-08 风控设置**（3 项）：M6-08-01 风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单） · M6-08-02 阈值变更审批（修改 / 审批通过 / 驳回，不得自审） · M6-08-03 动作授权试算（行内）
 - **M6-09 境外审核规则**（3 项）：M6-09-01 提交规则变更申请 · M6-09-02 境外 Agent 审核规则（当前生效，只读） · M6-09-03 规则变更申请列表（审核 / 会签）
-- **M6-10 审批与委托规则**（4 项）：M6-10-01 添加审批事项 · M6-10-02 添加会签（候选来自 M9-11 会签人登记） · M6-10-03 添加委托事项 · M6-10-04 审批与委托事项列表（按 审批 → 会签 → 委托 排列 · 行内详情 / 修改）
+- **M6-10 审批会签规则**（1 项）：M6-10-01 审批与会签事项列表（按 S1-S8 分组展开 · 行内启停 / 详情 / 人员指定 / 委托取消）
 
 #### M7 知识库
 
@@ -282,7 +284,6 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 - **M9-08 角色化跳转首页**（1 项）：M9-08-01 登录成功按角色跳转对应首页（可逐角色配置）
 - **M9-09 登录防护与会话**（4 项）：M9-09-01 在线判定窗口设置 · M9-09-02 会话心跳（刷新在线状态） · M9-09-03 下发验证码（二期）（规划中） · M9-09-04 校验验证码（二期）（规划中）
 - **M9-10 模型选择配置**（3 项）：M9-10-01 业务 Agent → 大模型选择列表（12 类） · M9-10-02 模型参数配置（提供商 / 模型名 / 采样参数 / 降级备选 / 启停） · M9-10-03 API Key 掩码维护（留空即不改，未配置回落全局 LLM 配置）
-- **M9-11 会签人登记**（2 项）：M9-11-01 新增会签人（从 person 表选择） · M9-11-02 会签人登记列表（修改 / 删除 · 同步显示台账授权）
 
 #### M10 账户与安全
 
@@ -312,12 +313,12 @@ V2.0 的二级号已基本按导航顺序，但仍有两处不合口径：① M6
 icap/
 ├── apps/
 │   ├── web/            @icap/web        React 18 + Vite 5 + antd 5 + @tanstack/react-query 前端 SPA
-│   ├── icap-api/       @icap/api        NestJS 10 REST API（38 控制器 / 249 路由）
+│   ├── icap-api/       @icap/api        NestJS 10 REST API（39 控制器 / 257 路由）
 │   ├── agent-core/     @icap/agent-core Agent 运行时：意图→规划→授权→工具→产出 + 护栏 + 审计
 │   └── crawler-worker/ @icap/crawler-worker 渠道采集适配器（IMAP / LinkedIn / Facebook / Instagram / WhatsApp / 官网表单 / 名片）
 ├── packages/
 │   ├── domain/         @icap/domain     业务纯逻辑（19 个领域目录，无 IO、可 100% 单测）
-│   ├── db/             @icap/db         手写 pg 迁移（0001..0077 共 83 条）+ 三套账号连接池 + 迁移执行器
+│   ├── db/             @icap/db         手写 pg 迁移（0001..0081 共 87 条）+ 三套账号连接池 + 迁移执行器
 │   └── contracts/      @icap/contracts  跨包类型契约
 ├── infra/              Dockerfile.{web,api,agent} / docker-compose.yml / nginx.conf / deploy.sh / rollback.sh
 ├── docs/               PRD / PDP / SDD / 合规 / 思维导图
@@ -367,7 +368,7 @@ HTTP 请求主链路：
 | 后端 | NestJS 10.4（common/core/platform-express）、zod 3.23、reflect-metadata、rxjs 7.8 | 见 `apps/icap-api/package.json` |
 | 安全原语 | @node-rs/argon2 2.0（口令哈希）、bcryptjs 2.4（兼容位） | argon2 为实际使用 |
 | 邮件采集 | imapflow 2.12、mailparser 3.15 | 用于邮箱渠道拉取与解析 |
-| 数据库 | PostgreSQL 16 + pgvector（RDS），驱动 node-postgres | 57 表 / 939 列 / 38 外键 / 143 CHECK / 191 索引 / 45 触发器 |
+| 数据库 | PostgreSQL 16 + pgvector（RDS），驱动 node-postgres | 57 表 / 944 列 / 38 外键 / 146 CHECK / 194 索引 / 45 触发器 |
 | 缓存与队列 | Redis 7（appendonly）+ BullMQ | 会话、限流、幂等、异步任务 |
 | 对象存储 | 阿里云 OSS（广州 + 新加坡，CRR 跨区域复制） | 附件、快照、摆渡载荷 |
 | 质量 | ESLint 9 + typescript-eslint 8、Prettier 3.3、Vitest 2.1 | 含自定义规则 `icap/no-raw-time-constants` |
@@ -397,7 +398,7 @@ HTTP 请求主链路：
 
 ### 5.1 M1 今日工作台
 
-**定位**：一线人员的唯一日常入口。三块工作台按身份分流，看待办、处理待办、异常升级；经理/主管在各自部门工作台内看下属升级与"待我处理"事项。
+**定位**：一线人员的唯一日常入口。三块工作台按身份分流，看待办、处理待办、异常升级；经理/主管在各自部门工作台内看下属升级与“待我处理”事项；M1-04 为会签人（signer）专属工作台，登录即落本页。
 
 **页面**：
 
@@ -406,18 +407,20 @@ HTTP 请求主链路：
 | M1-01 | `/app/M1/today-marketing` | 市场工作台 | 工作台页 | 市场部门线 |
 | M1-02 | `/app/M1/today-sales` | 销售工作台 | 工作台页 | 销售部门线 |
 | M1-03 | `/app/M1/today-admin` | 系统管理工作台 | 工作台页 | `system_admin`（`sysOnly`） |
+| M1-04 | `/app/M1/signer-workbench` | 会签人工作台 | 工作台页 | `signer`（owner / gm 全开旁路可见） |
 
 **三级功能点**（V2.1 按页面区块顺序，完整标题见 §3.4）：
 
 - **M1-01 市场工作台**（9 项）：M1-01-01 ~ M1-01-09 —— 顶部统计卡、待处理队列（过滤 / 查重 / 分派）、今日新增询盘线索（含手动刷新采集）、下属提交待我处理、预警信息（即将超时 / 已超时）、提交上级（一线→运营主管→市场部经理）、智能预警建议、数据/事件异常（手动重试 / 提交系统管理员）、本线规则
 - **M1-02 销售工作台**（10 项）：M1-02-01 ~ M1-02-10 —— 顶部统计卡、我的询盘队列（待处理 / 今日新增 / 公海可认领）、待处理询盘（本人及下属）、公海询盘单（行内认领）、下属提交与待审核队列、提交上级 / 背调·出站异常提交系统管理员、预警信息（首响 / 跟进 / 阶段停滞超时）、智能预警建议、数据/事件异常、本线规则
 - **M1-03 系统管理工作台**（7 项）：M1-03-01 ~ M1-03-07 —— 顶部统计卡（系统运行计数）、部门提交待处理（升级工单）、预警信息、智能预警建议（运营级）、数据/事件异常（采集 / 出站失败、通道告警）、规则提示、跨境摆渡运维（死信与异常任务处置）
+- **M1-04 会签人工作台**（2 项）：M1-04-01 ~ M1-04-02 —— 待会签列表（报价 `a-` / PI `p-` 两类会签节点聚合，行内直接放行 / 否决，否决理由必填，后端按被指人硬校验）、已会签列表（本人已处理记录，结论 / 时间 / 理由，只读留痕）
 
 **实现落点**：
 
-- 接口：`GET /workbench/today`（聚合当日待办）、`GET /workbench/stream`（SSE 增量）、`POST /workbench/escalate`（升级）、`POST /workbench/collect`（手动拉取）、`POST /workbench/retry/:refId`、`POST /workbench/source/:id/health`
+- 接口：`GET /workbench/today`（聚合当日待办）、`GET /workbench/stream`（SSE 增量）、`POST /workbench/escalate`（升级）、`POST /workbench/collect`（手动拉取）、`POST /workbench/retry/:refId`、`POST /workbench/source/:id/health`；`GET /countersign/my`（本人待会签 / 已会签聚合）、`POST /countersign/decide`（放行 / 否决，按 node_key 前缀路由到报价 / PI 链路）
 - 表：`review_queue`（统一人工处理队列，三视角共用）、`workbench_task_config`（待办种类）、`inquiry`、`funnel_event`、`escalation` 语义由 `review_queue` 承担、`agent_audit_event`
-- 能力点：`workbench:view`（scope 含 self/team/department/company）、`escalation:create`、`inquiry:ingest`、`collection:retry`、`source:health`
+- 能力点：`workbench:view`（scope 含 self/team/department/company）、`escalation:create`、`inquiry:ingest`、`collection:retry`、`source:health`；M1-04 另用 `countersign:decide`（逐单仅限被指本人，服务层按 `assignee_user_id` 硬校验）
 - **待办种类不写死在前端**：由 M9-04 `workbench_task_config` 在线维护（`task_code` / `task_name` / `category` / `source_kind` / `handler_roles` / `target_route` / `action_key` / `enabled`），前端 `workbench/queueTargets.ts` 据 `target_route` 生成跳转；当前 8 条启用 + 1 条停用。
 - 超时预警数据来自 §6.4 的阶段超时扫描；「M1-03 系统管理工作台」的系统异常项来自 `ferry_task` 死信（DLQ）、`feishu_event` 失败、`collection_source` 健康态。
 
@@ -435,7 +438,7 @@ HTTP 请求主链路：
 
 - **M2-01 有效询盘列表**（7 项）：M2-01-01 ~ M2-01-07 —— 有效询盘列表（过三道关后 · 当前状态列）、行内改判 / 询盘详情 / 事件时间轴、漏斗对账修复、8 级漏斗跟踪与预警、分级人工复核闭环、联系方式验证状态、新客户画像与询盘结构化
 - **M2-02 采集台账**（3 项）：M2-02-01 ~ M2-02-03 —— 手动新增询盘（过三道关）、主动拉取渠道、采集台账列表（原始主要字段 + 三道关结果 · 行内改判 / 详情）
-- **M2-03 采集数据源**（3 项）：M2-03-01 ~ M2-03-03 —— 手动全量拉取、手动选择渠道拉取、采集数据源列表（行内圆形启停 / 手动拉取 / 测试摆渡）
+- **M2-03 采集数据源**（3 项）：M2-03-01 ~ M2-03-03 —— 手动全量拉取、手动选择渠道拉取、采集数据源列表（行内启停 / 手动拉取 / 测试摆渡）
 
 > 全渠道自动采集由 `IngestScheduler` / `FerryScheduler` 后台执行，落在 M2-03 数据源开关与节奏配置上，不单列功能点。
 
@@ -468,7 +471,7 @@ HTTP 请求主链路：
 - **M3-04 跟单**（10 项）：M3-04-01 ~ M3-04-10 —— 首响 / 二次跟进 / 三次跟进（AI 草稿-审核-发送）、跟进标准流程引擎（规划中）、通道合规与防封号、沟通质检（规划中）、待跟进询盘列表、待审定草稿、自动回执 / 通道许可 / 发件白名单例外、触达门自动回显与发送前服务端硬拦
 - **M3-05 报价**（7 项）：M3-05-01 ~ M3-05-07 —— 待报价询盘列表、已报价询盘列表、报价单查询与操作、结构化报价单（要素校验 / 版本链 / 核价脱敏）、成本构成与税则校验、审批流（折扣 / 金额 / 付款风险三维门禁）、会签节点（财务必签 · 非标加签产品）
 - **M3-06 寄样**（4 项）：M3-06-01 ~ M3-06-04 —— 样品登记、寄样记录列表、样品费用政策矩阵（规划中）、样品物流跟踪（规划中）
-- **M3-07 赢单**（5 项）：M3-07-01 ~ M3-07-05 —— 可赢单询盘列表、赢单门禁、丢单（原因码 · 主管复核 · 可唤醒）、PI 制作与会签、赢单率 / 停滞预警（规划中）
+- **M3-07 赢单**（5 项）：M3-07-01 ~ M3-07-05 —— 可赢单询盘列表、赢单门禁、丢单（原因码 · 主管复核 · 可唤醒）、PI 制作与会签（财务/法务/产品/总经理四方并行）、赢单率 / 停滞预警（规划中）
 
 **实现落点**：
 
@@ -510,29 +513,31 @@ HTTP 请求主链路：
 
 ### 5.5 M5 信息管理
 
-**定位**：人员主数据与客户主数据管理（含客户 360° 行内视图）。
+**定位**：人员主数据与客户主数据管理（含客户 360° 行内视图）；M5-04 承接原 M9-11「会签人登记」，为会签人唯一管理入口。
 
 | 编号 | 路由 | 页面 | 形态 |
 | --- | --- | --- | --- |
 | M5-01 | `/app/M5/marketing-staff` | 市场部人员 | 规格页 |
 | M5-02 | `/app/M5/sales-staff` | 销售部人员 | 规格页 |
 | M5-03 | `/app/M5/customers` | 客户信息 | 规格页（含 360°/时间线） |
+| M5-04 | `/app/M5/signers` | 其他管理人员 | 规格页（`sysOnly`，写需 `setting:edit`） |
 
 **三级功能点**（V2.1，完整标题见 §3.4）：
 
 - **M5-01 市场部人员**（2 项）：M5-01-01 市场部花名册（person 主数据 · 行内添加到系统） · M5-01-02 市场部人员列表（角色 / 在线状态 / 修改 / 启停 / 删除）
 - **M5-02 销售部人员**（2 项）：M5-02-01 销售部花名册（person 主数据 · 行内添加到系统） · M5-02-02 销售部人员列表（角色 / 在线状态 / 分派画像 / 修改 / 启停 / 删除）
 - **M5-03 客户信息**（4 项）：M5-03-01 新增客户 · M5-03-02 批量导入客户（Excel/CSV/vCard 过查重 + 错误报告） · M5-03-03 客户主数据列表（修改 / 拉黑 / 合并 / 删除 / 360° 数据） · M5-03-04 客户入册闸门（背调通过才进台账）
+- **M5-04 其他管理人员**（2 项）：M5-04-01 添加管理层人员（先选部门再选人员，登记即开通账号） · M5-04-02 管理人员列表（启停 / 修改 / 删除 · 供 M6-10 人员指定候选）
 
 > 拉黑入口细节：M5-03-03 列表行内**一颗「拉黑/解除」按钮**——文字与配色不随状态变，只按当前状态弹不同表单（未拉黑/已解除弹「拉黑原因」写 `PATCH /customer/:id/blacklist`，已拉黑弹「解除原因」写 `/customer/:id/unblacklist`）；「黑名单」列只标已拉黑/已解除，从未拉黑显示空值破折号，可按状态筛选。
 > 入册闸门（迁移 0068，即 M5-03-04）：台账只收「背调通过」的客户——`diligence.review` 改判为「通过 / 红线人工放行」时自动入册（`admitted_source=diligence`），人工新增/批量导入落库即入册（`manual`/`import`）；询盘过三道关只建「查重锚点」（已识别但未入册），列表默认不列，需将「入册状态」筛选为「待背调确认」才可见。
 
 **实现落点**：
 
-- 接口：`GET /identity/users|persons`、`POST /identity/persons/:personId/enroll`、`POST /identity/users`、`PATCH /identity/users/:id`、`DELETE /identity/users/:id`、`PATCH /identity/users/:id/status`、`GET /identity/users/:id/stats`；`POST /customer/import|create`、`GET /customer/list|:id/detail|:id/timeline`、`PATCH /customer/:id`、`PATCH /customer/:id/blacklist|:id/unblacklist`、`DELETE /customer/:id`、`POST /customer/merge`
+- 接口：`GET /identity/users|persons`、`POST /identity/persons/:personId/enroll`、`POST /identity/users`、`PATCH /identity/users/:id`、`DELETE /identity/users/:id`、`PATCH /identity/users/:id/status`、`GET /identity/users/:id/stats`；`POST /customer/import|create`、`GET /customer/list|:id/detail|:id/timeline`、`PATCH /customer/:id`、`PATCH /customer/:id/blacklist|:id/unblacklist`、`DELETE /customer/:id`、`POST /customer/merge`；M5-04 会签人：`GET /system/signers`（含 `/options|/person-options|/item-options|/candidates|/user-options`）、`POST/PATCH/DELETE /system/signers(/:id)` [setting:edit]
 - 表：`icap_user`、`icap_user_role`、`icap_user_closure`、`person`、`department`、`customer`、`contact`、`ownership`、`inquiry`
-- 能力点：`identity:user:view/manage`、`identity:stats:view`、`customer:view/import/merge/blacklist`、`data:import`
-- 关键纪律：`person` / `department` 是**人事行政只读源**（应用账号仅 SELECT），ICAP 自建 `icap_user` 作为认证、状态与汇报层级的唯一落点，经 `person_id` 只读引用 `person`；受托确认人自 0063 起不在身份页维护，改由 M6-10「审批与委托规则」台账的 won.confirm 委托行登记联动写回 `icap_user.delegated_confirmer_id`（该列退役为派生快照）；客户归属的**权威源在 `ownership`**，`customer.owner_ref` 与 `inquiry.owner_person_id` 均为只读投影；客户合并用指针不物理删除；客户黑名单（自 0065）为**客户级硬口径**：`blacklist_state` ∈ `blacklisted|released`（NULL=从未拉黑），拉黑与解除都必须填原因并写 `agent_audit_event`（`tool_id='customer:blacklist'`），已拉黑客户的新询盘一律在①过滤关拦为废单（见 M6-01-03），但只拦新件——存量询盘、归属、报价与跟进一律不回改。
+- 能力点：`identity:user:view/manage`、`identity:stats:view`、`customer:view/import/merge/blacklist`、`data:import`；M5-04 写操作复用 `setting:edit`（仅 system_admin）
+- 关键纪律：`person` / `department` 是**人事行政只读源**（应用账号仅 SELECT），ICAP 自建 `icap_user` 作为认证、状态与汇报层级的唯一落点，经 `person_id` 只读引用 `person`；受托确认人自 0063 起不在身份页维护，改由 M6-10「审批会签规则」台账的 won.confirm 委托行登记联动写回 `icap_user.delegated_confirmer_id`（该列退役为派生快照）；客户归属的**权威源在 `ownership`**，`customer.owner_ref` 与 `inquiry.owner_person_id` 均为只读投影；客户合并用指针不物理删除；客户黑名单（自 0065）为**客户级硬口径**：`blacklist_state` ∈ `blacklisted|released`（NULL=从未拉黑），拉黑与解除都必须填原因并写 `agent_audit_event`（`tool_id='customer:blacklist'`），已拉黑客户的新询盘一律在①过滤关拦为废单（见 M6-01-03），但只拦新件——存量询盘、归属、报价与跟进一律不回改。
 
 ### 5.6 M6 规则设置
 
@@ -549,7 +554,7 @@ HTTP 请求主链路：
 | M6-07 | `/app/M6/calendar` | 工作日历 | 规格页 |
 | M6-08 | `/app/M6/risk` | 风控设置 | 规格页（含 `RiskGateItemModal`） |
 | M6-09 | `/app/M6/agent-rule` | 境外审核规则 | 规格页 |
-| M6-10 | `/app/M6/approval-delegation` | 审批与委托规则 | 规格页（添加审批/委托事项弹窗 + 三段台账列表，行内详情/修改） |
+| M6-10 | `/app/M6/approval-delegation` | 审批会签规则 | 专用面板（`render='approval-items'`，阶段分组展开子表单 + 行内无框文字「启/停」直执切换启停、详情/人员指定 + 行内「委托/取消」弹窗，无下方委托清单） |
 
 **功能点**（V2.1 起按页面内容区自上而下的区块排布逐块编号，编号条与规则页 RuleKit 小节卡头同源，全量清单见 §3.4）：
 
@@ -557,16 +562,16 @@ HTTP 请求主链路：
 - **M6-02 查重归一规则**：M6-02-01 比对时间窗、M6-02-02 合并判定阈值、M6-02-03 强键权重、M6-02-04 同单判定（四节均可配置，`GET/PATCH /rules/dedup`，保存即生效并留审计）；M6-02-05 判定纪律（只读）。
 - **M6-03 线索等级规则**：M6-03-01 五维打分权重、M6-03-02 ABCD 等级标准（可配置，存 `icap_setting(key='lead.level.rule')`，保存即生效并被分级链实时读取）；M6-03-03 判定纪律（只读）。
 - **M6-04 背调规则**：M6-04-01 通过与不通过判定规则（绿/黄/红灯色阈值可配置，`compliance_rule(code='diligence_verdict')`）；M6-04-02 判定纪律（只读）。原「分渠道背调方案」已下线，改在 M3-03 发起背调表单逐单选择 plan / dataSources / redlineList。
-- **M6-05 分派规则**：M6-05-01 认领上限与回收提醒、M6-05-02 公海保护期（可配置）；M6-05-03 定向规则（按地域/产品线/语种/渠道命中，可固定目标人、限定小组、设**资深组别门槛** `assign_rule.min_seniority` 1~5，NULL=不限；仅销售部经理及其上级（总经理/老板/系统管理员）可在线维护，市场部经理只读）；M6-05-04 判定纪律（只读）。
+- **M6-05 分派规则**：M6-05-01 认领上限与回收提醒、M6-05-02 公海保护期（可配置）；M6-05-03 定向规则（按地域/产品线/语种/渠道命中，固定目标人先选部门再选人员、限定小组、设**资深组别门槛** `assign_rule.min_seniority` 1~5，NULL=不限；仅销售部经理及其上级（总经理/老板/系统管理员）可在线维护，市场部经理只读）；M6-05-04 判定纪律（只读）。
 - **M6-06 超时规则**：M6-06-01 SLA 截止试算（按工作日历口径）；M6-06-02 漏斗阶段与跟进环节超时阈值（行内修改，9 档）；M6-06-03 工作日历（SLA 唯一计时基准，只读引用 M6-07）。
 - **M6-07 工作日历**：M6-07-01 每周工作日与上下班时间设置；M6-07-02 日历日维护（节假日 / 调休 / 单日时段）；M6-07-03 工作日历列表（具体日期优先于每周规则，行内删除）。
 - **M6-08 风控设置**：M6-08-01 风控闸门阈值列表（折扣 / 大额 / 付款风险 + 红线清单）；M6-08-02 阈值变更审批（修改 / 审批通过 / 驳回，不得自审）；M6-08-03 动作授权试算（行内）。
 - **M6-09 境外审核规则**：M6-09-01 提交规则变更申请；M6-09-02 境外 Agent 审核规则（当前生效，只读）；M6-09-03 规则变更申请列表（审核 / 会签）。
-- **M6-10 审批与委托规则**：M6-10-01 添加审批事项、M6-10-02 添加会签（会签人候选来自 M9-11 会签人登记）、M6-10-03 添加委托事项、M6-10-04 事项台账列表（按 审批 → 会签 → 委托 排列，行内详情 / 修改）。本页是唯一执行规则定义入口（0072）：内置 15 项审批/会签行各持结构化 `{when,then}` 定义（`then` 取自固定动作枚举），手工新建必须绑定尚未占用的执行点（纯说明行已退役）；所有事项均可委托、事项不写死，未设委托的行委托状态显示「—」；全员可见，部门经理及以上可添加/修改。
+- **M6-10 审批会签规则**：M6-10-01 审批与会签事项列表（按 S1-S8 分组展开 · 行内启停 / 详情 / 人员指定 / 委托取消）（专用面板 `ApprovalItemsPanel` 按 S1-S8 阶段 + 丢单/跨阶段治理分组展开子表单，「委托」列展示生效受托人姓名（多个顿号连接，无则显示「—」），行内操作＝启/停 / 详情 / 人员指定 / 委托/取消，详情内可修改执行规则；下方不再单列委托代行清单，已撤销记录留库并在行内「详情」的该事项委托记录中可溯）。委托入口收口在行内「委托/取消」（顶部不再设「添加委托事项」，原独立登记功能点取消）：无生效委托时点击沿用原委托单弹框表单（锁定当前行事项，委托人/受托人先选部门再选人员，有效期至 + 委托原因必填，备注选填，提交登记即生效）；有生效委托时点击，同一委托弹框表单可修改已有委托（委托人/受托人/有效期/原因/备注均可改）并可取消已有委托（多条生效委托可切换逐条处理，取消后记录保留为已撤销，也可继续新增一条）。事项全部系统内置（0083 起内置审批/会签共 22 项：原「PI会签」与「销售合同与框架协议会签」合并为「PI/合同会签」，不再提供添加审批/会签入口），各持结构化 `{when,then}` 定义；审批人行内「人员指定」写 `approver_person_ids`（仅台账），会签人写 `signer_person_ids`，候选均来自 M5-04「其他管理人员」已启用人员，先选部门再选人员（切部门保留已选，可跨部门多选）；所有事项均可委托；全员可见，部门经理及以上可修改。
 
 **实现落点**：
 
-- 接口：`GET/PATCH /rules/assign`、`PATCH /rules/assign/directed`（定向规则整份保存，`rule:edit` + 销售部经理及上级）、`/rules/dedup`、`/rules/lead-level`（GET 回显 / PATCH 保存，M6-03 线索等级规则，`rule:view`/`rule:edit`）、`GET /rules/stage-timeout`、`PATCH /rules/stage-timeout/:stage`；`GET/POST /compliance/rules/*`（collection、diligence、diligence-verdict、sg-agent-review 及 propose）、`GET/POST /compliance/rule-changes(/:id/review|/:id/countersign)`；`GET /delegations`（原「事件委托」页已退役并入 M6-10，旧表归档只读，写端点已下线）；`GET /approval`、`GET /approval/options`、`GET /approval/enforcer-candidates`、`GET /approval/:id`（M6-10，登录态即可读、不挂能力点——全员可见；enforcer-candidates 列出全部已接线执行点（带中文名 + `kind`，已被内置行占用者标注「已内置」）供新建下拉绑定；前端按「事项类型」kind 联动过滤（审批 10 / 会签 5 分开列，不同时展示）），`POST /approval`、`PATCH /approval/:id`（M6-10，`rule:edit`——部门经理及以上可改；非委托新建必须带 `enforcerKey`（未绑 400、已占用 409、与所选事项类型 kind 不一致 400），内置行 `rulesJson` 经 `normalizeEnforcerDefinition` 校验并落为结构化 `{when,then}`（旧扁平形状向后兼容），写留 `agent_audit_event`）；`GET/POST/DELETE /calendar*`、`GET/PATCH /calendar/week-rule`；`GET/POST /guardrail/risk-gate*`、`/guardrail/risk-gate/change/:id/approve|reject`
+- 接口：`GET/PATCH /rules/assign`、`PATCH /rules/assign/directed`（定向规则整份保存，`rule:edit` + 销售部经理及上级）、`/rules/dedup`、`/rules/lead-level`（GET 回显 / PATCH 保存，M6-03 线索等级规则，`rule:view`/`rule:edit`）、`GET /rules/stage-timeout`、`PATCH /rules/stage-timeout/:stage`；`GET/POST /compliance/rules/*`（collection、diligence、diligence-verdict、sg-agent-review 及 propose）、`GET/POST /compliance/rule-changes(/:id/review|/:id/countersign)`；`GET /delegations`（原「事件委托」页已退役并入 M6-10，旧表归档只读，写端点已下线）；`GET /approval`、`GET /approval/options`、`GET /approval/enforcer-candidates`、`GET /approval/:id`（M6-10，登录态即可读、不挂能力点——全员可见；enforcer-candidates 列出全部已接线执行点（带中文名 + `kind`，已被内置行占用者标注「已内置」）供执行点目录查询；0082 起前端不再提供按执行点新建审批/会签），`POST /approval`（`rule:edit`，仅允许新增委托行 `kind=delegation`，非委托一律 400 系统内置），`PATCH /approval/:id`（`rule:edit`，支持 `approverPersonIds`（仅审批行）/`signerPersonIds`（仅会签行）人员指定及内置行 `rulesJson` 修改，内置行 `rulesJson` 经 `normalizeEnforcerDefinition` 校验并落为结构化 `{when,then}`（旧扁平形状向后兼容），写留 `agent_audit_event`）；`GET/POST/DELETE /calendar*`、`GET/PATCH /calendar/week-rule`；`GET/POST /guardrail/risk-gate*`、`/guardrail/risk-gate/change/:id/approve|reject`
 - 表：`compliance_rule`（M6-01/04 载体，jsonb + active + 版本）、`assign_rule`、`assign_profile`、`risk_gate_config`、`rule_change_request`、`event_delegation`（原「事件委托」页载体，0071 起存量已并入 `approval_item` 台账委托行、退役归档只读；旧表 `send_exception` 同样退役）、`approval_item`（M6-10 载体，0070：单表三段式台账 审批/会签/委托，内置 15 行种子，委托行锚定事项自动命名；0071：新增 `enforcer_key`/`rules`/`mandatory`/`ref_type`/`ref_id` 列，成为审批规则与委托事项的唯一定义入口，执行链实时读取；0072：将 15 内置行 `rules` 重构为结构化 `{when,then}` 并回填，新增 `chk_ai_rules_shape`（rules 必为对象且 when 对象/then ∈ 9 动作枚举）与 `chk_ai_bind_enforcer`（非委托行必须带 enforcer_key，纯说明行退役）两条 CHECK，成为唯一执行规则定义入口）、`work_calendar`、`agent_policy`
 - 能力点：`rule:view/edit/approve`、`delegation:view/manage`、`calendar:view/edit`、`risk_gate:view/edit`、`agent_policy:edit`、`channel:edit`、`setting:edit`
 - 规则治理总则（四条）：**规则即 prompt**（同一份配置既驱动 AI 判定也驱动人工口径）、**版本化**（修订生成新版本，不覆盖已生效版本）、**可试算**（新规则先在测试集上跑一遍看命中）、**留痕可回放**（每次变更走 `rule_change_request`：申请人 → 审核（不得自审）→ 会签（不得与审核同人）→ 生效写回 `compliance_rule`）。
@@ -626,7 +631,6 @@ HTTP 请求主链路：
 | M9-08 | `/app/M9/home-jump` | 角色化跳转首页 | M9-08-01 登录成功按角色跳转对应首页（可逐角色配置） |
 | M9-09 | `/app/M9/session` | 登录防护与会话 | M9-09-01 ~ M9-09-04（在线判定窗口 / 会话心跳 / 下发验证码 / 校验验证码，后两项二期） |
 | M9-10 | `/app/M9/model-selection` | 模型选择配置 | M9-10-01 ~ M9-10-03（Agent→模型选择列表 / 参数配置 / API Key 掩码维护） |
-| M9-11 | `/app/M9/signers` | 会签人登记 | M9-11-01 ~ M9-11-02（从 person 表新增会签人 / 登记列表与台账授权同步） |
 
 **实现落点**：
 
@@ -766,7 +770,7 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
    → rejected → revise（修订版本，保留审批链）
 ```
 
-审批 SLA 按工作日历推算；核价信息对外脱敏；成本构成取报价时快照并带时间戳（M8-10 毛利反推必须标注快照时刻）；M8-03 只做版本对比不改单据。两个审批节点对应 M1 两类待办：`quot_approval`（上级审批）与 `quot_countersign`（会签）。会签节点创建后经 `FeishuService.notifyUser` 向被指定账号推送会签提醒（尽力投递，未绑定/失败降级为仅系统内待办，不阻断审批）。缺指定账号时按 `sales_manager → gm → owner` 升级链派单并留 `escalated` 告警。`legal`/`tech` 会签已彻底取消，新模型仅保留 finance（必签）+ product（非标加签）两类。会签人指定在 M9-11 系统设置维护（复用 `setting:edit`，仅 system_admin）。
+审批 SLA 按工作日历推算；核价信息对外脱敏；成本构成取报价时快照并带时间戳（M8-10 毛利反推必须标注快照时刻）；M8-03 只做版本对比不改单据。两个审批节点对应 M1 两类待办：`quot_approval`（上级审批）与 `quot_countersign`（会签）。会签节点创建后经 `FeishuService.notifyUser` 向被指定账号推送会签提醒，文案统一为「请登录系统至『会签工作台』处理」（尽力投递，未绑定/失败降级为仅系统内待办，不阻断审批；不再要求飞书回复代录）。缺指定账号时按 `sales_manager → gm → owner` 升级链派单并留 `escalated` 告警。`legal`/`tech` 会签已彻底取消，新模型仅保留 finance（必签）+ product（非标加签）两类。会签人登记与维护在 M5-04 其他管理人员（管理层人员池）（复用 `setting:edit`，仅 system_admin；登记启用即自动开通 signer 系统账号，会签人在 M1-04 工作台直接放行 / 否决，无代录环节）。
 
 ### 6.7 赢单与丢单（M3-07）
 
@@ -821,24 +825,24 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 
 ## 7. 数据架构设计
 
-### 7.1 体量与口径（实库导出，migration 0077 后）
+### 7.1 体量与口径（实库导出，migration 0083 后）
 
 | 指标 | 值 | 说明 |
 | --- | --- | --- |
 | 业务表 | **57** | `public` schema，全部带 `org_id` 隔离键（仅人事只读表 `person`/`department` 与元表例外） |
-| 列 | **939** | 其中 **835** 列带中文注释（覆盖率约 89%） |
+| 列 | **944** | 其中 **840** 列带中文注释（覆盖率约 89%） |
 | 主键 | 57 | 每表一主键 |
 | 唯一约束 | 12 | 不含主键索引 |
 | 外键 | 38 | 仅用于强一致性关系；弱引用（如投影列）故意不加 |
-| CHECK 约束 | **143** | **取值域的唯一表达形式**（系统不使用 PG enum/domain） |
-| 索引 | 191 | 含主键/唯一/查询索引（btree/gin/hnsw） |
+| CHECK 约束 | **146** | **取值域的唯一表达形式**（系统不使用 PG enum/domain） |
+| 索引 | 194 | 含主键/唯一/查询索引（btree/gin/hnsw） |
 | 触发器 | 45 | 主要为 `set_updated_at()`，以及仅追加保护类触发器 |
 | 物化视图 | 1 | `mv_funnel_stage`（`pg_views` 查不到，需按 `relkind='m'` 查） |
 | PG enum / domain | **0 / 0** | 枚举一律用 `varchar + CHECK`，避免变更锁与驱动兼容问题 |
 
-上表为 V2.1 交付时（migration 0001..0077 共 83 条全部已应用）的实库快照；重跑 `.selftest/dump_schema.mjs` + `.selftest/db_stats.py` 可再现。
+上表为 V2.1 交付时（migration 0001..0083 共 89 条全部已应用）的实库快照；重跑 `.selftest/dump_schema.mjs` + `.selftest/db_stats.py` 可再现。
 
-详细到列的定义见同批交付的 `ICAP_DD_V2.1.xlsx`（13 个 sheet：说明 / 表清单 / 字段明细 / CHECK 取值域 / 外键 / 唯一约束 / 索引 / 触发器 / 物化视图 / 角色 / 能力点矩阵 / 模块与页面索引 64 / 三级功能点 233）。
+详细到列的定义见同批交付的 `ICAP_DD_V2.1.xlsx`（13 个 sheet：说明 / 表清单 / 字段明细 / CHECK 取值域 / 外键 / 唯一约束 / 索引 / 触发器 / 物化视图 / 角色 / 能力点矩阵 / 模块与页面索引 65 / 三级功能点 232）。
 
 ### 7.2 表分组（57 表）
 
@@ -849,8 +853,8 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 | 采集与询盘（6） | `collection_source`(18)、`inquiry_raw`(18)、`inquiry`(23)、`contact`(17)、`customer`(50)、`ownership`(15) | M2 / M5-03 |
 | 漏斗（1 + 1 物化视图） | `funnel_event`(13)、`mv_funnel_stage`(5 列) | M2-01-05 / M4 |
 | 背调与境外审核（3） | `background_report`(31)、`agent_review_log`(14)、`sg_review_staging`(22) | M3-01 / M3-03 / M6-09 |
-| 转化单据（10） | `inquiry_draft`(32)、`consent_record`(12)、`quotation`(36)、`approval_node`(18)、`quotation_signer`(15)、`sample_record`(13)、`pi_record`(74)、`pi_countersign_node`(15)、`won_pi_record`(11)、`send_exception`(11，已退役归档) | M3-04 ~ M3-07 / M9-11 / 原「事件委托」页（归 M6-10） |
-| 规则（8） | `compliance_rule`(9)、`assign_rule`(12)、`assign_profile`(13)、`risk_gate_config`(11)、`rule_change_request`(17)、`work_calendar`(13)、`event_delegation`(15)、`approval_item`(26) | M6（含 M6-10 审批与委托台账） |
+| 转化单据（10） | `inquiry_draft`(32)、`consent_record`(12)、`quotation`(39)、`approval_node`(18)、`quotation_signer`(15)、`sample_record`(13)、`pi_record`(74)、`pi_countersign_node`(15)、`won_pi_record`(11)、`send_exception`(11，已退役归档) | M3-04 ~ M3-07 / M5-04 / 原「事件委托」页（归 M6-10） |
+| 规则（8） | `compliance_rule`(9)、`assign_rule`(12)、`assign_profile`(13)、`risk_gate_config`(11)、`rule_change_request`(17)、`work_calendar`(13)、`event_delegation`(15)、`approval_item`(28) | M6（含 M6-10 审批与委托台账） |
 | 知识（3） | `knowledge_entry`(25)、`knowledge_verification`(9)、`knowledge_reference`(11) | M7 |
 | 治理与审计（8） | `agent_policy`(15)、`agent_model_config`(17)、`agent_audit_event`(13)、`data_snapshot`(18)、`compliance_gate`(10)、`review_queue`(17)、`advisory`(22)、`workbench_task_config`(17) | M1 / M4-06 / M9 |
 | 集成与摆渡（2） | `feishu_event`(19)、`ferry_task`(24) | M9-02 / M11 |
@@ -864,7 +868,7 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 3. **仅追加留痕**：`inquiry_raw`、`funnel_event`、`agent_audit_event`、`agent_review_log`、`rule_change_request` 类表由触发器拒绝 UPDATE/DELETE（如 `trg_inquiry_raw_append_only`、`deny_audit_mutation`），业务账号仅授 SELECT（+ INSERT）；纠错靠追加补偿事件/追加新记录。
 4. **软删与不物理删除**：`inquiry`、`customer` 等主体用 `deleted_at` 软删；客户合并用指针（merged_into）保留可追溯链；唯一约束在"未删除集合"内建立（部分唯一索引）。
 5. **版本链而非覆盖**：`knowledge_entry`、`quotation`、`compliance_rule`、`risk_gate_config`、`agent_policy` 均版本化，**修订不覆盖已批准版本**。
-6. **取值域用 CHECK**：143 条 CHECK 定义枚举集合与范围，与 domain 层常量双向校对；新增取值必须同时改 domain 与迁移。
+6. **取值域用 CHECK**：146 条 CHECK 定义枚举集合与范围，与 domain 层常量双向校对；新增取值必须同时改 domain 与迁移。
 7. **时间戳与触发器**：45 个触发器主要是 `set_updated_at()` BEFORE UPDATE；时间列统一 `timestamptz`，展示按组织默认时区（`icap_setting(key='org.default').timezone = Asia/Shanghai`）。
 8. **口令与凭据**：口令存 argon2 哈希；数据源口令只存 KMS 引用；飞书凭据占位符化托管；`icap_verify_challenge` 只存哈希。
 9. **许可与可删性**：`consent_record` 支撑"承诺类内容与群发"的前置校验与即时停止；采集侧 `dataMinimization` 为合规强制项，保证可按客户删除。
@@ -888,7 +892,7 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 
 ## 8. 权限与安全设计
 
-### 8.1 角色（9 个系统内置，不开放自建）
+### 8.1 角色（10 个系统内置，不开放自建）
 
 下表「绑定用户数」为 V2.1 交付时开发库快照（合计 51 个账号，随种子/演示数据变动，重跑 `.selftest/perm_inventory.mjs` 可再现）：
 
@@ -903,8 +907,9 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 | 7 | `sales_rep` | 销售专员 | 自私海跟进、首响、报价、赢单发起 | 18 |
 | 8 | `sales_supervisor` | 销售主管 | 团队范围、折扣审批、首响兜底 | 1 |
 | 9 | `sales_manager` | 销售经理 | 部门范围审批与看板 | 3 |
+| 10 | `signer` | 会签人 | 财务 / 法务 / 产品职能会签（M5-04 登记自动开通，仅 M1-04 待办处置） | 2 |
 
-用户-角色绑定在 `icap_user_role`：**一人 = 1 个主角色 + 至多 2 个兼任**；兼任角色必须与主角色同部门线且层级更低（`ROLE_LEVEL` 与 `concurrentRoleOptions()` 在 `packages/domain/src/rbac/roles.ts` 中作唯一权威定义）；运行时权限取并集且 deny 优先。
+用户-角色绑定在 `icap_user_role`：**一人一角色**（角色兼任已全面取消，identity 表单不再提供兼任项；`ROLE_LEVEL` 与 `concurrentRoleOptions()` 仅作后端兼容保留，见 `packages/domain/src/rbac/roles.ts`）；运行时权限取并集且 deny 优先。`signer` 为独立角色（`STANDALONE_ROLES`）：不在身份页角色候选中手工授予，由 M5-04 登记启用时自动开通账号或给已有账号补授（主角色保留）；既不可被他人兼任，自己也不兼任他人。
 
 ### 8.2 能力点（85 个，实库 `icap_role_permission` 全量）
 
@@ -929,7 +934,7 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 | collection:retry | 4 | 0 | company |
 | compliance:manage | 3 | 3 | company,department,self |
 | consent:manage | 4 | 0 | company,self,team |
-| countersign:decide | 5 | 0 | company,department,team |
+| countersign:decide | 6 | 0 | company,department,self,team |
 | customer:blacklist | 5 | 0 | company |
 | customer:import | 6 | 0 | company,department |
 | customer:merge | 4 | 0 | company |
@@ -980,7 +985,7 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 | quotation:approve | 5 | 0 | company,department,team |
 | quotation:create | 3 | 0 | company,self,team |
 | quotation:submit | 4 | 0 | company,department,self,team |
-| quotation:view | 6 | 0 | company,department,self,team |
+| quotation:view | 7 | 0 | company,department,self,team |
 | review:approve | 2 | 0 | company |
 | review:handle | 4 | 0 | company |
 | risk_gate:edit | 4 | 1 | company |
@@ -996,9 +1001,9 @@ pending（背调进行中） → escalated（等上级判定） → approved（�
 | source:health | 3 | 0 | company |
 | user:edit | 1 | 0 | company |
 | won:confirm | 4 | 1 | company,self,team |
-| workbench:view | 9 | 0 | company,department,self,team |
+| workbench:view | 10 | 0 | company,department,self,team |
 
-角色粒度：`gm` 39、`owner` 38、`system_admin` 85（全能力，但不含业务私海行内容）、`sales_manager` 45+1deny、`marketing_manager` 35、`sales_supervisor` 31+1deny、`sales_rep` 27+6deny、`ops_supervisor` 16、`ops_specialist` 15。
+角色粒度：`gm` 39、`owner` 38、`system_admin` 85（全能力，但不含业务私海行内容）、`sales_manager` 45+1deny、`marketing_manager` 35、`sales_supervisor` 31+1deny、`sales_rep` 27+6deny、`ops_supervisor` 16、`ops_specialist` 15、`signer` 3（countersign:decide / quotation:view / workbench:view）。
 
 **接口入口覆盖口径**（扫描器：`.selftest/cap_recon.mjs`）：85 个能力点中，被路由 `@RequireCapability` 直接声明的共 **68** 个；其余 **17** 个只在迁移种子（`packages/db/migrations/0002_identity.sql`）与能力目录中文名映射（`apps/web/src/pages/ops/labels.ts`）中登记，当前不对应任何 HTTP 入口（权限模型预留位，便于在 M9-03 权限矩阵里可见可授）：`agent_policy:edit`、`audit:view`、`background:view`、`dashboard:view`、`data:import`、`delegation:manage`、`draft:approve_commit`、`duty_tag:edit`、`inquiry:assign`、`inquiry:edit`、`knowledge:submit`、`message:send`、`publicsea:manage`、`review:approve`、`review:handle`、`role:edit`、`user:edit`。这些能力的实际约束由服务层业务门禁与归属范围判定承担（如赢单自确认、公海回收、审核队列分派）。
 
@@ -1063,7 +1068,7 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 - 阶段门/凭证门失败返回 **409**；权限不足 403；入参不合法 400；资源不存在 404。
 - 幂等：摆渡领取/回传以 `task_id + attempt`；飞书事件以 `dedupe_key`；三道关以 `traceId`。
 
-### 9.2 控制器清单（38 个 / 249 路由，以控制器源码为唯一事实源）
+### 9.2 控制器清单（39 个 / 257 路由，以控制器源码为唯一事实源）
 
 标注格式：`方法 路径 → 处理函数 [能力点]`。未标能力点的路由仅需登录会话或由外部回调鉴权。
 
@@ -1075,6 +1080,7 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 
 - WorkbenchController `/workbench`：`GET /today → today [workbench:view]`· `POST /escalate → escalate [escalation:create]`· `POST /collect → collect [inquiry:ingest]`· `POST /retry/:refId → retry [collection:retry]`· `POST /source/:id/health → health [collection:retry]`· `GET /stream → stream [workbench:view]`
 - WorkbenchTaskController `/system/workbench-tasks`（M9-04）：`GET / → list [setting:edit]`· `POST / → create [setting:edit]`· `PATCH /:id → update [setting:edit]`· `DELETE /:id → remove [setting:edit]`
+- CountersignMineController `/countersign`（M1-04 会签人工作台）：`GET /my → my [workbench:view]`（本人待会签 / 已会签聚合：approval_node 报价节点 `a-` 前缀 ∪ pi_countersign_node `p-` 前缀）· `POST /decide → decide [countersign:decide]`（放行 / 否决，按 node_key 前缀路由到 quotation/pi-form 链路，逐单被指人硬校验复用 decideNode）
 
 **市场询盘（M2）**
 
@@ -1086,16 +1092,16 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 - AssignController `/assign`：`POST /inquiry/:id → assignOne [assign:execute]`· `POST /manual/:id → manualAssign [assign:execute]`· `GET /candidates → candidates [inquiry:view]`· `POST /claim/:id → claim [ownership:claim]`· `POST /reassign/:id → reassign [ownership:manage]`· `POST /release/:id → release [ownership:manage]`· `POST /return/:id → returnToPublic [ownership:manage]`· `GET /public → listPublic [inquiry:view]`· `POST /recycle-sweep → sweep [ownership:manage]`· `POST /recycle-confirm/:id → recycleConfirm [ownership:manage]`（回收前二次确认）
 - DiligenceController `/diligence`：`POST /run → run [diligence:run]`· `GET /pending → pending [diligence:view]`· `GET /reports → reports [diligence:view]`· `GET /by-inquiry/:id → byInquiry [diligence:view]`· `POST /gate → gate [diligence:view]`· `GET /:id → get [diligence:view]`· `POST /:id/review → review [diligence:review]`
 - FollowupController `/followup`：`POST /drafts → create [draft:create]`· `POST /receipts → receipt [draft:create]`· `GET /channel-accounts → channelAccounts [draft:view]`· `POST /compose → compose [draft:send]`· `GET /draft-preview → draftPreview [draft:view]`· `GET /pending-inquiries → pendingInquiries [draft:view]`· `GET /drafts/pending → pending [draft:view]`· `GET /drafts/:id → get [draft:view]`· `POST /drafts/:id/review → review [draft:approve]`· `POST /drafts/:id/send → send [draft:send]`· `POST /consent → consent [consent:manage]`（发件白名单例外的四个 `/exceptions` 端点已随 0063 下线，改由 `DelegationController` 承载）
-- QuotationController `/quotation`：`POST / → create [quotation:create]`· `POST /:id/submit → submit [quotation:submit]`· `POST /:id/approve → approve [quotation:approve]`· `POST /:id/reject → reject [quotation:approve]`· `POST /nodes/:id/decide → decide [countersign:decide]`· `POST /:id/revise → revise [quotation:create]`· `GET /pending-inquiries → pendingInquiries [quotation:view]`· `GET /quoted-inquiries → quotedInquiries [quotation:view]`· `GET /draft-preview → draftPreview [quotation:view]`· `GET /:id → get [quotation:view]`· `GET /:id/edit-preview → editPreview [quotation:view]`· `GET /:id/cost → cost [quotation:view]`· `POST /:id/modify → modify [quotation:submit]`（生效后改价重审）· `POST /:id/cancel → cancel [quotation:create]`
+- QuotationController `/quotation`：`POST / → create [quotation:create]`· `POST /:id/submit → submit [quotation:submit]`· `POST /:id/approve → approve [quotation:approve]`· `POST /:id/reject → reject [quotation:approve]`· `POST /nodes/:id/decide → decide [countersign:decide]`· `POST /:id/revise → revise [quotation:create]`· `GET /pending-inquiries → pendingInquiries [quotation:view]`· `GET /quoted-inquiries → quotedInquiries [quotation:view]`· `GET /draft-preview → draftPreview [quotation:view]`· `GET /:id → get [quotation:view]`· `GET /:id/edit-preview → editPreview [quotation:view]`· `GET /:id/cost → cost [quotation:view]`· `POST /:id/modify → modify [quotation:submit]`（生效后改价重审）· `POST /:id/cancel → cancel [quotation:create]`· `POST /doc-render → docRender [quotation:view]`· `POST /doc-save → docSave [quotation:submit]`· `POST /doc-export → docExport [quotation:view]`（报价单文档渲染 / 存盘 / 导出）
 - SampleController `/sample`：`POST / → create [sample:manage]`· `GET / → list [sample:view]`· `GET /:id/voucher → voucher [sample:view]`
 - FunnelController `/funnel`：`POST /event/:inquiryId → submitEvent [funnel:advance]`· `GET /events/:inquiryId → listEvents [inquiry:view]`· `POST /reconcile → reconcile [funnel:reconcile]`· `POST /reproject/:inquiryId → reproject [funnel:reconcile]`
 - WonController `/won`：`POST /checklist → checklist [won:confirm]`· `POST /confirm → confirm [won:confirm]`· `GET /pi/:inquiryId → pi [won:confirm]`（赢单门禁与凭证清单在服务层）
-- PiFormController `/won/pi-form`（M3-07 PI 制作与会签）：`GET /preview → preview`· `GET /list → list`· `POST /render → renderPreview`· `POST /export → exportDoc`· `POST /draft → saveDraft`· `POST /submit → submit`· `POST /nodes/:nodeId/decide → decideNode`（会签决定纪律与报价会签一致，仅被指人/受托人/治理层兜底）
+- PiFormController `/won/pi-form`（M3-07 PI 制作与会签）：`GET /preview → preview`· `GET /list → list`· `POST /render → renderPreview`· `POST /export → exportDoc`· `POST /draft → saveDraft`· `POST /submit → submit`（触发会签时一次生成财务/法务/产品/总经理四方并行待决节点，`nodeIds` 随行返回）· `POST /nodes/:nodeId/decide → decideNode`（会签决定纪律与报价会签一致，仅被指人/受托人/治理层兜底；四方全部放行整单生效、任一否决整单退回且其余待决节点自动取消）
 
 **信息管理（M5）**
 
 - CustomerController `/customer`：`POST /import → importCustomers [customer:import]`· `POST /create → create [customer:import]`· `GET /list → list [customer:view]`· `PATCH /:id → update [customer:merge]`· `DELETE /:id → remove [customer:merge]`· `POST /merge → merge [customer:merge]`· `GET /:id/timeline → timeline [customer:view]`· `GET /:id/detail → detail360 [customer:view]`· `PATCH /:id/blacklist → blacklist [customer:blacklist]`· `PATCH /:id/unblacklist → unblacklist [customer:blacklist]`
-- IdentityController `/identity`（兼 M9-08/M9-09）：`GET /users → listUsers [identity:user:view]`· `GET /persons → listPersons [identity:user:view]`· `POST /persons/:personId/enroll → enrollPerson [identity:user:manage]`· `POST /users → createUser [identity:user:manage]`· `PATCH /users/:id → updateUser [identity:user:manage]`· `DELETE /users/:id → deleteUser [identity:user:manage]`· `PATCH /users/:id/status → setStatus [identity:user:manage]`· `POST /heartbeat → heartbeat`· `GET /presence-config → presenceConfig [setting:edit]`· `PATCH /presence-config → savePresenceConfig [setting:edit]`· `GET /home-routes → listHomeRoutes`· `GET /home-routes/options → homeRouteOptions`· `PATCH /home-routes/:role → saveHomeRoute [setting:edit]`· `GET /users/:id/stats → workStats [identity:stats:view]`· `GET /users/:id/detail → userDetail [identity:user:view]`
+- IdentityController `/identity`（兼 M9-08/M9-09）：`GET /users → listUsers [identity:user:view]`· `GET /persons → listPersons [identity:user:view]`· `POST /persons/:personId/enroll → enrollPerson [identity:user:manage]`· `POST /users → createUser [identity:user:manage]`· `PATCH /users/:id → updateUser [identity:user:manage]`· `DELETE /users/:id → deleteUser [identity:user:manage]`· `PATCH /users/:id/status → setStatus [identity:user:manage]`· `POST /heartbeat → heartbeat`· `GET /presence-config → presenceConfig [setting:edit]`· `PATCH /presence-config → savePresenceConfig [setting:edit]`· `GET /session-idle-config → sessionIdleConfig [setting:edit]`· `PATCH /session-idle-config → saveSessionIdleConfig [setting:edit]`（M9-09 退回登录页空闲时长设置）· `GET /home-routes → listHomeRoutes`· `GET /home-routes/options → homeRouteOptions`· `PATCH /home-routes/:role → saveHomeRoute [setting:edit]`· `GET /users/:id/stats → workStats [identity:stats:view]`· `GET /users/:id/detail → userDetail [identity:user:view]`
 
 **经营看板（M4）**
 
@@ -1111,7 +1117,7 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 - StageTimeoutController `/rules`：`GET /stage-timeout → list [rule:view]`· `PATCH /stage-timeout/:stage → save [rule:edit]`
 - CalendarController `/calendar`：`GET / → list [calendar:view]`· `POST / → upsert [calendar:edit]`· `DELETE /:day → remove [calendar:edit]`· `GET /week-rule → weekRule [calendar:view]`· `PATCH /week-rule → saveWeekRule [calendar:edit]`· `POST /deadline → deadline`（服务层计算，无独立能力声明）
 - DelegationController `/delegations`（原「事件委托」页已退役，0071 存量并入 M6-10 台账）：`GET / → list [delegation:view]`（旧表 `event_delegation` 归档只读，仅供对账查询）；`POST`/`PATCH`/`DELETE` 写端点已下线（登记/改期/撤销统一收归 M6-10 ApprovalService，唯一定义入口）
-- ApprovalController `/approval`（M6-10，唯一执行规则定义入口）：`GET / → list`、`GET /options → options`、`GET /enforcer-candidates → enforcerCandidates`、`GET /:id → detail`（均不挂能力点，登录态即可——全员可见；列表行随行下发 `enforcer_spec` 结构化视图与 `action_text` 中文动作）· `POST / → create [rule:edit]`· `PATCH /:id → update [rule:edit]`（写操作留 `agent_audit_event`，`tool_id='approval.manage'`；委托行 kind 缺省按 targetItemId 推断，行类型不可改；非委托新建必须绑定尚未占用的 `enforcerKey`（未绑 400、已占用 409，纯说明行已退役）；内置行 `rulesJson` 经 `normalizeEnforcerDefinition` 校验并落为结构化 `{when,then}`（旧扁平形状向后兼容），保存即被执行链实时读取（ApprovalRegistry 每次 `definitionFor`/`triggerFor`/`actionSpecFor`/`countersignTrigger` 实时查库不缓存，fail-closed 回词表默认）；合规强制行（mandatory=true）动作锁定、停用被服务层 + DB CHECK 拦下）
+- ApprovalController `/approval`（M6-10，唯一执行规则定义入口）：`GET / → list`、`GET /options → options`、`GET /enforcer-candidates → enforcerCandidates`、`GET /:id → detail`（均不挂能力点，登录态即可——全员可见；列表行随行下发 `enforcer_spec` 结构化视图与 `action_text` 中文动作）· `POST / → create [rule:edit]`· `PATCH /:id → update [rule:edit]`（写操作留 `agent_audit_event`，`tool_id='approval.manage'`；委托行 kind 缺省按 targetItemId 推断，行类型不可改；非委托新建必须绑定尚未占用的 `enforcerKey`（未绑 400、已占用 409，纯说明行已退役）；0082 起 `POST` 非委托（审批/会签）一律 400 拒绝新增（全部系统内置），列表行下发 `stage` 与 `approver_person_ids`，`PATCH` 另支持 `approverPersonIds`（仅审批行）/`signerPersonIds`（仅会签行）台账指定；内置行 `rulesJson` 经 `normalizeEnforcerDefinition` 校验并落为结构化 `{when,then}`（旧扁平形状向后兼容），保存即被执行链实时读取（ApprovalRegistry 每次 `definitionFor`/`triggerFor`/`actionSpecFor`/`countersignTrigger` 实时查库不缓存，fail-closed 回词表默认）；合规强制行（mandatory=true）动作锁定、停用被服务层 + DB CHECK 拦下）
 
 **知识库（M7）**
 
@@ -1125,7 +1131,7 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 
 - SystemController `/system`：`GET /settings → settings [setting:edit]`· `POST /won-confirm → confirm [won:confirm]`（赢单确认入口，凭证与严格上级校验在服务层）
 - ModelConfigController `/system/models`（M9-10 模型选择配置，见 §10.5）：`GET / → list`（登录态，敏感项掩码不回显）· `GET /options → options`（provider 候选）· `PATCH /:agentCode → update [setting:edit]`（按 Agent 保存所选大模型，`apiKey` 留空=不改）
-- QuotationSignerController `/system/signers`（M9-11 会签人登记，见 §6.6）：`GET / → list`（登录态可读，含停用项）· `GET /options → options`（finance/product 候选）· `GET /person-options → personOptions`· `GET /item-options → itemOptions`· `GET /candidates → candidates`· `GET /user-options → userOptions`· `POST / → create [setting:edit]`· `PATCH /:id → update [setting:edit]`· `DELETE /:id → remove [setting:edit]`（按 `approval_item` 事项从 person 选人会签人，内部 signer_kind/user_id 按关联启用账号自动落库）
+- QuotationSignerController `/system/signers`（M5-04 其他管理人员，见 §6.6）：`GET / → list`（登录态可读，含停用项；0082 后纯人员池只返回池登记行，不再合并 M6-10 台账同步行）· `GET /options → options`· `GET /person-options → personOptions`· `GET /item-options → itemOptions`· `GET /candidates → candidates`（M6-10 人员指定下拉候选，启用池人员去重）· `GET /user-options → userOptions`· `POST / → create [setting:edit]`（可不传 `itemIds` 入纯人员池，落 `approval_item_id=NULL`，登记启用即自动开通 / 补授 `signer` 账号；行内启停仅传 `enabled` 部分更新）· `PATCH /:id → update [setting:edit]`· `DELETE /:id → remove [setting:edit]`
 - PermissionAdminController `/system/permission`：`GET / → matrix [setting:edit]`· `PUT /capabilities → saveCapabilities [setting:edit]`· `PUT /menu → saveMenu [setting:edit]`· `POST /reset → reset [setting:edit]`
 - FerryController `/ferry`：`POST /enqueue → enqueue [ferry:manage]`· `POST /collect/:sourceId → collect [ferry:manage]`· `POST /probe/:sourceId → probe [ferry:manage]`· `POST /claim → claim [ferry:callback]`· `POST /heartbeat → heartbeat [ferry:callback]`· `POST /callback → callback [ferry:callback]`· `GET /dlq → listDlq [ferry:manage]`· `GET /tasks → listTasks [ferry:manage]`· `GET /channel → getChannel [ferry:manage]`· `PATCH /channel → saveChannel [ferry:manage]`· `POST /dlq/:id/requeue → requeue [ferry:manage]`· `GET /stats → stats [ferry:manage]`
 - GuardrailController `/guardrail`：`POST /authorize → authorize [guardrail:edit]`· `POST /policies → savePolicy [guardrail:edit]`· `GET /policies → listPolicies [guardrail:edit]`· `GET /snapshots → listSnapshots [guardrail:edit]`· `GET /risk-gate/items → listRiskGateItems [risk_gate:view]`· `POST /risk-gate/change → proposeRiskGateChange [risk_gate:edit]`· `POST /risk-gate/change/:id/approve → approveRiskGateChange [risk_gate:edit]`· `POST /risk-gate/change/:id/reject → rejectRiskGateChange [risk_gate:edit]`· `GET /risk-gate → getRiskGate [risk_gate:view]`· `POST /circuit-breaker → breaker [circuit_breaker:engage]`· `POST /snapshot → createSnapshot [guardrail:edit]`· `POST /snapshot/:id/approve → approve [snapshot:rollback]`· `POST /snapshot/:id/rollback → rollback [snapshot:rollback]`· `GET /audit/export → exportAudit [audit:export]`
@@ -1146,7 +1152,7 @@ deny 不可被 allow 覆盖（即使兼任角色有 allow）。
 
 ### 9.3 路由能力点分布小结
 
-全部 249 路由（38 个控制器）中：声明能力点的共 233 条，涉及 **68** 个能力点（§8.2 的 85 个中有 17 个无 HTTP 入口，属权限目录预留位，清单见 §8.2 口径段）；未声明能力点的共 **16 条**，分三类 —— 会话与自助类（`/auth/*` 6 条、`/identity/heartbeat`、`/identity/home-routes` 与其 `/options` 共 3 条读接口）、外部回调类（`/ingest/webhook/:channel`、`/calendar/deadline`、`/sg-intake/inquiry`、`/sg-intake/diligence`、`/feishu/verify/issue`、`/feishu/verify/verify`）、存活检查（`/health`）。此外 M9-10/M9-11 与 M6-10 的 `GET` 列表类接口设登录态可读（写接口仍挂 `setting:edit` / `rule:edit`）。除会话类与存活检查外，其余回调均凭签名/一次性凭据鉴权；业务写接口全部带能力点声明，因此“写接口必鉴权”可静态证明（扫描器：`.selftest/api_inventory.mjs`，未声明清单：`.selftest/nocap.txt`）。
+全部 257 路由（39 个控制器）中：声明能力点的共 241 条，涉及 **68** 个能力点（§8.2 的 85 个中有 17 个无 HTTP 入口，属权限目录预留位，清单见 §8.2 口径段）；未声明能力点的共 **16 条**，分三类 —— 会话与自助类（`/auth/*` 6 条、`/identity/heartbeat`、`/identity/home-routes` 与其 `/options` 共 3 条读接口）、外部回调类（`/ingest/webhook/:channel`、`/calendar/deadline`、`/sg-intake/inquiry`、`/sg-intake/diligence`、`/feishu/verify/issue`、`/feishu/verify/verify`）、存活检查（`/health`）。此外 M9-10/M5-04 与 M6-10 的 `GET` 列表类接口设登录态可读（写接口仍挂 `setting:edit` / `rule:edit`）。除会话类与存活检查外，其余回调均凭签名/一次性凭据鉴权；业务写接口全部带能力点声明，因此“写接口必鉴权”可静态证明（扫描器：`.selftest/api_inventory.mjs`，未声明清单：`.selftest/nocap.txt`）。
 
 ## 10. AI 能力与 Agent 治理设计
 
@@ -1318,7 +1324,7 @@ CI：`.github/workflows/ci.yml` 跑 lint → typecheck → build → test。代�
 | 能力点（capability） | 形如 `inquiry:view` 的权限最小单位，由控制器声明、后端裁决 |
 | scope | 数据范围 self/team/department/company；与 `person.class` 推导的职级范围取窄 |
 | 严格上级 | 在下级闭包内且非本人（用于赢单确认、审批、会签不得同人） |
-| 会签（countersign） | 职能维度的并列审批节点（finance 必签 / product 非标加签），按 `quotation_signer` 指定账号派单、飞书提醒 |
+| 会签（countersign） | 职能维度的并列审批节点（finance 必签 / product 非标加签），会签人经 M5-04 登记并开通 signer 系统账号，在 M1-04 工作台由本人放行 / 否决（飞书仅提醒登录处理） |
 | 摆渡（ferry） | 广州 ↔ 新加坡之间的任务化数据传输机制（OSS CRR + HTTPS 回调） |
 | DLQ | 死信队列，重试耗尽的摆渡任务集 |
 | PIA | 个人信息保护影响评估（门禁三要素之一） |
@@ -1368,15 +1374,15 @@ PRD V1.5 与 PDP V1.0 按开发批次编号模块，与本 SDD 的导航顺序�
 | 文件 | 内容 |
 | --- | --- |
 | `docs/ICAP_SDD_V2.1.md` | 本文档（原 `ICAP_SDD_V2.0.md` 留档保留） |
-| `docs/ICAP系统设计思维导图V2.1.pos` | 395 个文本节点（其中 308 个带编号：11 个一级模块 / 64 页面 / 233 功能点）；由用户手工维护的 `ICAP系统设计思维导图V2.0-1.pos` 为基线重构，手写说明节点原样保留（`模块编号口径（V2.1）` 分支已由用户裁撤，编号口径以本文 §2 / §16 为准） |
-| `docs/ICAP_DD_V2.1.xlsx` | 数据字典，13 sheet：说明 / 表清单 / 字段明细 / CHECK 取值域 / 外键 / 唯一约束 / 索引 / 触发器 / 物化视图 / 角色 / 能力点矩阵 / 模块与页面索引 64 / 三级功能点 233 |
+| `docs/ICAP系统设计思维导图V2.1.pos` | 403 个非空标题节点（含根节点；其中 308 个带编号：11 个一级模块 / 65 页面 / 232 功能点）；以 `docs/归档文件/ICAP系统设计思维导图V2.0-1.pos` 为基线，手写说明节点原样保留；2026-12-25 按 menu.ts 同步取消原 M6-10-01「添加委托事项」并将原 M6-10-02 顺延为 M6-10-01（保留原节点 id/style，未整树重生成） |
+| `docs/ICAP_DD_V2.1.xlsx` | 数据字典，13 sheet：说明 / 表清单 / 字段明细 / CHECK 取值域 / 外键 / 唯一约束 / 索引 / 触发器 / 物化视图 / 角色 / 能力点矩阵 / 模块与页面索引 65 / 三级功能点 232 |
 | `docs/ICAP_UTM_V2.1.md` | 用户培训手册（编号同步 V2.1） |
 | `docs/ICAP_PRD_V2.1.md` | 需求文档升版（仅升版本号 + 顶部 V1.4 → V2.1 对照表，正文旧编号保留） |
 | `docs/ICAP_PDP_V1.1.md` | 设计原则文档升版（同上策略） |
 | `docs/归档文件/简历_独立项目经验简介.md` | 上述简洁版的 Markdown 底稿（精简版 / 标准版 / 量化指标 / 电梯陈述），数据口径已刷至 V2.1；docx 定名 V2.1 后本 md 移入 `docs/归档文件/` 留档，不再参与辅助文档编号校验 |
 | `docs/简历_独立项目经验简介V2.1.docx` | 同上内容的**简洁版 Word 交付**（约 2 页：一段话 + 项目规模表 + **AI 全流程岗与人机协同治理（特色章）** + 核心/工程要点 + 技术栈行 + 电梯陈述）；由 `.selftest/gen_resume_docx.py`（python-docx）生成，微软雅黑、固定列宽表格，数字与本文 §9.2 / §16.1 一致；文件名带 V2.1 以与本文/DD/导图的版本命名口径统一 |
-| `docs/ICAP_项目代码结构说明V2.1.md` | 代码仓结构说明（面向新加入工程师）：Monorepo 顶层布局与技术栈、packages→apps 单向依赖纪律、domain 22 子域职责表、icap-api 30 目录 / 38 控制器与「会话→能力→范围→业务」前置链、web 三层布局与 `menu.ts` / `specs` / `ops` 声明式体系、db 四角色连接池与 83 个迁移、漏斗白名单与凭证门的代码落点速查、测试与 CI 闸门、本地启停与容器部署、新增功能的标准落点 checklist、已知差异表；已列入 `doc_align_audit.mjs` 辅助文档编号校验清单（非法=0 漂移候选=0） |
-| `docs/ICAP_询盘转化8级漏斗_13泳道流程图.svg` / `.png` | 跨职能泳道流程图（图号 ICAP-FLOW-FUNNEL-01）：横轴 13 泳道 = AI + 9 角色 + 财务主管/法务主管/产品经理 3 名外部会签，纵轴 9 带 = S1-S8 + 丢单/唤醒；66 节点 / 81 连线 / 60 分支标签 / 9 处红色批注，含跳级、回退、驳回、改判、回收、唤醒全部闭环；生成器 `diagrams/2026-12-23T065103/diagram.gen.cjs`（内置文字溢出/节点重叠/标签碰撞/通道超行自检，`diagram.check.txt` 为 0 警告回执）；60 条连线标签的描边光晕采「先 `fill="none"` 描边副本 + 后实心副本」两层写法而非 `paint-order`（后者属 SVG2，WPS / librsvg / CairoSVG 等仅实现 SVG1.1 的渲染器会先 fill 后 stroke，把 9.4px 字形整段吞成白色） |
+| `docs/ICAP_项目代码结构说明V2.1.md` | 代码仓结构说明（面向新加入工程师）：Monorepo 顶层布局与技术栈、packages→apps 单向依赖纪律、domain 22 子域职责表、icap-api 30 目录 / 39 控制器与「会话→能力→范围→业务」前置链、web 三层布局与 `menu.ts` / `specs` / `ops` 声明式体系、db 四角色连接池与 86 个迁移、漏斗白名单与凭证门的代码落点速查、测试与 CI 闸门、本地启停与容器部署、新增功能的标准落点 checklist、已知差异表；已列入 `doc_align_audit.mjs` 辅助文档编号校验清单（非法=0 漂移候选=0） |
+| `docs/ICAP_询盘转化8级漏斗_13泳道流程图.svg` / `.png` | 跨职能泳道流程图（图号 ICAP-FLOW-FUNNEL-01，V1.2 2026-12-24）：横轴 13 泳道 = AI + 10 个系统角色（signer 按财务主管/法务主管/产品经理三条职能泳道展示，会签人已纳入系统内、无代录节点），纵轴 9 带 = S1-S8 + 丢单/唤醒；67 节点 / 83 连线 / 65 分支标签 / 10 处红色批注，含跳级、回退、驳回、改判、回收、唤醒全部闭环；S5 带已展开 `S5-1 首响 → S5-2 二次跟进 → S5-3 三次跟进` 三档子阶段（只许相邻推进、首响/二次发出自动提事件改档、三次发出不改档、M6 三档默认超时 7/14 工作日、`S6→S5` 回退只落 `S5-3`）；生成器 `diagrams/2026-12-23T065103/diagram.gen.cjs`（内置文字溢出/节点重叠/标签碰撞/通道超行自检，`diagram.check.txt` 为 0 警告回执）；65 条连线标签的描边光晕采「先 `fill="none"` 描边副本 + 后实心副本」两层写法而非 `paint-order`（后者属 SVG2，WPS / librsvg / CairoSVG 等仅实现 SVG1.1 的渲染器会先 fill 后 stroke，把 9.4px 字形整段吞成白色） |
 | `docs/ICAP_询盘漏斗_权限与AI角色泳道图.svg` / `.png` | 上一版按部门 8 列泳道图（客户/渠道 · AI · 市场部 · 销售部 · 管理层 · 财务 · 产品部 · 系统管理员），留档保留，生成器 `diagrams/2026-12-20T102355/diagram.gen.cjs` |
 | `packages/db/migrations/0057_module_renumber_v2.sql` | V2.0 编号口径与新路由对齐落库 |
 | `packages/db/migrations/0077_module_renumber_v2_1.sql` | V2.1 编号口径落库（库注释重刷 14 条、存量数据文案改写 11 处、`module.numbering` V2.1 快照） |
@@ -1388,26 +1394,26 @@ PRD V1.5 与 PDP V1.0 按开发批次编号模块，与本 SDD 的导航顺序�
 | `dump_schema.mjs` | 从实库导出完整 schema | `schema_dump.json`、`comments_with_codes.txt` |
 | `table_inventory.mjs` | 表清单与列数/注释摘要 | `table_inventory.out.txt` |
 | `matview_check.mjs` | 物化视图与旧编号注释复核 | `matview_check.out.txt` |
-| `api_inventory.mjs` | 扫描控制器源码得路由与能力点 | `api_inventory.out.txt`（325 行）、`nocap.txt` |
+| `api_inventory.mjs` | 扫描控制器源码得路由与能力点 | `api_inventory.out.txt`（296 行）、`nocap.txt` |
 | `cap_recon.mjs` | 能力点三方对账（实库 × 路由声明 × SDD §8.2） | `cap_recon.txt`（68 个有入口 / 17 个预留） |
 | `perm_inventory.mjs` / `deny_detail.mjs` | 角色/能力点/deny/取值分布/设置键 | `perm_inventory.out.txt`、`deny_detail.out.txt` |
 | `v2_route_check.mjs` | 菜单-路由-PAGE_SPECS 一致性 | `v2_route_check.out.txt` |
 | `code_refs_check.mjs` / `dup_code_check.mjs` | 源码中编号合法性与重复 | 对应 `*.out.txt` |
 | `gen_comment_renumber.mjs` / `verify_renumber.mjs` / `reapply_0057.mjs` | 注释重写与迁移复核 | `comment_renumber.sql`、`verify_renumber.out.txt` |
-| `gen_mindmap_v2_1.mjs` | 以用户手工的 `docs/ICAP系统设计思维导图V2.0-1.pos` 为基线、按 menu.ts 重排页面与功能点编号生成 V2.1 思维导图（保留全部无编号手写说明节点，自检「编号全覆盖 + 说明零丢失」） | `docs/ICAP系统设计思维导图V2.1.pos`、`log/_mindmap_v2_1_tree.txt`、`gen_mindmap_v2_1.report.txt` |
+| `gen_mindmap_v2_1.mjs` | 以用户手工的 `docs/归档文件/ICAP系统设计思维导图V2.0-1.pos` 为基线、按 menu.ts 重排页面与功能点编号生成 V2.1 思维导图（保留全部无编号手写说明节点，自检「编号全覆盖 + 说明零丢失」） | `docs/ICAP系统设计思维导图V2.1.pos`、`log/_mindmap_v2_1_tree.txt`、`gen_mindmap_v2_1.report.txt` |
 | `pos_v2_1_align.mjs` | 思维导图 ↔ menu.ts 深度校验（比 `doc_align_audit.mjs` 的 E 维只比编号集合更严）：编号集合、标题文字全等、（规划中）标注、父子挂接、同级顺序==数组序、V2.1 版本标注六维，违例即退出码 1；已接入 CI `quality` 作业 | `pos_v2_1_align.out.txt` |
 | `dump_menu_v2_1.cjs` / `dump_page_keys.mjs` / `dump_planned_v2_1.mjs` | 导出菜单编号骨架、页面 key 与规划中清单 | `.selftest/planned_list.txt`、`page_keys.txt` |
-| `apply_sdd_v2_1.mjs` | 把 menu.ts 的 64 页 / 233 功能点注入 SDD §3.4 | 就地改写 `docs/ICAP_SDD_V2.1.md` |
+| `apply_sdd_v2_1.mjs` | 把 menu.ts 的 65 页 / 232 功能点注入 SDD §3.4 | 就地改写 `docs/ICAP_SDD_V2.1.md` |
 | `doc_renumber_v2_1.mjs` | SDD/UTM 的 V2.0 → V2.1 编号换算（含「事件委托」历史语义 sentinel 保护） | `docs/ICAP_SDD_V2.1.md`、`docs/ICAP_UTM_V2.1.md` |
 | `doc_l3_audit.mjs` | 文档内三级编号与 menu.ts 权威标题逐处语义比对 | `doc_l3_audit.txt` |
 | `display_code_check.mjs` | 编号只允许出现在结构性位置（二级菜单顶部 / 页头说明 / 功能点编号条 / 规则页小节卡头），其余 UI 文案不得带号 | `display_code_check.out.txt` |
 | `numbering_audit.mjs` / `db_code_scan.mjs` | 全库注释与取值中的编号残留扫描 | `db_code_scan.txt` |
 | `dd_data.mjs` | 角色/能力点矩阵/菜单编号（表→归属模块 V2.1 口径）/物化视图/取值域释义导出 | `dd_aux.json`、`dd_pages.txt` |
 | `dd_truth.mjs` | 绕过生成器中间产物，直连 PostgreSQL 实库 + `nav/menu.ts` 重抽一份独立真值（表/列/注释/PK/唯一/FK/CHECK/索引/触发器/物化视图/角色/授权矩阵/模块页面功能点）；不依赖 `packages/db/dist`，凭证取 `DATABASE_URL_OWNER` 或 `PGSQL_*`，可在 CI 迁移后的空库上跑 | `dd_truth.json` |
-| `verify_dd_align.py` | `docs/ICAP_DD_V2.1.xlsx` ↔ `dd_truth.json` 逐格对账 14 项：13 个 sheet 齐否、表名集合、逐表列数/PK/唯一/FK/CHECK/索引/触发器计数、表注释与实库一致、归属模块号合法（允许「横切（…）」）、字段明细 939 行逐列比 列序/类型/可空/注释/外键指向、五类约束对象集合与 `pg_get_constraintdef` 原文一致、枚举允许值必须能在 CHECK 定义里溯源、物化视图列集合、角色集合与中文名/内置、能力点矩阵 85×9 单元格授权令牌 multiset 比对、模块与页面索引 75 行编号序==menu 数组序、三级功能点 233 行顺序/名称/状态码、说明页 13 项结构统计与 SDD 对 DD 的交叉声称。`DD_SKIP_VOLATILE=1` 可跳过在岗用户数等演示数据易变列；有 HIT 即退出码 1，已接入 CI `integration` 作业 | `dd_align_report.txt` |
+| `verify_dd_align.py` | `docs/ICAP_DD_V2.1.xlsx` ↔ `dd_truth.json` 逐格对账 14 项：13 个 sheet 齐否、表名集合、逐表列数/PK/唯一/FK/CHECK/索引/触发器计数、表注释与实库一致、归属模块号合法（允许「横切（…）」）、字段明细 944 行逐列比 列序/类型/可空/注释/外键指向、五类约束对象集合与 `pg_get_constraintdef` 原文一致、枚举允许值必须能在 CHECK 定义里溯源、物化视图列集合、角色集合与中文名/内置、能力点矩阵 85×10 单元格授权令牌 multiset 比对、模块与页面索引 76 行编号序==menu 数组序、三级功能点 232 行顺序/名称/状态码、说明页 13 项结构统计与 SDD 对 DD 的交叉声称。`DD_SKIP_VOLATILE=1` 可跳过在岗用户数等演示数据易变列；有 HIT 即退出码 1，已接入 CI `integration` 作业 | `dd_align_report.txt` |
 | `dd_meta.mjs` / `db_stats.py` | 迁移账本与表注释现状、schema 规模与逐表列数统计（供 §7.1/§7.2 对齐） | `dd_meta.txt`、`db_stats.txt` |
 | `gen_dd_xlsx.py` / `verify_dd_xlsx.py` | 由 `schema_dump.json` + `dd_aux.json` 生成并回读校验数据字典 | `docs/ICAP_DD_V2.1.xlsx`、`dd_verify.txt` |
-| `page_index_audit.mjs` | 文档页面索引（SDD §5.x 页面表 / UTM §9.2）是否覆盖 menu.ts 的 64 个二级页面 | 控制台回执 |
+| `page_index_audit.mjs` | 文档页面索引（SDD §5.x 页面表 / UTM §9.2）是否覆盖 menu.ts 的 65 个二级页面 | 控制台回执 |
 | `doc_align_audit.mjs` | 文档↔代码/实库全量对齐审计（13 维度：A 菜单骨架 / B §3.4 功能点（含模块序 / 页序 == menu 数组序）/ C §5.x 页面表（含模块小节序与行序）/ D UTM 页面索引 / E 思维导图节点 / F §9.2 路由 / G §8.2 能力点 / H §7.2 表列 / I 规模数字 / J 规划中清单 / K 生成物新鲜度 / L 非法路由 / M 辅助文档编号与语义漂移）；`TOTAL_HITS>0` 时退出码 1，已接入 CI `quality` 作业 | `doc_align_audit.txt`（`TOTAL_HITS=0` 为通过） |
 | `aux_code_dump.mjs` / `pos_dump.mjs` | 导出辅助文档编号出现行上下文 / 递归导出 `.pos` 节点标题（取 V1.4 编号↔名称映射） | `aux_codes.txt`、导图节点清单 |
 | `v21_api_probe.mjs` | 登录后只读探针，验证 V2.1 新增页面端点可用 | `v21_api_probe.out.txt` |
@@ -1420,6 +1426,14 @@ PRD V1.5 与 PDP V1.0 按开发批次编号模块，与本 SDD 的导航顺序�
 
 | 版本 | 日期 | 变更 |
 | --- | --- | --- |
+| V2.1q | 2026-12-25 | **M6-10 S8 后两项合并为「PI/合同会签」（migration 0083）**：保留真实执行点 `pi.countersign` 台账行并更名 `PI/合同会签`（触发场景、执行链与执行说明合并覆盖 PI 与合同会签；PI 四方并行会签的金额门槛/启停/委托实时读取逻辑不变），原纯台账行 `contract.countersign`（「销售合同与框架协议会签」）软删除留库（`enabled=false`、`deleted_at` 落时戳），其名下生效委托子行同步停用；内置审批/会签事项 23→22 项（S8 组 4→3 项），前端 `M3-07` PI 会签说明与 UTM 行名引用同步；无表结构/列/CHECK/索引变更（57 表 / 944 列等体量不变），迁移 88→89 条 |
+| V2.1p | 2026-12-25 | **M6-10 二级菜单更名「审批与委托规则」→「审批会签规则」**：`menu.ts` 二级标题、思维导图 `M6-10` 节点标题、SDD/UTM 页面名引用及代码内界面提示文案（PI 会签说明、其他管理人员说明、跟进页越归属提示、工作台规则说明）同步更新；路由 `/app/M6/approval-delegation`、页面 key `approval-delegation`、`render='approval-items'` 与功能点 `M6-10-01` 编号/标题均不变（232 项），库内 `module.numbering` 快照 `pages.M6` 原位同步，无新迁移 |
+| V2.1o | 2026-12-25 | **M6-10 取消下方「委托代行清单」列表**：`ApprovalItemsPanel` 仅保留上方「审批与会签事项列表」，删除下方独立的委托代行清单卡片与列定义，委托登记/修改/取消全部收口在列表行内「委托/取消」弹窗；已撤销委托记录仍在库中保留（不物理删除），可在行内「详情」弹窗的「该事项的委托记录」中追溯查看。顺带将委托弹窗内提示改为浅色文字（去蓝框 Alert）。功能点编号与总数不变（232 项），无数据库变更 |
+| V2.1n | 2026-12-25 | **M6-10 委托入口收口到行内「委托/取消」（后端委托修改增强，无新迁移）**：取消原 M6-10-01「添加委托事项」功能点与页面顶部「添加委托事项」按钮，原 M6-10-02 顺延为 M6-10-01（标题更新为含「委托取消」，功能点总数 233→232，带编号节点 309→308）；列表新增「委托」列展示生效受托人姓名（无委托显示「—」），行内操作追加无框文字钮「委托/取消」（委托代行清单行内同步改为该入口）：无生效委托时点击沿用原委托登记弹窗表单（锁定当前行事项、先选部门再选委托人/受托人、有效期、原因必填），有生效委托时点击同一弹窗可修改已有委托并可取消已有委托（多条生效委托可切换逐条处理，取消后保留已撤销记录，也可再新增一条）。后端 `PATCH /approval/:id` 委托分支扩展支持修改 `delegatorId/delegateeId`（自委托拦截、启停用账号校验、重复委托 409 与 `won.confirm` 快照列先清后写同步），详情/列表视图补 `delegator_id/delegatee_id` 与生效委托 ID 数组；SDD/UTM/思维导图/DD 同步复跑门禁通过 |
+| V2.1m | 2026-12-25 | **M6-10 内置化与按阶段分组人员指定 + M5-04 纯人员池化（migration 0082）**：`approval_item` 新增 `stage`（S1-S8/LOST/GOV，非委托行非空 CHECK `chk_ai_stage_plain`）与 `approver_person_ids`（审批人 jsonb 数组，仅台账，CHECK `chk_ai_approver_ids`），列数 942→944（注释列 838→840）、CHECK 143→146；非委托内置事项由 16 项补齐为 23 项（新增 7 项纯台账内置事项，回填原 16 项 `stage`）；取消「添加审批事项 / 添加会签」入口（`POST /approval` 非委托硬拦 400），全部系统内置只在列表行内修改；M6-10 功能点 4→2 重编号：M6-10-01 添加委托事项、M6-10-02 审批与会签事项列表（新建专用面板 `ApprovalItemsPanel` 经 `render='approval-items'` 挂载，按 S1-S8 分组展开子表单，行内详情 / 人员指定多选，候选全部来自 M5-04 启用人员）；M5-04 更名「其他管理人员」并改为纯人员池（`GET /system/signers` 仅回池登记行，`POST` 不带 `itemIds` 入通用池，`approver_person_ids` 与 PI/报价执行链鉴权解耦维持台账口径）；三级功能点 235→233（11 模块 / 65 页不变），思维导图原位补丁同步（309 个编号节点），DD 与 CI 门禁同步复跑通过；迁移 87→88 条 |
+| V2.1l | 2026-12-24 | **PI 会签升级为财务/法务/产品/总经理四方并行（migration 0081）**：`pi_countersign_node.signer_function` CHECK 扩为 finance/legal/product/gm，待决唯一约束由「每 PI 一条 pending」放宽为「每 PI 每职能一条」（`uq_pi_cs_node_pending_fn`）；M6-10「PI会签」触发条件收敛为 `when.minAmountUsd` 单字段（旧 `signerFunction` 接受但忽略，库内内置行同步剔除该键），domain 新增 `PI_COUNTERSIGN_FUNCTIONS` 四方固定集合；提交触发时一次生成四条并行待决节点：finance/legal/product 沿 M5-04 台账解析（缺人升级 sales_manager→gm→owner），gm 节点直查系统总经理角色账号（缺位回落 owner，不再经台账）；四方全部放行 PI 才 approved，任一否决整单 rejected 且其余待决节点自动 cancelled；`GET /won/pi-form/list` 会签人列改四方聚合回显，`node_id` 取本人可处理首个待决节点；M1-04 职能词表补「总经理」；前端 M3-07/M1-04 文案与 M3-07-04 功能点标题同步；单测/selfcheck 四方化；泳道流程图升 V1.3（S8 段新增 PI 财务/法务/产品/总经理四方并行会签节点与全放行/任一否决回路，说明面板补 PI 四方口径，71 节点 / 89 连线）；基线 65 页 / 235 功能点 / 57 表 / 942 列 / 143 CHECK / 194 索引 / 45 触发器不变，迁移 86→87 条 |
+| V2.1k | 2026-12-24 | **会签人纳入系统内（M9-11 摘除 → M5-04 承接 + M1-04 工作台，migration 0080）**：新增 `signer`（会签人）系统角色（icap_role 9→10，`STANDALONE_ROLES` 独立角色不参与兼任），授 `countersign:decide / quotation:view / workbench:view` 三能力；原 M9-11「会签人登记」整体迁入 M5-04「会签人管理」（登记启用即自动开通 / 补授 signer 账号，external 登记转系统账号）；新增 M1-04「会签人工作台」（待会签 / 已会签列表，本人行内放行 / 否决，后端取消代录门禁，飞书提醒改「请登录系统处理」）；新接口 `GET /countersign/my`、`POST /countersign/decide`。基线 11 模块 / **65 页 / 235 功能点**；实库 57 表 / **942 列**（838 注释）/ 194 索引；控制器 **39 个 / 257 路由**（含补录历史缺录的 identity session-idle×2、quotation doc-*×3）；§8.2 countersign:decide allow 5→6（scope 含 self）、quotation:view 6→7、workbench:view 9→10；思维导图 V2.1.pos 重生（407 节点 / 311 编号）；DD.xlsx 同步重生；泳道流程图升 V1.2（删 690 代录节点，13 泳道改「AI + 10 角色（signer 三职能泳道）」，67 节点 / 83 连线）；UTM §9.2 页面索引同步 65 行；门禁 `doc_align_audit.mjs` claims 基线同步刷新后复跑 `TOTAL_HITS=0` |
+| V2.1j | 2026-12-24 | **泳道流程图补齐 S5 二次 / 三次跟进子阶段（业务代码零变更，仅图表产物与清单登记）**：用户指出泳道图未体现二次/三次跟进。核实原 S5 只画了「草稿→审定→发送→客户追问→备报价」一条首响线，且 `n_fill` 残留旧口径「跟进 72h—1周—2周—1月」。以 `state-machine.ts`（`FUNNEL_SUB_STAGES`、`classifySubTransition` 只许相邻推进、`isSubStageEntryAllowed` 自 S6 回退只落 S5-3）、`stage-timeout.ts`（S5-1/S5-2/S5-3 三档默认 1工作日预2h / 7工作日预3日 / 14工作日预7日）、`stage-gate.ts`（S5→S6 须已批准报价单、S5→S8 另须首响凭证）、`followup/draft.ts`（`first_response`/`followup_2`/`followup_3` 三档模板、100% 人工审定、回执不计首响）、`followup.service.ts`（首响发出自动提事件进 S5-2、二次发出进 S5-3、三次发出不改档）为准重排 S5：新增 `531 S5-2 二次跟进`、`532 S5-3 三次跟进` 两节点，重写 `n_send` 为 530 `S5-1 首响授权发送`、`n_draft`/`n_dapprove`/`n_cust5`/`n_fill` 文案，`S6→S5` 回退边改指 `n_fu3` 并标「落 S5-3」，新增红色批注「子阶段只许相邻推进」。重跑生成器 `OK W=3050 H=3586 nodes=68 edges=85 labels=65 warnings=0`（S5 通道 4 行），重生 PNG 并同步 `docs/ICAP_询盘转化8级漏斗_13泳道流程图.svg/.png`（图内版本号 V1.1），同步 §16.1 交付行；`doc_align_audit` 与 `pos_v2_1_align` 复跑通过。 |
 | V2.1i | 2026-12-23 | **新增代码结构说明交付件，并修正门禁辅助文档清单的一处失真（设计与代码零变更）**：新增 `docs/ICAP_项目代码结构说明V2.1.md`（顶层布局与技术栈 / 依赖方向与五条硬性纪律 / domain 22 子域 / db 四角色连接池与 83 个迁移 / icap-api 30 目录、38 控制器、42 provider 与「会话→能力→范围→业务」前置链 / web 三层布局与 `menu.ts` 声明体系 / 漏斗白名单与凭证门落点速查 / 66 个单测与 CI 三道作业 / 本地启停与容器 / 新增功能 checklist / 已知差异表），条目逐文件核对 `package.json`、`turbo.json`、`app.module.ts`、`main.ts`、`client.ts`、`menu.ts`、`eslint.config.mjs`、`ci.yml` 后填写；同时发现 `doc_align_audit.mjs` 的 M 维辅助文档清单仍硬编码 `docs/简历_独立项目经验简介.md`，而该 md 已随 docx 定名 V2.1 移入 `docs/归档文件/`，造成 `HIT ... 无法读取` 并使门禁退出码 1（与 V2.1h 当时 `TOTAL_HITS=0` 的回执不一致）——清单该项改列新文档，§16.1 简历 md 行路径同步更正为归档路径；复跑 `node .selftest/doc_align_audit.mjs` → `exit=0 / TOTAL_HITS=0`（新文档 非法=0 漂移候选=0），`node .selftest/pos_v2_1_align.mjs` → `exit=0` |
 | V2.1h | 2026-12-23 | **修复泳道流程图连线标签在部分渲染器下发白（设计代码零变更，仅图表产物）**：用户反馈图内分支标签看不见。定位：生成器给 60 条连线标签写了 `stroke="#f8fafc" stroke-width="3.4" paint-order="stroke"`，而 `paint-order` 是 SVG2 属性，只实现 SVG1.1 的渲染器（WPS / librsvg / CairoSVG 等）按 fill→stroke 顺序绘制，近白描边完全盖住彩色字形。已用“剔除 paint-order 后用 Chromium 重绘”复现同样白字（标签区深色笔画像素 5121→1208），并改为两层文本（底层 `fill="none"` 描边副本 + 顶层实心副本）——文档顺序绘制，所有渲染器一致；`diagram.gen.cjs` 重跑 `OK W=3050 H=3381 nodes=66 edges=81 labels=60 warnings=0`，SVG 内 `paint-order=0`、描边副本=60，重生 PNG 后同一区域深色像素 5139（与修复前 5121 等效，Chromium 外观不变），已同步 `docs/ICAP_询盘转化8级漏斗_13泳道流程图.svg/.png`；全文仅余 `feDropShadow` 一个 SVG2 写法，不支持时仅丢阴影不影响可读性 |
 | V2.1g | 2026-12-23 | **新增简洁版简历 Word 交付并把简历数据口径刷至 V2.1（设计与代码零变更）**：新增 `docs/简历_独立项目经验简介V2.1.docx`（约 2 页，由 `.selftest/gen_resume_docx.py` 以 python-docx 生成，微软雅黑 + 固定列宽表格；文件名带 V2.1 以与本文 / DD / 导图命名口径统一，无版本名的重复副本已删除）；原 `docs/简历_独立项目经验简介.md` 仍残留 V2.0 快照数字，已按实库/源码重扫校准：49 表/715 列→57 表/939 列（注释 628→835）、208 路由/30 控制器→249/38、11-60-98→11-64-233、能力点 83→85、领域目录 19→22、后端模块 25→30、前端文件 70→82、迁移 57→83（编号至 0077）、代码 329 文件/54,800 行→405 文件/70,589 行、单测 55→66、约束 35FK/98CHECK/155idx/37trg→38/143/12 唯一/191/45；规划项由“12 条”改按 menu.ts 实际 18 项（13 功能点 + 5 页面）；同时校正“tRPC”误记（依赖实为 NestJS 10 REST）；§16.1 新增 docx 行。**追加（AI 亮点）**：应用户要求把「AI 全流程充当固定角色 + 人机协同与安全治理」提升为简历独立章节（docx 第三章 / md 标准版新小节），内容均以代码与库为据：`agent_model_config` 12 类 Agent 及其 provider/model/temperature/fallback/enabled 口径（migration 0058 种子）、`funnel_event.actor_agent` 与时间轴自动动作显示 `AI`（migration 0004/0022、`funnel.service.ts` `isAutoAction`、`triplegate.service.ts` reviewer/assigner 兼底 'AI'）、`security/policy.ts` 三态授权 + `is_hard_rule` 不可降级 + 多轮防绕过 + `CIRCUIT_BREAKER_RULE` 熔断 + `tier='commit'` 强制人工、`knowledge/evidence.ts` `EVIDENCE_TIERS` 三档与 `decideRetrieval` 降级、`chk_ke_verifier` DB 硬约束（migration 0012）、`agent_audit_event` / `data_snapshot` 与 A/B 预筛 fail-closed（migration 0041、`compliance/agent-review.ts`）；**同时修正一处旧错**：md 与初版 docx 把知识分级记为 verified/supported/anecdotal/unverified 四档，实为 `verified` / `pending` / `unverified` 三档（以 DB CHECK 为准），已两份同步。 |

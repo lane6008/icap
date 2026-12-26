@@ -1,10 +1,10 @@
-===== 说明  55 x 2
-ICAP 数据字典 V2.1 | 
-ICAP Data Dictionary V2.1 | 
+===== 说明  56 x 2
+ICAP 数据字典 V2.2 | 
+ICAP Data Dictionary V2.2 | 
  | 
-文档编号 | ICAP-DD-V2.1
+文档编号 | ICAP-DD-V2.2
 系统名称 | ICAP · 外贸询盘转化智能平台（Inquiry Conversion Agent Platform）
-版本 / 日期 | V2.1 / 2026-12-22
+版本 / 日期 | V2.2 / 2026-12-25
 数据来源 | PostgreSQL 16.16 实库 ICAP_pg（schema=public），migration 0001..0
 采集方式 | node .selftest/dump_schema.mjs → schema_dump.json；node .self
 
@@ -12,14 +12,14 @@ ICAP Data Dictionary V2.1 |
 共 57 张表；按「归属模块 → 表名」排序。估算行数来自 pg_class.reltuples（ANALYZE 后值） |  |  |  |  |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  |  |  |  |  | 
 序号 | 表名 | 中文名称 | 归属模块 | 列数 | 估算行数 | 占用 | 主键 | 唯一 | 外键 | CHECK | 索引 | 触发器 | 表注释（业务口径）
-1 | review_queue | 统一人工处理队列 | M1 / M4-06 | 17 | 64 | 128 kB | 1 | 0 | 0 | 2 | 4 | 1 | 统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本
+1 | review_queue | 统一人工处理队列 | M1 / M4-06 | 17 | 34 | 152 kB | 1 | 0 | 0 | 2 | 4 | 1 | 统一人工处理队列（M1 三视角与 M4 预警共用）；closed_at + outcome 表达处理结论并回流为优化样本
 2 | icap_password_history | 历史口令哈希表 | M10-02 | 5 | 0 | 48 kB | 1 | 0 | 1 | 0 | 2 | 0 | 历史口令哈希表：改密时禁止复用最近 5 条（password.policy.rejectRecentHistory）
-3 | feishu_event | 飞书消息事件留痕 | M11 | 19 | 24 | 136 kB | 1 | 0 | 0 | 4 | 4 | 1 | 飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key
+3 | feishu_event | 飞书消息事件留痕 | M11 | 19 | 66 | 144 kB | 1 | 0 | 0 | 4 | 4 | 1 | 飞书消息事件留痕（M11）：出站/入站均记账，只存脱敏摘要与回链，不含客户 PII 全文与明文口令；dedupe_key
 4 | icap_password_reset | 口令重置工单 | M11-03 | 8 | 0 | 24 kB | 1 | 0 | 1 | 0 | 2 | 0 | 口令重置工单：管理员重置生成一次性临时密码，24 小时内有效
 5 | inquiry | 有效询盘主对象 | M2-01 | 23 | 19 | 184 kB | 1 | 0 | 2 | 6 | 8 | 2 | 有效询盘主对象（结构化）：三道关结论、评分分级、SLA 与漏斗投影的唯一业务落点；删除为软删（deleted_at）
 
-===== 字段明细  942 x 15
-共 939 列。「可空」列：否 = NOT NULL。枚举取值域由 CHECK（col = ANY(ARRAY[...] |  |  |  |  |  |  |  |  |  |  |  |  |  | 
+===== 字段明细  947 x 15
+共 944 列。「可空」列：否 = NOT NULL。枚举取值域由 CHECK（col = ANY(ARRAY[...] |  |  |  |  |  |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  |  |  |  |  |  | 
 序号 | 归属模块 | 表名 | 表中文名 | 列序 | 字段名 | 数据类型 | 可空 | 默认值 | 键 | 自增 | 外键指向 | 枚举取值域 | 其他 CHECK | 注释 / 业务口径
 1 | M1 / M4-06 | review_queue | 统一人工处理队列 | 1 | id | bigint | 否 |  | PK | IDENTITY |  |  |  | 队列项主键
@@ -28,8 +28,8 @@ ICAP Data Dictionary V2.1 |
 4 | M1 / M4-06 | review_queue | 统一人工处理队列 | 4 | ref_type | character varying(32) | 否 |  |  |  |  | inquiry / customer / raw / draft / deal / collection_source  |  | 关联对象类型：inquiry / customer / raw / draft / deal / collection_
 5 | M1 / M4-06 | review_queue | 统一人工处理队列 | 5 | ref_id | bigint | 否 |  |  |  |  |  |  | 关联对象主键，配合 ref_type 定位具体记录
 
-===== CHECK 取值域  146 x 11
-共 143 条 CHECK 约束。「取值域 / 业务释义」两列在库内注释与 SDD 口径中人工核定，仅覆盖关键业务列；「 |  |  |  |  |  |  |  |  |  | 
+===== CHECK 取值域  149 x 11
+共 146 条 CHECK 约束。「取值域 / 业务释义」两列在库内注释与 SDD 口径中人工核定，仅覆盖关键业务列；「 |  |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  |  | 
 序号 | 归属模块 | 表名 | 表中文名 | 约束名 | 类别 | 目标列 | 允许值（解析） | 取值域（口径） | 业务释义 | 原始定义
 1 | M1 / M4-06 | review_queue | 统一人工处理队列 | chk_rq_ref | 枚举取值域 | ref_type | inquiry / customer / raw / draft / deal / collection_source  |  |  | CHECK (((ref_type)::text = ANY ((ARRAY['inquiry'::character 
@@ -55,11 +55,11 @@ ICAP Data Dictionary V2.1 |
 1 | M2-03 / M9-01 | collection_source | 采集数据源配置 | uq_source_label | UNIQUE (org_id, channel_type, label)
 2 | M5 / M10 | icap_user | ICAP 自建用户主表 | uq_icap_user_username | UNIQUE (org_id, username)
 3 | M6-01 / M6-04 | compliance_rule | 可维护规则集 | uq_compliance_rule | UNIQUE (org_id, code)
-4 | M6-07 | work_calendar | 工作日历 | uq_calendar_day | UNIQUE (org_id, day, team_scope)
-5 | M6-08 | risk_gate_config | 风控闸门阈值配置集 | uq_risk_gate_code | UNIQUE (org_id, code)
+4 | M6-06 | work_calendar | 工作日历 | uq_calendar_day | UNIQUE (org_id, day, team_scope)
+5 | M6-07 | risk_gate_config | 风控闸门阈值配置集 | uq_risk_gate_code | UNIQUE (org_id, code)
 
-===== 索引  194 x 11
-共 191 个索引（含主键/唯一约束背后的自动索引）。软删除表普遍使用部分索引 WHERE deleted_at IS  |  |  |  |  |  |  |  |  |  | 
+===== 索引  197 x 11
+共 194 个索引（含主键/唯一约束背后的自动索引）。软删除表普遍使用部分索引 WHERE deleted_at IS  |  |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  |  | 
 序号 | 归属模块 | 表名 | 表中文名 | 索引名 | 类型 | 方法 | 字段 | 部分索引 | WHERE 条件 | 原始定义
 1 | M1 / M4-06 | review_queue | 统一人工处理队列 | idx_rq_assigned_role | 普通 | B 树 | org_id, assigned_role, due_at | 是 | (closed_at IS NULL) | CREATE INDEX idx_rq_assigned_role ON public.review_queue USI
@@ -88,19 +88,19 @@ ICAP Data Dictionary V2.1 |
 4 | mv_funnel_stage | 漏斗阶段存量物化视图 | 4 | first_at | timestamp with time zone | 该阶段最早一条询盘的入库时间（created_at 取最小值） | 漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage
 5 | mv_funnel_stage | 漏斗阶段存量物化视图 | 5 | last_entered_at | timestamp with time zone | 最近一次进入该阶段的时间（stage_entered_at 取最大值） | 漏斗阶段存量物化视图（派生聚合，不是第二套事实源）：仅由 inquiry 按 org_id 与 funnel_stage
 
-===== 角色  12 x 6
-共 9 个角色，合计 51 个用户。一人 = 1 个主角色 + 至多 2 个同部门线更低层级兼任；数据范围由 icap_ |  |  |  |  | 
+===== 角色  13 x 6
+共 10 个角色，合计 36 个用户。一人 = 1 个主角色 + 至多 2 个同部门线更低层级兼任；数据范围由 icap |  |  |  |  | 
  |  |  |  |  | 
 序号 | 角色编码 | 角色中文名 | 内置 | 在岗用户数 | 说明
 1 | owner | 老板/股东 | 是 | 1 | 全局视角与授权，赢单代确认人来源
 2 | gm | 总经理 | 是 | 1 | 全局经营视角、最高业务审批、敏感操作
 3 | system_admin | 系统管理员 | 是 | 3 | 系统设置/角色权限/职责标签/Agent 策略，不含业务私海内容
-4 | ops_specialist | 运营专员 | 是 | 6 | 知识维护/数据导入/渠道配置执行
+4 | ops_specialist | 运营专员 | 是 | 12 | 知识维护/数据导入/渠道配置执行
 5 | ops_supervisor | 运营主管 | 是 | 2 | 知识验证/规则校准/审核
 
-===== 能力点矩阵  88 x 11
-共 85 个能力点 × 9 个角色。「允:scope」= 授予及数据范围（self 本人 / team 团队 / dep |  |  |  |  |  |  |  |  |  | 
- |  |  |  |  |  |  |  |  |  | 
+===== 能力点矩阵  88 x 12
+共 85 个能力点 × 10 个角色。「允:scope」= 授予及数据范围（self 本人 / team 团队 / de |  |  |  |  |  |  |  |  |  |  | 
+ |  |  |  |  |  |  |  |  |  |  | 
 序号 | 能力点 | owner
 老板/股东 | gm
 总经理 | system_admin
@@ -110,25 +110,26 @@ ICAP Data Dictionary V2.1 |
 市场经理 | sales_rep
 销售专员 | sales_supervisor
 销售主管 | sales_manager
-销售经理
-1 | advisory:decide | 允:company | 允:company | 允:company |  |  | 允:company |  |  | 允:department
-2 | advisory:view | 允:company | 允:company | 允:company | 允:company | 允:company | 允:company |  | 允:team | 允:department
-3 | agent_policy:edit |  |  | 允:company |  |  |  |  |  | 
-4 | analytics:refresh |  |  | 允:company |  |  |  |  |  | 
-5 | analytics:view | 允:company | 允:company | 允:company |  |  | 允:company | 禁:self | 允:team | 允:department
+销售经理 | signer
+会签人
+1 | advisory:decide | 允:company | 允:company | 允:company |  |  | 允:company |  |  | 允:department | 
+2 | advisory:view | 允:company | 允:company | 允:company | 允:company | 允:company | 允:company |  | 允:team | 允:department | 
+3 | agent_policy:edit |  |  | 允:company |  |  |  |  |  |  | 
+4 | analytics:refresh |  |  | 允:company |  |  |  |  |  |  | 
+5 | analytics:view | 允:company | 允:company | 允:company |  |  | 允:company | 禁:self | 允:team | 允:department | 
 
 ===== 模块与页面索引  78 x 10
 顺序 = 应用左侧导航顺序 = 模块编号顺序（V2.1 口径，唯一事实源 apps/web/src/nav/menu.t |  |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  |  | 
 序号 | 编号 | 名称 | 层级 | 路由 key | 前端路由 | 页面数 | 功能点数 | V1.4 编号 | 备注
-1 | M1 | 今日工作台 | 一级模块 |  |  | 3 | 26 |  | 
+1 | M1 | 今日工作台 | 一级模块 |  |  | 4 | 28 |  | 
  | M1-01 | 市场工作台 | 二级页面 | today-marketing | /app/M1/today-marketing |  | 9 |  | 
  | M1-02 | 销售工作台 | 二级页面 | today-sales | /app/M1/today-sales |  | 10 |  | 
  | M1-03 | 系统管理工作台 | 二级页面 | today-admin | /app/M1/today-admin |  | 7 |  | 
-2 | M2 | 市场询盘 | 一级模块 |  |  | 3 | 13 |  | 
+ | M1-04 | 会签人工作台 | 二级页面 | signer-workbench | /app/M1/signer-workbench |  | 2 |  | 
 
-===== 三级功能点  236 x 9
-共 233 个三级功能点。「规划中」条目 = 菜单/规格已占位但代码尚未实现，汇总见 SDD §15.3。 |  |  |  |  |  |  |  | 
+===== 三级功能点  231 x 9
+共 228 个三级功能点。「规划中」条目 = 菜单/规格已占位但代码尚未实现，汇总见 SDD §15.3。 |  |  |  |  |  |  |  | 
  |  |  |  |  |  |  |  | 
 序号 | 模块 | 模块名称 | 页面编号 | 页面名称 | 功能点编号 | 功能点名称 | 状态 | 状态码
 1 | M1 | 今日工作台 | M1-01 | 市场工作台 | M1-01-01 | 顶部统计卡（今日待办计数） | 已实现 | ready
@@ -161,18 +162,19 @@ external_bi_dataset -> M4-07 导入的外部资料库 [M4-07]
 icap_user -> ICAP 自建用户主表 [M5 / M10]
 contact -> 客户联系人 [M5-03]
 customer -> 客户主数据 [M5-03]
+quotation_signer -> 会签人管理 [M5-04]
 department -> 组织部门表 [M5（人事只读）]
 person -> 人事只读源表（人员主数据） [M5（人事只读）]
 compliance_rule -> 可维护规则集 [M6-01 / M6-04]
 assign_profile -> 销售分派画像 [M6-05]
 assign_rule -> 定向分派规则 [M6-05]
-work_calendar -> 工作日历 [M6-07]
-risk_gate_config -> 风控闸门阈值配置集 [M6-08]
-agent_review_log -> 境外 Agent 审核判定留痕 [M6-09]
-sg_review_staging -> 新加坡前置区 Agent 审核合格的落库记录 [M6-09]
-approval_item -> 审批与委托事项台账 [M6-10]
-event_delegation -> 事件委托登记 [M6-10]
-send_exception -> 【已退役·归档只读】发件白名单例外 [M6-10（已退役归档）]
+work_calendar -> 工作日历 [M6-06]
+risk_gate_config -> 风控闸门阈值配置集 [M6-07]
+agent_review_log -> 境外 Agent 审核判定留痕 [M6-08]
+sg_review_staging -> 新加坡前置区 Agent 审核合格的落库记录 [M6-08]
+approval_item -> 审批与委托事项台账 [M6-09]
+event_delegation -> 事件委托登记 [M6-09]
+send_exception -> 【已退役·归档只读】发件白名单例外 [M6-09（已退役归档）]
 rule_change_request -> M6 规则变更申请 [M6（规则治理）]
 knowledge_entry -> 知识主数据 [M7-01]
 knowledge_verification -> 知识验证工作流留痕 [M7-02]
@@ -186,13 +188,12 @@ icap_user_role -> 用户-角色绑定表 [M9-03]
 icap_user_closure -> 用户汇报闭包表 [M9-03（范围展开）]
 workbench_task_config -> 工作台任务定义 [M9-04]
 data_snapshot -> 破坏性批量操作快照 [M9-05]
-agent_policy -> Agent 动作授权策略 [M9-05 / M6-08]
+agent_policy -> Agent 动作授权策略 [M9-05 / M6-07]
 agent_audit_event -> 全链路审计底座 [M9-05（横切审计）]
 compliance_gate -> 跨境合规上线门禁 [M9-07]
 icap_session -> 登录会话表 [M9-09]
 icap_verify_challenge -> 敏感操作一次性验证码表 [M9-09]
 agent_model_config -> 按业务 Agent 配置大模型选择 [M9-10]
-quotation_signer -> 会签人登记 [M9-11]
 outbox_event -> Outbox 事务性事件表 [横切（一致性）]
 icap_schema_migrations -> 迁移执行记录表 [横切（元数据）]
 
@@ -206,7 +207,7 @@ ke_search_vector x1
 未匹配用途的触发器: 0
 
 == CHECK 类别分布 / 枚举无目标列 ==
-{'枚举取值域': 95, '范围/条件约束': 35, '组合枚举约束': 2, '业务表达式约束': 11}
+{'枚举取值域': 96, '范围/条件约束': 35, '组合枚举约束': 2, '业务表达式约束': 13}
 
 == 字段明细枚举抽样 ==
 review_queue.queue_type = low_confidence_triage / dedup_review / missing_elements / reject_appeal / level_fix / diligence_review / draft
@@ -227,6 +228,6 @@ inquiry_raw.channel = alibaba / mic / globalsources / email / website / whatsapp
 collection_source.channel_type = alibaba / mic / globalsources / email / website / whatsapp / facebook / instagram / linkedin / card / feishu_f
 collection_source.region = cn / sg
 collection_source.access_mode = api / imap / webhook / playwright
-带枚举取值域的列总数: 98
-带注释的列总数: 835
+带枚举取值域的列总数: 99
+带注释的列总数: 840
 带外键的列总数: 38

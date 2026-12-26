@@ -1,9 +1,11 @@
 // 能力点双向对账：实库能力点 vs 路由声明 vs 文档 §8.2 —— 找出"有定义无入口""有入口无定义""文档漏写"
 import { readFileSync, writeFileSync } from 'node:fs';
-const ROOT = 'e:/0-Qoder/0-ICAP';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
 const api = readFileSync(`${ROOT}/.selftest/api_inventory.out.txt`, 'utf8');
 const perm = readFileSync(`${ROOT}/.selftest/perm_inventory.out.txt`, 'utf8');
-const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V2.1.md`, 'utf8').split(/\r?\n/);
+const sdd = readFileSync(`${ROOT}/docs/ICAP_SDD_V2.2.md`, 'utf8').split(/\r?\n/);
 
 // 1) 路由声明的能力点
 const routeCaps = new Set();

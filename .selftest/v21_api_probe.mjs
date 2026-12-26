@@ -1,5 +1,5 @@
 // V2.1 编号整理后的接口链路回归探测（只读 GET）：
-// 覆盖 M4-07 / M6-01~M6-10 / M9-10 / M9-11 各页面对应的列表或读取端点，
+// 覆盖 M4-07 / M6-01~M6-09 / M9-10 / M9-11 各页面对应的列表或读取端点，
 // 确认 API 重启后菜单新页与编号迁移 0077 不影响实际数据接口。
 const BASE = 'http://localhost:3001/api';
 const OUT = 'e:/0-Qoder/0-ICAP/.selftest/v21_api_probe.out.txt';
@@ -25,11 +25,11 @@ const probes = [
   ['M6-03 线索等级规则', '/rules/lead-level'],
   ['M6-05 分派规则', '/rules/assign'],
   ['M6-06 超时规则', '/rules/stage-timeout'],
-  ['M6-07 工作日历', '/calendar'],
-  ['M6-08 风控设置', '/guardrail/risk-gate'],
-  ['M6-09 境外审核规则', '/compliance/rules/sg-agent-review'],
-  ['M6-10 审批与委托规则', '/approval'],
-  ['M6-10 委托归档只读', '/delegations'],
+  ['M6-06 工作日历', '/calendar'],
+  ['M6-07 风控设置', '/guardrail/risk-gate'],
+  ['M6-08 境外审核规则', '/compliance/rules/sg-agent-review'],
+  ['M6-09 审批与委托规则', '/approval'],
+  ['M6-09 委托归档只读', '/delegations'],
   ['M9-10 模型选择配置', '/system/models'],
   ['M9-11 会签人登记', '/system/signers'],
   ['M9-11 事项候选', '/system/signers/item-options'],

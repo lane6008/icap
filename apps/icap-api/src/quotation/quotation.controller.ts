@@ -13,6 +13,10 @@
 // - GET  /quotation/:id                详情（quotation:view；附带该单待决职能会签节点，供按单号兜底会签）
 // - GET  /quotation/:id/edit-preview   修改表单初值回显（quotation:view；只读，映射为 create 表单同名字段）
 // - GET  /quotation/:id/cost           核价视图（quotation:view；成本链按 scope 脱敏）
+// - GET  /quotation/doc-preview        专业报价单工作台初值与纸面视图（quotation:view；按 quotationId 或 inquiryId 取单，合并要素/单据资料/客户与卖方记忆）
+// - POST /quotation/doc-render         专业报价单表单实时渲染 DocSheet（quotation:view；不落库，DRAFT 状态以库内为准）
+// - POST /quotation/doc-save           保存报价单资料并同步 15 要素（quotation:submit；submit=true 时重过要素硬门并重新提交会签）
+// - POST /quotation/doc-export         导出标准报价单 Word(.docx) / Excel(.xlsx)（quotation:view；缺项硬门、作废禁导、未批准带 DRAFT、写审计）
 import { BadRequestException, Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { QuotationService, type CreateQuotationInput } from './quotation.service.js';
@@ -96,6 +100,40 @@ export class QuotationController {
     const id = Number(inquiryId);
     if (!Number.isFinite(id) || id <= 0) throw new BadRequestException('询盘编号非法');
     return this.quotation.draftPreview(id);
+  }
+
+  // 专业报价单静态路由必须声明在 @Get(':id') 之前，避免被 :id 吞掉。
+  @Get('doc-preview')
+  @RequireCapability('quotation:view')
+  async docPreview(@Query('quotationId') quotationId: string | undefined, @Query('inquiryId') inquiryId: string | undefined, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    const qid = quotationId != null && quotationId !== '' ? Number(quotationId) : null;
+    const iid = inquiryId != null && inquiryId !== '' ? Number(inquiryId) : null;
+    if ((qid != null && (!Number.isFinite(qid) || qid <= 0)) || (iid != null && (!Number.isFinite(iid) || iid <= 0))) {
+      throw new BadRequestException('报价单编号或询盘编号非法');
+    }
+    return this.quotation.docPreview({ quotationId: qid, inquiryId: iid }, req.user!.userId);
+  }
+
+  @Post('doc-render')
+  @RequireCapability('quotation:view')
+  async docRender(@Body() body: Record<string, unknown>, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    return this.quotation.renderDoc(body, req.user!.userId);
+  }
+
+  @Post('doc-save')
+  @RequireCapability('quotation:submit')
+  async docSave(@Body() body: Record<string, unknown>, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    const id = Number(body.quotationId ?? body.id);
+    if (!Number.isFinite(id) || id <= 0) throw new BadRequestException('报价单编号非法');
+    return this.quotation.saveDoc(id, body, req.user!.userId, body.submit === true);
+  }
+
+  @Post('doc-export')
+  @RequireCapability('quotation:view')
+  async docExport(@Body() body: Record<string, unknown>, @Req() req: AuthedReq): Promise<Record<string, unknown>> {
+    const id = Number(body.quotationId ?? body.id);
+    if (!Number.isFinite(id) || id <= 0) throw new BadRequestException('报价单编号非法');
+    return this.quotation.exportDoc(id, body, { userId: req.user!.userId });
   }
 
   @Get(':id')

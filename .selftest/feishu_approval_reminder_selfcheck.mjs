@@ -1,14 +1,14 @@
 // 全系统「升级审核 / 审批 / 会签 → 飞书账号私聊提醒当事人」端到端自检（真实 API + 真实库 + mock 投递）。
 // 覆盖：
 //   ① 报价提审：非自决上级审批提醒（排除提交人）+ 指定会签人（feishu_open_id 为空时回退 M9-11 feishu_account 投递）
-//               + M6-10 授权会签人（signer_person_ids）同步收到会签提醒；修改重提（modify）也能再次收到
+//               + M6-09 授权会签人（signer_person_ids）同步收到会签提醒；修改重提（modify）也能再次收到
 //   ② 提交上级升级审核（workbench/escalate）：承接上级收到提醒、DLP 手机号脱敏、重复提交幂等不重复发
 //   ③ 境外规则变更：propose 提醒审核人（排除申请人）；review 通过进入待会签提醒会签人（排除申请人+审核人）
 //   ④ 风控阈值变更：propose 提醒 risk_gate:edit 审批人（排除申请人）
 //   ⑤ 快照超阈值审批：createSnapshot 提醒 snapshot:rollback 审批人（排除发起人）
 //   ⑥ 跟进草稿审定：createDraft 落待审提醒主管（排除创建人）；回执草稿不触发
 //   ⑦ PIA 联签门禁：部分联签未放行时提醒剩余联签人（排除操作人）
-//   ⑧ M6-10 登记委托：受托人收到授权提醒；无飞书标识当事人落 degraded(no_feishu_account) 且主业务不阻断
+//   ⑧ M6-09 登记委托：受托人收到授权提醒；无飞书标识当事人落 degraded(no_feishu_account) 且主业务不阻断
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = 'e:/0-Qoder/0-ICAP';
@@ -119,7 +119,7 @@ try {
   const liushi = await signIn('liushi');
   const zhengshiyi = await signIn('zhengshiyi');
 
-  // ── ① 报价提审：上级审批 + 会签人（M9-11 feishu_account 回退）+ M6-10 授权会签人 ──
+  // ── ① 报价提审：上级审批 + 会签人（M9-11 feishu_account 回退）+ M6-09 授权会签人 ──
   const elements = {
     product_name: '自检变频泵', model: 'FS-500', hs_code: '841370', spec: '500L/min',
     quantity: 20, unit_price: 3200, currency: 'USD', incoterm: 'FOB', incoterm_place: 'Shanghai',
@@ -149,7 +149,7 @@ try {
   check('① 指定财务会签人 wangwu（open_id 未绑）回退用 M9-11 feishu_account 投递成功',
     allQEvents.some((r) => Number(r.user_id) === U.wangwu && r.open_id === 'ou_selftest_fin77' && r.status === 'sent'),
     allQEvents.filter((r) => Number(r.user_id) === U.wangwu).map((r) => ({ open_id: r.open_id, status: r.status, error: r.error })));
-  check('① M6-10 授权会签人 boss（signer_person_ids=[2]）收到财务会签提醒',
+  check('① M6-09 授权会签人 boss（signer_person_ids=[2]）收到财务会签提醒',
     allQEvents.some((r) => Number(r.user_id) === U.boss && r.status === 'sent' && String(r.content_digest).includes('已被授权/登记为')),
     allQEvents.filter((r) => Number(r.user_id) === U.boss).map((r) => r.content_digest).slice(0, 2));
 
@@ -233,7 +233,7 @@ try {
     (pia.status === 200 || pia.status === 201) && piaEvents.some((r) => r.status === 'sent'),
     { status: pia.status, bossGot: piaEvents.length });
 
-  // ── ⑧ M6-10 委托授权当事人提醒 + 无飞书标识降级不阻断主业务 ──
+  // ── ⑧ M6-09 委托授权当事人提醒 + 无飞书标识降级不阻断主业务 ──
   const targetApprovalItem = (await q(`SELECT id, target_item_id FROM approval_item WHERE id=11`))[0];
   const delegP = await api(admin.cookie, 'POST', '/approval', {
     kind: 'delegation', targetItemId: 11, delegatorId: U.admin, delegateeId: U.hushisan, reason: '自检委托提醒验证', enabled: true,
@@ -241,9 +241,9 @@ try {
   const delegId = Number(delegP.json?.id ?? 0);
   if (delegId > 0) clean.delegIds.push(delegId);
   const delegEv = await sentEvents(`user_id=$2 AND link='/app/M6/approval-delegation'`, [String(U.hushisan)]);
-  check('⑧ M6-10 新增生效委托后受托人 hushisan 收到飞书提醒', (delegP.status === 200 || delegP.status === 201) && delegEv.some((r) => r.status === 'sent'), { status: delegP.status, body: delegP.text.slice(0, 200) });
+  check('⑧ M6-09 新增生效委托后受托人 hushisan 收到飞书提醒', (delegP.status === 200 || delegP.status === 201) && delegEv.some((r) => r.status === 'sent'), { status: delegP.status, body: delegP.text.slice(0, 200) });
 
-  // 选一个无 open_id、无 M9-11 飞书账号的在职用户，临时清空其 person.email，经 M6-10 委托验证降级路径
+  // 选一个无 open_id、无 M9-11 飞书账号的在职用户，临时清空其 person.email，经 M6-09 委托验证降级路径
   const cand = (await q(`
     SELECT u.id AS user_id, u.person_id, p.email FROM icap_user u JOIN person p ON p.id=u.person_id
      WHERE u.org_id=1 AND u.status='active' AND u.deleted_at IS NULL AND u.feishu_open_id IS NULL AND u.person_id IS NOT NULL

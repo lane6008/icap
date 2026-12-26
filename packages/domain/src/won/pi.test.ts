@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildPiDraft, checkPiReadyForSubmit, normalizePiCountersignWhen, normalizePiFields, piCountersignTrigger } from './pi.js';
+import {
+  buildPiDraft,
+  checkPiReadyForSubmit,
+  normalizePiCountersignWhen,
+  normalizePiFields,
+  piCountersignTrigger,
+  PI_COUNTERSIGN_FUNCTIONS,
+  PI_COUNTERSIGN_FUNCTION_LABELS,
+} from './pi.js';
 
 describe('PI Agent 初稿拼装（buildPiDraft）', () => {
   it('优先取报价要素；无报价单价时绝不拿客户目标价当单价', () => {
@@ -56,19 +64,23 @@ describe('PI 提交校验与入参规整', () => {
   });
 });
 
-describe('M6-10 PI会签 触发条件（pi.countersign）', () => {
-  it('参数规整：空值回默认，未知键/非法职能拒绝', () => {
-    expect(normalizePiCountersignWhen(null)).toMatchObject({ ok: true, value: { signerFunction: 'finance', minAmountUsd: 0 } });
-    expect(normalizePiCountersignWhen({ signerFunction: 'product', minAmountUsd: '5000' })).toMatchObject({ ok: true, value: { signerFunction: 'product', minAmountUsd: 5000 } });
+describe('M6-09 PI会签 触发条件（pi.countersign，0081 起四方并行）', () => {
+  it('参数规整：空值回默认；仅 minAmountUsd 可配；旧 signerFunction 兼容忽略；非法值拒绝', () => {
+    expect(normalizePiCountersignWhen(null)).toMatchObject({ ok: true, value: { minAmountUsd: 0 } });
+    expect(normalizePiCountersignWhen({ signerFunction: 'product', minAmountUsd: '5000' })).toMatchObject({ ok: true, value: { minAmountUsd: 5000 } });
     expect(normalizePiCountersignWhen({ foo: 1 }).ok).toBe(false);
-    expect(normalizePiCountersignWhen({ signerFunction: 'ceo' }).ok).toBe(false);
+    expect(normalizePiCountersignWhen({ minAmountUsd: -5 }).ok).toBe(false);
+  });
+  it('四方职能集合固定：财务→法务→产品→总经理', () => {
+    expect(PI_COUNTERSIGN_FUNCTIONS).toEqual(['finance', 'legal', 'product', 'gm']);
+    expect(Object.values(PI_COUNTERSIGN_FUNCTION_LABELS).join('、')).toBe('财务、法务、产品、总经理');
   });
   it('触发面：下限 0 全签；USD 未达下限免签；非 USD 保守触发', () => {
-    expect(piCountersignTrigger({ signerFunction: 'finance', minAmountUsd: 0 }, 'USD', 10).required).toBe(true);
-    const low = piCountersignTrigger({ signerFunction: 'finance', minAmountUsd: 50000 }, 'USD', 20000);
+    expect(piCountersignTrigger({ minAmountUsd: 0 }, 'USD', 10).required).toBe(true);
+    const low = piCountersignTrigger({ minAmountUsd: 50000 }, 'USD', 20000);
     expect(low.required).toBe(false);
     expect(low.reason).toContain('低于');
-    expect(piCountersignTrigger({ signerFunction: 'finance', minAmountUsd: 50000 }, 'EUR', 20000).required).toBe(true);
-    expect(piCountersignTrigger({ signerFunction: 'finance', minAmountUsd: 50000 }, 'USD', 80000).required).toBe(true);
+    expect(piCountersignTrigger({ minAmountUsd: 50000 }, 'EUR', 20000).required).toBe(true);
+    expect(piCountersignTrigger({ minAmountUsd: 50000 }, 'USD', 80000).required).toBe(true);
   });
 });

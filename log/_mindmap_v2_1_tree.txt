@@ -1,4 +1,4 @@
-ICAP系统设计思维导图V2.1 节点树（文本节点 403 / 带编号 308）
+ICAP系统设计思维导图V2.1 节点树（文本节点 406 / 带编号 311）
 ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
   系统概要
     能力定位
@@ -21,7 +21,7 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
       超时口径按 M6-07 工作日历计时，锚点=有效询盘入库时刻
     模块编号口径（V2.1）
       一级模块 M1..M11 = 应用左侧一级导航顺序，连续无跳号；二级页面 = 模块内导航项自上而下顺序；三级功能点 = 页面内容区自上而下的可见区块，页内逐块编号，序号均取两位
-      规模 11 模块 / 64 页面 / 233 功能点（共 308 个带编号节点）；唯一事实源 apps/web/src/nav/menu.ts，导航、页头功能点编号条、库注释、SDD / UTM / 数据字典 / 思维导图全部同源
+      规模 11 模块 / 65 页面 / 235 功能点（共 311 个带编号节点）；唯一事实源 apps/web/src/nav/menu.ts，导航、页头功能点编号条、库注释、SDD / UTM / 数据字典 / 思维导图全部同源
       编号显示口径（只在结构性位置出现）：二级菜单顶部说明开头=一级号；页头说明开头=二级号；页头「功能点编号条」=本页全部三级号；规则页小节卡头与编号条同源。二级导航项、页面大标题、浏览器标签、弹窗与列表正文一律只显示中文
       V2.0→V2.1 换算（一级号与其余模块二级号不变）：M6 规则页按导航顺序归位——新增 M6-03 线索等级规则，背调规则→M6-04、分派规则→M6-05、超时规则→M6-06，新增 M6-10 审批与委托规则
       页面名归一：M1-03 admin工作台 → 系统管理工作台；M4-06 预警与建议 → 经营预警与建议；M9-10 模型选择 → 模型选择配置；M9-11 报价会签人指定 → 会签人登记；M4 新增 M4-07 资料导入
@@ -69,6 +69,9 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
         M1-03-05 数据/事件异常（采集 / 出站失败、通道告警）
         M1-03-06 规则提示（系统运行相关）
         M1-03-07 跨境摆渡运维（死信与异常任务处置）
+      M1-04 会签人工作台
+        M1-04-01 待会签列表（报价 / PI 会签节点 · 行内放行 / 否决）
+        M1-04-02 已会签列表（本人已处理记录 · 结论 / 时间 / 理由，只读）
     M2 市场询盘
       全渠道采集入库、三道关分级、采集台账与数据源管理。
         三道关为入库强制关口；inquiry_raw 仅追加留痕，可改结论落在 inquiry
@@ -209,6 +212,9 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
         M5-03-02 批量导入客户（Excel/CSV/vCard 过查重 + 错误报告）
         M5-03-03 客户主数据列表（修改 / 拉黑 / 合并 / 删除 / 360° 数据）
         M5-03-04 客户入册闸门（背调通过才进台账）
+      M5-04 会签人管理
+        M5-04-01 新增会签人（从 person 表选择，登记即开通 signer 账号）
+        M5-04-02 会签人管理列表（修改 / 删除 · 同步显示台账授权）
     M6 规则设置
       规则治理总则：
         规则版本化 · 可试算 · 留痕可回放；本页只定规则/流程/凭证，业务执行不回本页
@@ -254,7 +260,7 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
         M6-09-03 规则变更申请列表（审核 / 会签）
       M6-10 审批与委托规则
         M6-10-01 添加审批事项
-        M6-10-02 添加会签（候选来自 M9-11 会签人登记）
+        M6-10-02 添加会签（候选来自 M5-04 会签人管理）
         M6-10-03 添加委托事项
         M6-10-04 审批与委托事项列表（按 审批 → 会签 → 委托 排列 · 行内详情 / 修改）
     M7 知识库
@@ -340,9 +346,6 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
         M9-10-01 业务 Agent → 大模型选择列表（12 类）
         M9-10-02 模型参数配置（提供商 / 模型名 / 采样参数 / 降级备选 / 启停）
         M9-10-03 API Key 掩码维护（留空即不改，未配置回落全局 LLM 配置）
-      M9-11 会签人登记
-        M9-11-01 新增会签人（从 person 表选择）
-        M9-11-02 会签人登记列表（修改 / 删除 · 同步显示台账授权）
     M10 账户与安全
       本人自助：修改登录名、密码修改（旧密码 + 两次新密码 + 弱口令提示，改后飞书私聊通知本人）；忘记密码在登录页自助找回。
       本人自助的账户安全页；登录防护与会话生命周期已归 M9-09
@@ -374,7 +377,7 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
       apps/agent-core：Agent 运行时与安全护栏（工具授权、注入检测、DLP、审计）
       apps/crawler-worker：渠道采集适配器（邮件 IMAP / LinkedIn / Facebook / Instagram / WhatsApp / 官网表单）
       packages/domain：业务纯逻辑（状态机、门控、规则、SLA），无 IO 依赖、可单测
-      packages/db：手写 pg 迁移 0001..0077（83 条）+ 三套数据库账号（owner / app / projection）
+      packages/db：手写 pg 迁移 0001..0080（86 条）+ 三套数据库账号（owner / app / projection）
       packages/contracts：跨包类型契约
     质量与交付
       turbo run lint / typecheck / build / test（ESLint 9 + typescript-eslint、tsc --noEmit、vitest）
@@ -382,9 +385,9 @@ ICAP V2.1外贸询盘转化智能平台Export Inquiry Conversion Agent Platform
       部署：infra/docker-compose.yml + nginx + deploy.sh / rollback.sh（镜像 Dockerfile.web / api / agent）
       运维自检：数据库自检（M9-06）逐项列表 + .selftest 探针脚本回归
     数据与安全
-      PostgreSQL 16 + pgvector：57 表 / 939 列（835 列中文注释，覆盖率约 89%）/ 38 外键 / 143 CHECK / 191 索引 / 45 触发器 / 1 物化视图
+      PostgreSQL 16 + pgvector：57 表 / 942 列（838 列中文注释，覆盖率约 89%）/ 38 外键 / 143 CHECK / 194 索引 / 45 触发器 / 1 物化视图
       仅追加留痕：inquiry_raw、agent_audit_event、rule_change_request 等由触发器拒绝 UPDATE/DELETE
-      行级与范围控制：9 个内置角色 × 85 个能力点（68 个有 HTTP 入口、17 个权限目录预留）× scope（self/team/department/company）后端裁决
+      行级与范围控制：10 个内置角色 × 85 个能力点（68 个有 HTTP 入口、17 个权限目录预留）× scope（self/team/department/company）后端裁决
       破坏性批量操作：前镜像快照 + 超阈值审批 + 整轮回滚（M9-05）
       凭据治理：数据源口令只存 KMS 引用，明文绝不落库；飞书凭据占位符化托管
   合规与治理

@@ -79,7 +79,7 @@ export function BiSalesPage() {
     return [
       { key: 'firstResponse', label: '首响达标率', value: pct(d.firstResponse.rate), format: 'pct', tone: d.firstResponse.rate == null ? 'neutral' : 'info', hint: 'A≤4h、其余≤24h 工作小时' },
       { key: 'touch', label: '跟进覆盖率', value: pct(d.touchCoverage.rate), format: 'pct', hint: '进入 S4+ 三档均覆盖' },
-      { key: 'win', label: '赢单率', value: pct(d.winRate.rate), format: 'pct', tone: 'good', hint: '分母含复核后丢单' },
+      { key: 'win', label: '赢单率', value: pct(d.winRate.rate), format: 'pct', tone: 'good', hint: '分母含复核后输单' },
       { key: 'qwin', label: '报价→赢单率', value: pct(d.quotationWinRate.rate), format: 'pct', tone: 'good' },
       { key: 'deal', label: '成交周期中位(工作日)', value: d.dealCycle.median, format: 'int', hint: `样本 n=${d.dealCycle.count}` },
       { key: 'avgOwned', label: '人均持有', value: avgOwned, format: 'int', hint: `人员数 ${people.length}` },
@@ -186,7 +186,7 @@ export function BiSalesPage() {
           <ChartCard title="人员多维雷达" note="Top3 人员：赢单 / 报价→赢单 / 跟进覆盖 / 负载（0–100）" option={radarOpt} loading={p.isLoading} height={300} empty="暂无人员数据" />
         </Col>
         <Col xs={24} md={12} xl={8}>
-          <ChartCard title="人员赢单率排行" note="未复核丢单不入分母（PRD 9.1）" option={winRankOpt} loading={p.isLoading} height={300} empty="暂无赢单样本" />
+          <ChartCard title="人员赢单率排行" note="未复核输单不入分母（PRD 9.1）" option={winRankOpt} loading={p.isLoading} height={300} empty="暂无赢单样本" />
         </Col>
         <Col xs={24} xl={8}>
           <ChartCard title="持有量 vs 负载上限" note="超过 load_cap 需关注（assign_profile）" option={loadOpt} loading={p.isLoading} height={300} empty="暂无人员数据" />

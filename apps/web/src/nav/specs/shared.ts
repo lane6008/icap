@@ -63,8 +63,8 @@ export const REVIEW_MODE_LABELS: Record<string, string> = {
 /**
  * 有效询盘列表列：只留主要字段 + 当前进行状态 + 审核/分派责任人。
  * 「当前状态」列显示结果值（与阶段名一一对应：S1已采集 / S2待审核 / S3待分派 / S4背调未通过 /
- * S5已二次跟进 / S6已报价 / S7已寄样 / S8已成交 / S5已丢单 …），由后端按阶段 + 三道关状态 + 归属 +
- * 背调结论 + 丢单前阶段派生；「超时预警」列显示还没执行的下一步环节（阶段名），两列分工不重复。
+ * S5已二次跟进 / S6已报价 / S7已寄样 / S8已成交 / S5已输单 …），由后端按阶段 + 三道关状态 + 归属 +
+ * 背调结论 + 输单前阶段派生；「超时预警」列显示还没执行的下一步环节（阶段名），两列分工不重复。
  * 宽度纪律：表格是固定布局（列宽按声明值分配，总宽恒等于容器宽度），**每一列都必须给 width**——
  * 未给 width 的列会吃掉「容器宽 − 其余列宽之和」，一旦其余列预算超过容器宽度就被压成 0，
  * 文字逐字竖排（曾导致 M2 列表「主题」列错乱）。新增列时须同步复核总预算。
@@ -102,14 +102,14 @@ export const ACT_ADVANCE_STAGE: ActionDef = {
 };
 
 /**
- * 销售线阶段推进/退回（M3 转化漏斗线索列表用）：候选覆盖 S1-S8，丢单仍走「赢单」页的「标记丢单」。
+ * 销售线阶段推进/退回（M3 转化漏斗线索列表用）：候选覆盖 S1-S8，输单仍走「赢单」页的「标记输单」。
  * 后端口径：只允许相邻推进 + 跳级 S6→S8 / S5→S8，回退仅 S6→S5（落 S5-3 三次跟进）、S7→S6，其余回退会被拒并提示。
  * S5 商机跟进内三档跟进环节（首响 / 二次跟进 / 三次跟进）只能相邻推进。
  */
 export const ACT_ADVANCE_STAGE_SALES: ActionDef = {
   key: 'advance',
   label: '阶段推进/退回',
-  when: '唯一改阶段路径：提交带原因的事件后自动投影，阶段不可直写；丢单请到「赢单」页标记',
+  when: '唯一改阶段路径：提交带原因的事件后自动投影，阶段不可直写；输单请到「赢单」页标记',
   path: '/funnel/event/:id',
   fields: [
     { name: 'toStage', label: '目标阶段', type: 'select', options: ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'], required: true },
@@ -133,15 +133,31 @@ export const ACT_ASSIGN_ROW: ActionDef = {
   submitText: '执行分派',
 };
 
+/** 启用系统账号下拉（含 deptId 部门去重）：供「先选部门再选人员」通用复用，登录态即可读。 */
+export const USER_OPTIONS = { path: '/system/signers/user-options', valueKey: 'value', labelKey: 'name' };
+export const USER_DEPT_OPTIONS = { path: '/system/signers/user-options', valueKey: 'deptId', labelKey: 'department', dedupe: true };
+const ASSIGN_DEPT_OPTIONS = { path: '/assign/candidates', valueKey: 'dept_id', labelKey: 'dept_name', dedupe: true };
+
 export const ACT_REASSIGN_ROW: ActionDef = {
   key: 'reassign',
   label: '改派',
-  when: '主管把询盘改派给指定人员（归属与投影同事务同步）',
+  when: '主管先选部门再选人员改派询盘（归属与投影同事务同步）',
   path: '/assign/reassign/:id',
   closeOnSuccess: true, // 改派即终态：回体只有「主管改派」理由串，无回读价值，归属人看列表刷新即可
-  fields: [{ name: 'toPersonId', label: '目标人员编号', type: 'number', required: true }],
+  fields: [
+    { name: 'toDeptId', label: '目标部门', type: 'select', required: true, noSubmit: true, optionsFrom: ASSIGN_DEPT_OPTIONS, placeholder: '请先选择部门' },
+    { name: 'toPersonId', label: '目标人员', type: 'select', required: true, valueAsNumber: true, optionsFrom: { path: '/assign/candidates', valueKey: 'person_id', label: (r) => String(r.real_name ?? r.person_id), deptField: 'toDeptId', deptKey: 'dept_id' }, placeholder: '请先选择部门，再选目标人员' },
+  ],
   submitText: '改派',
 };
+
+/** 「先选部门再选上级」字段组：部门字段仅前端筛选（noSubmit），上级字段提交数值型 icap_user.id。 */
+function managerCascadeFields(hint: string, clearAsNull: boolean): FieldDef[] {
+  return [
+    { name: 'managerDeptId', label: '上级所在部门', type: 'select', noSubmit: true, optionsFrom: USER_DEPT_OPTIONS, placeholder: '请先选择上级所在部门', hint: '切换或清空部门会同步清空已选上级，需在新部门下重新选择' },
+    { name: 'managerUserId', label: '直属上级', type: 'select', valueAsNumber: true, emptyAsNull: clearAsNull || undefined, optionsFrom: { ...USER_OPTIONS, deptField: 'managerDeptId' }, placeholder: '先选部门，再选直属上级', hint },
+  ];
+}
 
 export const ACT_RELEASE_ROW: ActionDef = {
   key: 'release',
@@ -830,9 +846,9 @@ export function makeEditUserAction(line: 'marketing' | 'sales' | 'any'): ActionD
     ],
     fields: [
       { name: 'role', label: '角色', type: 'select', options: ROLES, hint: '一人一角色；仅可授予本部门线内角色' },
-      { name: 'managerUserId', label: '直属上级用户编号', type: 'number', emptyAsNull: true, hint: '留空=无直属上级（清空后会重建下级可见范围）' },
+      ...managerCascadeFields('留空=无直属上级（清空后会重建下级可见范围）', true),
       { name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], hint: '置为停用/离职会立即撤销该账号在途会话' },
-      // 受托确认人不在此维护：0063 起属委托登记后的派生快照（0071 起写源＝M6-10「审批与委托规则」的 won.confirm 委托行），
+      // 受托确认人不在此维护：0063 起属委托登记后的派生快照（0071 起写源＝M6-09「审批与委托规则」的 won.confirm 委托行），
       //   本页「详情」只读展示，写入口统一收到台账，避免两处写同一语义。
       ...profileFields,
     ],
@@ -840,21 +856,27 @@ export function makeEditUserAction(line: 'marketing' | 'sales' | 'any'): ActionD
   };
 }
 
-/** 启停/离职：与「修改」表单的状态项同一后端口径，保留为快速单字段操作。 */
+/** 行内启停：无框文字「启/停」即点即切（当前启用点变停用、当前停用点变启用）；离职仍在「修改」表单设置，已离职行虚化。 */
 export const ACT_USER_STATUS: ActionDef = {
   key: 'status',
-  label: '启停/离职',
-  when: '置为停用状态会立即撤销该账号在途会话',
+  label: '启/停',
+  when: '当前启用时点击改为停用（立即撤销该账号在途会话），当前停用时点击改为启用',
   path: '/identity/users/:userId/status',
   method: 'PATCH',
+  direct: true,
+  directNoConfirm: true,
   roles: IDENTITY_MANAGE_ROLES,
   noFullAccess: true, // gm/owner 无 identity:user:manage，不走全开旁路
-  closeOnSuccess: true, // 后端只返 {ok:true}：状态变更看列表刷新即可
-  fields: [{ name: 'status', label: '状态', type: 'select', options: ['active', 'disabled', 'resigned'], required: true }],
-  submitText: '保存',
+  rowDisabled: (row) => row.status === 'resigned',
+  disabledHint: '已离职账号不参与启停（如需调整请用「修改」）',
+  directBody: (row) => ({ status: row.status === 'disabled' ? 'active' : 'disabled' }),
+  resultToast: (_d, row) =>
+    row?.status === 'disabled'
+      ? { type: 'success', text: '已启用：该账号已恢复启用' }
+      : { type: 'success', text: '已停用：已撤销该账号在途会话' },
 };
 
-// 原「登记受托确认人」行内入口已迁委托登记（0063 入事件委托页，0071 起再并入 M6-10 台账）：旧路由 /identity/users/:id/delegated-confirmer 下线。
+// 原「登记受托确认人」行内入口已迁委托登记（0063 入事件委托页，0071 起再并入 M6-09 台账）：旧路由 /identity/users/:id/delegated-confirmer 下线。
 
 /** 删除账号（软删）。 */
 export const ACT_USER_DELETE: ActionDef = {
@@ -907,7 +929,7 @@ export const ACT_CREATE_USER: ActionDef = {
     { name: 'displayName', label: '姓名', required: true },
     { name: 'email', label: '邮箱' },
     { name: 'role', label: '角色', type: 'select', options: ROLES, hint: '一人一角色' },
-    { name: 'managerUserId', label: '直属上级用户编号', type: 'number' },
+    ...managerCascadeFields('可选：先选部门再选直属上级，留空=暂不设置', false),
   ],
   submitText: '开通',
 };
@@ -949,7 +971,7 @@ export function makeEnrollAction(line: 'marketing' | 'sales'): ActionDef {
     rowDefaults: { role: 'derivedRole', managerUserId: 'superUserId' },
     fields: [
       { name: 'role', label: '角色', type: 'select', options: ROLES, required: true, hint: '一人一角色；默认按人员岗位自动推导，可改' },
-      { name: 'managerUserId', label: '直属上级用户编号', type: 'number', hint: '留空=自动取人员档案中直属上级对应的账号（若有）' },
+      ...managerCascadeFields('默认带出人员档案直属上级；留空=自动取人员档案中直属上级对应的账号（若有）', false),
       ...profileFields,
     ],
     submitText: '添加到系统',
@@ -1038,41 +1060,67 @@ export const LIST_FEISHU_EVENTS: ListDef = {
   ],
 };
 
-export const LIST_CALENDAR: ListDef = {
-  title: '工作日历（SLA 唯一计时基准）',
-  note: '逐日维护的具体日期（节假日 / 调休 / 单日时段）优先于「每周工作日」规则；未单独维护的日期一律按每周工作日规则判定工作日 / 休息日与工作时段。',
-  path: '/calendar',
-  columns: [
-    { key: 'date', label: '日期', width: 120 },
-    { key: 'dayType', label: '日类型', status: true, width: 100 },
-    { key: 'tz', label: '时区', width: 130 },
-    { key: 'teamScope', label: '团队范围', width: 110 },
-    { key: 'workStart', label: '开始', width: 80 },
-    { key: 'workEnd', label: '结束', width: 80 },
-  ],
-  rowActions: [
-    {
-      key: 'remove',
-      label: '删除',
-      path: '/calendar/:date',
-      method: 'DELETE',
-      rowIdKey: 'date',
-      danger: true,
-      closeOnSuccess: true, // 删除即终态，成功后直接关窗刷新日历列表
-      confirm: '删除后该日不再单独维护，按「每周工作日」规则计时。确认删除？',
-      submitText: '删除',
-    },
-  ],
+/**
+ * 行内「删除」（M6-06-05）：软删该日单独维护记录，回到按「每周工作日」规则计时。
+ */
+const ACT_CALENDAR_REMOVE: ActionDef = {
+  key: 'remove',
+  label: '删除',
+  path: '/calendar/:date',
+  method: 'DELETE',
+  rowIdKey: 'date',
+  danger: true,
+  closeOnSuccess: true, // 删除即终态，成功后直接关窗刷新日历列表
+  confirm: '删除后该日不再单独维护，按「每周工作日」规则计时。确认删除？',
+  submitText: '删除',
 };
 
+/**
+ * 行内「修改」（M6-06-05）：除日期外全字段可改。日期 + 团队范围是主键，
+ * 改日期等同于「换一天」，故只读锁定（要换日走「标定节假日」新建 + 本行删除）；
+ * 提交仍走 POST /calendar 的按日 upsert，同一天重复提交即覆盖（source=manual）。
+ */
+export const ACT_CALENDAR_EDIT: ActionDef = {
+  key: 'calendar-edit',
+  label: '修改',
+  when: '调整该日的日类型 / 时区 / 团队范围 / 工作时段 / 备注（日期为主键，不可改）',
+  method: 'POST',
+  path: '/calendar',
+  rowIdKey: 'date',
+  closeOnSuccess: true,
+  rowDefaults: {
+    day: 'date',
+    dayType: 'dayType',
+    tz: 'tz',
+    teamScope: 'teamScope',
+    workStart: 'workStart',
+    workEnd: 'workEnd',
+    note: 'note',
+  },
+  fields: [
+    { name: 'day', label: '日期', type: 'date', required: true, readOnly: true, hint: '日期为主键，不可修改；需挪日期请删除本行后重新标定' },
+    { name: 'dayType', label: '日类型', type: 'select', options: DAY_TYPES, required: true },
+    { name: 'tz', label: '时区', placeholder: 'Asia/Shanghai' },
+    { name: 'teamScope', label: '团队范围', placeholder: 'all' },
+    { name: 'workStart', label: '工作开始', placeholder: '09:00' },
+    { name: 'workEnd', label: '工作结束', placeholder: '18:00' },
+    { name: 'note', label: '备注' },
+  ],
+  submitText: '保存修改',
+};
+
+/**
+ * 节假日标定（M6-06-01）：选日期标定该日的日类型（节假日 / 调休上班 / 工作日 / 休息日）与单日工作时段。
+ * 具体日期优先于每周工作日规则，是全系统 SLA 计时的数据侧基准。
+ */
 export const ACT_CALENDAR_UPSERT: ActionDef = {
   key: 'calendar-upsert',
-  label: '维护日历日',
-  when: '节假日/调休/工作时段：SLA 计时、预警与对账全部依赖此基准',
+  label: '标定节假日',
+  when: '选日期标定节假日 / 调休上班 / 单日工作时段：SLA 计时、预警与对账全部依赖此基准',
   path: '/calendar',
   closeOnSuccess: true, // 后端 service 返回 void（回体只有 {ok:true}）：不关窗就会挂一块空的「执行结果」；日历表刷新即见该日
   fields: [
-    { name: 'day', label: '日期', required: true, placeholder: '2026-12-25' },
+    { name: 'day', label: '日期', type: 'date', required: true, placeholder: '选择日期', hint: '点选日期（YYYY-MM-DD）；已标定过的日期再选同日提交即覆盖' },
     { name: 'dayType', label: '日类型', type: 'select', options: DAY_TYPES, required: true },
     { name: 'tz', label: '时区', defaultValue: 'Asia/Shanghai' },
     { name: 'teamScope', label: '团队范围', defaultValue: 'all' },
@@ -1083,8 +1131,25 @@ export const ACT_CALENDAR_UPSERT: ActionDef = {
   submitText: '保存',
 };
 
+export const LIST_CALENDAR: ListDef = {
+  title: '工作日历（SLA 唯一计时基准）',
+  note: '逐日维护的具体日期（节假日 / 调休 / 单日时段）优先于「每周工作日」规则；未单独维护的日期一律按每周工作日规则判定工作日 / 休息日与工作时段。',
+  path: '/calendar',
+  // 业务列不声明 width：tableLayout="fixed" 下由 7 个业务列均分扣除「操作」列后的剩余宽度，避免单列吃满剩余空间
+  columns: [
+    { key: 'date', label: '日期' },
+    { key: 'dayType', label: '日类型', status: true },
+    { key: 'tz', label: '时区' },
+    { key: 'teamScope', label: '团队范围' },
+    { key: 'workStart', label: '开始' },
+    { key: 'workEnd', label: '结束' },
+    { key: 'note', label: '备注' },
+  ],
+  rowActions: [ACT_CALENDAR_EDIT, ACT_CALENDAR_REMOVE],
+};
+
 /**
- * 每周工作日规则（M6-07）：未单独维护的日期按本规则判定工作日 / 休息日与工作时段。
+ * 每周工作日规则（M6-06-02）：未单独维护的日期按本规则判定工作日 / 休息日与工作时段。
  * 逐日维护的具体日期（节假日 / 调休 / 单日时段）优先；保存即生效（calendar:edit）。
  * 星期序号与后端 week-rule.ts 同源：0=周日 … 6=周六。
  */

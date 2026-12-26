@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.ICAP_ROOT || join(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = join(ROOT, 'docs', 'ICAP系统设计思维导图V2.0-1.pos');
+const BASE = join(ROOT, 'docs', '归档文件', 'ICAP系统设计思维导图V2.0-1.pos');
 const OUT = join(ROOT, 'docs', 'ICAP系统设计思维导图V2.1.pos');
 const TREE = join(ROOT, 'log', '_mindmap_v2_1_tree.txt');
 const RPT = join(ROOT, '.selftest', 'gen_mindmap_v2_1.report.txt');

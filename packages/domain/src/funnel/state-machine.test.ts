@@ -36,7 +36,7 @@ describe('漏斗状态机 classifyTransition', () => {
     expect(classifyTransition('S8', 'S1').ok).toBe(false);
   });
 
-  it('S8 仅人工可标记丢单；其余阶段自动 / 人工均可', () => {
+  it('S8 仅人工可标记输单；其余阶段自动 / 人工均可', () => {
     expect(isTerminalLost('S8')).toBe(true);
     expect(isTerminalLost('S8', 'manual')).toBe(true);
     expect(isTerminalLost('S8', 'auto')).toBe(false);

@@ -1,12 +1,12 @@
-临时询盘 id=2539
+临时询盘 id=7333
 zhangsan login=200
-GET /funnel/events/2539 => 200
+GET /funnel/events/7333 => 200
 PASS 接口返回 5 条事件 | status=200 len=5
-{"from_stage":"S4","to_stage":"S5","event_type":"move","actor_name":"张三","reason":"人工操作：背调放行，进入商机跟进（跟进环节：落 S5-1 首响）","created_at":"2026-12-16T10:27:05.968Z"}
-{"from_stage":"S5","to_stage":"S5","event_type":"advance","actor_name":"AI","reason":"系统自动：首响已发出（跟进环节：S5-1 首响 → S5-2 二次跟进）","created_at":"2026-12-16T10:27:05.970Z"}
-{"from_stage":"S5","to_stage":"S5","event_type":"advance","actor_name":"AI","reason":"二次跟进已发出，进入三次跟进（跟进环节：S5-2 二次跟进 → S5-3 三次跟进）","created_at":"2026-12-16T10:27:05.970Z"}
-{"from_stage":"S5","to_stage":"S6","event_type":"advance","actor_name":"张三","reason":"报价审批通过（跟进环节：离开 S5-3 三次跟进）","created_at":"2026-12-16T10:27:05.971Z"}
-{"from_stage":"S1","to_stage":"S2","event_type":"auto","actor_name":"AI","reason":"三道关通过，有效询盘入库（S1）","created_at":"2026-12-16T10:27:05.971Z"}
+{"from_stage":"S4","to_stage":"S5","event_type":"move","actor_name":"张三","reason":"人工操作：背调放行，进入商机跟进（跟进环节：落 S5-1 首响）","created_at":"2026-12-25T23:25:29.565Z"}
+{"from_stage":"S5","to_stage":"S5","event_type":"advance","actor_name":"AI","reason":"系统自动：首响已发出（跟进环节：S5-1 首响 → S5-2 二次跟进）","created_at":"2026-12-25T23:25:29.566Z"}
+{"from_stage":"S5","to_stage":"S5","event_type":"advance","actor_name":"AI","reason":"二次跟进已发出，进入三次跟进（跟进环节：S5-2 二次跟进 → S5-3 三次跟进）","created_at":"2026-12-25T23:25:29.567Z"}
+{"from_stage":"S5","to_stage":"S6","event_type":"advance","actor_name":"张三","reason":"报价审批通过（跟进环节：离开 S5-3 三次跟进）","created_at":"2026-12-25T23:25:29.567Z"}
+{"from_stage":"S1","to_stage":"S2","event_type":"auto","actor_name":"AI","reason":"三道关通过，有效询盘入库（S1）","created_at":"2026-12-25T23:25:29.568Z"}
 列键=from_stage,to_stage,event_type,actor_name,reason,created_at
 PASS 已取消「from_sub_stage」列
 PASS 已取消「to_sub_stage」列
@@ -26,7 +26,7 @@ PASS auto 前缀转中文 | reason=系统自动：首响已发出（跟进环节
 PASS 落档表述（仅新环节） | reason=人工操作：背调放行，进入商机跟进（跟进环节：落 S5-1 首响）
 PASS 离开表述（仅原环节） | reason=报价审批通过（跟进环节：离开 S5-3 三次跟进）
 PASS 历史无前缀原因原样透出 | reason=二次跟进已发出，进入三次跟进（跟进环节：S5-2 二次跟进 → S5-3 三次跟进）
-种子询盘 DEMO-4014（id=2496）=> 200 事件数=7
+种子询盘 DEMO-4014（id=7325）=> 200 事件数=7
 PASS 种子数据无环节/追踪号/事件编号列，且操作人只为姓名或 AI | AI/郑十一/郑十一/郑十一/郑十一/郑十一/郑十一
-cleanup done (inq=2539)
+cleanup done (inq=7333)
 === fail=0 ===

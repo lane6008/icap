@@ -3,7 +3,7 @@
 //   + funnel_event + quotation + ownership）。本模块为纯确定性口径函数（输入已派生的行、输出统计），
 //   由 api analytics 服务从库中加载并喂入，保证与 9.1 一致且可 100% 单测。
 // 首响达标：A 级 ≤4 工作小时、其余 ≤24；自动回执/AI 暂复不计。成交周期止于 won 置位（工作日中位 + P90，不用均值）。
-// 赢单率：分母含"复核后 lost"，未复核丢单不入分母；公海未认领单列"无人认领量"。
+// 赢单率：分母含"复核后 lost"，未复核输单不入分母；公海未认领单列"无人认领量"。
 
 // Level / FUNNEL_STAGES 复用既有权威定义（避免 barrel 重复导出冲突）
 import { type Level } from '../inquiry/scoring.js';
@@ -76,13 +76,13 @@ export interface OutcomeRow {
   claimed: boolean; // 已认领（非公海未认领）
   quoted: boolean; // 已发送报价
   won: boolean; // won 置位（成交确认凭证归档）
-  lost: boolean; // 丢单申报
-  lostReviewed: boolean; // 丢单经销售主管复核
+  lost: boolean; // 输单申报
+  lostReviewed: boolean; // 输单经销售主管复核
 }
 export interface WinRateResult extends RateResult {
   unclaimed: number; // 公海未认领量（单列，不入任一漏斗分母）
 }
-/** 赢单率（人/组/渠道/国别通用）：分母 = won + 复核后 lost；未复核丢单不入分母。 */
+/** 赢单率（人/组/渠道/国别通用）：分母 = won + 复核后 lost；未复核输单不入分母。 */
 export function winRateStats(rows: OutcomeRow[]): WinRateResult {
   const claimed = rows.filter((r) => r.claimed);
   const denominator = claimed.filter((r) => r.won || (r.lost && r.lostReviewed)).length;
@@ -511,7 +511,7 @@ export function cumulativeReach(inflow: Record<string, number>, stages: string[]
   return stages.map((s) => round4((inflow[s] ?? 0) / base));
 }
 
-// —— 丢单原因归类（PRD M3-07-02 原因码；M4-02 流失分布饼图）——
+// —— 输单原因归类（PRD M3-07-02 原因码；M4-02 流失分布饼图）——
 export const LOST_REASON_CODES = [
   'PRICE',
   'LEADTIME',

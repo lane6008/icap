@@ -1,4 +1,4 @@
-// 首响 / 跟进编排（WP-12 / M3-04-01、M3-04-05；发送门/草稿审定读 M6-10 台账，原事件委托页已并入）。
+// 首响 / 跟进编排（WP-12 / M3-04-01、M3-04-05；发送门/草稿审定读 M6-09 台账，原事件委托页已并入）。
 // 首响 Agent 本阶段 mock：接入 M7 RAG 门控（承诺类仅引用已验证知识）→ 落 inquiry_draft（待人工审定）。
 // 硬门控：100% 人工审定后方可发；承诺类强制主管及以上审定 + 仅引用 M7 已验证；越权发件 100% 执行前拦截 + 审计；
 //   通道合规（consent + SPF/DKIM/DMARC + IP/频率，本阶段 mock 校验）；未"确认可开发"不触达（复用 WP-11 门）。
@@ -18,6 +18,7 @@ import {
   composeFollowupDraft,
   countsAsFirstResponse,
   evaluateChannelCompliance,
+  evaluateChannelContactVerify,
   firstResponseSlaWorkHours,
   followupKindFromPendingStage,
   isFunnelStage,
@@ -31,6 +32,7 @@ import {
   subStageOrder,
   type ChannelAccount,
   type ChannelCompliance,
+  type ContactSendVerifyView,
   type DraftKind,
   type DraftStatus,
   type DraftTier,
@@ -90,7 +92,7 @@ export class FollowupService {
     private readonly funnel: FunnelService,
     /** 只复用其「本人有权查看的询盘」口径（含 inquiry:view 授予范围 × 职级收紧），待跟进列表不另建一套可见性规则。 */
     @Optional() private readonly tripgate?: TripgateService,
-    /** M6-10 审批台账（唯一定义入口）：发送门委托、审定代行均从此读。 */
+    /** M6-09 审批台账（唯一定义入口）：发送门委托、审定代行均从此读。 */
     @Optional() private readonly registry?: ApprovalRegistryService,
     @Optional() private readonly feishu?: FeishuService,
   ) {}
@@ -179,12 +181,12 @@ export class FollowupService {
     let delegatedFrom: number | null = null;
     if (to === 'approved') {
       if (!canApproveDraft(roles, cur.tier)) {
-        // M6-10 台账委托（draft.review）：本人角色不够时，若受托于某个本就有权审定的委托人，
+        // M6-09 台账委托（draft.review）：本人角色不够时，若受托于某个本就有权审定的委托人，
         //   可借其权限代为审定（承诺类门槛仍按委托人角色判定，铁律不因台账放松）；留「受委托代行」痕迹。
         delegatedFrom = await this.#draftReviewPrincipal(actorUserId, cur.tier);
       }
       if (delegatedFrom == null && !canApproveDraft(roles, cur.tier)) {
-        throw new ForbiddenException({ code: 'REVIEW_NOT_AUTHORIZED', message: `${cur.tier === 'commit' ? '承诺类' : '草稿'}审定权限不足（承诺类须销售主管及以上；如需代行请到 M6-10 台账登记委托）` });
+        throw new ForbiddenException({ code: 'REVIEW_NOT_AUTHORIZED', message: `${cur.tier === 'commit' ? '承诺类' : '草稿'}审定权限不足（承诺类须销售主管及以上；如需代行请到 M6-09 台账登记委托）` });
       }
       if (cur.tier === 'commit') {
         const gate = commitRefsOk(cur.knowledge_refs ?? [], new Date());
@@ -228,7 +230,7 @@ export class FollowupService {
   }
 
   /** 发送（执行前授权）：100% 已审定 + 可开发门 + 发件权限 + 通道合规；任一不过 → 拦截 + 审计。 */
-  async send(id: number, actorUserId: number, _roles: string[]): Promise<{ sent: boolean; messageId: string; firstResponseMet?: 'met' | 'breached'; workHours?: number }> {
+  async send(id: number, actorUserId: number, _roles: string[]): Promise<{ sent: boolean; messageId: string; firstResponseMet?: 'met' | 'breached'; workHours?: number; contactVerifyHint?: string }> {
     const cur = await this.#loadDraft(id);
     const g = canSend(cur.status);
     if (!g.ok) {
@@ -241,7 +243,7 @@ export class FollowupService {
       await this.#audit(actorUserId, 'draft.send.blocked', id, `outreach_gate: ${gate.reason}`);
       throw new ForbiddenException({ code: 'OUTREACH_BLOCKED', message: `不可主动触达：${gate.reason}` });
     }
-    // 发件权限（M6-10 台账 send.override 委托行）：收件客户归属=发件人，或有生效中的越归属发件授权；越权执行前拦截
+    // 发件权限（M6-09 台账 send.override 委托行）：收件客户归属=发件人，或有生效中的越归属发件授权；越权执行前拦截
     // 两侧 id 口径对齐：owner_person_id 存 person.id，而会话给的是 icap_user.id，
     // 先转成发件人的 person 编号再判（否则真实账号永远为「越权发件」，弹窗「发送」打不出去）。
     const owner = await this.#resolveOwner(cur);
@@ -258,6 +260,13 @@ export class FollowupService {
     if (!cc.ok) {
       await this.#audit(actorUserId, 'draft.send.blocked', id, `channel: ${cc.blockers.join(';')}`);
       throw new ForbiddenException({ code: 'CHANNEL_NONCOMPLIANT', message: `通道合规未过：${cc.blockers.join('；')}` });
+    }
+    // 联系方式验证门（M3-04-11）：unverified 不拦截（仅返回浅色提示）；仅该客户该通道已登记联系方式全部 invalid 时硬拦。
+    // 注意：本阶段通道为 mock 发送，mock 成功绝不回写 verify_state（不把模拟发送当真实送达/验证）。
+    const cv = await this.#contactVerifyGate(cur.customer_id, cur.channel);
+    if (cv.block) {
+      await this.#audit(actorUserId, 'draft.send.blocked', id, `contact_invalid: ${cv.hint ?? ''}`);
+      throw new ConflictException({ code: 'CONTACT_INVALID', message: cv.hint });
     }
     // 发送成功：mock 通道回执消息 ID；首响达标按工作日历（锚点=有效询盘入库，扣除红线挂起）
     const inq = await this.#loadInquiry(cur.inquiry_id);
@@ -300,7 +309,7 @@ export class FollowupService {
     }
     await this.#audit(actorUserId, 'draft.sent', id, `${cur.kind}/${cur.tier} ${messageId}`);
     this.logger.log(JSON.stringify({ event: 'draft_send', id, kind: cur.kind, tier: cur.tier, messageId, firstResponseMet: met, workHours }));
-    return { sent: true, messageId, firstResponseMet: met, workHours };
+    return { sent: true, messageId, firstResponseMet: met, workHours, contactVerifyHint: cv.hint ?? undefined };
   }
 
   /** 渠道自动确认回执：S1 即时发送、模板无承诺、不计首响指标、不推进漏斗（仅留痕）。 */
@@ -486,12 +495,21 @@ export class FollowupService {
     //   内容取自 M9 采集数据源 config 的非敏感标识（邮箱地址/账号名 + 备注），敏感凭据不随本接口泄露。
     const accountMap = await this.#channelAccountMap();
     const channelKey = String(inq.channel ?? '');
+    // 联系方式验证状态（供弹窗切换 email / whatsapp 通道时本地切换提示）：未验证只给浅色提示，失效才禁发。
+    const cvChannels = ['email', 'whatsapp'];
+    if (channelKey && !cvChannels.includes(channelKey)) cvChannels.push(channelKey);
+    const verifyChannels: Record<string, { status: string | null; status_label: string | null; block: boolean; hint: string | null }> = {};
+    for (const ch of cvChannels) {
+      const v = await this.#contactVerifyGate(inq.customer_id == null ? null : Number(inq.customer_id), ch);
+      verifyChannels[ch] = { status: v.status, status_label: v.statusLabel, block: v.block, hint: v.hint };
+    }
     return {
       inquiry_id: Number(inq.id),
       raw_id: inq.raw_id ?? null,
       subject: inq.raw_subject ?? null,
       channel: inq.channel,
       channel_accounts: accountMap,
+      contact_verify_channels: verifyChannels,
       sender_account: (accountMap[channelKey] ?? [])[0]?.value ?? null,
       level: inq.level,
       lang: inq.lang ?? 'en',
@@ -549,7 +567,7 @@ export class FollowupService {
   async composeAndSend(
     input: CreateDraftInput,
     roles: string[],
-  ): Promise<{ draftId: number; tier: DraftTier; reviewed: DraftStatus; sent: boolean; messageId?: string; firstResponseMet?: 'met' | 'breached'; workHours?: number }> {
+  ): Promise<{ draftId: number; tier: DraftTier; reviewed: DraftStatus; sent: boolean; messageId?: string; firstResponseMet?: 'met' | 'breached'; workHours?: number; contactVerifyHint?: string }> {
     if (!input?.inquiryId) throw new BadRequestException('询盘编号必填');
     if (!input?.body?.trim()) throw new BadRequestException('草稿正文不得为空（弹窗内需先保留或改写 AI 草稿）');
     const created = await this.createDraft(input, { skipReminder: true });
@@ -564,6 +582,7 @@ export class FollowupService {
         messageId: sent.messageId,
         firstResponseMet: sent.firstResponseMet,
         workHours: sent.workHours,
+        contactVerifyHint: sent.contactVerifyHint,
       };
     } catch (e) {
       // 审定/发送中途失败且草稿仍留在待审池 → 此时才提醒主管接手审定（避免正常串行误报）
@@ -642,7 +661,7 @@ export class FollowupService {
   }
 
   /**
-   * 越归属发件的放行依据（M6-10 唯一定义入口，0071 收编）：唯一事实源为 approval_item 中
+   * 越归属发件的放行依据（M6-09 唯一定义入口，0071 收编）：唯一事实源为 approval_item 中
    * 锁定「越归属发件例外审批」（enforcer_key='send.override'）的生效委托行（kind='delegation'、
    * enabled、未过期、按客户范围 ref_type='customer'/ref_id）；旧表 event_delegation（原事件委托页）退役归档只读，
    * 不再作为读源。返回形状沿用领域层入参，personId 由受托人账号反解（未关联人员的账号回落其 user id）；
@@ -660,6 +679,15 @@ export class FollowupService {
       [ORG_ID, customerId],
     );
     return rows.map((r) => ({ personId: Number(r.person_id), approvedBy: r.approved_by == null ? null : Number(r.approved_by), until: r.until_at }));
+  }
+
+  async #contactVerifyGate(customerId: number | null, channel: string): Promise<ContactSendVerifyView> {
+    if (customerId == null) return { fieldKey: null, status: null, statusLabel: null, block: false, hint: null };
+    const { rows } = await appPool.query(
+      `SELECT email, phone, whatsapp, verify_state FROM contact WHERE org_id=$1 AND customer_id=$2 AND deleted_at IS NULL`,
+      [ORG_ID, customerId],
+    );
+    return evaluateChannelContactVerify(channel, rows);
   }
 
   async #hasConsent(customerId: number | null, channel: string): Promise<boolean> {

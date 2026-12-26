@@ -3,9 +3,61 @@
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
 import { appPool, tx } from '@icap/db';
-import { classifyImportRow, buildImportReport, type ImportReport, type RawCustomerRow } from '@icap/domain';
+import {
+  classifyImportRow,
+  buildImportReport,
+  CONTACT_FIELD_LABELS,
+  CONTACT_VERIFY_METHOD_LABELS,
+  CONTACT_VERIFY_STATUS_LABELS,
+  fieldValueOf,
+  isContactVerifyStatus,
+  mergeVerifyEntry,
+  normalizeContactFieldKey,
+  normalizeVerifyEntry,
+  normalizeVerifyState,
+  type ContactFieldKey,
+  type ContactVerifyEntry,
+  type ImportReport,
+  type RawCustomerRow,
+} from '@icap/domain';
 
 const ORG_ID = Number(process.env.ICAP_ORG_ID ?? '1');
+const VERIFY_FIELD_ORDER: readonly ContactFieldKey[] = ['email', 'phone', 'wa'];
+
+interface ContactVerifyRow {
+  id: number | string;
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  whatsapp?: string | null;
+  verify_state?: unknown;
+}
+
+/** 把联系人展开为「一联系方式一行」的验证视图（只含有值字段，键统一 email/phone/wa，全部带中文标签）。 */
+function toContactVerifyItems(c: ContactVerifyRow) {
+  const vs = normalizeVerifyState(c.verify_state);
+  return VERIFY_FIELD_ORDER.flatMap((fk) => {
+    const value = fieldValueOf(c, fk);
+    if (value == null) return [];
+    const e: ContactVerifyEntry = vs[fk] ?? normalizeVerifyEntry(null);
+    return [{
+      contact_id: Number(c.id),
+      contact_name: c.name ?? null,
+      field_key: fk,
+      field_label: CONTACT_FIELD_LABELS[fk],
+      value,
+      status: e.status,
+      status_label: CONTACT_VERIFY_STATUS_LABELS[e.status],
+      method: e.method,
+      method_label: CONTACT_VERIFY_METHOD_LABELS[e.method],
+      verified_at: e.verifiedAt,
+      source: e.source,
+      note: e.note,
+      updated_by: e.updatedBy,
+      time: e.time,
+    }];
+  });
+}
 
 function hashKey(k: string): string {
   return createHash('sha256').update(k).digest('hex');
@@ -343,14 +395,85 @@ export class CustomerService {
   }
 
   /** 写审计（失败只告警不阻断业务），与原事件委托页同一纪律。 */
-  async #audit(actorUserId: number, intent: string, id: number, payload: Record<string, unknown>): Promise<void> {
+  async #audit(
+    actorUserId: number | null,
+    intent: string,
+    id: number,
+    payload: Record<string, unknown>,
+    toolId = 'customer:blacklist',
+  ): Promise<void> {
     await appPool
       .query(
         `INSERT INTO agent_audit_event (org_id, trace_id, actor_type, actor_id, intent, tool_id, authz, output_ref, payload)
-         VALUES ($1,$2,'user',$3,$4,'customer:blacklist','allow',$5::text,$6::jsonb)`,
-        [ORG_ID, randomUUID(), actorUserId, intent, String(id), JSON.stringify(payload)],
+         VALUES ($1,$2,CASE WHEN $3::bigint IS NULL THEN 'system' ELSE 'user' END,$3,$4,$7,'allow',$5::text,$6::jsonb)`,
+        [ORG_ID, randomUUID(), actorUserId, intent, String(id), JSON.stringify(payload), toolId],
       )
       .catch((e) => this.logger.warn(JSON.stringify({ event: 'audit_skip', error: (e as Error).message })));
+  }
+
+  /** M3-04-11 / M5-03 联系方式验证状态列表（扁平一行一联系方式，供核验弹窗展示）。 */
+  async listContactVerifications(customerId: number): Promise<unknown[]> {
+    const cust = await appPool.query(`SELECT 1 FROM customer WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL`, [ORG_ID, customerId]);
+    if (cust.rows.length === 0) throw new NotFoundException(`customer ${customerId} 不存在`);
+    const { rows } = await appPool.query(
+      `SELECT id, name, email, phone, whatsapp, verify_state
+         FROM contact WHERE org_id=$1 AND customer_id=$2 AND deleted_at IS NULL ORDER BY id`,
+      [ORG_ID, customerId],
+    );
+    return rows.flatMap((r) => toContactVerifyItems(r as ContactVerifyRow));
+  }
+
+  /** 人工核验登记（M3-04-11 / M5-03）：只改目标联系方式单键（保留其他键），method=manual，核验依据必填并写审计。
+   *  许可状态 granted/withdrawn 属 consent_state / consent_record，绝不折算进验证状态。 */
+  async updateContactVerifyState(
+    customerId: number,
+    contactId: number,
+    input: { fieldKey?: string; status?: string; note?: string },
+    actorUserId: number | null,
+  ): Promise<Record<string, unknown>> {
+    const fieldKey = normalizeContactFieldKey(input?.fieldKey);
+    if (!fieldKey) throw new BadRequestException('验证字段须为 email / phone / wa（或 whatsapp）');
+    if (!isContactVerifyStatus(input?.status)) {
+      throw new BadRequestException('验证状态须为四态之一：unverified 未验证 / reachable 渠道可达 / valid 有效 / invalid 失效');
+    }
+    const status = input.status;
+    const note = String(input?.note ?? '').trim();
+    if (!note) throw new BadRequestException('核验依据说明必填（如：客户邮件回复确认 / 硬退信 550 / 展会当面核实）');
+    if (note.length > 500) throw new BadRequestException('核验依据说明不得超过 500 字');
+    // 会话 user_id 来自 pg bigint，运行时为字符串，须显式转 number 供 mergeVerifyEntry 落 updatedBy
+    const operatorId = actorUserId != null && Number.isFinite(Number(actorUserId)) && Number(actorUserId) > 0 ? Number(actorUserId) : null;
+    const nowIso = new Date().toISOString();
+
+    const result = await tx(async (q) => {
+      const { rows } = await q(
+        `SELECT id, customer_id, name, email, phone, whatsapp, verify_state
+           FROM contact WHERE org_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE`,
+        [ORG_ID, contactId],
+      );
+      const row = rows[0] as (ContactVerifyRow & { customer_id: number | string }) | undefined;
+      if (!row || Number(row.customer_id) !== customerId) throw new NotFoundException(`联系人 ${contactId} 不属于客户 ${customerId} 或不存在`);
+      if (fieldValueOf(row, fieldKey) == null) throw new BadRequestException('该联系人未填写此联系方式，无法登记验证状态');
+      const prev = normalizeVerifyState(row.verify_state)[fieldKey]?.status ?? 'unverified';
+      const next = mergeVerifyEntry(
+        row.verify_state,
+        fieldKey,
+        { status, method: 'manual', source: '人工核验', note, updatedBy: operatorId },
+        nowIso,
+      );
+      await q(`UPDATE contact SET verify_state=$2::jsonb WHERE id=$1`, [contactId, JSON.stringify(next)]);
+      const item = toContactVerifyItems({ ...row, verify_state: next }).find((it) => it.field_key === fieldKey);
+      return { fromStatus: prev, item };
+    });
+
+    await this.#audit(
+      operatorId,
+      'contact_verify_manual',
+      contactId,
+      { customerId, contactId, fieldKey, fromStatus: result.fromStatus, toStatus: status, note },
+      'customer:import',
+    );
+    this.logger.log(JSON.stringify({ event: 'contact_verify_manual', customerId, contactId, fieldKey, status, actorUserId }));
+    return { ok: true, item: result.item };
   }
 
   /** 360° 时间线（仅询盘流水，保留兼容）。 */
@@ -422,7 +545,10 @@ export class CustomerService {
     ]);
     return {
       客户主数据: customer,
-      联系人: contacts.rows,
+      联系人: contacts.rows.map((c: ContactVerifyRow & Record<string, unknown>) => ({
+        ...c,
+        verify_state: normalizeVerifyState(c.verify_state, c.created_at instanceof Date ? c.created_at.toISOString() : ''),
+      })),
       归属记录: ownership.rows,
       询盘记录: inquiries.rows,
       报价记录: quotations.rows,

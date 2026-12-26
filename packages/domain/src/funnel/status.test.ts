@@ -50,14 +50,14 @@ describe('resolveFunnelStatus（阶段 → 结果值）', () => {
     expect(resolveFunnelStatus({ stage: 'S5', subStage: 'S5-9' })).toBe('S5已首响');
   });
 
-  it('lost 只有 S5 / S8 两个丢单结果值；其余阶段与溯源缺失统一回落「已丢单」', () => {
-    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S5' })).toBe('S5已丢单');
-    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S8' })).toBe('S8已丢单');
-    // 定义外：不得产出「S3已丢单」这类定义外取值
-    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S3' })).toBe('已丢单');
-    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S1' })).toBe('已丢单');
-    expect(resolveFunnelStatus({ stage: 'lost' })).toBe('已丢单');
-    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'lost' })).toBe('已丢单');
+  it('lost 只有 S5 / S8 两个输单结果值；其余阶段与溯源缺失统一回落「已输单」', () => {
+    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S5' })).toBe('S5已输单');
+    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S8' })).toBe('S8已输单');
+    // 定义外：不得产出「S3已输单」这类定义外取值
+    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S3' })).toBe('已输单');
+    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'S1' })).toBe('已输单');
+    expect(resolveFunnelStatus({ stage: 'lost' })).toBe('已输单');
+    expect(resolveFunnelStatus({ stage: 'lost', lostFromStage: 'lost' })).toBe('已输单');
   });
 
   it('阶段缺失回落占位符', () => {

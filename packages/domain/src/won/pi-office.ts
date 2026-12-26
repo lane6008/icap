@@ -366,7 +366,7 @@ export function renderXlsx(sheet: DocSheet): Uint8Array {
     '</styleSheet>';
 
   const colsXml = `<cols>${COL_LETTERS.map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="11.5" customWidth="1"/>`).join('')}</cols>`;
-  const sheetName = sheet.kind === 'pi' ? 'Proforma Invoice' : 'Sales Confirmation';
+  const sheetName = sheet.kind === 'pi' ? 'Proforma Invoice' : sheet.kind === 'quotation' ? 'Quotation' : 'Sales Confirmation';
   const worksheetXml =
     XML_DECL +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +

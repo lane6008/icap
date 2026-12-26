@@ -3,7 +3,7 @@
 // 员工本人忘记密码走登录页自助找回（POST /auth/forgot-password），账户与安全菜单不再保留该入口。
 import type { ActionDef, ListDef, PageSpec } from '../../pages/ops/types.js';
 import { MENU } from '../menu.js';
-import { LIST_FEISHU_EVENTS, LIST_USERS } from './shared.js';
+import { LIST_FEISHU_EVENTS, LIST_USERS, USER_DEPT_OPTIONS, USER_OPTIONS } from './shared.js';
 
 const LINK_ROUTE_PAIRS = MENU.flatMap((m) =>
   m.items.map((i) => ({ value: `/app/${m.key}/${i.key}`, label: `${m.title} · ${i.title}` })),
@@ -101,23 +101,44 @@ const ACT_VERIFY_VERIFY: ActionDef = {
   submitText: '校验',
 };
 
-// 在线判定窗口（心跳 TTL）设置：页面内表单，进页面回显当前值后直接改；
+// 会话空闲超时（无操作退回登录页）与在线判定窗口设置：页面内表单，进页面回显当前值后直接改；
 // 后端写接口需 setting:edit（仅 system_admin），故 adminOnly 避免 gm/owner 看到表单却吃 403。
+const ACT_SESSION_IDLE_TIMEOUT: ActionDef = {
+  key: 'session-idle-timeout',
+  label: '退回登录页时间设置（会话空闲超时）',
+  when: '超过该时长没有任何页面操作（请求）即会话失效退回登录页；每次操作会自动刷新计时。登录满 12 小时的绝对有效期不变。',
+  method: 'PATCH',
+  path: '/identity/session-idle-config',
+  defaultsFrom: '/identity/session-idle-config',
+  adminOnly: true,
+  fields: [
+    {
+      name: 'idleMinutes',
+      label: '无操作退回登录页时间（分钟）',
+      type: 'number',
+      required: true,
+      hint: '可填 10~60 的整数分钟，默认 15 分钟。保存后对当前所有在线会话即时生效。',
+    },
+  ],
+  submitText: '保存设置',
+  successText: '退回登录页时间已保存，即时生效',
+};
+
 const ACT_PRESENCE_TTL: ActionDef = {
   key: 'presence-ttl',
   label: '在线判定窗口设置',
-  when: '超过该时长没有心跳即判为离线；保存后人员列表的在线状态按新窗口即时判定。',
+  when: '超过该时长没有活动即判为离线；仅决定人员列表的在线/离线状态灯，不影响登录会话有效期。',
   method: 'PATCH',
   path: '/identity/presence-config',
   defaultsFrom: '/identity/presence-config',
   adminOnly: true,
   fields: [
     {
-      name: 'ttlSeconds',
-      label: '在线判定窗口（秒）',
+      name: 'ttlMinutes',
+      label: '在线判定窗口（分钟）',
       type: 'number',
       required: true,
-      hint: '可填 30~1800 的整数秒（上限对齐会话空闲超时 30 分钟），默认 90 秒。',
+      hint: '可填 1~60 的整数分钟，默认 5 分钟。保存后人员列表在线状态按新窗口即时判定。',
     },
   ],
   submitText: '保存设置',
@@ -131,7 +152,10 @@ const ACT_RESET_PASSWORD: ActionDef = {
   path: '/feishu/password/reset',
   danger: true,
   confirm: '重置后该账号旧会话立即失效，且临时密码仅通过飞书私聊发给本人。确认重置？',
-  fields: [{ name: 'userId', label: '用户编号', type: 'number', required: true, hint: '用户编号见「飞书集成 → 应用与身份映射」列表' }],
+  fields: [
+    { name: 'userDeptId', label: '所在部门', type: 'select', noSubmit: true, required: true, optionsFrom: USER_DEPT_OPTIONS, placeholder: '请先选择部门' },
+    { name: 'userId', label: '选择人员', type: 'select', valueAsNumber: true, required: true, optionsFrom: { ...USER_OPTIONS, deptField: 'userDeptId' }, placeholder: '先选部门，再选要重置密码的人员' },
+  ],
   submitText: '重置并直发',
 };
 
@@ -141,7 +165,8 @@ const ACT_FEISHU_BIND: ActionDef = {
   when: '飞书用户标识与 ICAP 账号一一对应；留空即解除绑定',
   path: '/feishu/bind',
   fields: [
-    { name: 'userId', label: '用户编号', type: 'number', required: true },
+    { name: 'userDeptId', label: '所在部门', type: 'select', noSubmit: true, required: true, optionsFrom: USER_DEPT_OPTIONS, placeholder: '请先选择部门' },
+    { name: 'userId', label: '选择人员', type: 'select', valueAsNumber: true, required: true, optionsFrom: { ...USER_OPTIONS, deptField: 'userDeptId' }, placeholder: '先选部门，再选人员' },
     { name: 'openId', label: '飞书用户标识', emptyAsNull: true, hint: '留空 = 解除绑定' },
   ],
   submitText: '保存绑定',
@@ -153,7 +178,8 @@ const ACT_NOTIFY_USER: ActionDef = {
   when: '仅摘要 + 回链，个人信息不出域；未绑定飞书账号会明确降级',
   path: '/feishu/notify/user',
   fields: [
-    { name: 'userId', label: '用户编号', type: 'number', required: true },
+    { name: 'userDeptId', label: '所在部门', type: 'select', noSubmit: true, required: true, optionsFrom: USER_DEPT_OPTIONS, placeholder: '请先选择部门' },
+    { name: 'userId', label: '选择人员', type: 'select', valueAsNumber: true, required: true, optionsFrom: { ...USER_OPTIONS, deptField: 'userDeptId' }, placeholder: '先选部门，再选接收人员' },
     { name: 'title', label: '标题', required: true },
     { name: 'body', label: '正文摘要', type: 'textarea', required: true },
     { name: 'link', label: '跳转页面（可选）', type: 'select', options: LINK_ROUTE_OPTS, optionLabels: LINK_ROUTE_LABELS, placeholder: '请选择通知消息附带的回链页面' },
@@ -249,8 +275,9 @@ export const M9_ACCOUNT_SPECS: Record<string, PageSpec> = {
     lists: [LIST_HOME_ROUTES],
   },
   'M9/session': {
-    note: '会话生命周期防护：当前仅开放会话心跳（刷新在线状态）与在线判定窗口设置；敏感操作二次因子验证码（下发 / 校验）待二期开发。',
-    forms: [ACT_PRESENCE_TTL],
+    note: '会话生命周期防护：开放在线判定窗口（1~60 分钟，默认 5 分钟）与退回登录页时间（无操作空闲 10~60 分钟，默认 15 分钟）设置，并提供手动会话心跳（刷新在线状态）；敏感操作二次因子验证码（下发 / 校验）待二期开发。',
+    forms: [ACT_PRESENCE_TTL, ACT_SESSION_IDLE_TIMEOUT],
+    formsInline: true,
     actions: [ACT_HEARTBEAT, ACT_VERIFY_ISSUE, ACT_VERIFY_VERIFY],
   },
 };

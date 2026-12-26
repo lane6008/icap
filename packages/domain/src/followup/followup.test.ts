@@ -59,7 +59,7 @@ describe('承诺知识门控（仅引用已验证未过期，绕过=0）', () =>
   });
 });
 
-describe('发件权限校验（M6-10 台账委托，越权 100% 拦截）', () => {
+describe('发件权限校验（M6-09 台账委托，越权 100% 拦截）', () => {
   it('归属=发件人放行', () => {
     expect(checkSendAuthorization({ ownerPersonId: 100, senderUserId: 100 }).allowed).toBe(true);
   });

@@ -15,12 +15,12 @@ OK  已沟通保护期合法值保留 10（10）
 OK  非数字有商机保护期回落 60（60）
 OK  提醒提前量回落为严格短于释放窗口（24/23）
 OK  icap_setting 落库与页面回显一致（{"defaultClaimCap":50,"protectionNewDays":7,"claimFirstTouchHours":24,"recycleReminderHours":23,"protectionContactedDays":10,"protectionOpportunityDays":60}）
-OK  updated_by 记录操作人（2572）
+OK  updated_by 记录操作人（3555）
 OK  审计留痕 ≥2 条（本次 2）
 OK  GET /workbench/today?view=sales 200（200）
 OK  规则总览深链指向「分派规则」合并页
 OK  工作台不再出现已删除的 /app/M6/sea-rule 路由
 OK  销售工作台规则行回显当前生效阈值
 OK  workbench_task_config 无残留 /app/M6/sea-rule 深链（0055 已迁移，剩 0 条）
-restored=row_deleted rowExists=false
+restored=prev_value rowExists=true
 fail=0

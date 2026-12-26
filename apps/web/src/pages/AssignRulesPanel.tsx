@@ -6,7 +6,7 @@
 // 判定纪律（分派顺序、撞单禁夺单、成交长期保护）后端恒定执行，界面只读展示。
 // 排版走 rules/RuleKit：01~02 为可改参数（共用一次保存），03 定向规则整表维护，04 为只读纪律。
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, AutoComplete, Button, InputNumber, Popconfirm, Select, Space, Switch, Table, Typography } from 'antd';
+import { Alert, AutoComplete, Button, InputNumber, Popconfirm, Select, Space, Table, Typography } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { apiGet, apiPatch } from '../api.js';
@@ -57,6 +57,8 @@ type DirectedPayload = Omit<DirectedRuleRow, 'id' | 'target_name'> & { id: numbe
 interface AssignCandidate {
   person_id: number;
   real_name: string;
+  dept_id?: number;
+  dept_name?: string;
   seniority: number;
   load_cap: number;
   current_load: number;
@@ -152,6 +154,8 @@ export function AssignRulesPanel({ readOnly = false, userRoles = [] }: { readOnl
 
   const [f, setF] = useState<FormState>(EMPTY_FORM);
   const [dr, setDr] = useState<DirectedDraft[]>([]);
+  /** 「固定目标」单元格的部门筛选草稿（仅前端过滤人员候选，不随保存提交、不单独触发脏标记）。 */
+  const [targetDeptFilter, setTargetDeptFilter] = useState<Record<number, string>>({});
   /** 本地是否改过定向规则表：改过则不因别处保存触发的重拉而被覆盖（避免草稿静默丢失）。 */
   const touched = useRef(false);
   const seq = useRef(0);
@@ -307,28 +311,66 @@ export function AssignRulesPanel({ readOnly = false, userRoles = [] }: { readOnl
         ),
     },
     {
-      title: '固定目标',
+      title: '固定目标（先选部门再选人员）',
       dataIndex: 'target_person_id',
-      width: 200,
-      render: (v: number | null, r) =>
-        canEditDirected ? (
-          <Select
-            size="small"
-            style={{ width: 192 }}
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            value={v ?? undefined}
-            placeholder={cands.isFetching ? '候选加载中…' : '不固定到人'}
-            onChange={(nv) => patch(r.key, { target_person_id: nv == null ? null : Number(nv), target_name: null })}
-            options={(cands.data ?? []).map((c) => ({
-              value: c.person_id,
-              label: `${c.real_name}（资深级 ${c.seniority} · 负载 ${c.current_load}/${c.load_cap}${c.enabled ? '' : ' · 已停用'}）`,
-            }))}
-          />
-        ) : (
-          (r.target_name ?? '—')
-        ),
+      width: 248,
+      render: (v: number | null, r) => {
+        if (!canEditDirected) return r.target_name ?? '—';
+        const all = cands.data ?? [];
+        const selected = v != null ? all.find((c) => c.person_id === Number(v)) : undefined;
+        const deptKey = targetDeptFilter[r.key] ?? (selected ? String(selected.dept_id ?? 0) : '');
+        const deptMap = new Map<string, string>();
+        for (const c of all) deptMap.set(String(c.dept_id ?? 0), c.dept_name || '未分配部门');
+        const deptOpts = [...deptMap.entries()].map(([value, label]) => ({ value, label }));
+        const personOpts = all
+          .filter((c) => (deptKey === '' ? Number(c.person_id) === Number(v) : String(c.dept_id ?? 0) === deptKey))
+          .map((c) => ({
+            value: c.person_id,
+            label: `${c.real_name}（资深级 ${c.seniority} · 负载 ${c.current_load}/${c.load_cap}${c.enabled ? '' : ' · 已停用'}）`,
+          }));
+        if (v != null && !personOpts.some((o) => o.value === v)) {
+          personOpts.push({
+            value: v,
+            label: selected ? selected.real_name : (r.target_name ?? '已指定人员'),
+          });
+        }
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <Select
+              size="small"
+              style={{ width: '100%' }}
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              value={deptKey === '' ? undefined : deptKey}
+              placeholder="1. 先选部门"
+              onChange={(dv?: string) => {
+                const nextDept = dv ?? '';
+                setTargetDeptFilter((m) => ({ ...m, [r.key]: nextDept }));
+                // 切部门后若原固定目标不在该部门，清空目标人员等待重选
+                if (v != null) {
+                  const cur = all.find((c) => c.person_id === Number(v));
+                  if (!cur || nextDept === '' || String(cur.dept_id ?? 0) !== nextDept) {
+                    patch(r.key, { target_person_id: null, target_name: null });
+                  }
+                }
+              }}
+              options={deptOpts}
+            />
+            <Select
+              size="small"
+              style={{ width: '100%' }}
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              value={v ?? undefined}
+              placeholder={deptKey === '' ? '2. 请先选上方部门' : cands.isFetching ? '候选加载中…' : '2. 再选固定人员（可不固定）'}
+              onChange={(nv) => patch(r.key, { target_person_id: nv == null ? null : Number(nv), target_name: null })}
+              options={personOpts}
+            />
+          </div>
+        );
+      },
     },
     {
       title: '限定小组',
@@ -381,28 +423,26 @@ export function AssignRulesPanel({ readOnly = false, userRoles = [] }: { readOnl
     {
       title: '状态',
       dataIndex: 'enabled',
-      width: 90,
-      render: (v: boolean, r) =>
-        canEditDirected ? (
-          <Switch size="small" checked={v} checkedChildren="启用" unCheckedChildren="停用" onChange={(nv) => patch(r.key, { enabled: nv })} />
-        ) : v ? (
-          '启用'
-        ) : (
-          '停用'
-        ),
+      width: 80,
+      render: (v: boolean) => (v ? '启用' : '停用'),
     },
   ];
   if (canEditDirected) {
     directedCols.push({
       title: '操作',
       key: 'ops',
-      width: 80,
+      width: 130,
       render: (_: unknown, r) => (
-        <Popconfirm title="删除该定向规则？" description="保存后该规则从分派链路摘除（行仍软删留痕，可回溯）。" okText="删除" cancelText="取消" onConfirm={() => dropDirected(r.key)}>
-          <Button size="small" type="link" danger>
-            删除
+        <Space size={4}>
+          <Button size="small" type="link" style={{ paddingInline: 4 }} onClick={() => patch(r.key, { enabled: !r.enabled })}>
+            启/停
           </Button>
-        </Popconfirm>
+          <Popconfirm title="删除该定向规则？" description="保存后该规则从分派链路摘除（行仍软删留痕，可回溯）。" okText="删除" cancelText="取消" onConfirm={() => dropDirected(r.key)}>
+            <Button size="small" type="link" danger style={{ paddingInline: 4 }}>
+              删除
+            </Button>
+          </Popconfirm>
+        </Space>
       ),
     });
   }

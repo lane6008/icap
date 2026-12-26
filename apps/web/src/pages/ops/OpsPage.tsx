@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, MutableRefObject, ReactElement } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button, Card, Col, Empty, Input, Popconfirm, Popover, Row, Select, Space, Statistic, Table, Tooltip, Typography, message } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, Popconfirm, Popover, Row, Select, Space, Statistic, Table, Tabs, Tooltip, Typography, message } from 'antd';
 import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 import { apiDelete, apiGet, apiPatch, apiPost } from '../../api.js';
@@ -30,6 +30,8 @@ import { DetailModal } from './DetailModal.js';
 import { SampleVoucherModal } from './SampleVoucherModal.js';
 import { KnowledgeAttachmentModal } from './KnowledgeAttachmentModal.js';
 import { PiStudioModal } from './PiStudioModal.js';
+import { QuotationStudioModal } from './QuotationStudioModal.js';
+import { ContactVerifyModal } from './ContactVerifyModal.js';
 import { errText, fieldLabel, isPlainObject, renderToned, renderValue } from './cells.js';
 import { valueLabel } from './labels.js';
 import type { ActionDef, ListDef, PageSpec, StatCardsDef } from './types.js';
@@ -165,7 +167,7 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
     });
   };
 
-  // direct 动作的结果气泡（文字按钮与圆形启停钮两种形态共用）。
+  // direct 动作的结果气泡（无框文字按钮各形态共用）。
   const directBubble = directMsg ? (
     <Space size={8} align="start" style={{ maxWidth: 240 }}>
       {resultIcon(directMsg.type)}
@@ -190,45 +192,30 @@ function RowOps({ list, row, idKey, onRun, onDirect, onComponent, onDetail }: Li
       {(list.rowActions ?? []).filter((a) => !a.rowVisible || a.rowVisible(row)).map((a) => {
         // rowDisabled：按钮仍渲染但虚化不可点（如已分派线索的改判 / 分派），悬停给原因
         const disabled = a.rowDisabled?.(row) === true;
-        // toggle 形态的当前开关态（一次算出，圆钮配色共用）
-        const tgOn = a.directControl === 'toggle' ? a.toggleOn?.(row) === true : false;
         const node = a.component ? (
           <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => onComponent(a, row, idKey)}>
             {a.label}
           </Button>
-        ) : a.direct && a.directControl === 'toggle' ? (
-          // 圆形启停钮：中间一个字，启用=浅红底、停用=浅灰底；点一下即执行（撤销 = 再点一次），钮旁不另放文字
-          <Popover trigger={[]} placement="top" open={directMsg?.key === a.key} content={directBubble}>
-            <span style={{ display: 'inline-flex' }}>
-              <Button
-                shape="circle"
-                size="small"
-                disabled={disabled}
-                onClick={() => handleDirect(a)}
-                style={
-                  tgOn
-                    ? { background: '#ffccc7', borderColor: '#ffa39e', color: '#cf1322' }
-                    : { background: '#f2f3f5', borderColor: '#e5e6eb', color: '#86909c' }
-                }
-              >
-                <span style={{ fontSize: 12, fontWeight: 600, lineHeight: 1 }}>{a.toggleText?.(row) ?? ''}</span>
-              </Button>
-            </span>
-          </Popover>
         ) : a.direct ? (
           <Popover trigger={[]} placement="top" open={directMsg?.key === a.key} content={directBubble}>
             <span style={{ display: 'inline-flex' }}>
-              <Popconfirm
-                title={a.confirmText ?? '确认执行该操作？'}
-                okText="执行"
-                cancelText="取消"
-                disabled={disabled}
-                onConfirm={() => handleDirect(a)}
-              >
-                <Button type="link" size="small" danger={a.danger} disabled={disabled}>
+              {a.directNoConfirm ? (
+                <Button type="link" size="small" danger={a.danger} disabled={disabled} onClick={() => handleDirect(a)}>
                   {a.label}
                 </Button>
-              </Popconfirm>
+              ) : (
+                <Popconfirm
+                  title={a.confirmText ?? '确认执行该操作？'}
+                  okText="执行"
+                  cancelText="取消"
+                  disabled={disabled}
+                  onConfirm={() => handleDirect(a)}
+                >
+                  <Button type="link" size="small" danger={a.danger} disabled={disabled}>
+                    {a.label}
+                  </Button>
+                </Popconfirm>
+              )}
             </span>
           </Popover>
         ) : a.openDetail ? (
@@ -313,7 +300,18 @@ function ListCard({ list: listIn, onRun, onDirect, onComponent, onDetail, link, 
   const [applied, setApplied] = useState<Record<string, string>>({});
   const idKey = list.idKey ?? 'id';
   const path = needsId ? list.path.replace(TOKEN_RE, encodeURIComponent(id)) : list.path;
-  const mergedQuery = useMemo(() => ({ ...(list.query ?? {}), ...applied }), [list.query, applied]);
+  // 卡片式页签切换（list.segmented，如公海 / 私海）：初值优先取深链 f_<param>，使跳页直达目标页签
+  const seg = list.segmented;
+  const [segValue, setSegValue] = useState(() => (seg ? (link?.fill?.[seg.param] || seg.default || seg.options[0]!.value) : ''));
+  useEffect(() => {
+    if (!seg) return;
+    const v = link?.fill?.[seg.param];
+    if (v && seg.options.some((o) => o.value === v)) setSegValue(v);
+  }, [seg, link]);
+  const mergedQuery = useMemo(
+    () => ({ ...(list.query ?? {}), ...(seg ? { [seg.param]: segValue } : {}), ...applied }),
+    [list.query, applied, seg, segValue],
+  );
 
   const q = useQuery({
     queryKey: ['ops', path, mergedQuery],
@@ -436,6 +434,18 @@ function ListCard({ list: listIn, onRun, onDirect, onComponent, onDetail, link, 
         )
       }
     >
+      {seg ? (
+        // 卡片式页签贴在标题下方、列表上方，选中页签与内容区连成一片（样式见 layout.css .ops-list-tabs）
+        <Tabs
+          className="ops-list-tabs"
+          type="card"
+          size="small"
+          activeKey={segValue}
+          onChange={(v) => setSegValue(v)}
+          tabBarGutter={4}
+          items={seg.options.map((o) => ({ key: o.value, label: o.label }))}
+        />
+      ) : null}
       {list.note ? (
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: -4 }}>
           {list.note}
@@ -505,11 +515,11 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   // 背调选源弹窗不在此列：M3 背调页走专用组件 pages/ops/DiligencePage.tsx（直接挂 DiligenceRunModal）。
   // 风控闸门单项阈值修改（提交审批）：行即闸门项目。
   const [riskGateItem, setRiskGateItem] = useState<{ row: Record<string, unknown> } | null>(null);
-  // M6-10 唯一执行规则定义的结构化修改弹窗（0072）：行即内置执行点台账行（携 enforcer_spec）。
+  // M6-09 唯一执行规则定义的结构化修改弹窗（0072）：行即内置执行点台账行（携 enforcer_spec）。
   const [approvalEnforcer, setApprovalEnforcer] = useState<{ row: Record<string, unknown> } | null>(null);
-    // M9-11 会签人登记弹窗 / M6-10 添加会签弹窗。
-    const [signerRegistry, setSignerRegistry] = useState<{ row: Record<string, unknown> } | null>(null);
-    const [countersignAuth, setCountersignAuth] = useState<boolean>(false);
+  // M5-04 会签人管理弹窗 / M6-09 添加会签弹窗。
+  const [signerRegistry, setSignerRegistry] = useState<{ row: Record<string, unknown> } | null>(null);
+  const [countersignAuth, setCountersignAuth] = useState<boolean>(false);
   // 寄样凭证查看（行操作 component='sample-voucher'）：行即寄样记录。
   const [sampleVoucher, setSampleVoucher] = useState<{ row: Record<string, unknown> } | null>(null);
   // 知识条目附件查看（行操作 component='knowledge-attachment'）：行即知识条目。
@@ -518,6 +528,10 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
   const [sourcePull, setSourcePull] = useState<{ mode: 'all' | 'select' } | null>(null);
   // M3-07 专业 PI 与大货单制作工作台（component='pi-studio'）：行内询盘编号或 PI 记录的 inquiry_id。
   const [piStudio, setPiStudio] = useState<{ row: Record<string, unknown> } | null>(null);
+  // M3-05 专业外贸报价单工作台（component='quotation-studio'）：行内报价单编号 quotation_id（或报价单记录的 id）与 inquiry_id。
+  const [quotStudio, setQuotStudio] = useState<{ row: Record<string, unknown> } | null>(null);
+  // M5-03 联系方式核验（component='contact-verify'）：行即客户主数据行（id 即 customer.id）。
+  const [contactVerify, setContactVerify] = useState<{ row: Record<string, unknown> } | null>(null);
 
   const run = (action: ActionDef, row: Record<string, unknown> | null = null, rowIdKey = 'id', fill?: Record<string, string>): void =>
     setModal({ action, row, rowIdKey, fill });
@@ -578,6 +592,8 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     else if (a.component === 'knowledge-attachment') setKnowledgeAtt({ row: r });
     else if (a.component === 'source-pull') setSourcePull({ mode: a.key === 'pullall' ? 'all' : 'select' });
     else if (a.component === 'pi-studio') setPiStudio({ row: r });
+    else if (a.component === 'quotation-studio') setQuotStudio({ row: r });
+    else if (a.component === 'contact-verify') setContactVerify({ row: r });
     else run(a, row, idKey);
   }, []);
 
@@ -628,6 +644,7 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
         return { type: 'error', text: errText(e) };
       } finally {
         void queryClient.invalidateQueries({ queryKey: ['ops'] });
+        void queryClient.invalidateQueries({ queryKey: ['signer-candidates'] });
       }
     },
     [queryClient],
@@ -671,9 +688,19 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
     <div>
       {/* 页面说明一律走页头浅色文字（菜单 desc），不再用蓝框 Alert 重复一遍（用户口径：功能说明已有浅色文字，不要蓝框+文字）。 */}
       {spec.stats ? <StatCards stats={spec.stats} /> : null}
-      {visibleForms.map((a) => (
-        <ActionFormCard key={a.key} action={a} userRoles={userRoles} isFullAccess={isFullAccess} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
-      ))}
+      {spec.formsInline ? (
+        <Row gutter={16}>
+          {visibleForms.map((a) => (
+            <Col key={a.key} xs={24} lg={12}>
+              <ActionFormCard action={a} fullWidth userRoles={userRoles} isFullAccess={isFullAccess} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
+            </Col>
+          ))}
+        </Row>
+      ) : (
+        visibleForms.map((a) => (
+          <ActionFormCard key={a.key} action={a} userRoles={userRoles} isFullAccess={isFullAccess} onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })} />
+        ))
+      )}
       {visibleActions.length && !readOnly ? (
         spec.actionsInline ? (
           // 不出「需要做什么操作」卡片：只留一排按钮，说明文字收进悬停提示
@@ -815,6 +842,21 @@ export function OpsPage({ spec, readOnly, userRoles = [], isFullAccess = false }
         open={piStudio != null}
         inquiryId={piStudio ? Number(piStudio.row.inquiry_id ?? piStudio.row.id) || null : null}
         onClose={() => setPiStudio(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <QuotationStudioModal
+        open={quotStudio != null}
+        quotationId={quotStudio ? Number(quotStudio.row.quotation_id ?? quotStudio.row.id) || null : null}
+        inquiryId={quotStudio ? Number(quotStudio.row.inquiry_id) || null : null}
+        onClose={() => setQuotStudio(null)}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
+      />
+      <ContactVerifyModal
+        open={contactVerify != null}
+        customerId={contactVerify?.row ? Number(contactVerify.row.customer_id ?? contactVerify.row.id) || null : null}
+        customerLabel={contactVerify?.row?.company_name != null ? String(contactVerify.row.company_name) : null}
+        canEdit={!readOnly && (isFullAccess || userRoles.some((r) => ['sales_rep', 'sales_supervisor', 'sales_manager'].includes(r)))}
+        onClose={() => setContactVerify(null)}
         onDone={() => void queryClient.invalidateQueries({ queryKey: ['ops'] })}
       />
     </div>

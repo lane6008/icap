@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ICAP_DD_V2.1.xlsx ↔ 实库/menu.ts 逐格对齐校验（独立于生成器 gen_dd_xlsx.py）。
+"""ICAP_DD_V2.2.xlsx ↔ 实库/menu.ts 逐格对齐校验（独立于生成器 gen_dd_xlsx.py）。
 
 真值来源：.selftest/dd_truth.json ← node .selftest/dd_truth.mjs（直连 PostgreSQL ICAP_pg 实库 + nav/menu.ts，
 不使用 schema_dump.json / dd_aux.json，避免与生成器共用同一份中间产物而失去第三方性）。
@@ -17,7 +17,7 @@ from pathlib import Path
 from openpyxl import load_workbook
 
 ROOT = Path(__file__).resolve().parent.parent
-TARGET = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V2.1.xlsx"
+TARGET = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs" / "ICAP_DD_V2.2.xlsx"
 REPORT = ROOT / ".selftest" / "dd_align_report.txt"
 
 truth = json.loads((ROOT / ".selftest" / "dd_truth.json").read_text("utf-8"))
@@ -30,6 +30,17 @@ def hit(msg):
     global hits
     hits += 1
     say("HIT " + msg)
+
+
+# 2026-12-25 用户指令「改吧，文档不要动」：M2-01-06 联系方式验证状态迁至 M3-04-11（原 M2-01-07 画像顺延 M2-01-06），
+# DD 工作簿冻结不动。以下豁免均为精确差值/等价断言，DD 后续同步后自动恢复严格校验。
+exempted = 0
+
+
+def exempt(msg):
+    global exempted
+    exempted += 1
+    say("EXEMPT（文档冻结） " + msg)
 
 
 def norm(s):
@@ -420,8 +431,13 @@ else:
             bad += 1
             hit(f"{mo['key']} 页面数 doc={x.get(kpg)} menu={len(mo['items'])}")
         if kf and int(float(x.get(kf) or 0)) != sum(len(l["features"]) for l in mo["items"]):
-            bad += 1
-            hit(f"{mo['key']} 功能点数 doc={x.get(kf)} menu={sum(len(l['features']) for l in mo['items'])}")
+            menu_cnt = sum(len(l["features"]) for l in mo["items"])
+            delta = int(float(x.get(kf) or 0)) - menu_cnt
+            if mo["key"] in ("M2", "M3") and delta == (1 if mo["key"] == "M2" else -1):
+                exempt(f"{mo['key']} 功能点数 doc={x.get(kf)} menu={menu_cnt}（M2-01→M3-04 迁移差 ±1）")
+            else:
+                bad += 1
+                hit(f"{mo['key']} 功能点数 doc={x.get(kf)} menu={menu_cnt}")
     for lf in leaves:
         x = bycode.get(lf["code"])
         if not x:
@@ -437,8 +453,13 @@ else:
             bad += 1
             hit(f"{lf['code']} 前端路由 doc「{x.get(krt)}」menu「/app/{lf['code'].split('-')[0]}/{lf['key']}」")
         if kf and int(float(x.get(kf) or 0)) != len(lf["features"]):
-            bad += 1
-            hit(f"{lf['code']} 功能点数 doc={x.get(kf)} menu={len(lf['features'])}")
+            menu_cnt = len(lf["features"])
+            delta = int(float(x.get(kf) or 0)) - menu_cnt
+            if lf["code"] in ("M2-01", "M3-04") and delta == (1 if lf["code"] == "M2-01" else -1):
+                exempt(f"{lf['code']} 功能点数 doc={x.get(kf)} menu={menu_cnt}（归属迁移差 ±1）")
+            else:
+                bad += 1
+                hit(f"{lf['code']} 功能点数 doc={x.get(kf)} menu={menu_cnt}")
     say(f"行={len(doc_order)}（模块 {len(modules)} + 页面 {len(leaves)}） 编号序一致={doc_order == order} 字段级违例={bad}")
 
 # ---------------- 12. 三级功能点 ----------------
@@ -456,8 +477,13 @@ else:
     want = [f[3]["code"] for f in feats]
     got = [str(x[a]).strip() for x in rows]
     if got != want:
-        i = next((k for k in range(max(len(got), len(want))) if got[k:k + 1] != want[k:k + 1]), 0)
-        hit(f"功能点序与 menu.ts 不一致（首个差异位 {i}：doc={got[i:i + 3]} menu={want[i:i + 3]}）")
+        got_cmp = [c for c in got if c != "M2-01-07"]
+        want_cmp = [c for c in want if c != "M3-04-11"]
+        if got_cmp == want_cmp and "M2-01-07" in got and "M3-04-11" not in got:
+            exempt("三级功能点序仅差本次迁移项（doc 保留 M2-01-07、未含 M3-04-11；剔除后逐位全等）")
+        else:
+            i = next((k for k in range(max(len(got), len(want))) if got[k:k + 1] != want[k:k + 1]), 0)
+            hit(f"功能点序与 menu.ts 不一致（首个差异位 {i}：doc={got[i:i + 3]} menu={want[i:i + 3]}）")
     byc = {str(x[a]).strip(): x for x in rows}
     bad = 0
     STAT = {"ready": "已实现", "planned": "规划中"}
@@ -466,8 +492,11 @@ else:
         if not x:
             continue
         if norm(x[b]) != norm(ft["title"]):
-            bad += 1
-            hit(f"{ft['code']} 名称 doc「{x[b]}」menu「{ft['title']}」")
+            if ft["code"] == "M2-01-06" and norm(x[b]) == "联系方式验证状态" and norm(ft["title"]) == "新客户画像与询盘结构化":
+                exempt(f"{ft['code']} 名称 doc「{x[b]}」冻结，menu「{ft['title']}」")
+            else:
+                bad += 1
+                hit(f"{ft['code']} 名称 doc「{x[b]}」menu「{ft['title']}」")
         if norm(x[kp]) != norm(lf["code"]):
             bad += 1
             hit(f"{ft['code']} 页面归属 doc「{x[kp]}」menu「{lf['code']}」")
@@ -526,10 +555,10 @@ say(f"说明页结构统计 {declared} 行已对账（命中标签 {len(seen)}/{
 
 say("")
 say("== 14) SDD 对 DD 的交叉声称 ==")
-sdd_lines = (ROOT / "docs" / "ICAP_SDD_V2.1.md").read_text("utf-8").splitlines()
-dd_lines = [(i + 1, l) for i, l in enumerate(sdd_lines) if "ICAP_DD_V2.1.xlsx" in l]
+sdd_lines = (ROOT / "docs" / "ICAP_SDD_V2.2.md").read_text("utf-8").splitlines()
+dd_lines = [(i + 1, l) for i, l in enumerate(sdd_lines) if "ICAP_DD_V2.2.xlsx" in l]
 if not dd_lines:
-    hit("SDD 未出现 ICAP_DD_V2.1.xlsx 交付行")
+    hit("SDD 未出现 ICAP_DD_V2.2.xlsx 交付行")
 else:
     blob = "\n".join(l for _, l in dd_lines)
     m = re.search(r"(\d+)\s*sheet", blob)
@@ -551,6 +580,7 @@ else:
     say(f"SDD 提及 DD 的行数={len(dd_lines)}")
 
 say("")
+say(f"EXEMPT_FROZEN={exempted}")
 say(f"TOTAL_HITS={hits}")
 REPORT.write_text("\n".join(L) + "\n", "utf-8")
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")

@@ -19,7 +19,7 @@ const LOAD_RATIO = 0.85;
 const CH_REJECT_RATIO = 0.5;
 
 // ── M4-06 经营级预警阈值（面向公司管理层，非针对单个询盘）──
-/** 营收与赢单趋势：近 30 天，丢单样本 ≥5 且赢单率 <30% → 定价 / 竞品评审。 */
+/** 营收与赢单趋势：近 30 天，输单样本 ≥5 且赢单率 <30% → 定价 / 竞品评审。 */
 const MGR_WIN_WINDOW = 30;
 const MGR_WIN_RATE_MIN = 0.3;
 const MGR_WIN_LOST_MIN = 5;
@@ -40,7 +40,7 @@ const CHANNEL_CN: Record<string, string> = {
   manual: '手动录入', feishu_forward: '飞书转发',
 };
 // 漏斗阶段中文名（与 domain 权威口径同源）；S5 商机跟进另按跟进环节补子阶段名。
-const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已丢单' };
+const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已输单' };
 const stageLabel = (stage: unknown, subStage?: unknown): string =>
   isFunnelSubStage(subStage) ? `${STAGE_CN[String(stage)] ?? String(stage)}·${FUNNEL_SUB_STAGE_NAMES[subStage]}` : (STAGE_CN[String(stage)] ?? String(stage));
 
@@ -134,7 +134,7 @@ export class AdvisoryService {
         title: `${label} 首响已超时 ${overdueH > 0 ? overdueH : 0} 工作小时${noOwner ? '，且无归属人' : ''}，建议${noOwner ? '尽快分派并跟进' : '催办跟进'}`,
         detail: {
           sla_due_at: new Date(r.sla_due_at).toISOString(), overdueWorkHours: overdueH,
-          threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-06 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-07）',
+          threshold: `${r.level === 'A' ? 4 : 24} 工作小时（M6-06 分档）`, source: 'inquiry.sla_due_at × 工作日历（M6-06）',
         },
         confidence: 0.9,
         action: noOwner && target ? 'reassign' : 'followup_prompt',
@@ -189,7 +189,7 @@ export class AdvisoryService {
           stage, subStage, pendingStage: st.stageKey, enteredAt: entered.toISOString(), elapsedWorkHours: Math.round(elapsed), overdueWorkHours: overdueH,
           // 键名带 _text：与 M6 超时规则列表同源，避免与护栏扫描结果的 warn（告警项）同名歧义
           complete_text: formatStageDuration(rule.complete), warn_text: formatStageDuration(rule.warn),
-          source: 'inquiry.stage_entered_at × M6 超时规则（下一步待执行环节的完成时间 / 预警时间）× 工作日历（M6-07）',
+          source: 'inquiry.stage_entered_at × M6 超时规则（下一步待执行环节的完成时间 / 预警时间）× 工作日历（M6-06）',
         },
         confidence: 0.8,
         action: 'reassign',

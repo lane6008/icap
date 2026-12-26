@@ -9,6 +9,8 @@
 // - POST /customer/merge      合并仲裁（customer:merge）
 // - GET  /customer/:id/timeline  360° 时间线（customer:view）
 // - GET  /customer/:id/detail    360° 数据·全部信息详情（customer:view）
+// - GET  /customer/:id/contact-verifications  各联系方式验证状态扁平列表（customer:view）
+// - PATCH /customer/:id/contacts/:contactId/verify-state  人工核验登记联系方式验证状态（customer:import，依据必填，全程审计）
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import type { ImportReport, RawCustomerRow } from '@icap/domain';
@@ -108,5 +110,22 @@ export class CustomerController {
   @RequireCapability('customer:view')
   async detail360(@Param('id') id: string): Promise<Record<string, unknown>> {
     return this.customer.detail360(Number(id));
+  }
+
+  @Get(':id/contact-verifications')
+  @RequireCapability('customer:view')
+  async contactVerifications(@Param('id') id: string): Promise<unknown[]> {
+    return this.customer.listContactVerifications(Number(id));
+  }
+
+  @Patch(':id/contacts/:contactId/verify-state')
+  @RequireCapability('customer:import')
+  async updateContactVerifyState(
+    @Param('id') id: string,
+    @Param('contactId') contactId: string,
+    @Body() body: { fieldKey?: string; status?: string; note?: string },
+    @Req() req: AuthedReq,
+  ): Promise<Record<string, unknown>> {
+    return this.customer.updateContactVerifyState(Number(id), Number(contactId), body, req.user?.userId ?? null);
   }
 }

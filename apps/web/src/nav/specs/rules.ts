@@ -1,8 +1,8 @@
 // M6 规则设置（业务口）：只放「业务怎么判、怎么流转」的规则 —— 阈值、口径、名单、节奏、日历。
 // 实施人＝市场部经理 / 销售部经理（rule:edit）；变更审核与会签归治理层（rule:approve：gm / owner / 系统管理员）。
 // 规则执行入口（分派 / 改派 / 释放 / 公海认领 / 回收扫描）不是规则，已迁 M1「分派与公海」（./m1.ts）；
-// 动作策略（放行 / 需确认 / 拒绝）属平台安全护栏，唯一入口在 M9「安全护栏」；M6 规则页现收拢为超时 / 日历 / 风控 / 境外审核 / 审批与委托台账（原事件委托页已并入 M6-10）。
-import type { ActionDef, ListDef, OptionsFromDef, PageSpec } from '../../pages/ops/types.js';
+// 动作策略（放行 / 需确认 / 拒绝）属平台安全护栏，唯一入口在 M9「安全护栏」；M6 规则页现收拢为超时（含页内工作日历）/ 风控 / 境外审核 / 审批会签台账（原事件委托页已并入 M6-09）。
+import type { ActionDef, ListDef, PageSpec } from '../../pages/ops/types.js';
 import {
   ACT_CALENDAR_UPSERT,
   ACT_SLA_DEADLINE,
@@ -10,6 +10,8 @@ import {
   LIST_CALENDAR,
   PAYMENT_RISKS,
   TIERS,
+  USER_DEPT_OPTIONS,
+  USER_OPTIONS,
 } from './shared.js';
 import {
   GUARDRAIL_TOOL_LABELS,
@@ -18,7 +20,7 @@ import {
   TIER_LABELS,
 } from './system.js';
 
-// ── 风控设置（自 M6-08 迁入，业务口）─────────────────────────────
+// ── 风控设置（自 M6-07 迁入，业务口）─────────────────────────────
 // 列表 + 操作：每行一个闸门项目（项目 / 闸门阈值 / 状态 / 操作），不堆原始 JSON。
 // 读接口挂 risk_gate:view（两经理可读）；写接口仍挂 risk_gate:edit（销售经理 + gm / owner / 系统管理员）。
 // 修改 = 审批操作：提交后待审批（不得自审）；审批通过自动跑测试集，全部通过才生效。
@@ -254,58 +256,20 @@ const LIST_STAGE_TIMEOUT: ListDef = {
   pageSize: 12,
 };
 
-// ── 审批与委托规则（M6-10）─────────────────────────────
-// 原「事件委托」页已退役并入本页（0071 存量并表）：委托事项唯一登记入口＝本页「添加委托事项」；
+// ── 审批与委托规则（M6-09）─────────────────────────────
+// 原「事件委托」页已退役并入本页（0071 存量并表）：委托事项登记 / 修改 / 取消入口收口在本页列表行内「委托/取消」弹窗；
 // 动作策略（放行 / 需人工确认 / 拒绝）属平台安全护栏，唯一入口仍在「系统设置 → 安全护栏」。
-/** 委托人/受托人候选：复用 M9-11 的启用账号下拉（编号 · 部门 · 人名，登录态即可读）。 */
-const USER_OPTIONS = { path: '/system/signers/user-options', valueKey: 'value', labelKey: 'label' };
+// 委托人/受托人统一「先选部门再选人员」：候选复用 M5-04 启用账号下拉（含 deptId，登录态即可读）。
 
 // 全系统审批 / 会签 / 委托事项定义台账（approval_item，迁移 0070+0071）：后端 GET 不挂能力点（登录态全员可读），
 // 写挂既有 rule:edit（部门经理及以上）；按钮按两经理收口（gm/owner/系统管理员走全开旁路），避免无权角色看得到却吃 403。
 // 口径（用户 2026-12-21 定）：所有审批、会签项人员均可委托，事项不写死；未设委托的行「委托状态」列显示「—」（服务端 deleg_text 已拼好）。
 // 委托行不传 kind：后端按 targetItemId 缺省推断为委托行；行类型不可改，换人 / 换事项需重新登记。
 const APPROVAL_ROLES = ['marketing_manager', 'sales_manager'];
-const APPROVAL_KIND_ADD_LABELS: Record<string, string> = { approval: '审批', countersign: '会签' };
-const ITEM_STATE_LABELS: Record<string, string> = { active: '启用', inactive: '停用', expired: '已过期', revoked: '已撤销' };
-const APPROVAL_KIND_FILTER_LABELS: Record<string, string> = { approval: '审批', countersign: '会签', delegation: '委托' };
 /** 被委托事项候选：启用中的审批/会签行（登录态即可读，供登记委托时选择）。 */
 const ITEM_OPTIONS = { path: '/approval/options', valueKey: 'value', labelKey: 'label' };
-/** 可绑定执行点候选：全部已接线执行点（登录态即可读）；按上方「事项类型」kind 联动过滤，审批与会签不同时展示（kind 未选时为空）。 */
-const ENFORCER_CANDIDATE_OPTIONS: OptionsFromDef = {
-  path: '/approval/enforcer-candidates',
-  valueKey: 'value',
-  labelKey: 'label',
-  dependsOn: ['kind'],
-  filter: (row, values) => Boolean(values.kind) && row.kind === values.kind,
-};
 
-const ACT_APPROVAL_ADD: ActionDef = {
-  key: 'approval-add',
-  label: '添加审批事项',
-  when: '系统已内置 16 个执行点（见列表），其触发条件与执行动作在行内「修改」里结构化编辑；新建时先选「事项类型」，再从下拉选一个该类型下的执行点绑定（审批与会签候选分开列，已内置项标「已内置」，选中会提示改行内修改；纯说明行已退役）。',
-  path: '/approval',
-  roles: APPROVAL_ROLES,
-  closeOnSuccess: true,
-  fields: [
-    { name: 'kind', label: '事项类型', type: 'select', options: ['approval', 'countersign'], optionLabels: APPROVAL_KIND_ADD_LABELS, required: true, placeholder: '请选择审批还是会签' },
-    { name: 'enforcerKey', label: '绑定执行点', type: 'select', optionsFrom: ENFORCER_CANDIDATE_OPTIONS, required: true, placeholder: '先选事项类型，再选该类型下的执行点（已内置项标「已内置」，需改其规则请用行内「修改」）' },
-    { name: 'name', label: '事项名称', required: true, hint: '同一类型内不可重名（≤128 字）' },
-    { name: 'note', label: '备注（人类说明，不参与执行）', type: 'textarea' },
-  ],
-  submitText: '保存并生效',
-};
-
-/** 添加会签：为已有会签事项指定会签人，候选人员来自 M9-11 会签人登记池（不分系统内外）。 */
-const ACT_COUNTERSIGN_ADD: ActionDef = {
-  key: 'countersign-auth-add',
-  label: '添加会签',
-  when: '为某个会签事项添加会签人：候选全部来自「会签人登记」中已启用的人员，保存后实时生效并同步回显到「会签人登记」',
-  path: '/approval',
-  component: 'countersign-auth',
-  roles: APPROVAL_ROLES,
-};
-
-const ACT_DELEG_ADD: ActionDef = {
+export const ACT_DELEG_ADD: ActionDef = {
   key: 'approval-deleg-add',
   label: '添加委托事项',
   when: '把某个审批 / 会签事项从委托人交给受托人代行：四要素 = 事项 / 委托人 / 受托人 / 原因，登记即生效并留痕。',
@@ -314,8 +278,10 @@ const ACT_DELEG_ADD: ActionDef = {
   closeOnSuccess: true,
   fields: [
     { name: 'targetItemId', label: '被委托事项', type: 'select', optionsFrom: ITEM_OPTIONS, required: true, placeholder: '请选择要委托的审批 / 会签事项' },
-    { name: 'delegatorId', label: '委托人', type: 'select', optionsFrom: USER_OPTIONS, required: true, placeholder: '交出审批权的人' },
-    { name: 'delegateeId', label: '受托人', type: 'select', optionsFrom: USER_OPTIONS, required: true, placeholder: '代为审批的人', hint: '不得为委托人本人，且需为启用账号' },
+    { name: 'delegatorDeptId', label: '委托人部门', type: 'select', optionsFrom: USER_DEPT_OPTIONS, noSubmit: true, required: true, placeholder: '请先选择部门' },
+    { name: 'delegatorId', label: '委托人', type: 'select', optionsFrom: { ...USER_OPTIONS, deptField: 'delegatorDeptId' }, required: true, placeholder: '先选部门，再选委托人（交出审批权的人）' },
+    { name: 'delegateeDeptId', label: '受托人部门', type: 'select', optionsFrom: USER_DEPT_OPTIONS, noSubmit: true, required: true, placeholder: '请先选择部门' },
+    { name: 'delegateeId', label: '受托人', type: 'select', optionsFrom: { ...USER_OPTIONS, deptField: 'delegateeDeptId' }, required: true, placeholder: '先选部门，再选受托人（代为审批的人）', hint: '不得为委托人本人，且需为启用账号' },
     { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '留空＝长期有效（慎用）；不早于今天' },
     { name: 'reason', label: '委托原因', type: 'textarea', required: true, hint: '休假交接 / 协作代跟等，全程留痕' },
     { name: 'note', label: '备注', type: 'textarea' },
@@ -323,78 +289,39 @@ const ACT_DELEG_ADD: ActionDef = {
   submitText: '登记并生效',
 };
 
-/** 行内修改（审批 / 会签行）：按执行点动态渲染结构化「触发条件 + 执行动作」（0072 自定义弹窗 approval-enforcer）；行类型不可改。 */
-const ACT_APPROVAL_EDIT: ActionDef = {
-  key: 'approval-edit',
-  label: '修改',
-  component: 'approval-enforcer',
-  path: '/approval/:id',
-  roles: APPROVAL_ROLES,
-  rowVisible: (r) => r.kind !== 'delegation',
-};
+// M6-09 审批与会签列表已改走专用组件 ApprovalItemsPanel（menu.ts render='approval-items'）：
+// 按 S1-S8 阶段分组展开（子表单/树形子行），行内操作＝启/停（无框文字直执）、详情、人员指定、委托/取消；不再提供添加审批/添加会签。
+// 下方不单列委托代行清单，委托登记/修改/取消统一走 DelegationManageModal（下列两个旧 ActionDef 仅保留作字段参考，未挂载页面）。
 
-/** 行内修改（委托行）：只改原因 / 有效期 / 启用开关（取消勾选＝撤销委托，行保留可对账）；换人换事项需重新登记。 */
-const ACT_DELEG_EDIT: ActionDef = {
+/** 历史委托修改表单定义（未挂载）：当前委托修改已收口至 DelegationManageModal。 */
+export const ACT_DELEG_EDIT: ActionDef = {
   key: 'approval-deleg-edit',
-  label: '修改',
+  label: '修改委托',
   method: 'PATCH',
   path: '/approval/:id',
   roles: APPROVAL_ROLES,
-  rowVisible: (r) => r.kind === 'delegation',
   rowDefaults: { reason: 'reason', note: 'note', enabled: 'enabled' },
   fields: [
     { name: 'reason', label: '委托原因', type: 'textarea', required: true, hint: '不可清空' },
-    { name: 'until', label: '有效期至', placeholder: '2026-12-31', hint: '填写即改期（已过期的可改回去）；留空＝改为长期（慎用）' },
+    { name: 'until', label: '有效期至', placeholder: '2026-12-31', emptyAsNull: true, hint: '填写即改期；清空保存＝改为长期有效' },
     { name: 'note', label: '备注', type: 'textarea' },
     { name: 'enabled', label: '未撤销（取消勾选＝撤销委托，历史保留）', type: 'switch' },
   ],
-  submitText: '保存并生效',
+  submitText: '保存',
   closeOnSuccess: true,
 };
-
-const LIST_APPROVAL_ITEMS: ListDef = {
-  title: '审批与委托事项列表',
-  note: '按 审批 → 会签 → 委托 三段排列（内置事项置顶）；「执行点关联」列标明对接的业务执行点，「执行动作」列为该行当前的结构化 then 动作（无执行点行显「—」）；内置行「修改」按执行点动态编辑触发条件与执行动作（结构化枚举），保存即被执行链实时读取（改这里＝改行为）；合规强制行不可停用、动作锁定。委托状态列：生效中受托人并集，未设委托显「—」。',
-  path: '/approval',
-  query: { limit: 300 },
-  search: [
-    { name: 'q', label: '关键字' },
-    { name: 'kind', label: '类型', kind: 'select', options: ['approval', 'countersign', 'delegation'], optionLabels: APPROVAL_KIND_FILTER_LABELS },
-  ],
-  columns: [
-    { key: 'id', label: '编号', width: 70 },
-    { key: 'kind_cn', label: '类型', width: 80 },
-    { key: 'name', label: '事项名称', width: 200 },
-    { key: 'enforcer_text', label: '执行点关联', width: 150 },
-    { key: 'action_text', label: '执行动作', width: 110 },
-    { key: 'trigger_desc', label: '触发场景 / 委托原因', ellipsis: true },
-    { key: 'chain_desc', label: '审批链 / 代行链', ellipsis: true },
-    { key: 'signer_names', label: '会签人', width: 130 },
-    { key: 'deleg_text', label: '委托状态', width: 170 },
-    { key: 'state', label: '状态', status: true, width: 90, labels: ITEM_STATE_LABELS },
-    { key: 'source_cn', label: '来源', width: 90 },
-    { key: 'updated_at', label: '最近修改', width: 150 },
-  ],
-  detail: { label: '详情', path: '/approval/:id' },
-  rowActions: [ACT_APPROVAL_EDIT, ACT_DELEG_EDIT],
-  emptyText: '暂无审批与委托事项',
-  pageSize: 20,
-};
-
 export const M6_SPECS: Record<string, PageSpec> = {
   // 'M6/diligence-rule' 已改走专用组件 DiligenceRulesPanel（menu.ts render='diligence-rules'）：
   // 不再挂「需要做什么操作」区块与原始 JSON 展示，每渠道行内直接编辑方案/数据源/红线清单后整体保存；
   // 另在同页维护「通过与不通过判定规则」（已验证证据层数 / 待核实项上限 / 付款风险与高风险国家开关，保存即生效）。
   // 'M6/assign-rule' 与 'M6/sea-rule'（公私海）已合并为「分派规则」一页，改走专用组件 AssignRulesPanel
   // （menu.ts render='assign-rules'）：认领上限 / 三档保护期 / 首触释放 / 回收提醒可直接改，保存即生效。
+  // 「工作日历」独立页已取消：节假日标定、每周工作日设置与日历列表（行内修改 / 删除）并入 M6-06 超时规则，
+  // 避免「计时基准」与「计时阈值」跨页来回；工作日历仍是 SLA 唯一基准（具体日期优先于每周规则）。
   'M6/sla-rule': {
-    note: '8 级漏斗各阶段（S5 商机跟进拆为首响 / 二次跟进 / 三次跟进三档）的完成时间 / 预警时间在本页配置；SLA 计时的唯一基准是工作日历，可在此试算截止时间并核对日历。',
-    actions: [ACT_SLA_DEADLINE],
+    note: '8 级漏斗各阶段（S5 商机跟进拆为首响 / 二次跟进 / 三次跟进三档）的完成时间 / 预警时间在本页配置；SLA 计时的唯一基准是工作日历，可在此标定节假日、设每周工作日、试算截止时间并核对日历。',
+    actions: [ACT_CALENDAR_UPSERT, ACT_WEEK_RULE, ACT_SLA_DEADLINE],
     lists: [LIST_STAGE_TIMEOUT, LIST_CALENDAR],
-  },
-  'M6/calendar': {
-    actions: [ACT_WEEK_RULE, ACT_CALENDAR_UPSERT],
-    lists: [LIST_CALENDAR],
   },
   'M6/risk': {
     note: '折扣 / 大额 / 付款风险阈值与红线清单：修改须提交审批（不得自审），审批通过后自动跑测试集，全部通过才生效。',
@@ -406,8 +333,6 @@ export const M6_SPECS: Record<string, PageSpec> = {
     lists: [LIST_AGENT_RULE, LIST_RULE_CHANGES],
   },
   'M6/approval-delegation': {
-    note: '审批规则与委托事项的唯一定义入口：报价档位/会签、PI会签、草稿审定、发送门、成交确认、公海回收确认、提交上级、背调复核、三道关改判、风控阈值变更等执行点均实时读取本台账（原「事件委托」已并入）。全部人员可见，部门经理及以上可添加 / 修改；「添加会签」或会签行「修改」里的会签人均从「系统设置 → 会签人登记」已启用人员中选择（也可在会签人登记页登记后自动进入本页候选），列表「会签人」列显示中文姓名；所有事项均可委托，未设委托的行委托状态显示「—」。',
-    actions: [ACT_APPROVAL_ADD, ACT_COUNTERSIGN_ADD, ACT_DELEG_ADD],
-    lists: [LIST_APPROVAL_ITEMS],
+    note: '事项全部系统内置（不再提供「添加审批 / 添加会签」入口，只在列表行内修改），原顶部「添加委托事项」已取消、委托入口收口在行内「委托/取消」（无生效委托时沿用委托登记表单；有生效委托时可修改、可取消已有委托）：按 S1-S8 漏斗阶段 + 跨阶段治理分组展开，行内操作＝启/停、详情、人员指定、委托/取消（审批人/会签人均从「其他管理人员」已有人员中多选；原「事件委托」已并入）。全部人员可见，部门经理及以上可修改。',
   },
 };

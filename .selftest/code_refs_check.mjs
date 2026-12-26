@@ -33,9 +33,10 @@ const dirs = [
   `${ROOT}/packages/contracts/src`,
   `${ROOT}/packages/db/sql`,
 ];
-// 历史迁移（0001..0076）里的旧编号故意不回改，只校 0077（V2.1 对齐迁移）起。
+// 历史迁移里的旧编号故意不回改（演进证据）：只校当前对齐迁移 0087（取消 M6-07 并入 M6-06）起。
+// 上一轮对齐迁移 0077~0086 仍含 M6-10 / M9-11 等当时合法、现有无效的旧编号，属历史事实，不入合法性判定。
 const migFiles = readdirSync(`${ROOT}/packages/db/migrations`)
-  .filter((f) => /^00(7[7-9]|[8-9]\d)/u.test(f))
+  .filter((f) => /^00(8[7-9]|9\d)/u.test(f))
   .map((f) => `${ROOT}/packages/db/migrations/${f}`);
 // 保留历史编号的文档（旧版正文原样留档，新版仅升版本号 + 顶部附对照表）→ 不判合法性
 const LEGACY_DOCS =
@@ -47,9 +48,11 @@ const allFiles = [...dirs.filter((d) => statSync(d).isDirectory()).flatMap((d) =
 for (const f of allFiles) {
   if (!statSync(f).isFile()) continue;
   if (!/\.(ts|tsx|js|mjs|sql|md)$/.test(f)) continue;
-  if (f.endsWith('nav/menu.ts')) continue;
+  if (f.replace(/\\/g, '/').endsWith('nav/menu.ts')) continue; // 编号事实源本身不判
   if (LEGACY_DOCS.test(f)) continue;
-  const t = readFileSync(f, 'utf8');
+  const raw = readFileSync(f, 'utf8');
+  // 行内标记 `code-refs:allow-legacy`：该行按旧串精确匹配改写数据（WHERE LIKE '%旧号%'），旧号必须原样写出，不参与合法性判定。
+  const t = raw.split('\n').filter((l) => !l.includes('code-refs:allow-legacy')).join('\n');
   for (const m of t.matchAll(/\bM(\d{1,2})(?:-(\d{1,2})(?:-(\d{1,2}))?)?\b/g)) {
     const tok = m[0];
     if (!valid.has(tok)) {

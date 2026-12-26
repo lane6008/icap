@@ -76,7 +76,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(!dbReady)('AnalyticsService（WP-15 / 9.1）', () => {
-  it('播种受控样本（首响达标 / 3 次跟进 / 赢单 / 丢单复核 / 公海未认领）', async () => {
+  it('播种受控样本（首响达标 / 3 次跟进 / 赢单 / 输单复核 / 公海未认领）', async () => {
     // A：首响达标（level A、work_hours 2 ≤ 4、已发送、非回执）
     const a = await mkInquiry(`${RUN}-a`, 'S1', { level: 'A' });
     await mkDraft(a, 'first_response', { sent: true, workHours: 2 });
@@ -88,10 +88,10 @@ describe.skipIf(!dbReady)('AnalyticsService（WP-15 / 9.1）', () => {
     // C：赢单（S8）且有报价 → 计入赢单/报价→赢单/成交周期
     const c = await mkInquiry(`${RUN}-c`, 'S8', { enteredAt: new Date(Date.now() - 2 * 86400000) });
     await appPool.query(`INSERT INTO quotation (org_id, inquiry_id, status, currency, created_at) VALUES (1,$1,'draft','USD',now())`, [c]);
-    // D：丢单且经复核（lost 事件带 reason）
+    // D：输单且经复核（lost 事件带 reason）
     const d = await mkInquiry(`${RUN}-d`, 'lost');
     await appPool.query(
-      `INSERT INTO funnel_event (org_id, inquiry_id, from_stage, to_stage, event_type, reason) VALUES (1,$1,'S5','lost','lost','丢单复核：价格不敌竞品')`,
+      `INSERT INTO funnel_event (org_id, inquiry_id, from_stage, to_stage, event_type, reason) VALUES (1,$1,'S5','lost','lost','输单复核：价格不敌竞品')`,
       [d],
     );
     // E：公海未认领（owner null）
@@ -190,7 +190,7 @@ describe.skipIf(!dbReady)('AnalyticsService（WP-15 / 9.1）', () => {
     if (rc.checked > 0) expect(rc.rate).not.toBeNull();
   });
 
-  it('funnel() 图表就绪追加：有序杯 + 转化率 + 累计到达 + 每日趋势 + 丢单原因', async () => {
+  it('funnel() 图表就绪追加：有序杯 + 转化率 + 累计到达 + 每日趋势 + 输单原因', async () => {
     const f = (await svc.funnel()) as {
       stockBuckets: { key: string; value: number }[];
       inflowBuckets: { key: string; value: number }[];

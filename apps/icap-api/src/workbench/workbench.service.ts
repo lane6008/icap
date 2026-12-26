@@ -87,7 +87,7 @@ const CHANNEL_CN: Record<string, string> = {
   feishu_forward: '飞书转发',
 };
 // 漏斗阶段中文名（与 domain 权威口径同源）；S5 商机跟进另按跟进环节补子阶段名。
-const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已丢单' };
+const STAGE_CN: Record<string, string> = { ...FUNNEL_STAGE_NAMES, lost: '已输单' };
 const SUB_STAGE_CN: Record<string, string> = { ...FUNNEL_SUB_STAGE_NAMES };
 /** 阶段展示口径：S5 商机跟进带跟进环节（首响 / 二次跟进 / 三次跟进），其余只写阶段名。 */
 const stageLabel = (stage: unknown, subStage?: unknown): string => {
@@ -269,7 +269,7 @@ export class WorkbenchService {
   ) {}
 
   /**
-   * M6-10 台账委托展开（唯一读源）：我作为受托人可代行的委托人账号 + 这些账号持有的角色。
+   * M6-09 台账委托展开（唯一读源）：我作为受托人可代行的委托人账号 + 这些账号持有的角色。
    * 未注入台账服务或读取失败时返回空集合（工作台保持既有口径，不因台账异常而空白）。
    */
   private async delegateScope(actor: Actor): Promise<{ userIds: number[]; roles: string[] }> {
@@ -529,7 +529,7 @@ export class WorkbenchService {
    */
   private async configTasks(cal: Calendar, actor: Actor, line: 'marketing' | 'sales' | null): Promise<QueueItem[]> {
     const cfg = await this.tasks.loadForRoles(actor.roles);
-    // 委托展开（M6-10 台账）：受托人按委托人的角色 / 指派账号看到同级待办，标题标「受托代行」
+    // 委托展开（M6-09 台账）：受托人按委托人的角色 / 指派账号看到同级待办，标题标「受托代行」
     const scope = await this.delegateScope(actor);
     const hitRoles = [...new Set([...actor.roles, ...scope.roles])];
     const hitUsers = [...new Set([actor.userId, ...scope.userIds])];
@@ -634,7 +634,7 @@ export class WorkbenchService {
    * 且 assigned_role 命中本人（或委托人）任一角色、或已指派到本人（或委托人）；all=true 取全量（admin工作台督办视角）。
    */
   private async escalationItems(cal: Calendar, actor: Actor, all = false): Promise<QueueItem[]> {
-    // 委托展开（M6-10 台账 escalation.chain 等）：受托人同样可见委托人应处理的升级事项（assigned_role / assigned_user_id 命中委托人）
+    // 委托展开（M6-09 台账 escalation.chain 等）：受托人同样可见委托人应处理的升级事项（assigned_role / assigned_user_id 命中委托人）
     const scope = await this.delegateScope(actor);
     const hitRoles = [...new Set([...actor.roles, ...scope.roles])];
     const hitUsers = [...new Set([actor.userId, ...scope.userIds])];
@@ -898,7 +898,7 @@ export class WorkbenchService {
       { key: 'review', label: '人工复核与升级时限', value: `≤${ESCALATE_DUE_WORK_HOURS} 工作小时`, link: link('/app/M6/sla-rule') },
       { key: 'stage_complete', label: '阶段完成时间', value: stageSummary.complete, link: link('/app/M6/sla-rule') },
       { key: 'stage_warn', label: '阶段预警时间', value: stageSummary.warn, link: link('/app/M6/sla-rule') },
-      { key: 'calendar', label: '工作日历', value: `已维护 ${Number(c.work_days ?? 0)} 个工作日（唯一 SLA 计时基准）`, link: link('/app/M6/calendar') },
+      { key: 'calendar', label: '工作日历', value: `已维护 ${Number(c.work_days ?? 0)} 个工作日（唯一 SLA 计时基准）`, link: link('/app/M6/sla-rule') },
     ];
     if (view === 'marketing')
       return [
@@ -925,7 +925,7 @@ export class WorkbenchService {
       return [
         { key: 'protection', label: '公海保护期', value: assignRule ? `新分配 ${assignRule.protectionNewDays} 天 / 已联系 ${assignRule.protectionContactedDays} 天 / 有商机 ${assignRule.protectionOpportunityDays} 天（自然日）` : '新分配 7 天 / 已联系 30 天 / 有商机 60 天（自然日）', link: link('/app/M6/assign-rule') },
         { key: 'claim_release', label: '领取未首触', value: assignRule ? `${assignRule.claimFirstTouchHours} 自然小时未首触自动释放，回收前 ${assignRule.recycleReminderHours} 小时提醒` : '48 自然小时未首触自动释放，回收前 24 小时提醒', link: link('/app/M6/assign-rule') },
-        { key: 'delegation', label: '越归属发件授权', value: '收件客户归属须=发件人，越权执行前拦截；例外授权在「审批与委托规则」（M6-10）的委托事项登记，停用即恢复拦截', link: link('/app/M6/approval-delegation') },
+        { key: 'delegation', label: '越归属发件授权', value: '收件客户归属须=发件人，越权执行前拦截；例外授权在「审批会签规则」（M6-09）的委托事项登记，停用即恢复拦截', link: link('/app/M6/approval-delegation') },
         {
           key: 'diligence_channel',
           label: '分渠道背调',
@@ -958,11 +958,11 @@ export class WorkbenchService {
     }
     const reason = String(input.reason ?? '').trim();
     if (!reason) throw new BadRequestException('请填写提交说明');
-    // M6-10 台账（唯一定义入口）：「提交上级升级审批」被停用 → 本环节跳过，不再受理提交上级
+    // M6-09 台账（唯一定义入口）：「提交上级升级审批」被停用 → 本环节跳过，不再受理提交上级
     //   （宁拦不建无人接手的僵尸待办），并出告警留痕。
     if (this.registry && (await this.registry.actionFor('escalation.chain')) === 'skip') {
       this.logger.warn(JSON.stringify({ event: 'workbench_escalate_gate_skipped', by: actor.userId, refType, refId, enforcerKey: 'escalation.chain' }));
-      throw new BadRequestException('「提交上级」环节已在审批台账（M6-10）停用，本次不受理提交上级，请按本人权限直接下结论');
+      throw new BadRequestException('「提交上级」环节已在审批台账（M6-09）停用，本次不受理提交上级，请按本人权限直接下结论');
     }
     const isAdmin = input.kind === 'admin';
     const assignedRole = isAdmin ? ESCALATION_ADMIN_ROLE : upperRole(actor.roles);

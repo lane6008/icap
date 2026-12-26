@@ -28,10 +28,12 @@
 - POST /assign/manual/:id  → manualAssign  [cap: assign:execute]
 - GET /assign/candidates  → candidates  [cap: inquiry:view]
 - POST /assign/claim/:id  → claim  [cap: ownership:claim]
+- POST /assign/claim-self/:id  → claimSelf  [cap: ownership:manage]
 - POST /assign/reassign/:id  → reassign  [cap: ownership:manage]
 - POST /assign/release/:id  → release  [cap: ownership:manage]
 - POST /assign/return/:id  → returnToPublic  [cap: ownership:manage]
 - GET /assign/public  → listPublic  [cap: inquiry:view]
+- GET /assign/sea  → listSea  [cap: inquiry:view]
 - POST /assign/recycle-sweep  → sweep  [cap: ownership:manage]
 - POST /assign/recycle-confirm/:id  → recycleConfirm  [cap: ownership:manage]
 
@@ -70,6 +72,10 @@
 - POST /compliance/rule-changes/:id/review  → reviewRuleChange  [cap: rule:approve]
 - POST /compliance/rule-changes/:id/countersign  → countersignRuleChange  [cap: rule:approve]
 
+### CountersignMineController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\countersign\countersign-mine.controller.ts，前缀 /countersign)
+- GET /countersign/my  → my  [cap: workbench:view]
+- POST /countersign/decide  → decide  [cap: countersign:decide]
+
 ### CustomerController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\customer\customer.controller.ts，前缀 /customer)
 - POST /customer/import  → importCustomers  [cap: customer:import]
 - POST /customer/create  → create  [cap: customer:import]
@@ -81,6 +87,8 @@
 - POST /customer/merge  → merge  [cap: customer:merge]
 - GET /customer/:id/timeline  → timeline  [cap: customer:view]
 - GET /customer/:id/detail  → detail360  [cap: customer:view]
+- GET /customer/:id/contact-verifications  → contactVerifications  [cap: customer:view]
+- PATCH /customer/:id/contacts/:contactId/verify-state  → updateContactVerifyState  [cap: customer:import]
 
 ### DbcheckController  (文件 e:\0-Qoder\0-ICAP\apps\icap-api\src\dbcheck\dbcheck.controller.ts，前缀 /dbcheck)
 - GET /dbcheck  → run  [cap: dbcheck:view]
@@ -183,6 +191,8 @@
 - POST /identity/heartbeat  → heartbeat
 - GET /identity/presence-config  → presenceConfig  [cap: setting:edit]
 - PATCH /identity/presence-config  → savePresenceConfig  [cap: setting:edit]
+- GET /identity/session-idle-config  → sessionIdleConfig  [cap: setting:edit]
+- PATCH /identity/session-idle-config  → saveSessionIdleConfig  [cap: setting:edit]
 - GET /identity/home-routes  → listHomeRoutes
 - GET /identity/home-routes/options  → homeRouteOptions
 - PATCH /identity/home-routes/:role  → saveHomeRoute  [cap: setting:edit]
@@ -226,6 +236,10 @@
 - GET /quotation/pending-inquiries  → pendingInquiries  [cap: quotation:view]
 - GET /quotation/quoted-inquiries  → quotedInquiries  [cap: quotation:view]
 - GET /quotation/draft-preview  → draftPreview  [cap: quotation:view]
+- GET /quotation/:id  → docPreview  [cap: quotation:view]
+- POST /quotation/doc-render  → docRender  [cap: quotation:view]
+- POST /quotation/doc-save  → docSave  [cap: quotation:submit]
+- POST /quotation/doc-export  → docExport  [cap: quotation:view]
 - GET /quotation/:id  → get  [cap: quotation:view]
 - GET /quotation/:id/edit-preview  → editPreview  [cap: quotation:view]
 - GET /quotation/:id/cost  → cost  [cap: quotation:view]

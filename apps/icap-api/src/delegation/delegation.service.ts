@@ -1,4 +1,4 @@
-// 事件委托服务（原事件委托页退役留档，只读）：event_delegation 存量已由迁移 0071 并入 approval_item（M6-10 台账），
+// 事件委托服务（原事件委托页退役留档，只读）：event_delegation 存量已由迁移 0071 并入 approval_item（M6-09 台账），
 // 登记 / 改期 / 撤销与两类生效联动（send_auth 读源、deal_confirm 派生快照列）全部收归 ApprovalService/ApprovalRegistryService。
 // 本服务仅保留列表读取，供历史归档对账（GET /delegations，delegation:view）；旧表退役后只读，不再写入。
 import { Injectable, Logger } from '@nestjs/common';

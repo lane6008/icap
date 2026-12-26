@@ -161,7 +161,7 @@ describe.skipIf(!dbReady)('IdentityAdminService（真实库）', () => {
     await expect(identity.updateUser(Number(target.id), { region: '  ' }, { userId: 999, roles: ['system_admin'] })).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('受托确认人已收口委托台账（M6-10）：身份页同名字段忽略，派生快照列不变', async () => {
+  it('受托确认人已收口委托台账（M6-09）：身份页同名字段忽略，派生快照列不变', async () => {
     const { rows } = await appPool.query(
       `SELECT id, delegated_confirmer_id FROM icap_user WHERE org_id=1 AND username=$1`,
       [`${RUN}-u1`],

@@ -12,8 +12,10 @@ import { M7_SPECS } from './specs/knowledge.js';
 import { M5_SPECS } from './specs/master.js';
 import { M6_SPECS } from './specs/rules.js';
 import { M9_SPECS } from './specs/system.js';
+import { M1_SPECS } from './specs/workbench.js';
 
 export const PAGE_SPECS: Record<string, PageSpec> = {
+  ...M1_SPECS,
   ...M2_SPECS,
   ...M3_SPECS,
   ...M4_SPECS,

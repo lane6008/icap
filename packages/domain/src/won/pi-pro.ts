@@ -500,7 +500,7 @@ export type DocBlock =
   | { kind: 'gap'; heightPt: number };
 
 export interface DocSheet {
-  kind: 'pi' | 'bulk';
+  kind: 'pi' | 'bulk' | 'quotation';
   title: string;
   subtitle: string;
   currency: string;

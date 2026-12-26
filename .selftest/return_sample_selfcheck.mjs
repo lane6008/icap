@@ -46,10 +46,12 @@ async function api(path, { method = 'GET', body, cookie } = {}) {
 }
 
 // ── 登录（HttpOnly 会话 cookie）──────────────────────────────────────────
+// 退单需 ownership:manage、寄样需 sample:manage（均只授予销售主管及以上 + system_admin），
+// demo 在角色兼任取消后只剩 gm（不持有这两个能力），故本自检以销售主管 liushi 登录。
 const loginRes = await fetch(`${BASE}/auth/login`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', connection: 'close' },
-  body: JSON.stringify({ username: 'demo', password: 'Demo@2026' }),
+  body: JSON.stringify({ username: 'liushi', password: 'Demo@2026' }),
 });
 const cookie = (loginRes.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
 out(`login status=${loginRes.status} cookie=${cookie ? 'ok' : 'MISSING'}`);
@@ -59,14 +61,10 @@ if (!cookie) {
   process.exit(1);
 }
 
-const me = await owner.query(`SELECT id, person_id FROM icap_user WHERE username='demo'`);
-out(`demo userId=${me.rows[0]?.id} personId=${me.rows[0]?.person_id ?? 'null'}`);
-// 归属人用一位真实存在的销售人员（person 编号）：demo 账号未关联 person，认领/归属投影以 person 为准
-const ownerRow = await owner.query(
-  `SELECT u.person_id FROM icap_user u JOIN icap_user_role r ON r.user_id = u.id
-    WHERE r.role_code='sales_rep' AND u.person_id IS NOT NULL ORDER BY u.id LIMIT 1`,
-);
-const personId = ownerRow.rows[0]?.person_id == null ? null : Number(ownerRow.rows[0].person_id);
+const me = await owner.query(`SELECT id, person_id FROM icap_user WHERE username='liushi'`);
+out(`liushi userId=${me.rows[0]?.id} personId=${me.rows[0]?.person_id ?? 'null'}`);
+// 临时询盘直接挂到登录者本人的 person 上（归属人 = 操作人），避免 team 范围判定依赖下属闭包
+const personId = me.rows[0]?.person_id == null ? null : Number(me.rows[0].person_id);
 out(`seed owner personId=${personId}`);
 
 const created = [];

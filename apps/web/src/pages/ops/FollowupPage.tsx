@@ -4,7 +4,7 @@
 //     （AI 按该询盘所处 S5 环节生成草稿 → 人工可改 → 触达门回显 → 发送）；也可手动输编号查询。
 //  b) 待跟进询盘列表（页面下部主列表）：本人有权查看、下一步落在 S5 三档（首响 / 二次 / 三次跟进）的询盘。
 //  c) 待审定草稿：保留原有的主管审定 / 授权发送入口。
-//  d) 其他操作：自动回执 / 通道许可；越归属发件授权已收至 M6-10「审批与委托规则」台账（原事件委托页已并入），本页只留跳转入口。
+//  d) 其他操作：自动回执 / 通道许可；越归属发件授权已收至 M6-09「审批会签规则」台账（原事件委托页已并入），本页只留跳转入口。
 // 纪律：触达门不再提供手动校验入口（与列表行、草稿弹窗回显重复），只在弹窗自动回显 + 发送时服务端硬拦；
 //   页面一律中文，不直出字段码与英文枚举。
 import { useEffect, useMemo, useState } from 'react';
@@ -20,9 +20,11 @@ import { valueLabel } from './labels.js';
 import { DetailModal } from './DetailModal.js';
 import { ActionModal } from './ActionModal.js';
 import { FollowupDraftModal, KIND_CN } from './FollowupDraftModal.js';
+import { ContactVerifyModal } from './ContactVerifyModal.js';
 
 interface FollowupRow {
   inquiry_id: number;
+  customer_id?: number | null;
   raw_id?: number | null;
   subject?: string | null;
   channel?: string | null;
@@ -166,6 +168,7 @@ export function FollowupPage({
   const [modalId, setModalId] = useState<number | null>(null);
   const [detail, setDetail] = useState<{ title: string; path: string } | null>(null);
   const [modalAction, setModalAction] = useState<{ action: ActionDef; row?: Record<string, unknown> | null } | null>(null);
+  const [verifyTarget, setVerifyTarget] = useState<{ customerId: number; label?: string | null } | null>(null);
 
   const listQ = useQuery({
     queryKey: ['followup-pending-inquiries'],
@@ -277,6 +280,9 @@ export function FollowupPage({
             }
           >
             询盘详情
+          </Button>
+          <Button type="link" size="small" disabled={!r.customer_id} onClick={() => (r.customer_id ? setVerifyTarget({ customerId: r.customer_id, label: r.subject }) : undefined)}>
+            联系方式核验
           </Button>
           {r.latest_draft_id ? (
             <Button
@@ -423,7 +429,7 @@ export function FollowupPage({
         </Space>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginTop: 10, marginBottom: 0 }}>
           回执即时发送、不经人工审定且不计首响；一个通道可配多个发件账号，弹窗内按已选通道选定身份（留空按清单首个）。通道许可与越归属发件授权是发送前的两项前置授权（缺许可 / 越归属均被硬拦并留痕）；
-          后者已收至「规则设置 → 审批与委托规则」台账：加一条锚定「越归属发件例外审批」的委托事项，停用即恢复拦截。按钮置灰即代表你的角色无该项能力点。
+          后者已收至「规则设置 → 审批会签规则」台账：加一条锚定「越归属发件例外审批」的委托事项，停用即恢复拦截。按钮置灰即代表你的角色无该项能力点。
         </Typography.Paragraph>
       </Card>
 
@@ -441,6 +447,16 @@ export function FollowupPage({
 
       {/* 询盘详情 / 草稿详情：只读弹窗 */}
       {detail ? <DetailModal title={detail.title} path={detail.path} open onClose={() => setDetail(null)} /> : null}
+
+      {/* 联系方式验证状态与人工核验（M3-04-11） */}
+      <ContactVerifyModal
+        open={verifyTarget != null}
+        customerId={verifyTarget?.customerId ?? null}
+        customerLabel={verifyTarget?.label ?? null}
+        canEdit={!readOnly && userRoles.some((r) => ['gm', 'owner', 'sales_manager', 'sales_rep', 'sales_supervisor', 'system_admin'].includes(r))}
+        onClose={() => setVerifyTarget(null)}
+        onDone={refresh}
+      />
 
       {/* 审定 / 发送 / 回执 / 许可 / 例外：沿用 ops 弹窗框架 */}
       {modalAction ? (

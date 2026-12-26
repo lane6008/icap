@@ -1,11 +1,15 @@
-TOTAL comments=39
-── 注释含编号：39 条 ──
+TOTAL comments=44
+── 注释含编号：44 条 ──
 advisory (table) :: 预警与建议卡（M4-06）：规则扫描生成，人工确认采纳后才执行改派/回收/入队等动作；未采纳不产生任何业务动作
 advisory.audience :: 受众：workbench 运营级（迁入 M1 工作台面板）/ management 经营级（M4-06 管理层预警）
 agent_model_config (table) :: 按业务 Agent 配置大模型选择（M9-10 系统设置可维护）：12 类 Agent 各一行，维护所用模型/参数/降级/启停；编号见思维导图 V2.1
-agent_policy (table) :: Agent 动作授权策略（M9-05 安全护栏 / M6-08 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化
-approval_item (table) :: 审批与委托事项台账（M6-10）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）
-approval_item.signer_person_ids :: M6-10 会签事项指定的会签人员 person.id 数组（候选取自 M9-11 已登记启用人员池，M9-11 列表同步回显，不分系统内外）
+agent_policy (table) :: Agent 动作授权策略（M9-05 安全护栏 / M6-07 风控设置）：allow / ask / deny 三态，硬规则不可被降级，支持通配工具与版本化
+approval_item (table) :: 审批与委托事项台账（M6-09）：一行＝一个审批/会签事项，或某事项上一次「委托人 → 受托人」委托；全员可查，部门经理及以上可维护；审批行委托状态由生效委托行派生（无委托显示「—」）
+approval_item.approver_person_ids :: 审批人 person.id 数组（jsonb，仅台账：M6-09-01 行内「人员指定」维护，展示在列表/详情，不回写执行链鉴权；会签人另见 signer_person_ids）
+approval_item.signer_person_ids :: M6-09 会签事项指定的会签人员 person.id 数组（候选取自 M5-04 已登记启用人员池，M5-04 列表同步回显）
+approval_item.stage :: 漏斗归属阶段（S1 询盘采集/S2 询盘审核/S3 线索分派/S4 背调/S5 线索跟进/S6 报价/S7 寄样/S8 赢单/LOST 输单/GOV 跨阶段治理）；M6-09-01 列表按此分组展开；委托行恒 NULL
+approval_node.external_signee :: 历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消
+approval_node.signer_function :: 职能会签节点对应的职能（finance/legal/product），取自 M5-04 会签人管理台账
 assign_profile (table) :: 销售分派画像（M6-05 匹配输入）：区域/产品线/语言/资深级/负载上限，一人一条（未删除集合内唯一）
 assign_profile.load_cap :: 私海活跃询盘上限，默认 50（M6-05）；达到上限即从候选中剔除
 assign_rule (table) :: 定向分派规则（M6-05-03 在线维护，仅销售部经理及上级可写）：命中信号（区域/产品线/语言/渠道）直接锁定目标人或候选组，可叠加资深组别门槛，优先于通用负载匹配
@@ -19,30 +23,31 @@ customer.target_markets :: 目标销售市场（ISO 3166-1 alpha-2 大写码数�
 data_snapshot (table) :: 破坏性批量操作快照（M9-05 事后恢复）：软删除留前镜像、超阈值须审批、支持整轮回滚
 department (table) :: 组织部门表（人事只读源，应用账号仅 SELECT）：部门树 parent_id/level + region 区域标记，供 M6-05 分派规则匹配、M5 人员归属使用
 department.region :: 区域/BU 标记，供 M6-05 分派规则匹配
-event_delegation (table) :: 事件委托登记（原「事件委托」页；0071 起并入 M6-10 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截
+event_delegation (table) :: 事件委托登记（原「事件委托」页；0071 起并入 M6-09 审批与委托台账，本表归档只读）：一行＝某事项上「委托人 → 受托人」的一次授权，含原因与有效期；生效联动按事项落到发送门禁与成交确认兜底，撤销即恢复拦截
 external_bi_dataset (table) :: M4-07 导入的外部资料库：存放本系统之外的外部表格数据与文档原件，仅供 BI 看板模块调用，不纳入知识库
 ferry_task (table) :: 跨境摆渡任务（M9-02）：task_id + attempt 幂等、方向与前缀防环、租约心跳领取、DLQ 归因、出境清单引用
 icap_role_permission_default (table) :: 角色权限默认基线快照：安装时冻结 icap_role_permission 全量，供 M9-03「恢复默认设置」整体回退；不随在线编辑变化
 icap_verify_challenge (table) :: 敏感操作一次性验证码表（M9-09 二次因子）：经飞书私聊下发，仅存哈希、短 TTL、单次消费、限尝试次数
 idx_rcr_rule_status (table) :: 规则变更申请按规则码 + 状态检索（M6 规则变更 / M6-08 风控闸门阈值变更共用）
 inquiry_draft (table) :: AI 首响/跟进草稿（M3-04）：100% 人工审定后方可发送；承诺类（tier=commit）强制主管及以上审定且只能引用已验证知识
-inquiry_draft.owner_person_id :: 生成时刻的收件归属快照，发件授权（M6-10 台账委托）校验基准；归属变更后旧草稿仍按快照判定
+inquiry_draft.owner_person_id :: 生成时刻的收件归属快照，发件授权（M6-09 台账委托）校验基准；归属变更后旧草稿仍按快照判定
 inquiry_raw (table) :: 采集台账（原始件留痕，M2-02）：仅追加——icap_app 只有 SELECT / INSERT 权限，且 trg_inquiry_raw_append_only 拒绝 UPDATE 与 DELETE；三道关后的可改结论落在 inquiry，不在本表
 knowledge_entry.valid_until :: 失效时间：到期自动失效、不可引用（M7-04），索引 idx_ke_expiry 支撑到期扫描
-pi_countersign_node (table) :: PI 会签节点表：每次 PI 提交会签按 M6-10「PI会签」触发条件生成一条待决节点；决定纪律（仅被指人/受托人/治理层兜底、否决必填理由）与报价会签一致
-pi_countersign_node.signer_function :: 会签职能：finance 财务 / product 产品（由 M6-10 PI会签 when.signerFunction 决定）
+pi_countersign_node.assignee_user_id :: 被指会签人 icap_user(id)：finance/legal/product 取 M5-04 台账指定账号，gm 取系统总经理角色账号（缺位沿升级链/治理层兜底）
+pi_countersign_node.external_signee :: 历史系统外会签人快照（只读留痕）：会签人已纳入系统内（M5-04 登记 + M1-04 本人处理）后新节点不再写入，代录口径已取消
 pi_record (table) :: PI（形式发票）制作单（M3-07 PI修改 / M3-01 赢单跳转）：Agent 初稿→归属人审核保存草稿或提交会签；与 won_pi_record 签署件归档分离，不直接点亮赢单「合同/PI 已归档」门禁
-pi_record.cs_skipped_reason :: M6-10「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL
+pi_record.cs_skipped_reason :: M6-09「PI会签」跳过会签原因留痕（停用/动作改为自决或跳过/未达起签金额下限）；正常会签为 NULL
 quotation (table) :: 报价单（M3-05）：对外要素 + 内部成本链快照 + 版本链（取代不覆盖已批准）+ 审批档位；批准后且校验通过方可对外
-quotation_signer (table) :: 会签人登记（M9-11）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-10 会签人候选池；内部 signer_kind/user_id 按 person 关联启用账号自动落库以兼容报价/PI 派单链
-quotation_signer.person_id :: 会签人员 person.id（M9-11 表单从 person 表选择，部门与姓名以其为准）
-send_exception (table) :: 【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-10 审批与委托台账，发送门禁改读新表，本表不再写入
-work_calendar (table) :: 工作日历（M6-07）：SLA 计时的唯一数据侧；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）
+quotation_signer (table) :: 会签人管理（M5-04）：按系统中会签事项（approval_item_id）从 person 表选择人员（person_id）登记财务主管/法务/产品经理等会签人，记录部门/姓名/飞书账号；本页登记人员进入 M6-09 会签人候选池，并开通/关联系统账号（signer 角色）以便本人在 M1-04 会签工作台直接处理待会签节点
+quotation_signer.person_id :: 会签人员 person.id（M5-04 表单从 person 表选择，部门与姓名以其为准）
+quotation_signer.signer_kind :: 会签人账号形态：user 系统内账号（M5-04 登记后统一为此）；external 仅历史兼容位，新登记不再产生
+send_exception (table) :: 【已退役·归档只读】发件白名单例外（原「事件委托」页）：0063 起唯一事实源为 event_delegation（matter='send_auth'），0071 起再并入 M6-09 审批与委托台账，发送门禁改读新表，本表不再写入
+work_calendar (table) :: 工作日历（M6-06 超时规则页内维护）：SLA 计时的唯一数据侧；逐日标定节假日 / 调休 / 单日时段（具体日期优先），未单独维护的日期按每周工作日规则计时；缺日期由应用层回落周一至周五 09:00–18:00 并告警 source=fallback（不入库）
 workbench_task_config (table) :: 工作台任务定义（M9-04 可维护）：一行一种待办，含展示名、类别、数据来源、处理角色、处理入口路由与启停；编号口径见 ICAP 思维导图 V2.1（一级 M1..M11 = 导航顺序，三级 = 页面区块顺序）
 
 ── 数据值含编号 ──
 [advisory.detail] x1 :: {"note": "演示预置：展示回收建议形态", "ratio": 0.83, "source": "ownership 私海计数 × assign_profile.load_cap", "loadCap": 6, "threshold": "≥0.85（M6-05 上限）", "currentLoad": 5}
-[advisory.detail] x1 :: {"source": "inquiry.sla_due_at × 工作日历（M6-07）", "threshold": "24 工作小时（M6-06 分档）", "overdueWorkHours": 6}
+[advisory.detail] x1 :: {"source": "inquiry.sla_due_at × 工作日历（M6-06）", "threshold": "24 工作小时（M6-06 分档）", "overdueWorkHours": 6}
 [agent_model_config.note] x1 :: M2-01/M2-02：来件过滤、要素识别、查重与 ABCD 分级；判定类低温度
 [agent_model_config.note] x1 :: M3-01/M3-03：背调取证与绿/黄/红分层判定；需较强推理
 [agent_model_config.note] x1 :: M3-02：按销售画像（区域/产品线/语言/资深级/负载）自动匹配分派
@@ -51,21 +56,28 @@ workbench_task_config (table) :: 工作台任务定义（M9-04 可维护）：�
 [agent_model_config.note] x1 :: M4-06：阶段超时预警与建议生成；采纳才执行
 [approval_item.chain_desc] x1 :: 财务职能会签人核价 / 退税 / 关税口径，只有否决与放行权；会签人由 M9-11 指派
 [approval_item.chain_desc] x1 :: 产品职能会签人评估设计方案与核算成本；会签人由 M9-11 指派
-[approval_item.chain_desc] x1 :: 须本人或 M6-10 登记的受托确认人拍定；层级顶端无上级者预先指定受托人
-[approval_item.chain_desc] x1 :: 由主管及以上在 M6-10 台账登记发件授权（原「事件委托」页），门禁按有效期硬拦；撤销即恢复拦截
+[approval_item.chain_desc] x1 :: 须本人或 M6-09 登记的受托确认人拍定；层级顶端无上级者预先指定受托人
+[approval_item.chain_desc] x1 :: 由主管及以上在 M6-09 台账登记发件授权（原「事件委托」页），门禁按有效期硬拦；撤销即恢复拦截
 [approval_item.exec_note] x2 :: M3-05 报价（countersign 队列）
-[approval_item.exec_note] x1 :: M3-02 分派（含公海认领）
-[approval_item.exec_note] x1 :: M1-02 销售工作台 / M3-04 跟单（draft_review 队列）
-[approval_item.exec_note] x1 :: M3-07 赢单（行内 PI修改）
-[approval_item.exec_note] x1 :: M6-08 风控设置
-[approval_item.exec_note] x1 :: M2-01 有效询盘 / M2-02 采集台账（三道关队列）
-[approval_item.exec_note] x1 :: M6-10 台账委托 / M3-04 跟单发送
-[approval_item.exec_note] x1 :: M3-07 赢单
-[approval_item.exec_note] x1 :: M3-03 背调
-[approval_item.exec_note] x1 :: M6-09 境外审核规则（变更列表）
-[approval_item.exec_note] x1 :: M6-09 境外审核规则
-[approval_item.exec_note] x1 :: M3-05 报价（审批链在报价单上流转执行）
+[approval_item.exec_note] x2 :: M3-07 赢单 / ERP 移交
+[approval_item.exec_note] x1 :: M3-07 赢单（行内 PI修改）/ 销售合同签署（台账）
 [approval_item.exec_note] x1 :: M3-05 报价（税则校验结论卡）
-[approval_item.trigger_desc] x1 :: 归属人在 M3-07「PI修改」或从 M3-01 点「赢单」跳转提交 PI 制作表单审核时触发
-[icap_setting.value] x1 :: {"rule": "一级 M1..M11 = 左侧导航顺序；二级 M<模块>-<页面> = items 顺序；三级 M<模块>-<页面>-<功能> = features 顺序（按页面自上而下区块排布）；事实源 apps/web/src/nav/menu.ts，禁止硬编码", "pages": {"M3": "转化漏斗/分派/背调/跟单/报价/寄样/赢单", "M6": "采集过滤/查重归一/线索等级/背调规则/分派规则/超时规则/工作日历/风控设置/境外审核规则/审批与委托规则"}, "display": "一级号
+[approval_item.exec_note] x1 :: M3-05 报价
+[approval_item.exec_note] x1 :: M2-01 有效询盘 / M2-02 采集台账（三道关队列）
+[approval_item.exec_note] x1 :: M6-07 风控设置
+[approval_item.exec_note] x1 :: M6-09 台账委托 / M3-04 跟单发送
+[approval_item.exec_note] x1 :: M3-07 赢单
+[approval_item.exec_note] x1 :: M6-08 境外审核规则
+[approval_item.exec_note] x1 :: M6-08 境外审核规则（变更列表）
+[approval_item.exec_note] x1 :: M3-05 报价（审批链在报价单上流转执行）
+[approval_item.exec_note] x1 :: M1-02 销售工作台 / M3-04 跟单（draft_review 队列）
+[approval_item.exec_note] x1 :: M3-02 分派（含公海认领）
+[approval_item.exec_note] x1 :: M3-04 背调 / M3-05 报价（红线拦截）
+[approval_item.exec_note] x1 :: M3-06 寄样 / M3-05 报价
+[approval_item.exec_note] x1 :: M3-03 背调
+[approval_item.exec_note] x1 :: M3-05 报价（版本链）
+[approval_item.exec_note] x1 :: M3-06 寄样
+[icap_role.description] x1 :: M5-04 登记的职能会签人（财务/法务/产品）系统账号，在 M1-04 会签工作台处理本人待会签节点，不参与业务线兼任
+[icap_setting.value] x1 :: {"rule": "一级 M1..M11 = 左侧导航顺序；二级 M<模块>-<页面> = items 顺序；三级 M<模块>-<页面>-<功能> = features 顺序（按页面自上而下区块排布）；事实源 apps/web/src/nav/menu.ts，禁止硬编码", "pages": {"M3": "转化漏斗/分派/背调/跟单/报价/寄样/赢单", "M6": "采集过滤/查重归一/线索等级/背调规则/分派规则/超时规则/风控设置/境外审核规则/审批会签规则"}, "display": "一级号=二级菜单顶
+[quotation_signer.note] x3 :: M5-04 纯池自检
 [workbench_task_config.note] x1 :: 保护期 / 超时待回收询盘的确认；规则口径见「规则设置 → 分派规则」（M6-05 合并页）

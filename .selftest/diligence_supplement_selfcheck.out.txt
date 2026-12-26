@@ -1,7 +1,7 @@
 == 0) 基线 ==
    collection_source 行数 = 11
-   可勾选的境外背调数据源 = 3 709:WhatsApp 商务号, 710:Facebook 主页私信, 711:Instagram 商务私信
-   本次背调目标 = DEMO-4014 inquiry= 4509 customer= 2341
+   可勾选的境外背调数据源 = 3 1137:WhatsApp 商务号, 1138:Facebook 主页私信, 1139:Instagram 商务私信
+   本次背调目标 = DEMO-4014 inquiry= 7290 customer= 3978
 
 == 1) POST /diligence/run（已勾选境外源 + 2 条补充网址，其中同址重复 1 条 + 非法 1 条） ==
    -> 201
@@ -17,8 +17,8 @@
    [OK] 非 http 协议被拒并说明当前协议
    [OK] 境内网址 TLD 启发式判为 cn
    [OK] 境内网址只登记不下境 :: ["1 条境内补充网址已随报告登记（境内页面本地直连，不涉及出境取证）","1 条境外补充网址已随境外数据源的取证指令一并下发（仅公开主页链接入出境清单）"]
-   run1.ferryTasks = [{"taskId":"background_check.709.r807.202612161259","sourceId":709,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.710.r807.202612161259","sourceId":710,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.711.r807.202612161259","sourceId":711,"allowed":3,"blocked":0,"dedup":false}]  ferryErrors = []
-   近 5 分钟去程摆渡任务 = 6  含补充网址的 = 6
+   run1.ferryTasks = [{"taskId":"background_check.1137.r1493.202612252314","sourceId":1137,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.1138.r1493.202612252314","sourceId":1138,"allowed":3,"blocked":0,"dedup":false},{"taskId":"background_check.1139.r1493.202612252314","sourceId":1139,"allowed":3,"blocked":0,"dedup":false}]  ferryErrors = []
+   近 5 分钟去程摆渡任务 = 5  含补充网址的 = 3
       manifest = [{"field":"domain","value":"supplement-selfcheck.example.com"},{"field":"publicCompanyName","value":"Alpine Aussteller AG"},{"field":"publicProfileUrl","value":"https://registry.example.gov/entity/supplement-sg-co"}]
    [OK] 境外补充网址以 publicProfileUrl 入出境清单
    [OK] 境内补充网址不入出境清单
@@ -28,14 +28,14 @@
 == 2) GET /diligence/:id 报告回显 ==
    [OK] 详情接口 sources 含 supplement 快照
    [OK] 库内 sources 落库含补充网址 url/layer
-   trade 层 = {"layer":"trade","source":"none；人工补充网址 https://registry.example.gov/entity/supplement-sg-co（待取证）","notFound":true,"verified":false,"conclusion":"未查到","observedAt":"2026-12-16T12:59:59.366Z"}
+   trade 层 = {"layer":"trade","source":"none；人工补充网址 https://registry.example.gov/entity/supplement-sg-co（待取证）","notFound":true,"verified":false,"conclusion":"未查到","observedAt":"2026-12-25T23:14:48.981Z"}
    judicial 层 source = none
    [OK] 证据链 trade 层来源含补充网址 :: none；人工补充网址 https://registry.example.gov/entity/supplement-sg-co（待取证）
    [OK] 补充网址不篡改已核事实（verified 仍为布尔） :: false
    [OK] 未提及层不被污染
 
-== 3) M8 数据源行数 = 11 （前值 11 ） ==
-   [OK] 补充网址不登记为 M8 数据源
+== 3) M9 数据源行数 = 11 （前值 11 ） ==
+   [OK] 补充网址不登记为 M9 数据源
 
 == 4) POST /diligence/run（不勾选任何数据源 + 1 条境外补充网址） ==
    -> 201
@@ -51,12 +51,12 @@
    [OK] 采纳上限 10 条 :: 实际 10
    [OK] 超出部分带中文原因不静默丢弃
 
-== 6) 自测新增报告 = 807, 808, 809 ==
+== 6) 自测新增报告 = 1493, 1494, 1495 ==
    请重跑 seed 恢复基线：node sql/run_psql.mjs -f sql/demo_seed.sql
 
 接口调用序列：
    POST /diligence/run -> 201
-   GET /diligence/807 -> 200
+   GET /diligence/1493 -> 200
    POST /diligence/run -> 201
    POST /diligence/run -> 201
 

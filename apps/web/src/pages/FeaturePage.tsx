@@ -20,6 +20,7 @@ import { DedupRulesPanel } from './DedupRulesPanel.js';
 import { LeadLevelRulesPanel } from './LeadLevelRulesPanel.js';
 import { DiligenceRulesPanel } from './DiligenceRulesPanel.js';
 import { AssignRulesPanel } from './AssignRulesPanel.js';
+import { ApprovalItemsPanel } from './ApprovalItemsPanel.js';
 import { PermissionMatrixPage } from './PermissionMatrixPage.js';
 import { Workbench } from '../workbench/Workbench.js';
 import { ToolboxTabs, ToolboxTool } from '../workbench/ToolboxDrawer.js';
@@ -82,6 +83,7 @@ export function FeaturePage() {
       {item.render === 'lead-level-rules' ? <LeadLevelRulesPanel /> : null}
       {item.render === 'diligence-rules' ? <DiligenceRulesPanel readOnly={readOnly} /> : null}
       {item.render === 'assign-rules' ? <AssignRulesPanel readOnly={readOnly} userRoles={user?.roles ?? []} /> : null}
+      {item.render === 'approval-items' ? <ApprovalItemsPanel readOnly={readOnly} /> : null}
       {item.render === 'permission' ? <PermissionMatrixPage /> : null}
       {item.render === 'diligence' ? <DiligencePage readOnly={readOnly} /> : null}
       {item.render === 'followup' ? <FollowupPage readOnly={readOnly} userRoles={user?.roles ?? []} /> : null}

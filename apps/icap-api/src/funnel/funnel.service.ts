@@ -2,10 +2,10 @@
 // 唯一事实源 = funnel_event（仅追加）。inquiry.funnel_stage/funnel_sub_stage/stage_entered_at 为只读投影，
 //   仅由本服务经 icap_projection 专用角色按事件顺序重放回写（列级 GRANT + 触发器双层守卫见 0008/0048）。
 // 无任何 REST/tRPC 直写阶段入口：人工改阶段 = 提交带 reason 的 funnel_event，再投影（与自动路径同构）。
-// 跳级仅 S6→S8/S5→S8，回退仅 S6→S5/S7→S6，lost 终态（S1–S7 可自动或人工丢单；S8 赢单仅限销售人员手动标记）。
+// 跳级仅 S6→S8/S5→S8，回退仅 S6→S5/S7→S6，lost 终态（S1–S7 可自动或人工输单；S8 赢单仅限销售人员手动标记）。
 // S5 商机跟进内含三档跟进环节：S5-1 首响 → S5-2 二次跟进 → S5-3 三次跟进（只允许相邻推进）。
 // 阶段跃迁前置门（2026-12 用户定）：前进边必须有上一阶段成果凭证（S4→S5 背调已确认 + 首响已发出、
-//   S5→S6 报价已批准、S6→S7 寄样已登记、→S8 报价已批准），缺凭证 409 STAGE_GATE_MISSING；回退/退单/丢单不设门。
+//   S5→S6 报价已批准、S6→S7 寄样已登记、→S8 报价已批准），缺凭证 409 STAGE_GATE_MISSING；回退/退单/输单不设门。
 // 角色边界：市场线（marketing_manager / ops_supervisor / ops_specialist）只允许 S1-S2（市场部阶段），
 //   S3（线索分派）起属销售部转化漏斗；销售线与 owner/gm/system_admin 不受限。
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
@@ -134,9 +134,9 @@ export class FunnelService {
 
     let eventType: string;
     if (to === 'lost') {
-      // S8 赢单只允许销售人员手动标记丢单（成交前一刻丢单）；自动触发一律拒
+      // S8 赢单只允许销售人员手动标记输单（成交前一刻输单）；自动触发一律拒
       if (!isTerminalLost(from as FunnelStage, opts.triggerType ?? 'manual')) {
-        throw new ConflictException({ code: 'LOST_NOT_ALLOWED', message: 'S8 赢单阶段只能由销售人员手动标记丢单' });
+        throw new ConflictException({ code: 'LOST_NOT_ALLOWED', message: 'S8 赢单阶段只能由销售人员手动标记输单' });
       }
       eventType = 'lost';
     } else if (from === to) {
@@ -159,7 +159,7 @@ export class FunnelService {
 
     // 阶段跃迁前置门（2026-12 用户定）：向前推进必须有上一阶段的成果凭证（背调 / 首响 / 报价 / 寄样），
     // 否则会出现「都没背调就显示 S7已寄样」这类倒挂。只拦前进边（advance / jump）：
-    // 同阶段内的跟进环节推进（from===to）不在凭证表内，回退与丢单也不设门。
+    // 同阶段内的跟进环节推进（from===to）不在凭证表内，回退与输单也不设门。
     if (to !== 'lost' && requiredStageEvidence(from as FunnelStage, to).length > 0) {
       const gate = evaluateStageGate(from as FunnelStage, to, await this.#stageEvidence(inquiryId));
       if (!gate.ok) {

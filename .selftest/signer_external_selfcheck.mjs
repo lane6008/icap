@@ -1,3 +1,6 @@
+// 【已知滞后（V2.1k / migration 0080 后）】“系统外会签人（signer_kind=external，仅飞书账号提醒）”模式已废弃：
+//   会签人登记迁到 M5-04，登记即开通 signer_<personId> 系统账号并补授 signer 角色，接口不再下发 signer_kind。
+//   本脚本仅作历史回归参考，现行口径请看 signer_scope_selfcheck.mjs（M1-04 最小访问面）。
 // M9-11 会签人两模式（系统内下拉 / 系统外飞书）+ 下拉候选 只读冒烟（写操作用测试标记，跑完清理）。
 // 认证：HttpOnly session cookie（getSetCookie 组装）；需 setting:edit → system_admin。
 const BASE = 'http://localhost:3001/api';
